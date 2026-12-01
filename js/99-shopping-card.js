@@ -141,10 +141,16 @@
     // Serialized into the shopping WebView. Read only store names on the matching results route.
     function readStoreNames(query, prefix) {
         const url = new URL(location.href);
-        if (url.origin !== 'https://h5.waimai.meituan.com' || url.pathname !== '/waimai/mindex/searchresults' ||
-            url.searchParams.get('keyword') !== query) return;
+        if (url.origin !== 'https://h5.waimai.meituan.com') return;
+        function report(stage, names = []) {
+            const title = prefix + JSON.stringify({stage,names});
+            if (document.title !== title) document.title = title;
+        }
+        if (url.pathname.replace(/\/$/, '') !== '/waimai/mindex/searchresults') return report('waiting_results_page');
+        if (url.searchParams.get('keyword') !== query) return report('keyword_mismatch');
         const names = new Set();
-        for (const el of document.querySelectorAll('[class*="shopCard_"] [class*="nameLine_"] [class^="name_"], [class*="shopListItem_"] [class*="shopName_"]')) {
+        const rows = document.querySelectorAll('[class*="shopCard_"] [class*="nameLine_"] > [class*="name_"], [class*="shopListItem_"] [class*="shopName_"]');
+        for (const el of rows) {
             if (el.closest('[class*="recommend"],[class*="Recommend"]')) continue;
             const box = el.getBoundingClientRect();
             if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight || getComputedStyle(el).visibility !== 'visible') continue;
@@ -152,7 +158,7 @@
             if (name.length > 0 && name.length <= 80 && !/[<>\x00-\x1f]/.test(name)) names.add(name);
             if (names.size === 5) break;
         }
-        if (names.size) document.title = prefix + JSON.stringify([...names]);
+        report(names.size ? 'stores_read' : rows.length ? 'no_visible_names' : 'no_store_elements', [...names]);
     }
 
     async function searchTakeout(query, check) {
@@ -160,11 +166,10 @@
         const page = takeoutPage;
         const prefix = 'gy-stores-' + takeoutSequence + ':';
         const opened = {ok:true,pageShown:true,searchRequested:true};
-        function matchingPage() {
-            if (takeoutPage !== page) return false;
-            const url = new URL(page.getURL());
-            return url.origin === 'https://h5.waimai.meituan.com' && url.pathname === '/waimai/mindex/searchresults' &&
-                url.searchParams.get('keyword') === query;
+        let diagnostic = 'no_page_reply';
+        function officialPage() {
+            try { return new URL(page.getURL()).origin === 'https://h5.waimai.meituan.com'; }
+            catch { return false; }
         }
         return new Promise(resolve => {
             let done = false;
@@ -174,24 +179,34 @@
                 clearInterval(poll);
                 clearTimeout(timeout);
                 try { page.removeEventListener('titleUpdate', onTitle); } catch { /* Already closed. */ }
-                resolve({...opened,stores});
+                resolve({...opened,stores,diagnostic});
                 if (stores.length) window.plus.nativeUI?.toast?.('已读到 ' + stores.length + ' 家店铺，点「返回聊天」查看');
             }
             function onTitle(event) {
                 try {
                     check?.();
-                    if (done || !matchingPage() || typeof event.title !== 'string' || event.title.length > 600 || !event.title.startsWith(prefix)) return;
-                    const names = JSON.parse(event.title.slice(prefix.length));
-                    if (Array.isArray(names) && names.length && names.length <= 5 && names.every(n =>
-                        typeof n === 'string' && n.trim() && n.length <= 80 && !/[<>\x00-\x1f]/.test(n))) finish([...new Set(names)]);
+                    if (done || takeoutPage !== page || !officialPage() || typeof event.title !== 'string' || event.title.length > 650 || !event.title.startsWith(prefix)) return;
+                    const {stage,names} = JSON.parse(event.title.slice(prefix.length));
+                    if (['waiting_results_page','keyword_mismatch','no_visible_names','no_store_elements'].includes(stage)) {
+                        diagnostic = stage;
+                        return;
+                    }
+                    if (stage === 'stores_read' && Array.isArray(names) && names.length && names.length <= 5 && names.every(n =>
+                        typeof n === 'string' && n.trim() && n.length <= 80 && !/[<>\x00-\x1f]/.test(n))) {
+                        diagnostic = stage;
+                        finish([...new Set(names)]);
+                    }
                 } catch { /* Ignore unrelated titles or a page that just closed. */ }
             }
             const poll = setInterval(() => {
                 try {
                     check?.();
-                    if (takeoutPage !== page) return finish();
-                    if (matchingPage()) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ')');
-                } catch { finish(); }
+                    if (takeoutPage !== page) { diagnostic = 'page_closed'; return finish(); }
+                    if (!officialPage()) { diagnostic = 'waiting_official_page'; return; }
+                    if (diagnostic === 'waiting_official_page') diagnostic = 'no_page_reply';
+                    if (typeof page.getTitle === 'function') onTitle({title:page.getTitle()});
+                    if (!done) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ')');
+                } catch { diagnostic = 'read_interrupted'; finish(); }
             }, 500);
             const timeout = setTimeout(finish, 16000);
             page.addEventListener('titleUpdate', onTitle);

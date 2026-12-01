@@ -56,10 +56,10 @@ let poll, timeout;
 Object.assign(c,{URL, setInterval(fn){poll=fn;},setTimeout(fn){timeout=fn;},clearInterval(){},clearTimeout(){}});
 const read = api.searchTakeout('蜜雪冰城');
 const results = pages.at(-1);
-results.url = 'https://h5.waimai.meituan.com/waimai/mindex/searchresults?keyword=其他';
+results.url = 'https://example.org/';
 poll();
 assert.equal(results.script,undefined);
-results.url = results.url.replace('其他','蜜雪冰城');
+results.url = 'https://h5.waimai.meituan.com/waimai/mindex/search';
 poll();
 const browser = await launchBrowser(chromium);
 try {
@@ -67,9 +67,17 @@ try {
     await tab.route('**/*',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:
         '<div class="shopCard_test"><div class="nameLine_test"><span class="name_test">蜜雪冰城（东门店）</span></div><div class="product_test"><span class="name_test">冰鲜柠檬水</span></div></div>' +
         '<div class="shopCard_test" hidden><div class="nameLine_test"><span class="name_test">隐藏店</span></div></div>'}));
-    await tab.goto(results.url);
+    const actual = results.url + 'results?keyword=';
+    await tab.goto(actual+'其他');
     await tab.evaluate(results.script);
+    assert.match(await tab.title(),/keyword_mismatch/);
     results.ontitleUpdate({title:await tab.title()});
+    await tab.goto(actual+'蜜雪冰城');
+    await tab.evaluate(results.script);
+    const title = await tab.title();
+    assert.match(title,/stores_read/);
+    results.getTitle = () => title;
+    poll();
     assert.deepEqual(Array.from((await read).stores),['蜜雪冰城（东门店）']);
 } finally {await browser.close();}
 const abandoned = api.searchTakeout('面条');
@@ -78,7 +86,7 @@ poll();
 assert.equal((await abandoned).stores.length,0);
 const slow = api.searchTakeout('面条');
 timeout();
-assert.equal((await slow).stores.length,0);
+assert.equal((await slow).diagnostic,'no_page_reply');
 confirm = false;
 await api.locationDraft(button);
 assert.equal(requests, 0);
