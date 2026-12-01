@@ -10,7 +10,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     }]})};
     const opened=[];
     const queries=[];
-    let text=0;
+    let text=0,chosen=0,repeat;
     c.gysPh.__N.ok=()=>true;
     c.gysPh.__N.apps=()=>[{pkg:'com.taobao.taobao',label:'手机淘宝'},{pkg:'com.netease.cloudmusic',label:'网易云音乐'}];
     c.gysPh.__N.openApp=pkg=>{opened.push(pkg);return true};
@@ -23,6 +23,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         getApiConfig:()=>({url:'https://model.invalid',key:'test',model:'test'}),
         smartFetch:async(url,req)=>{
             const b=JSON.parse(req.body);
+            if(b.messages?.some(m=>m.content.includes('仅输出从 1 开始的序号'))){chosen++;return {ok:true,json:async()=>({choices:[{message:{content:'2'}}]})};}
             if(b.tools)return {ok:false,status:400,json:async()=>({error:{message:'tools not supported'}})};
             text++;
             const calls=text===1?[{tool:'s0__'+tool,args}]:[];
@@ -32,16 +33,35 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     if(browser){
         c.plus.webview={};
         c.gyShoppingCard={openTakeout(query){queries.push(query);return true}};
+        if(browser==='choose') c.gyShoppingCard.searchTakeout=async (query,check,again)=>{queries.push(query);repeat=again;return {ok:true,pageShown:true,searchRequested:true,stores:[query+'（东门店）',query+'（南门店）']};};
         if(browser==='model') c.gyShoppingCard.searchTakeout=async query=>{queries.push(query);return {ok:true,pageShown:true,searchRequested:true,stores:['蜜雪冰城（东门店）']};};
     }
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
     const invocation={};
-    const items=await c.gyMcpDecide('c',browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
+    const items=await c.gyMcpDecide('c',browser==='choose'?'美团搜蜜雪冰城，你自己选一家':browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
     assert(items?.length===1);
     assert.equal(x.actions().length,0);
     assert.equal(c.gyMcpExecution.status().pending,0);
     assert.equal(c.gyMcpExecution.status().blocked,false);
-    if(browser){
+    if(browser==='choose'){
+        const sent=[];
+        const input={value:''};
+        c.currentChatSessionId='c';
+        c.document.getElementById=id=>id==='chatInput'?input:null;
+        c.sendChatMessage=()=>{sent.push(input.value);input.value='';};
+        for(const term of ['牛肉面','米线']){
+            assert.equal(repeat(term),true);
+            const message=sent.at(-1);
+            assert.equal(message,'美团搜'+term+'，你自己选一家');
+            c.globalChats.c ||= [];
+            c.globalChats.c.push({sender:'me',text:message,id:term,timestamp:Date.now()});
+            const next={};
+            await c.gyMcpDecide('c',message,next);
+            assert(c.gyMcpReplyFacts(next.receipt,'c','c').fixedReply.includes('我选「'+term+'（南门店）」'));
+        }
+        assert.deepEqual(queries,['蜜雪冰城','牛肉面','米线']);
+        assert.equal(chosen,3);
+    }else if(browser){
         assert.deepEqual(queries,['蜜雪冰城']);
         if(browser==='model') assert(text>0); else assert.equal(text,0);
         assert.equal(JSON.parse(items[0].argsText).query,'蜜雪冰城');
@@ -64,4 +84,5 @@ await run('open_app',{name:'淘'});
 await run('open_app',{name:'网易云音乐'},{blocked:false});
 await run('open_app',{}, {browser:true});
 await run('guyu_takeout_browser',{query:'蜜雪冰城'}, {browser:'model'});
+await run('guyu_takeout_browser',{}, {browser:'choose'});
 console.log('PASS shopping foreground guard, text fallback, package matching and unrelated launch');

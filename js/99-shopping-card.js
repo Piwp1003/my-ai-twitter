@@ -97,7 +97,7 @@
         }
         fill();
     }
-    function openTakeout(query = '') {
+    function openTakeout(query = '', repeatSearch) {
         const home = 'https://h5.waimai.meituan.com/waimai/mindex/';
         const url = home + (query ? 'search' : 'home');
         const webview = window.plus?.webview;
@@ -114,8 +114,10 @@
                         if (takeoutPage !== page) return;
                         window.plus.nativeUI.prompt('输入要搜的商家或商品', event => {
                             const term = String(event.value || '').trim();
-                            if (event.index === 0 && term && term.length <= 80 && takeoutPage === page) openTakeout(term);
-                        }, '美团外卖', query, ['搜索','取消']);
+                            if (event.index !== 0 || !term || term.length > 80 || takeoutPage !== page) return;
+                            if (repeatSearch) { if (repeatSearch(term)) page.close(); }
+                            else openTakeout(term);
+                        }, '美团外卖', query, [repeatSearch ? '让角色搜索' : '搜索','取消']);
                     } }
                 ] }
             });
@@ -161,8 +163,8 @@
         report(names.size ? 'stores_read' : rows.length ? 'no_visible_names' : 'no_store_elements', [...names]);
     }
 
-    async function searchTakeout(query, check) {
-        if (!openTakeout(query)) return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
+    async function searchTakeout(query, check, repeatSearch) {
+        if (!openTakeout(query, repeatSearch)) return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
         const page = takeoutPage;
         const prefix = 'gy-stores-' + takeoutSequence + ':';
         const opened = {ok:true,pageShown:true,searchRequested:true};
@@ -208,7 +210,7 @@
                     if (!done) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ')');
                 } catch { diagnostic = 'read_interrupted'; finish(); }
             }, 500);
-            const timeout = setTimeout(finish, 16000);
+            const timeout = setTimeout(finish, 28000);
             page.addEventListener('titleUpdate', onTitle);
         });
     }

@@ -80,7 +80,11 @@ try {
     poll();
     assert.deepEqual(Array.from((await read).stores),['蜜雪冰城（东门店）']);
 } finally {await browser.close();}
-const abandoned = api.searchTakeout('面条');
+const submitted=[];
+const abandoned = api.searchTakeout('面条',undefined,term=>{submitted.push(term);return true;});
+pages.at(-1).options.titleNView.buttons[1].onclick();
+assert.deepEqual(submitted,['牛肉面']);
+assert.equal(pages.at(-1).closed,true);
 api.openTakeout();
 poll();
 assert.equal((await abandoned).stores.length,0);
