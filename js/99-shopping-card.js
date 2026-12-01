@@ -69,55 +69,71 @@
         }
     });
 
-    let takeoutPage, takeoutReady = false, takeoutQuery = '';
-    // Executed inside the isolated shopping page. The only argument is plain search text.
+    let takeoutPage, takeoutSequence = 0;
+    // Runs in the isolated platform page, without access to the native bridge.
     function fillTakeoutSearch(query) {
-        if (location.origin !== 'https://h5.waimai.meituan.com') return;
-        const inputs = Array.from(document.querySelectorAll('input')).filter(input =>
-            ['search', 'text'].includes(input.type) && !input.disabled && !input.readOnly &&
-            input.getClientRects().length && (input.type === 'search' ||
-                /搜|商家|商品|店名/.test([input.placeholder, input.getAttribute('aria-label')].join(' '))));
-        if (inputs.length !== 1) return;
-        const input = inputs[0];
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, query);
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        const buttons = Array.from(input.form?.querySelectorAll('button') || []).filter(button =>
-            !button.disabled && button.getClientRects().length && button.textContent.trim() === '搜索');
-        if (buttons.length === 1) buttons[0].click();
-    }
-    function applyTakeoutQuery() {
-        if (!takeoutQuery || !takeoutReady) return;
-        takeoutPage.evalJS('(' + fillTakeoutSearch.toString() + ')(' + JSON.stringify(takeoutQuery) + ')');
+        if (location.origin !== 'https://h5.waimai.meituan.com' ||
+            location.pathname !== '/waimai/mindex/search') return;
+        const previous = window.__gySearchTimer;
+        clearTimeout(previous);
+        let attempts = 0;
+        function fill() {
+            const inputs = Array.from(document.querySelectorAll('input')).filter(input =>
+                ['text','search'].includes(input.type) && !input.disabled && !input.readOnly &&
+                input.getClientRects().length && /商家|商品|搜/.test(input.placeholder));
+            if (inputs.length !== 1) {
+                if (++attempts < 20) window.__gySearchTimer = setTimeout(fill, 250);
+                else alert('美团搜索框尚未就绪，请在搜索页重试。');
+                return;
+            }
+            const input = inputs[0];
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, query);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            const bar = input.closest('[class*="shopSearchInput"]') || input.form;
+            const buttons = Array.from(bar?.querySelectorAll('button,[role="button"],div') || []).filter(el =>
+                el.childElementCount === 0 && !el.disabled && el.getClientRects().length && el.textContent.trim() === '搜索');
+            if (buttons.length === 1) buttons[0].click();
+            else alert('已填入搜索词，请点美团页面上的「搜索」。');
+        }
+        fill();
     }
     function openTakeout(query = '') {
-        const url = 'https://h5.waimai.meituan.com/waimai/mindex/home';
+        const home = 'https://h5.waimai.meituan.com/waimai/mindex/';
+        const url = home + (query ? 'search' : 'home');
         const webview = window.plus?.webview;
         if (!webview) {
             window.open(url, '_blank', 'noopener,noreferrer');
             return;
         }
         try {
-            takeoutQuery = query;
-            if (!takeoutPage) {
-                takeoutReady = false;
-                const page = webview.create(url, 'gy-personal-takeout', {
-                    plusrequire: 'none', backButtonAutoControl: 'hide',
-                    titleNView: { titleText: '美团外卖', buttons: [
-                        { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => { takeoutQuery = ''; page.hide(); } },
-                        { text: '填入搜索词', width: '88px', fontSize: '14px', onclick: applyTakeoutQuery }
-                    ] }
-                });
-                takeoutPage = page;
-                page.addEventListener('loaded', () => {
-                    if (takeoutPage !== page) return;
-                    const first = !takeoutReady;
-                    takeoutReady = true;
-                    if (first) applyTakeoutQuery();
-                });
-                page.addEventListener('close', () => { if (takeoutPage === page) takeoutPage = null; });
-            }
-            takeoutPage.show();
-            applyTakeoutQuery();
+            const page = webview.create(url, 'gy-takeout-' + (++takeoutSequence), {
+                plusrequire: 'none', backButtonAutoControl: 'close',
+                titleNView: { titleText: query ? '美团搜索 · ' + query : '美团外卖', buttons: [
+                    { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => page.close() },
+                    { text: '搜索', width: '60px', fontSize: '14px', onclick: () => {
+                        if (takeoutPage !== page) return;
+                        window.plus.nativeUI.prompt('输入要搜的商家或商品', event => {
+                            const term = String(event.value || '').trim();
+                            if (event.index === 0 && term && term.length <= 80 && takeoutPage === page) openTakeout(term);
+                        }, '美团外卖', query, ['搜索','取消']);
+                    } }
+                ] }
+            });
+            const previous = takeoutPage;
+            takeoutPage = page;
+            previous?.close();
+            let pending = !!query;
+            page.addEventListener('loaded', () => {
+                if (takeoutPage !== page || !pending) return;
+                if (page.getURL().split(/[?#]/)[0] !== url) {
+                    window.plus.nativeUI.toast('网页已跳转，请完成页面提示后点顶部「搜索」。');
+                    return;
+                }
+                pending = false;
+                page.evalJS('(' + fillTakeoutSearch.toString() + ')(' + JSON.stringify(query) + ')');
+            });
+            page.addEventListener('close', () => { if (takeoutPage === page) takeoutPage = null; });
+            page.show();
             return true;
         } catch { window.alert('美团购物页未能打开，请关闭后重试。'); return false; }
     }

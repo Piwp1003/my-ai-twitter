@@ -201,14 +201,17 @@
     function takeoutIntent(text) {
         const message = String(text || '').trim().replace(/[。！!]+$/, '');
         if (/^(?:请|帮我|请帮我)?打开(?:谷雨里的?|手机上的?)?美团(?:外卖)?(?:网页|购物页|外卖页)?$/.test(message)) return {query:''};
-        const match = /^(?:请)?(?:帮我)?(?:用|在)美团(?:外卖)?(?:网页|购物页)?(?:里|上)?(?:帮我)?(?:搜索|搜一下|搜)\s*(.{1,80})$/.exec(message);
+        const match = /^(?:请)?(?:帮我)?(?:打开|用|去|上|在)?美团(?:外卖)?(?:网页|购物页)?(?:里|上)?[，,\s]*(?:帮我)?(?:搜索一下|搜索|搜一搜|搜一下|搜|查一下|找一下)\s*(.{1,80})$/.exec(message);
         return match && {query:match[1].trim()};
     }
     const BUILTIN = {
-        guyu_takeout_browser: ['用户要求打开美团或在美团网页搜索时使用，可在本机显示外卖网页并尝试填入搜索词。', O(), (_, env) => {
-            const intent = takeoutIntent(env.text);
-            if (!intent || !window.plus?.webview || !window.gyShoppingCard?.openTakeout)
-                return {ok:false,error:'takeout_browser_unavailable',actionAccepted:false};
+        guyu_takeout_browser: ['用户要求美团或外卖搜索时，query 填用户消息中的店名或商品原文；仅打开美团时省略。', O({query:{type:'string',minLength:1,maxLength:80}}), (args, env) => {
+            const text = String(env.text || '');
+            const query = args.query?.trim();
+            const intent = takeoutIntent(text) || (query && text.includes(query) && /美团|外卖/.test(text) && /搜|查|找/.test(text) && !/不要|别搜|不想|不用/.test(text) ? {query} : null);
+            if (!intent) return {ok:false,error:'takeout_request_unclear',err:'请在当前消息写明要搜的店名，例如「美团搜蜜雪冰城」。',actionAccepted:false};
+            if (!window.plus?.webview) return {ok:false,error:'android_webview_unavailable',err:'需要在安卓谷雨内打开美团网页。',actionAccepted:false};
+            if (!window.gyShoppingCard?.openTakeout) return {ok:false,error:'shopping_module_unavailable',err:'购物网页模块未加载，请检查更新后重新打开谷雨。',actionAccepted:false};
             if (!window.gyShoppingCard.openTakeout(intent.query))
                 return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
             return {ok:true,pageShown:true,searchRequested:!!intent.query};
@@ -534,7 +537,7 @@
         const confirmed = new Set(receipt.attempts.map(i => i.evidence).filter(Boolean));
         const labels = { search: '读取到本次搜索结果', store: '读取到指定店铺页面', cart: '核对到购物车数量增加', checkout: '读取到结算页面（不代表已下单或付款）', paid_order: '核验到已确认对应的订单为已支付（仅观察结果，不代表本轮执行付款）', pending_order: '核验到已确认对应的订单仍未完成付款' };
         labels.takeout_open = '已打开谷雨内的美团外卖网页';
-        labels.takeout_query = '已打开美团外卖网页并带上搜索词。如果首页还没进入搜索，点一下搜索框，再点顶部「填入搜索词」。店铺结果仍需在页面核对';
+        labels.takeout_query = '已请求打开美团搜索页并带上搜索词。店铺结果仍需在页面核对；可点顶部「搜索」重试';
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -851,8 +854,9 @@
             return items;
         }
         let firstErr = null;
-        const browser = takeoutIntent(userText) && tools.find(x => x.s.kind === 'builtin' && x.t.name === 'guyu_takeout_browser');
-        if (browser) await runCall({id:'takeout-' + task.id, fn:browser.fn, args:{}});
+        const intent = takeoutIntent(userText);
+        const browser = intent && tools.find(x => x.s.kind === 'builtin' && x.t.name === 'guyu_takeout_browser');
+        if (browser) await runCall({id:'takeout-' + task.id, fn:browser.fn, args:intent.query ? {query:intent.query} : {}});
         for (let round = 0; !browser && round < Math.max(1, Math.min(6, Number(C.rounds) || 3)); round++) {
             let r = null;
             try { r = await task.wait(() => C.mode === 'text' ? textToolRound(api, msgs, tools, task.signal) : callApi(api, msgs, tools, task.signal), (C.mode === 'text' ? '等待模型兼容模式选择工具' : '等待模型选择工具') + '（第 ' + (round + 1) + ' 轮）', MODEL_TIMEOUT); } catch (e) { if (e.gyMcpStopped) throw e; task.decisionFailed = true; task.modelFailure = e.gyMcpModel ? e.message : '模型连接失败，请检查所选 API 的网络或服务状态。'; if (round === 0) firstErr = e; else console.warn('[MCP] 第 ' + (round + 1) + ' 轮没问成：', e); break; }

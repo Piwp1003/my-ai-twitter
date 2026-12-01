@@ -35,14 +35,15 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     }
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
     const invocation={};
-    const items=await c.gyMcpDecide('c',browser?'用美团网页搜蜜雪冰城':'打开指定软件并执行',invocation);
+    const items=await c.gyMcpDecide('c',browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
     assert(items?.length===1);
     assert.equal(x.actions().length,0);
     assert.equal(c.gyMcpExecution.status().pending,0);
     assert.equal(c.gyMcpExecution.status().blocked,false);
     if(browser){
         assert.deepEqual(queries,['蜜雪冰城']);
-        assert.equal(text,0);
+        if(browser==='model') assert(text>0); else assert.equal(text,0);
+        assert.equal(JSON.parse(items[0].argsText).query,'蜜雪冰城');
         assert.equal(items[0].evidence,'takeout_query');
         assert.match(c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply,/店铺结果仍需在页面核对/);
     }else if(blocked){
@@ -61,4 +62,5 @@ await run('tap_element',{token:1,ref:1});
 await run('open_app',{name:'淘'});
 await run('open_app',{name:'网易云音乐'},{blocked:false});
 await run('open_app',{}, {browser:true});
+await run('guyu_takeout_browser',{query:'蜜雪冰城'}, {browser:'model'});
 console.log('PASS shopping foreground guard, text fallback, package matching and unrelated launch');
