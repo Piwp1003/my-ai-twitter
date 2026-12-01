@@ -1,4 +1,5 @@
-import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';import {setup} from './mcp-meituan-test.mjs';
+import {readForegroundFixture} from './_foreground-mcp-fixture.mjs';
+import assert from 'node:assert/strict';import vm from 'node:vm';import {setup} from './mcp-meituan-test.mjs';
 const MAIN='com.sankuai.meituan',TAKEOUT='com.sankuai.meituan.takeoutnew';let checks=0;
 const n=(ref,parentRef,text,extra={})=>({ref,parentRef,text,enabled:true,...extra});
 function scenario(opt={}){
@@ -35,7 +36,7 @@ x=setup({initial:'results'});r=await x.api.inspect({});x.c.gysPh.mcp.inspectScre
 x=setup();const c=x.c,data={gyMcpCfg:JSON.stringify({servers:[{id:'phone',kind:'builtin',tools:[{name:'meituan_search'}]}]})};let models=0,searches=0;
 c.gyMeituan={search:async args=>{searches++;assert.equal(args.app,'meituan');return {ok:true,page:'results'};}};
 Object.assign(c,{AbortController,console:{warn(){}},localStorage:{getItem:k=>data[k]||null,setItem:(k,v)=>data[k]=v,removeItem:k=>delete data[k]},document:{getElementById:()=>null},dispatchEvent(){},addEventListener(){},CustomEvent:function(){},setTimeout:(fn,ms)=>{if(ms<300)fn();return 1;},clearTimeout(){},setInterval(){},plus:{android:{}},myCharacters:[{id:'c',name:'测试'}],globalChats:{},isAutoOn:()=>true,getApiConfig:()=>({url:'https://model.invalid',key:'test'}),smartFetch:async()=>({json:async()=>({choices:[{message:{tool_calls:[{id:'s'+(++models),type:'function',function:{name:'s0__meituan_search',arguments:JSON.stringify({query:'面条',...(models===2?{app:'takeout'}:{})})}}]}}]})})});
-for(const f of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+f,'utf8'),c);
+for(const f of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(readForegroundFixture(f),c);
 const items=await c.gyMcpDecide('c','用美团搜索面条');assert.equal(searches,1);assert.equal(models,2);assert.equal(items.length,2);assert(items[1].bad);assert(items[1].out.includes('不能中途切换'));assert.equal(c.gyMcpExecution.status().blocked,false);assert.equal(c.gyMcpTasks.list()[0].state,'failed');checks++;
 models=0;const structure=Array.from({length:80},(_,ref)=>({ref,parentRef:ref-1,id:'com.sankuai.meituan:id/search_sample_'+ref,cls:'android.widget.TextView',clickable:false,editable:false,enabled:true,semantic:'other'}));
 c.gyMeituan.search=async()=>({ok:false,error:'channel_unverified',err:'未确认频道',diagnostic:{stage:'before_channel',structure}});

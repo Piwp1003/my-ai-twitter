@@ -376,6 +376,9 @@ function renderChatMessages() {
             if (msg.type === 'parcel' && msg.parcel && typeof gyParcelCardHtml === 'function') {
                 return __sep + gyParcelCardHtml(msg, idx);
             }
+            if (msg.type === 'shoppingItem' && window.gyShoppingCard) {
+                return __sep + window.gyShoppingCard.html(msg, currentChatSessionId);
+            }
             // 📷 角色发的图（js/42）：图 + TA 对这张图说的那句话。
             //    四种路子（只发卡片 / 图库里挑 / 现画 / 网上搜）出来的都是这一张卡，
             //    一张图都没出的时候卡照样在，上面是文字描述——不会变成一个裂开的图标。
