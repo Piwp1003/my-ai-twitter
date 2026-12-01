@@ -3,12 +3,13 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {setup} from './mcp-meituan-test.mjs';
 
-async function run(tool,args,{fallback=false,blocked=true}={}){
+async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     const x=setup({initial:'outside'}),c=x.c;
     const store={gyMcpCfg:JSON.stringify({mode:fallback?'auto':'text',rounds:2,servers:[{
         id:'phone',kind:'builtin',tools:[{name:tool}]
     }]})};
     const opened=[];
+    const queries=[];
     let text=0;
     c.gysPh.__N.ok=()=>true;
     c.gysPh.__N.apps=()=>[{pkg:'com.taobao.taobao',label:'手机淘宝'},{pkg:'com.netease.cloudmusic',label:'网易云音乐'}];
@@ -28,13 +29,23 @@ async function run(tool,args,{fallback=false,blocked=true}={}){
             return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({calls})}}]})};
         }
     });
+    if(browser){
+        c.plus.webview={};
+        c.gyShoppingCard={openTakeout(query){queries.push(query);return true}};
+    }
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
-    const items=await c.gyMcpDecide('c','打开指定软件并执行');
+    const invocation={};
+    const items=await c.gyMcpDecide('c',browser?'用美团网页搜蜜雪冰城':'打开指定软件并执行',invocation);
     assert(items?.length===1);
     assert.equal(x.actions().length,0);
     assert.equal(c.gyMcpExecution.status().pending,0);
     assert.equal(c.gyMcpExecution.status().blocked,false);
-    if(blocked){
+    if(browser){
+        assert.deepEqual(queries,['蜜雪冰城']);
+        assert.equal(text,0);
+        assert.equal(items[0].evidence,'takeout_query');
+        assert.match(c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply,/店铺结果仍需在页面核对/);
+    }else if(blocked){
         assert.equal(opened.length,0);
         assert.equal(items[0].code,'shopping_backend_unavailable');
         assert.match(items[0].summary,/后台购物或外卖渠道尚未连接/);
@@ -49,4 +60,5 @@ await run('meituan_search',{query:'面条'},{fallback:true});
 await run('tap_element',{token:1,ref:1});
 await run('open_app',{name:'淘'});
 await run('open_app',{name:'网易云音乐'},{blocked:false});
+await run('open_app',{}, {browser:true});
 console.log('PASS shopping foreground guard, text fallback, package matching and unrelated launch');

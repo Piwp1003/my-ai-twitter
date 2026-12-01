@@ -69,8 +69,27 @@
         }
     });
 
-    let takeoutPage;
-    function openTakeout() {
+    let takeoutPage, takeoutReady = false, takeoutQuery = '';
+    // Executed inside the isolated shopping page. The only argument is plain search text.
+    function fillTakeoutSearch(query) {
+        if (location.origin !== 'https://h5.waimai.meituan.com') return;
+        const inputs = Array.from(document.querySelectorAll('input')).filter(input =>
+            ['search', 'text'].includes(input.type) && !input.disabled && !input.readOnly &&
+            input.getClientRects().length && (input.type === 'search' ||
+                /搜|商家|商品|店名/.test([input.placeholder, input.getAttribute('aria-label')].join(' '))));
+        if (inputs.length !== 1) return;
+        const input = inputs[0];
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, query);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        const buttons = Array.from(input.form?.querySelectorAll('button') || []).filter(button =>
+            !button.disabled && button.getClientRects().length && button.textContent.trim() === '搜索');
+        if (buttons.length === 1) buttons[0].click();
+    }
+    function applyTakeoutQuery() {
+        if (!takeoutQuery || !takeoutReady) return;
+        takeoutPage.evalJS('(' + fillTakeoutSearch.toString() + ')(' + JSON.stringify(takeoutQuery) + ')');
+    }
+    function openTakeout(query = '') {
         const url = 'https://h5.waimai.meituan.com/waimai/mindex/home';
         const webview = window.plus?.webview;
         if (!webview) {
@@ -78,18 +97,29 @@
             return;
         }
         try {
+            takeoutQuery = query;
             if (!takeoutPage) {
+                takeoutReady = false;
                 const page = webview.create(url, 'gy-personal-takeout', {
                     plusrequire: 'none', backButtonAutoControl: 'hide',
                     titleNView: { titleText: '美团外卖', buttons: [
-                        { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => page.hide() }
+                        { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => { takeoutQuery = ''; page.hide(); } },
+                        { text: '填入搜索词', width: '88px', fontSize: '14px', onclick: applyTakeoutQuery }
                     ] }
                 });
                 takeoutPage = page;
+                page.addEventListener('loaded', () => {
+                    if (takeoutPage !== page) return;
+                    const first = !takeoutReady;
+                    takeoutReady = true;
+                    if (first) applyTakeoutQuery();
+                });
                 page.addEventListener('close', () => { if (takeoutPage === page) takeoutPage = null; });
             }
             takeoutPage.show();
-        } catch { window.alert('美团购物页未能打开，请关闭后重试。'); }
+            applyTakeoutQuery();
+            return true;
+        } catch { window.alert('美团购物页未能打开，请关闭后重试。'); return false; }
     }
 
     async function locationDraft(button) {

@@ -11,7 +11,7 @@ const c = {
     confirm: () => confirm, alert() {},
     plus: {
         webview: { create(url, id, options) {
-            const page = { url, options, show() {}, hide() {}, addEventListener(name, cb) { this[name] = cb; } };
+            const page = { url, options, show() {}, hide() {}, evalJS(code) { this.script = code; }, addEventListener(name, cb) { this[name] = cb; } };
             pages.push(page);
             return page;
         } },
@@ -29,6 +29,17 @@ assert.equal(pages[0].options.plusrequire, 'none');
 pages[0].close();
 api.openTakeout();
 assert.equal(pages.length, 2);
+api.openTakeout('蜜雪冰城');
+pages[1].loaded();
+const searchInput = {type:'search',getClientRects:()=>[{}],dispatchEvent(){},form:null};
+const NativeInput = function(){};
+Object.defineProperty(NativeInput.prototype,'value',{set(value){this.query=value;}});
+const web = {location:{origin:'https://example.com'},document:{querySelectorAll:()=>[searchInput]},HTMLInputElement:NativeInput,Event};
+vm.runInNewContext(pages[1].script,web);
+assert.equal(searchInput.query,undefined);
+web.location.origin='https://h5.waimai.meituan.com';
+vm.runInNewContext(pages[1].script,web);
+assert.equal(searchInput.query,'蜜雪冰城');
 confirm = false;
 await api.locationDraft(button);
 assert.equal(requests, 0);
