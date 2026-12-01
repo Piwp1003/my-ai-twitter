@@ -138,6 +138,66 @@
         } catch { window.alert('美团购物页未能打开，请关闭后重试。'); return false; }
     }
 
+    // Serialized into the shopping WebView. Read only store names on the matching results route.
+    function readStoreNames(query, prefix) {
+        const url = new URL(location.href);
+        if (url.origin !== 'https://h5.waimai.meituan.com' || url.pathname !== '/waimai/mindex/searchresults' ||
+            url.searchParams.get('keyword') !== query) return;
+        const names = new Set();
+        for (const el of document.querySelectorAll('[class*="shopCard_"] [class*="nameLine_"] [class^="name_"], [class*="shopListItem_"] [class*="shopName_"]')) {
+            if (el.closest('[class*="recommend"],[class*="Recommend"]')) continue;
+            const box = el.getBoundingClientRect();
+            if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight || getComputedStyle(el).visibility !== 'visible') continue;
+            const name = el.innerText.trim();
+            if (name.length > 0 && name.length <= 80 && !/[<>\x00-\x1f]/.test(name)) names.add(name);
+            if (names.size === 5) break;
+        }
+        if (names.size) document.title = prefix + JSON.stringify([...names]);
+    }
+
+    async function searchTakeout(query, check) {
+        if (!openTakeout(query)) return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
+        const page = takeoutPage;
+        const prefix = 'gy-stores-' + takeoutSequence + ':';
+        const opened = {ok:true,pageShown:true,searchRequested:true};
+        function matchingPage() {
+            if (takeoutPage !== page) return false;
+            const url = new URL(page.getURL());
+            return url.origin === 'https://h5.waimai.meituan.com' && url.pathname === '/waimai/mindex/searchresults' &&
+                url.searchParams.get('keyword') === query;
+        }
+        return new Promise(resolve => {
+            let done = false;
+            function finish(stores = []) {
+                if (done) return;
+                done = true;
+                clearInterval(poll);
+                clearTimeout(timeout);
+                try { page.removeEventListener('titleUpdate', onTitle); } catch { /* Already closed. */ }
+                resolve({...opened,stores});
+                if (stores.length) window.plus.nativeUI?.toast?.('已读到 ' + stores.length + ' 家店铺，点「返回聊天」查看');
+            }
+            function onTitle(event) {
+                try {
+                    check?.();
+                    if (done || !matchingPage() || typeof event.title !== 'string' || event.title.length > 600 || !event.title.startsWith(prefix)) return;
+                    const names = JSON.parse(event.title.slice(prefix.length));
+                    if (Array.isArray(names) && names.length && names.length <= 5 && names.every(n =>
+                        typeof n === 'string' && n.trim() && n.length <= 80 && !/[<>\x00-\x1f]/.test(n))) finish([...new Set(names)]);
+                } catch { /* Ignore unrelated titles or a page that just closed. */ }
+            }
+            const poll = setInterval(() => {
+                try {
+                    check?.();
+                    if (takeoutPage !== page) return finish();
+                    if (matchingPage()) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ')');
+                } catch { finish(); }
+            }, 500);
+            const timeout = setTimeout(finish, 16000);
+            page.addEventListener('titleUpdate', onTitle);
+        });
+    }
+
     async function locationDraft(button) {
         if (button.disabled) return;
         const session = currentChatSessionId;
@@ -162,5 +222,5 @@
         } catch { if (session === currentChatSessionId) window.alert('未取得位置，请检查系统定位和谷雨的位置权限。'); }
         finally { button.disabled = false; }
     }
-    window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, locationDraft });
+    window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, searchTakeout, locationDraft });
 })();

@@ -212,6 +212,7 @@
             if (!intent) return {ok:false,error:'takeout_request_unclear',err:'请在当前消息写明要搜的店名，例如「美团搜蜜雪冰城」。',actionAccepted:false};
             if (!window.plus?.webview) return {ok:false,error:'android_webview_unavailable',err:'需要在安卓谷雨内打开美团网页。',actionAccepted:false};
             if (!window.gyShoppingCard?.openTakeout) return {ok:false,error:'shopping_module_unavailable',err:'购物网页模块未加载，请检查更新后重新打开谷雨。',actionAccepted:false};
+            if (intent.query && window.gyShoppingCard.searchTakeout) return window.gyShoppingCard.searchTakeout(intent.query, env.check);
             if (!window.gyShoppingCard.openTakeout(intent.query))
                 return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
             return {ok:true,pageShown:true,searchRequested:!!intent.query};
@@ -511,7 +512,7 @@
     function evidenceFor(server, name, result) {
         if (server.kind !== 'builtin' || result.ok !== true || !result.data) return '';
         const d = result.data;
-        if (name === 'guyu_takeout_browser' && d.pageShown) return d.searchRequested ? 'takeout_query' : 'takeout_open';
+        if (name === 'guyu_takeout_browser' && d.pageShown) return d.stores?.length ? 'takeout_stores' : d.searchRequested ? 'takeout_query' : 'takeout_open';
         if (name === 'meituan_search' && d.page === 'results') return 'search';
         if (name === 'meituan_choose_store' && d.page === 'store') return 'store';
         if (name === 'meituan_add_item' && Number.isInteger(d.verifiedAdded) && d.verifiedAdded > 0) return 'cart';
@@ -523,7 +524,7 @@
         return '';
     }
     function replyReceipt(session, role, task, state) {
-        const attempts = (task.reportItems || []).map(i => Object.freeze({ tool: i.name, status: i.status, physical: !!i.physical, evidence: i.evidence || '', code: i.code || '' }));
+        const attempts = (task.reportItems || []).map(i => Object.freeze({ tool: i.name, status: i.status, physical: !!i.physical, evidence: i.evidence || '', code: i.code || '', ...(i.storeNames ? {storeNames:Object.freeze(i.storeNames.slice())} : {}) }));
         const receipt = Object.freeze({ session: String(session), role: String(role), taskId: task.id, state, at: Date.now(), attempts: Object.freeze(attempts) });
         REPLY_RECEIPTS.add(receipt); return receipt;
     }
@@ -537,7 +538,9 @@
         const confirmed = new Set(receipt.attempts.map(i => i.evidence).filter(Boolean));
         const labels = { search: '读取到本次搜索结果', store: '读取到指定店铺页面', cart: '核对到购物车数量增加', checkout: '读取到结算页面（不代表已下单或付款）', paid_order: '核验到已确认对应的订单为已支付（仅观察结果，不代表本轮执行付款）', pending_order: '核验到已确认对应的订单仍未完成付款' };
         labels.takeout_open = '已打开谷雨内的美团外卖网页';
-        labels.takeout_query = '已请求打开美团搜索页并带上搜索词。店铺结果仍需在页面核对；可点顶部「搜索」重试';
+        labels.takeout_query = '已打开美团搜索页，这次没有读到可核对的店名。店铺结果仍需在页面核对';
+        labels.takeout_stores = '本次美团搜索在屏幕上显示了这些店铺：\n' +
+            (receipt.attempts.find(i => i.evidence === 'takeout_stores')?.storeNames || []).map((name,i) => (i+1) + '. ' + name).join('\n');
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -839,6 +842,7 @@
             }
             const code = result.data && /^[a-z_]{1,64}$/.test(result.data.error || '') ? result.data.error : result.error || '';
             const item = { id: call.id, tool: x ? (x.t.title || x.t.name) : call.fn, name: x ? x.t.name : call.fn, status: result.status, error: result.error, bad: result.ok !== true, summary, physical: !!(x && x.s.kind === 'builtin' && phoneTaskTool(x.t.name)), evidence: x ? evidenceFor(x.s, x.t.name, result) : '', code, server: x ? (x.s.name || x.s.url || x.s.command) : '', argsText, out, ms: Date.now() - t0 };
+            if (item.evidence === 'takeout_stores') item.storeNames = result.data.stores.slice(0,5);
             items.push(item);
             window.gyMcpTasks.step(task.id, result.ok);
             L.unshift({ taskId: task.id, at: Date.now(), cid: String(c.id), who: c.name, tool: item.tool, server: item.server, args: argsText, out: (x && x.s.kind === 'builtin' && x.t.name === 'meituan_search' && result.data?.error === 'channel_unverified' ? result.text.slice(0, 65000) : out.slice(0, x && x.s.kind === 'builtin' && ['meituan_inspect', 'meituan_search'].includes(x.t.name) && ['unknown_layout', 'target_app_changed'].includes(result.data?.error) ? 3000 : 800)), ms: item.ms, status: item.status, error: item.error, err: item.bad });

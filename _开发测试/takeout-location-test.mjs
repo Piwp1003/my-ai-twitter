@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { chromium } from 'playwright';
+import { launchBrowser } from './_launch.mjs';
 
 const input = { value: '想吃面', dispatchEvent() {}, focus() {} };
 const pages = [];
@@ -50,6 +52,33 @@ assert.match(pages.at(-1).options.titleNView.titleText,/牛肉面/);
 pages.at(-1).options.titleNView.buttons[0].onclick();
 api.openTakeout();
 assert(pages.at(-1).url.endsWith('/mindex/home'));
+let poll, timeout;
+Object.assign(c,{URL, setInterval(fn){poll=fn;},setTimeout(fn){timeout=fn;},clearInterval(){},clearTimeout(){}});
+const read = api.searchTakeout('蜜雪冰城');
+const results = pages.at(-1);
+results.url = 'https://h5.waimai.meituan.com/waimai/mindex/searchresults?keyword=其他';
+poll();
+assert.equal(results.script,undefined);
+results.url = results.url.replace('其他','蜜雪冰城');
+poll();
+const browser = await launchBrowser(chromium);
+try {
+    const tab = await browser.newPage();
+    await tab.route('**/*',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:
+        '<div class="shopCard_test"><div class="nameLine_test"><span class="name_test">蜜雪冰城（东门店）</span></div><div class="product_test"><span class="name_test">冰鲜柠檬水</span></div></div>' +
+        '<div class="shopCard_test" hidden><div class="nameLine_test"><span class="name_test">隐藏店</span></div></div>'}));
+    await tab.goto(results.url);
+    await tab.evaluate(results.script);
+    results.ontitleUpdate({title:await tab.title()});
+    assert.deepEqual(Array.from((await read).stores),['蜜雪冰城（东门店）']);
+} finally {await browser.close();}
+const abandoned = api.searchTakeout('面条');
+api.openTakeout();
+poll();
+assert.equal((await abandoned).stores.length,0);
+const slow = api.searchTakeout('面条');
+timeout();
+assert.equal((await slow).stores.length,0);
 confirm = false;
 await api.locationDraft(button);
 assert.equal(requests, 0);

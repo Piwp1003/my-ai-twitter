@@ -32,6 +32,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     if(browser){
         c.plus.webview={};
         c.gyShoppingCard={openTakeout(query){queries.push(query);return true}};
+        if(browser==='model') c.gyShoppingCard.searchTakeout=async query=>{queries.push(query);return {ok:true,pageShown:true,searchRequested:true,stores:['蜜雪冰城（东门店）']};};
     }
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
     const invocation={};
@@ -44,8 +45,8 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         assert.deepEqual(queries,['蜜雪冰城']);
         if(browser==='model') assert(text>0); else assert.equal(text,0);
         assert.equal(JSON.parse(items[0].argsText).query,'蜜雪冰城');
-        assert.equal(items[0].evidence,'takeout_query');
-        assert.match(c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply,/店铺结果仍需在页面核对/);
+        assert.equal(items[0].evidence,browser==='model'?'takeout_stores':'takeout_query');
+        assert.match(c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply,browser==='model'?/1\. 蜜雪冰城（东门店）/:/店铺结果仍需在页面核对/);
     }else if(blocked){
         assert.equal(opened.length,0);
         assert.equal(items[0].code,'shopping_backend_unavailable');
