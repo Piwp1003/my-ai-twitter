@@ -69,5 +69,52 @@
         }
     });
 
-    window.gyShoppingCard = Object.freeze({ fromResult, html });
+    let takeoutPage;
+    function openTakeout() {
+        const url = 'https://h5.waimai.meituan.com/waimai/mindex/home';
+        const webview = window.plus?.webview;
+        if (!webview) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+            return;
+        }
+        try {
+            if (!takeoutPage) {
+                const page = webview.create(url, 'gy-personal-takeout', {
+                    plusrequire: 'none', backButtonAutoControl: 'hide',
+                    titleNView: { titleText: '美团外卖', buttons: [
+                        { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => page.hide() }
+                    ] }
+                });
+                takeoutPage = page;
+                page.addEventListener('close', () => { if (takeoutPage === page) takeoutPage = null; });
+            }
+            takeoutPage.show();
+        } catch { window.alert('美团购物页未能打开，请关闭后重试。'); }
+    }
+
+    async function locationDraft(button) {
+        if (button.disabled) return;
+        const session = currentChatSessionId;
+        const role = myCharacters.find(c => String(c.id) === String(session));
+        if (!role) return window.alert('请先打开要分享位置的角色私聊。');
+        if (!window.confirm('获取一次真实位置，放入与「' + role.name + '」的聊天草稿？点击发送后，坐标会进入聊天记录，并可能随聊天发送给模型服务。')) return;
+        button.disabled = true;
+        try {
+            const geo = window.plus?.geolocation || navigator.geolocation;
+            if (!geo) throw new Error();
+            const pos = await new Promise((ok, fail) => geo.getCurrentPosition(ok, fail, {
+                enableHighAccuracy: true, maximumAge: 0, timeout: 15000, geocode: false
+            }));
+            if (session !== currentChatSessionId) return;
+            const { latitude, longitude, accuracy } = pos.coords;
+            if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new Error();
+            const accuracyText = Number.isFinite(accuracy) && accuracy > 0 ? '（精度约 ' + Math.ceil(accuracy) + ' 米）' : '';
+            const input = document.getElementById('chatInput');
+            input.value += (input.value ? ' ' : '') + '我的位置：纬度 ' + latitude.toFixed(5) + '，经度 ' + longitude.toFixed(5) + accuracyText;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        } catch { if (session === currentChatSessionId) window.alert('未取得位置，请检查系统定位和谷雨的位置权限。'); }
+        finally { button.disabled = false; }
+    }
+    window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, locationDraft });
 })();
