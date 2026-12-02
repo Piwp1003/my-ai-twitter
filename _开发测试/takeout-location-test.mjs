@@ -54,7 +54,7 @@ api.openTakeout();
 assert(pages.at(-1).url.endsWith('/mindex/home'));
 let poll, timeout;
 Object.assign(c,{URL, setInterval(fn){poll=fn;},setTimeout(fn){timeout=fn;},clearInterval(){},clearTimeout(){}});
-const read = api.searchTakeout('蜜雪冰城');
+const read = api.searchTakeout('蜜雪冰城',undefined,undefined,true);
 const results = pages.at(-1);
 results.url = 'https://example.org/';
 poll();
@@ -78,7 +78,10 @@ try {
     assert.match(title,/stores_read/);
     results.getTitle = () => title;
     poll();
-    assert.deepEqual(Array.from((await read).stores),['蜜雪冰城（东门店）']);
+    const result=await read;
+    assert.deepEqual(Array.from(result.stores),['蜜雪冰城（东门店）']);
+    assert.equal(result.meals[0].store,'蜜雪冰城（东门店）');
+    assert.equal(result.meals[0].dish,'冰鲜柠檬水');
 } finally {await browser.close();}
 const submitted=[];
 const abandoned = api.searchTakeout('面条',undefined,term=>{submitted.push(term);return true;});

@@ -24,6 +24,8 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         smartFetch:async(url,req)=>{
             const b=JSON.parse(req.body);
             if(b.messages?.some(m=>m.content.includes('仅输出从 1 开始的序号'))){chosen++;return {ok:true,json:async()=>({choices:[{message:{content:'2'}}]})};}
+            if(b.messages?.some(m=>m.content.includes('仅输出一个简短的美团搜索词')))return {ok:true,json:async()=>({choices:[{message:{content:'牛肉面'}}]})};
+            if(b.messages?.some(m=>m.content.includes('从实际店名、菜名中选一份')))return {ok:true,json:async()=>({choices:[{message:{content:'1'}}]})};
             if(b.tools)return {ok:false,status:400,json:async()=>({error:{message:'tools not supported'}})};
             text++;
             const calls=text===1?[{tool:'s0__'+tool,args}]:[];
@@ -33,17 +35,21 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     if(browser){
         c.plus.webview={};
         c.gyShoppingCard={openTakeout(query){queries.push(query);return true}};
+        if(browser==='meal') c.gyShoppingCard.searchTakeout=async(q,_,__,withMeals)=>{assert.equal(q,'牛肉面');assert.equal(withMeals,true);return {ok:true,pageShown:true,stores:['面馆'],meals:[{store:'面馆',dish:'红烧牛肉面'}]};};
         if(browser==='choose') c.gyShoppingCard.searchTakeout=async (query,check,again)=>{queries.push(query);repeat=again;return {ok:true,pageShown:true,searchRequested:true,stores:[query+'（东门店）',query+'（南门店）']};};
         if(browser==='model') c.gyShoppingCard.searchTakeout=async query=>{queries.push(query);return {ok:true,pageShown:true,searchRequested:true,stores:['蜜雪冰城（东门店）']};};
     }
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
     const invocation={};
-    const items=await c.gyMcpDecide('c',browser==='choose'?'美团搜蜜雪冰城，你自己选一家':browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
+    const items=await c.gyMcpDecide('c',browser==='meal'?'帮我点个外卖，你选':browser==='choose'?'美团搜蜜雪冰城，你自己选一家':browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
     assert(items?.length===1);
     assert.equal(x.actions().length,0);
     assert.equal(c.gyMcpExecution.status().pending,0);
     assert.equal(c.gyMcpExecution.status().blocked,false);
-    if(browser==='choose'){
+    if(browser==='meal'){
+        const reply=c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply;
+        assert.match(reply,/红烧牛肉面/);assert.match(reply,/本轮未下单/);
+    }else if(browser==='choose'){
         const sent=[];
         const input={value:''};
         c.currentChatSessionId='c';
@@ -85,4 +91,5 @@ await run('open_app',{name:'网易云音乐'},{blocked:false});
 await run('open_app',{}, {browser:true});
 await run('guyu_takeout_browser',{query:'蜜雪冰城'}, {browser:'model'});
 await run('guyu_takeout_browser',{}, {browser:'choose'});
+await run('guyu_takeout_browser',{}, {browser:'meal'});
 console.log('PASS shopping foreground guard, text fallback, package matching and unrelated launch');

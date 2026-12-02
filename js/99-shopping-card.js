@@ -70,6 +70,7 @@
     });
 
     let takeoutPage, takeoutSequence = 0;
+    const cashierPages = new WeakSet();
     // Runs in the isolated platform page, without access to the native bridge.
     function fillTakeoutSearch(query) {
         if (location.origin !== 'https://h5.waimai.meituan.com' ||
@@ -109,7 +110,7 @@
             const page = webview.create(url, 'gy-takeout-' + (++takeoutSequence), {
                 plusrequire: 'none', backButtonAutoControl: 'close',
                 titleNView: { titleText: query ? '美团搜索 · ' + query : '美团外卖', buttons: [
-                    { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => page.close() },
+                    { text: '返回聊天', width: '85px', fontSize: '14px', onclick: () => cashierPages.has(page) ? page.hide() : page.close() },
                     { text: '搜索', width: '60px', fontSize: '14px', onclick: () => {
                         if (takeoutPage !== page) return;
                         window.plus.nativeUI.prompt('输入要搜的商家或商品', event => {
@@ -123,7 +124,7 @@
             });
             const previous = takeoutPage;
             takeoutPage = page;
-            previous?.close();
+            if (previous && !cashierPages.has(previous)) previous.close();
             let pending = !!query;
             page.addEventListener('loaded', () => {
                 if (takeoutPage !== page || !pending) return;
@@ -141,16 +142,17 @@
     }
 
     // Serialized into the shopping WebView. Read only store names on the matching results route.
-    function readStoreNames(query, prefix) {
+    function readStoreNames(query, prefix, withMeals) {
         const url = new URL(location.href);
         if (url.origin !== 'https://h5.waimai.meituan.com') return;
-        function report(stage, names = []) {
-            const title = prefix + JSON.stringify({stage,names});
+        function report(stage, names = [], meals = []) {
+            const title = prefix + JSON.stringify({stage,names,meals});
             if (document.title !== title) document.title = title;
         }
         if (url.pathname.replace(/\/$/, '') !== '/waimai/mindex/searchresults') return report('waiting_results_page');
         if (url.searchParams.get('keyword') !== query) return report('keyword_mismatch');
         const names = new Set();
+        const meals = [];
         const rows = document.querySelectorAll('[class*="shopCard_"] [class*="nameLine_"] > [class*="name_"], [class*="shopListItem_"] [class*="shopName_"]');
         for (const el of rows) {
             if (el.closest('[class*="recommend"],[class*="Recommend"]')) continue;
@@ -158,16 +160,26 @@
             if (!box.width || !box.height || box.bottom <= 0 || box.top >= innerHeight || getComputedStyle(el).visibility !== 'visible') continue;
             const name = el.innerText.trim();
             if (name.length > 0 && name.length <= 80 && !/[<>\x00-\x1f]/.test(name)) names.add(name);
+            if (withMeals && names.has(name)) {
+                const card = el.closest('[class*="shopCard_"]');
+                for (const label of card?.querySelectorAll('[class*="product_"] [class*="name_"]') || []) {
+                    const rect = label.getBoundingClientRect();
+                    const dish = label.innerText.trim();
+                    if (rect.width && rect.height && rect.bottom > 0 && rect.top < innerHeight &&
+                        dish && dish.length <= 60 && !/[<>\x00-\x1f]/.test(dish) && meals.length < 12 &&
+                        !meals.some(m => m.store === name && m.dish === dish)) meals.push({store:name,dish});
+                }
+            }
             if (names.size === 5) break;
         }
-        report(names.size ? 'stores_read' : rows.length ? 'no_visible_names' : 'no_store_elements', [...names]);
+        report(names.size ? 'stores_read' : rows.length ? 'no_visible_names' : 'no_store_elements', [...names], meals);
     }
 
-    async function searchTakeout(query, check, repeatSearch) {
+    async function searchTakeout(query, check, repeatSearch, withMeals = false) {
         if (!openTakeout(query, repeatSearch)) return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
         const page = takeoutPage;
         const prefix = 'gy-stores-' + takeoutSequence + ':';
-        const opened = {ok:true,pageShown:true,searchRequested:true};
+        const opened = {ok:true,pageShown:true,searchRequested:true,webVisit:takeoutSequence};
         let diagnostic = 'no_page_reply';
         function officialPage() {
             try { return new URL(page.getURL()).origin === 'https://h5.waimai.meituan.com'; }
@@ -175,20 +187,20 @@
         }
         return new Promise(resolve => {
             let done = false;
-            function finish(stores = []) {
+            function finish(stores = [], meals = []) {
                 if (done) return;
                 done = true;
                 clearInterval(poll);
                 clearTimeout(timeout);
                 try { page.removeEventListener('titleUpdate', onTitle); } catch { /* Already closed. */ }
-                resolve({...opened,stores,diagnostic});
+                resolve({...opened,stores,diagnostic,...(withMeals ? {meals} : {})});
                 if (stores.length) window.plus.nativeUI?.toast?.('已读到 ' + stores.length + ' 家店铺，点「返回聊天」查看');
             }
             function onTitle(event) {
                 try {
                     check?.();
-                    if (done || takeoutPage !== page || !officialPage() || typeof event.title !== 'string' || event.title.length > 650 || !event.title.startsWith(prefix)) return;
-                    const {stage,names} = JSON.parse(event.title.slice(prefix.length));
+                    if (done || takeoutPage !== page || !officialPage() || typeof event.title !== 'string' || event.title.length > (withMeals ? 3200 : 650) || !event.title.startsWith(prefix)) return;
+                    const {stage,names,meals} = JSON.parse(event.title.slice(prefix.length));
                     if (['waiting_results_page','keyword_mismatch','no_visible_names','no_store_elements'].includes(stage)) {
                         diagnostic = stage;
                         return;
@@ -196,7 +208,10 @@
                     if (stage === 'stores_read' && Array.isArray(names) && names.length && names.length <= 5 && names.every(n =>
                         typeof n === 'string' && n.trim() && n.length <= 80 && !/[<>\x00-\x1f]/.test(n))) {
                         diagnostic = stage;
-                        finish([...new Set(names)]);
+                        const offers = withMeals && Array.isArray(meals) ? meals.slice(0,12).filter(m =>
+                            names.includes(m?.store) && typeof m.dish === 'string' && m.dish.trim() &&
+                            m.dish.length <= 60 && !/[<>\x00-\x1f]/.test(m.dish)) : [];
+                        finish([...new Set(names)],offers);
                     }
                 } catch { /* Ignore unrelated titles or a page that just closed. */ }
             }
@@ -207,7 +222,7 @@
                     if (!officialPage()) { diagnostic = 'waiting_official_page'; return; }
                     if (diagnostic === 'waiting_official_page') diagnostic = 'no_page_reply';
                     if (typeof page.getTitle === 'function') onTitle({title:page.getTitle()});
-                    if (!done) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ')');
+                    if (!done) page.evalJS('(' + readStoreNames.toString() + ')(' + JSON.stringify(query) + ',' + JSON.stringify(prefix) + ',' + JSON.stringify(withMeals) + ')');
                 } catch { diagnostic = 'read_interrupted'; finish(); }
             }, 500);
             const timeout = setTimeout(finish, 28000);
@@ -239,5 +254,9 @@
         } catch { if (session === currentChatSessionId) window.alert('未取得位置，请检查系统定位和谷雨的位置权限。'); }
         finally { button.disabled = false; }
     }
+    window.gyMealWeb?.connect(window.gyOrderCard, {
+        current:visit => visit === takeoutSequence ? takeoutPage : null,
+        retain:page => cashierPages.add(page)
+    });
     window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, searchTakeout, locationDraft });
 })();

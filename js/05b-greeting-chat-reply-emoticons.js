@@ -376,6 +376,9 @@ function renderChatMessages() {
             if (msg.type === 'parcel' && msg.parcel && typeof gyParcelCardHtml === 'function') {
                 return __sep + gyParcelCardHtml(msg, idx);
             }
+            if (msg.type === 'realOrder' && window.gyOrderCard) {
+                return __sep + window.gyOrderCard.html(msg, currentChatSessionId);
+            }
             if (msg.type === 'shoppingItem' && window.gyShoppingCard) {
                 return __sep + window.gyShoppingCard.html(msg, currentChatSessionId);
             }

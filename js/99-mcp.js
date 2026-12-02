@@ -200,6 +200,7 @@
     };
     function takeoutIntent(text) {
         const message = String(text || '').trim().replace(/[。！!]+$/, '');
+        if (/^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:一份|个|份|一下)?(?:美团)?外卖(?:$|[，,。！!\s])/.test(message)) return {meal:true,choose:true};
         if (/^(?:请|帮我|请帮我)?打开(?:谷雨里的?|手机上的?)?美团(?:外卖)?(?:网页|购物页|外卖页)?$/.test(message)) return {query:''};
         const match = /^(?:请)?(?:帮我)?(?:打开|用|去|上|在)?美团(?:外卖)?(?:网页|购物页)?(?:里|上)?[，,\s]*(?:帮我)?(?:搜索一下|搜索|搜一搜|搜一下|搜|查一下|找一下)\s*(.{1,80})$/.exec(message);
         if (!match) return null;
@@ -212,6 +213,10 @@
             const text = String(env.text || '');
             const query = args.query?.trim();
             const intent = takeoutIntent(text) || (query && text.includes(query) && /美团|外卖/.test(text) && /搜|查|找/.test(text) && !/不要|别搜|不想|不用/.test(text) ? {query} : null);
+            if (intent?.meal) {
+                if (!query || query !== env.mealQuery) return {ok:false,error:'meal_query_missing',actionAccepted:false};
+                intent.query=query;
+            }
             if (!intent) return {ok:false,error:'takeout_request_unclear',err:'请在当前消息写明要搜的店名，例如「美团搜蜜雪冰城」。',actionAccepted:false};
             if (!window.plus?.webview) return {ok:false,error:'android_webview_unavailable',err:'需要在安卓谷雨内打开美团网页。',actionAccepted:false};
             if (!window.gyShoppingCard?.openTakeout) return {ok:false,error:'shopping_module_unavailable',err:'购物网页模块未加载，请检查更新后重新打开谷雨。',actionAccepted:false};
@@ -226,7 +231,7 @@
                 sendChatMessage();
                 return true;
             };
-            if (intent.query && window.gyShoppingCard.searchTakeout) return window.gyShoppingCard.searchTakeout(intent.query, env.check, repeatSearch);
+            if (intent.query && window.gyShoppingCard.searchTakeout) return window.gyShoppingCard.searchTakeout(intent.query, env.check, repeatSearch, !!intent.meal);
             if (!window.gyShoppingCard.openTakeout(intent.query, repeatSearch))
                 return {ok:false,error:'takeout_browser_open_failed',actionAccepted:false};
             return {ok:true,pageShown:true,searchRequested:!!intent.query};
@@ -538,7 +543,7 @@
         return '';
     }
     function replyReceipt(session, role, task, state) {
-        const attempts = (task.reportItems || []).map(i => Object.freeze({ tool: i.name, status: i.status, physical: !!i.physical, evidence: i.evidence || '', code: i.code || '', ...(i.storeNames ? {storeNames:Object.freeze(i.storeNames.slice()), selectedStore:i.selectedStore || '', choiceRequested:!!i.choiceRequested} : {}) }));
+        const attempts = (task.reportItems || []).map(i => Object.freeze({ tool: i.name, status: i.status, physical: !!i.physical, evidence: i.evidence || '', code: i.code || '', ...(i.storeNames ? {storeNames:Object.freeze(i.storeNames.slice()), selectedStore:i.selectedStore || '', choiceRequested:!!i.choiceRequested, meal:i.meal || '', mealStatus:i.mealStatus || ''} : {}) }));
         const receipt = Object.freeze({ session: String(session), role: String(role), taskId: task.id, state, at: Date.now(), attempts: Object.freeze(attempts) });
         REPLY_RECEIPTS.add(receipt); return receipt;
     }
@@ -558,6 +563,9 @@
         const selected = receipt.attempts.find(i => i.selectedStore && i.storeNames?.includes(i.selectedStore));
         if (selected) labels.takeout_stores += '\n我选「' + selected.selectedStore + '」';
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
+        const meal = receipt.attempts.find(i=>i.mealStatus);
+        if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') +
+            ({address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -861,7 +869,44 @@
             const item = { id: call.id, tool: x ? (x.t.title || x.t.name) : call.fn, name: x ? x.t.name : call.fn, status: result.status, error: result.error, bad: result.ok !== true, summary, physical: !!(x && x.s.kind === 'builtin' && phoneTaskTool(x.t.name)), evidence: x ? evidenceFor(x.s, x.t.name, result) : '', code, server: x ? (x.s.name || x.s.url || x.s.command) : '', argsText, out, ms: Date.now() - t0 };
             if (item.evidence === 'takeout_stores') {
                 item.storeNames = result.data.stores.slice(0,5);
-                if (takeoutIntent(userText)?.choose) {
+                if (takeoutIntent(userText)?.meal) {
+                    item.mealStatus = 'no_dish';
+                    let meals = (result.data.meals || []).filter(m=>item.storeNames.includes(m.store));
+                    if (!meals.length && window.gyMealWeb?.menu && result.data.webVisit) {
+                        const stores=item.storeNames;
+                        let index=0;
+                        if(stores.length>1){
+                            const answer=await task.wait(()=>plainChat(api,[
+                                {role:'system',content:'你是'+c.name+'。根据点餐委托，从真实候选店中选一家查看菜单。仅输出从1开始的店铺序号。'},
+                                {role:'user',content:JSON.stringify({request:userText,stores})}
+                            ],task.signal),'选店读取菜单',MODEL_TIMEOUT);
+                            index=/^[1-5]$/.test(answer.trim())?Number(answer.trim())-1:-1;
+                        }
+                        if(stores[index]) meals=await window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check}) || [];
+                    }
+                    let choice;
+                    if (meals.length) {
+                        try {
+                            const answer = await task.wait(()=>plainChat(api, [
+                                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只输出从1开始的序号。资料不足以确认明确的忌口、规格或预算时输出0。'},
+                                {role:'user',content:JSON.stringify({request:userText,options:meals})}
+                            ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
+                            if (/^([1-9]|1[0-2])$/.test(answer.trim())) choice=meals[Number(answer.trim())-1];
+                        } catch(e) { if(e.gyMcpStopped)throw e; }
+                    }
+                    if (choice) {
+                        item.selectedStore=choice.store; item.meal=choice.dish;
+                        task.check();
+                        try {
+                            item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
+                                id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
+                                instruction:userText,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                            }) : 'channel_unavailable';
+                        } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
+                    }
+                    out=JSON.stringify({...result.data,selectedStore:item.selectedStore,meal:item.meal,orderStatus:item.mealStatus});
+                    item.out=out;
+                } else if (takeoutIntent(userText)?.choose) {
                     item.choiceRequested = true;
                     if (item.storeNames.length === 1) item.selectedStore = item.storeNames[0];
                     else {
@@ -900,6 +945,15 @@
         let firstErr = null;
         const intent = takeoutIntent(userText);
         const browser = intent && tools.find(x => x.s.kind === 'builtin' && x.t.name === 'guyu_takeout_browser');
+        if (browser && intent.meal) {
+            const reply=await task.wait(()=>plainChat(api,[
+                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。用户委托你点外卖，请结合用户要求、口味和当前用餐时间决定搜哪种食物。仅输出一个简短的美团搜索词，不虚构店名或价格。'},
+                {role:'user',content:JSON.stringify({request:userText,recent:(task.history || []).slice(-6),hour:new Date().getHours()})}
+            ],task.signal),'决定外卖搜索词',MODEL_TIMEOUT);
+            const query=reply.trim();
+            if (!query || query.length>32 || /[<>\r\n]/.test(query)) throw Error('未取得有效的外卖搜索词');
+            env.mealQuery=query; intent.query=query;
+        }
         if (browser) await runCall({id:'takeout-' + task.id, fn:browser.fn, args:intent.query ? {query:intent.query} : {}});
         for (let round = 0; !browser && round < Math.max(1, Math.min(6, Number(C.rounds) || 3)); round++) {
             let r = null;
