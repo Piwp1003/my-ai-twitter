@@ -195,10 +195,20 @@
             return Object.keys(out).length ? out : null;
         } catch (e) { return null; }
     }
+    let transferMode = 'export', lastImport = null;
+    window.gyModTab = function(mode) {
+        if(mode === 'export') return window.gyModExportOpen();
+        transferMode = 'import';
+        if(lastImport) return window.gyModImportOpen(lastImport);
+        return ov('<div class="gsu-import-start"><h3>选择备份文件</h3><p>支持完整备份、分模块备份与插件数据备份。解析后先核对模块，再确认覆盖。</p><button type="button" onclick="gyModImportPick()">选择文件</button></div>');
+    };
     function ov(html) {
         let o = document.getElementById('gyModOv');
-        if (!o) { o = document.createElement('div'); o.id = 'gyModOv'; o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); }
-        o.innerHTML = `<div class="gymod-box">${html}</div>`; return o;
+        if (!o) { o = document.createElement('div'); o.id = 'gyModOv'; o.className = 'gy-blue-panel gsu-transfer'; o.setAttribute('data-gy-nopage','1'); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); }
+        o.innerHTML = `<header class="gsu-header"><button type="button" class="gy-unified-back" aria-label="返回" onclick="if(!window.gyReturnFeatureFrom?.(document.getElementById('gyModOv')))document.getElementById('gyModOv').remove()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><h1>导入与导出</h1></header><nav class="gsu-tabs"><button type="button" aria-selected="${transferMode==='export'}" onclick="gyModTab('export')">导出备份</button><button type="button" aria-selected="${transferMode==='import'}" onclick="gyModTab('import')">导入备份</button></nav><div class="gymod-box">${html}</div>`;
+        const main=document.querySelector('.main-content')?.getBoundingClientRect();if(main){o.style.setProperty('--gsu-left',Math.max(0,main.left)+'px');o.style.setProperty('--gsu-width',main.width+'px');}
+        const walker=document.createTreeWalker(o,NodeFilter.SHOW_TEXT);let node;while(node=walker.nextNode())node.textContent=node.textContent.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'');
+        const row=o.querySelector('.gymod-row');if(row){const count=document.createElement('span');count.className='gsu-export-summary';const update=()=>count.textContent='已选 '+o.querySelectorAll('input[data-m]:checked').length+' / '+o.querySelectorAll('input[data-m]').length+' 个模块';row.prepend(count);o.addEventListener('change',update);o.addEventListener('click',()=>queueMicrotask(update));update();} return o;
     }
     const css = document.createElement('style');
     css.textContent = `#gyModOv{position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -222,7 +232,7 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ---- 导出 ----
-    window.gyModExportOpen = function () {
+    window.gyModExportOpen = function () { transferMode='export';
         let d = {}; try { d = getFullDataSnapshot(); } catch (e) {}
         ov(`<h3>📦 分模块导出</h3><div class="gymod-tip">勾要带走的部分。导入时还能再挑一次。<span class="gymod-all" onclick="gyModAll(true)">全选</span> · <span class="gymod-all" onclick="gyModAll(false)">全不选</span></div>
             ${listHtml(MODS, d, m => m.id !== 'api')}
@@ -247,7 +257,7 @@
 
     // ---- 导入 ----
     let PENDING = null;
-    window.gyModImportPick = function () {
+    window.gyModImportPick = function () { transferMode='import'; if(!document.getElementById('gyModOv'))window.gyModTab('import');
         let inp = document.getElementById('gyModImportInput');
         if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'gyModImportInput'; inp.accept = '*/*'; inp.style.display = 'none'; inp.onchange = e => window.gyModImportFile(e); document.body.appendChild(inp); }
         if (typeof openFilePickerForApp === 'function') openFilePickerForApp('gyModImportInput'); else inp.click();
@@ -258,7 +268,7 @@
         fr.onload = () => { let d; try { d = JSON.parse(fr.result); } catch (e) { alert('不是合法的 JSON 文件'); return; } window.gyModImportOpen(d); };
         fr.readAsText(f, 'UTF-8');
     };
-    window.gyModImportOpen = function (file) {
+    window.gyModImportOpen = function (file) { transferMode='import';
         if (!file || typeof file !== 'object') { alert('这个文件认不出来'); return; }
         let data, ex = null, kind;
         if (file.__gyModular) { data = file.data || {}; ex = file.__gyExtra || null; kind = '分模块备份（' + (file.app || '') + ' ' + new Date(file.at || Date.now()).toLocaleDateString() + '）'; }
@@ -266,9 +276,9 @@
         else { data = Object.assign({}, file); ex = data.__gyExtra || null; delete data.__gyExtra; kind = '完整备份'; }
         const has = MODS.filter(m => m.extra ? !!(ex && Object.keys(ex.idb || {}).some(n => n !== 'guyuLiveMedia')) : keysOf(m, data).length > 0);
         if (!has.length) { alert('这个文件里没有能导入的内容'); return; }
-        PENDING = { data, ex };
+        PENDING = { data, ex }; lastImport=file;
         ov(`<h3>📦 分模块导入</h3><div class="gymod-tip">认出来是：<b>${esc(kind)}</b>。勾哪几块就只覆盖哪几块，没勾的保持现在的样子。<span class="gymod-all" onclick="gyModAll(true)">全选</span> · <span class="gymod-all" onclick="gyModAll(false)">全不选</span></div>
-            ${listHtml(has, data, m => m.id !== 'api' || !myApiKey)}
+            ${listHtml(has, data, m => m.id !== 'api')}
             <div class="gymod-warn" id="gyModWarn" data-mode="in"></div>
             <div class="gymod-tip">⚠️ 覆盖是整块换掉（比如勾了「角色与人设」，现在的角色列表会换成文件里的）。不放心的话先用上面「导出备份」存一份现在的。</div>
             <div class="gymod-row"><button onclick="document.getElementById('gyModOv').remove()">取消</button><button class="ok" onclick="gyModImportGo()">覆盖勾选的</button></div>`);
@@ -294,7 +304,7 @@
                 nExtra = await restore(part);
             }
         } catch (e) { alert('导入出错了：' + (e.message || e)); return; }
-        PENDING = null;
+        PENDING = null; lastImport=null;
         const o = document.getElementById('gyModOv'); if (o) o.remove();
         try { gyCloseAllOverlays(); } catch (e) {}
         try { updateUserMiniProfile(); updateGlobalBgStyles(); applyGlobalCSS(); updateCharSelects(); } catch (e) {}
@@ -306,7 +316,7 @@
     window.gyModList = () => MODS.map(m => ({ id: m.id, n: m.n }));
     function mount2() {
         const row = document.getElementById('gyExtraRow'); if (!row || document.getElementById('gyModRow')) return;
-        row.insertAdjacentHTML('afterend', `<div id="gyModRow" style="margin-top:10px;"><div class="form-hint" style="margin:0 0 8px;">📦 分模块：自己勾要哪几块（API、角色、聊天、记忆、推文、世界书、设置……）。导入时也能只挑其中几块覆盖，完整备份文件也认。</div><div style="display:flex; gap:10px; flex-wrap:wrap;"><button class="btn-secondary" style="margin-top:0;" onclick="gyModExportOpen()">📦 分模块导出</button><button class="btn-secondary" style="margin-top:0; color:#536471; border-color:#536471;" onclick="gyModImportPick()">📦 分模块导入</button></div></div>`);
+        row.insertAdjacentHTML('afterend', `<div id="gyModRow" style="margin-top:10px;"><div class="form-hint" style="margin:0 0 8px;">📦 分模块：自己勾要哪几块（API、角色、聊天、记忆、推文、世界书、设置……）。导入时也能只挑其中几块覆盖，完整备份文件也认。</div><div style="display:flex; gap:10px; flex-wrap:wrap;"><button class="btn-secondary" style="margin-top:0;" onclick="gyModExportOpen()">导入与导出</button></div></div>`);
     }
     mount2(); setInterval(mount2, 3000);
 })();

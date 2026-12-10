@@ -1,0 +1,475 @@
+[
+  {
+    "name": "1280: 真实角色卡、图片和签名",
+    "ok": true
+  },
+  {
+    "name": "1280: 桌面无纵向溢出",
+    "ok": true,
+    "detail": {
+      "height": 808,
+      "pageHeight": 648,
+      "pages": 5,
+      "overflow": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ids": 64,
+      "unique": 64,
+      "iconImages": 62,
+      "sb": "none",
+      "grip": "none",
+      "dock": 86
+    }
+  },
+  {
+    "name": "1280: 图标与组件分页无丢失或重复",
+    "ok": true,
+    "detail": 64
+  },
+  {
+    "name": "1280: 小猫图标、Dock、隐藏状态与横线",
+    "ok": true
+  },
+  {
+    "name": "1280: 发消息进入原聊天",
+    "ok": true,
+    "detail": {
+      "id": "9101",
+      "messages": [
+        {
+          "sender": 9101,
+          "text": "原有的聊天内容",
+          "timestamp": 1796910145089,
+          "vChk": 1,
+          "readBy": [
+            "me"
+          ]
+        },
+        {
+          "sender": "system",
+          "text": "✨ 今天是你和 测试角色 认识的第 1 天",
+          "timestamp": 1796910147603
+        }
+      ],
+      "roles": [
+        9101
+      ]
+    }
+  },
+  {
+    "name": "1280: 角色主页进入原资料页",
+    "ok": true
+  },
+  {
+    "name": "1280: 更换背景收进菜单",
+    "ok": true
+  },
+  {
+    "name": "1280: 资源库保留原入口",
+    "ok": true
+  },
+  {
+    "name": "1280: 无旧底栏遮挡与黑色玻璃覆盖",
+    "ok": true
+  },
+  {
+    "name": "所有注册应用的函数入口存在",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "原生入口 calendar",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": false,
+      "native": {},
+      "view": "profile"
+    }
+  },
+  {
+    "name": "原生入口 kit",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "kit",
+      "native": null,
+      "view": "featurePage"
+    }
+  },
+  {
+    "name": "原始功能 DOM kit",
+    "ok": true,
+    "detail": {
+      "exists": true,
+      "parent": "gyfpBody",
+      "text": 293,
+      "visible": true
+    }
+  },
+  {
+    "name": "原生入口 days",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "days",
+      "native": null,
+      "view": "featurePage"
+    }
+  },
+  {
+    "name": "原始功能 DOM days",
+    "ok": true,
+    "detail": {
+      "exists": true,
+      "parent": "gySpaceContent",
+      "text": 817,
+      "visible": true
+    }
+  },
+  {
+    "name": "原生入口 now",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "now",
+      "native": null,
+      "view": "featurePage"
+    }
+  },
+  {
+    "name": "原始功能 DOM now",
+    "ok": true,
+    "detail": {
+      "exists": true,
+      "parent": "gyfpBody",
+      "text": 415,
+      "visible": true
+    }
+  },
+  {
+    "name": "原生入口 emo",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "emo",
+      "native": null,
+      "view": "featurePage"
+    }
+  },
+  {
+    "name": "原始功能 DOM emo",
+    "ok": true,
+    "detail": {
+      "exists": true,
+      "parent": "gihLibrary",
+      "text": 311,
+      "visible": true
+    }
+  },
+  {
+    "name": "原生入口 book",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "book",
+      "native": null,
+      "view": "featurePage"
+    }
+  },
+  {
+    "name": "原始功能 DOM book",
+    "ok": true,
+    "detail": {
+      "exists": true,
+      "parent": "gySpaceContent",
+      "text": 110,
+      "visible": true
+    }
+  },
+  {
+    "name": "原生入口 wallet",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "book",
+      "native": null,
+      "view": "home"
+    }
+  },
+  {
+    "name": "原账单弹窗",
+    "ok": true
+  },
+  {
+    "name": "原生入口 photos",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "book",
+      "native": null,
+      "view": "home"
+    }
+  },
+  {
+    "name": "原相册弹窗",
+    "ok": true
+  },
+  {
+    "name": "原生入口 set",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "set",
+      "native": null,
+      "view": "settings"
+    }
+  },
+  {
+    "name": "原生入口 chars",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "chars",
+      "native": null,
+      "view": "characterCenter"
+    }
+  },
+  {
+    "name": "原生入口 home",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "home",
+      "native": null,
+      "view": "home"
+    }
+  },
+  {
+    "name": "原生入口 music",
+    "ok": true,
+    "detail": {
+      "ok": true,
+      "app": "home",
+      "native": null,
+      "view": "home"
+    }
+  },
+  {
+    "name": "1280: 没有小手机入口异常",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "1280: 页面没有脚本错误",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "390: 真实角色卡、图片和签名",
+    "ok": true
+  },
+  {
+    "name": "390: 桌面无纵向溢出",
+    "ok": true,
+    "detail": {
+      "height": 844,
+      "pageHeight": 684,
+      "pages": 5,
+      "overflow": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ids": 64,
+      "unique": 64,
+      "iconImages": 62,
+      "sb": "none",
+      "grip": "none",
+      "dock": 86
+    }
+  },
+  {
+    "name": "390: 图标与组件分页无丢失或重复",
+    "ok": true,
+    "detail": 64
+  },
+  {
+    "name": "390: 小猫图标、Dock、隐藏状态与横线",
+    "ok": true
+  },
+  {
+    "name": "390: 发消息进入原聊天",
+    "ok": true,
+    "detail": {
+      "id": "9101",
+      "messages": [
+        {
+          "sender": 9101,
+          "text": "原有的聊天内容",
+          "timestamp": 1796910164789,
+          "vChk": 1,
+          "readBy": [
+            "me"
+          ]
+        },
+        {
+          "sender": "system",
+          "text": "✨ 今天是你和 测试角色 认识的第 1 天",
+          "timestamp": 1796910167048
+        }
+      ],
+      "roles": [
+        9101
+      ]
+    }
+  },
+  {
+    "name": "390: 角色主页进入原资料页",
+    "ok": true
+  },
+  {
+    "name": "390: 更换背景收进菜单",
+    "ok": true
+  },
+  {
+    "name": "390: 资源库保留原入口",
+    "ok": true
+  },
+  {
+    "name": "390: 无旧底栏遮挡与黑色玻璃覆盖",
+    "ok": true
+  },
+  {
+    "name": "控制中心保留音乐盒与原设置入口",
+    "ok": true
+  },
+  {
+    "name": "控制中心直达原音乐盒",
+    "ok": true
+  },
+  {
+    "name": "返回桌面关闭上一软件并进入日历",
+    "ok": true
+  },
+  {
+    "name": "原组件注册表仍可选全部组件",
+    "ok": true
+  },
+  {
+    "name": "旧布局分页、保存与重载不丢内容",
+    "ok": true,
+    "detail": {
+      "same": true,
+      "name": "自定义日记",
+      "img": "./img/phone-cat/cat-wall-pair.png",
+      "wall": "#cceedd",
+      "note": "原便签内容",
+      "bg": "rgb(204, 238, 221)"
+    }
+  },
+  {
+    "name": "390: 没有小手机入口异常",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "390: 页面没有脚本错误",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "320: 真实角色卡、图片和签名",
+    "ok": true
+  },
+  {
+    "name": "320: 桌面无纵向溢出",
+    "ok": true,
+    "detail": {
+      "height": 640,
+      "pageHeight": 488,
+      "pages": 6,
+      "overflow": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "ids": 64,
+      "unique": 64,
+      "iconImages": 62,
+      "sb": "none",
+      "grip": "none",
+      "dock": 86
+    }
+  },
+  {
+    "name": "320: 图标与组件分页无丢失或重复",
+    "ok": true,
+    "detail": 64
+  },
+  {
+    "name": "320: 小猫图标、Dock、隐藏状态与横线",
+    "ok": true
+  },
+  {
+    "name": "320: 发消息进入原聊天",
+    "ok": true,
+    "detail": {
+      "id": "9101",
+      "messages": [
+        {
+          "sender": 9101,
+          "text": "[语音]原有的聊天内容",
+          "timestamp": 1796910178414,
+          "vChk": 1,
+          "readBy": [
+            "me"
+          ]
+        },
+        {
+          "sender": "system",
+          "text": "✨ 今天是你和 测试角色 认识的第 1 天",
+          "timestamp": 1796910180687
+        }
+      ],
+      "roles": [
+        9101
+      ]
+    }
+  },
+  {
+    "name": "320: 角色主页进入原资料页",
+    "ok": true
+  },
+  {
+    "name": "320: 更换背景收进菜单",
+    "ok": true
+  },
+  {
+    "name": "320: 资源库保留原入口",
+    "ok": true
+  },
+  {
+    "name": "320: 无旧底栏遮挡与黑色玻璃覆盖",
+    "ok": true
+  },
+  {
+    "name": "320: 没有小手机入口异常",
+    "ok": true,
+    "detail": []
+  },
+  {
+    "name": "320: 页面没有脚本错误",
+    "ok": true,
+    "detail": []
+  }
+]

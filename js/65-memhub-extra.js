@@ -47,6 +47,8 @@
     //   save(c)：改 / 删完之后它自己存（插件的数据不在角色卡里）；on()：返回 false 时（功能关了）这一节不显示
     window.gyMemExAdd = function (def) { if (!def || !def.k) return; const i = LISTS.findIndex(x => x.k === def.k); if (i >= 0) LISTS[i] = def; else LISTS.push(def); try { paint(); } catch (e) {} };
     window.gyMemExList = () => LISTS.map(x => x.k);
+    // 书式总览直接复用完整登记表；不以功能开关过滤历史数据。
+    window.gyMemExSources = () => ({ texts: TEXTS.slice(), lists: LISTS.slice() });
     function html(c) {
         const texts = TEXTS.map(t => {
             const v = t.get(c) || '';
@@ -67,6 +69,7 @@
         return `<div class="gyme-title">🧩 其它记忆 <span>各个功能里 TA 记下的事。改完点别处就存；删了就真没了</span></div>${texts}${lists}${empty.length ? `<div class="gyme-none" style="margin-top:8px">还没内容的：${esc(empty.join('、'))}</div>` : ''}`;
     }
     function paint() {
+        if (window.gyMemoryBookRefresh) { window.gyMemoryBookRefresh(); return; }
         const box = document.getElementById('memoryHubContent'); if (!box) return;
         let el = document.getElementById('gyMemExtra');
         const id = cur(), c = id != null && !String(id).startsWith('g_') ? charOf(id) : null;

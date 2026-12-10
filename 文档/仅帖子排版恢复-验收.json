@@ -1,0 +1,51 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "page": "home",
+      "width": 1440,
+      "lightTheme": true
+    },
+    {
+      "page": "detail",
+      "width": 1440,
+      "lightTheme": true
+    },
+    {
+      "page": "profile",
+      "width": 1440,
+      "lightTheme": true
+    },
+    {
+      "page": "home",
+      "width": 390,
+      "lightTheme": true
+    },
+    {
+      "page": "detail",
+      "width": 390,
+      "lightTheme": true
+    },
+    {
+      "page": "profile",
+      "width": 390,
+      "lightTheme": true
+    },
+    {
+      "page": "home",
+      "width": 320,
+      "lightTheme": true
+    },
+    {
+      "page": "detail",
+      "width": 320,
+      "lightTheme": true
+    },
+    {
+      "page": "profile",
+      "width": 320,
+      "lightTheme": true
+    }
+  ],
+  "errors": []
+}

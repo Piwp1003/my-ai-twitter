@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "previewOnly": true,
+  "textTapbackReplyEdit": true,
+  "voiceRecordSimulationAndTranscript": true,
+  "inkEffectAndSchedule": true,
+  "contactCardAndInfo": true,
+  "mobileListAndPanels": true,
+  "darkMode": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

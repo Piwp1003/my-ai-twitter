@@ -1,0 +1,24 @@
+{
+  "version": 383,
+  "date": "2026-12-08",
+  "nativeStoreAndReload": true,
+  "nativeHandlersConnected": true,
+  "compactListAndBubbles": true,
+  "desktopInfoAndMobile": true,
+  "draftsPerThread": true,
+  "bilingualBubble": true,
+  "tapbackReplyEdit": true,
+  "inkEffects": true,
+  "scheduleAndCheckin": true,
+  "contactShare": true,
+  "recordingAndTrackCleanup": true,
+  "nativePhotoGamesAlbumGroupAndFaceTimeRoutes": true,
+  "nativeWalletSpend": true,
+  "crossAppSwitch": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

@@ -1,0 +1,116 @@
+{
+  "items": [
+    [
+      "growth",
+      "TA的成长日志",
+      "成长变化",
+      "sun"
+    ],
+    [
+      "influenced",
+      "TA被你影响",
+      "成长变化",
+      "heart"
+    ],
+    [
+      "echo",
+      "口头禅互相传染",
+      "成长变化",
+      "chat"
+    ],
+    [
+      "eyes",
+      "TA眼中的你",
+      "成长变化",
+      "book"
+    ],
+    [
+      "secretPlan",
+      "TA的秘密计划",
+      "故事与旧物",
+      "star"
+    ],
+    [
+      "dreams",
+      "TA 的梦",
+      "故事与旧物",
+      "sun"
+    ],
+    [
+      "memo",
+      "TA 的备忘录",
+      "生活",
+      "book"
+    ],
+    [
+      "past",
+      "TA的往事",
+      "故事与旧物",
+      "book"
+    ],
+    [
+      "tapes",
+      "TA的录像带",
+      "故事与旧物",
+      "play"
+    ],
+    [
+      "oldBox",
+      "TA的旧物箱",
+      "故事与旧物",
+      "grid"
+    ]
+  ],
+  "routes": {
+    "growth": [
+      "gyxEvolve",
+      "gyxEvolveOpen",
+      "gyxEvolveOv"
+    ],
+    "influenced": [
+      "gyxInfl",
+      "gyxInflOpen",
+      "gyxInflOv"
+    ],
+    "echo": [
+      "gyxEcho",
+      "gyxEchoOpen",
+      "gyxEchoOv"
+    ],
+    "eyes": [
+      "gyxEye",
+      "gyxEyeOpen",
+      "gyxEyeOv"
+    ],
+    "secretPlan": [
+      "gyxPlan",
+      "gyxPlanOpen",
+      "gyxPlanOv"
+    ],
+    "dreams": [
+      "gyxDream",
+      "gyxDreamOpen",
+      "gyxDrOv"
+    ],
+    "memo": [
+      "gyxMemo",
+      "gyxMemoOpen",
+      "gyxTMemoOv"
+    ],
+    "past": [
+      "gyxPast",
+      "gyxPastOpen",
+      "gyxPastOv"
+    ],
+    "tapes": [
+      "gyxTapes",
+      "gyxTapesOpen",
+      "gyxTapesOv"
+    ],
+    "oldBox": [
+      "gyxBox",
+      "gyxBoxOpen",
+      "gyxBoxOv"
+    ]
+  }
+}

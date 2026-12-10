@@ -26,7 +26,7 @@
     };
     // ① 家：挂在已有页面顶上的一排入口
     const HOSTS = [
-        { host: 'gallery', name: '相册', kids: ['emoticon', 'charPhoto', 'gyxAlbum', 'gyxMoment', 'gyxMeme', 'gyxDuo', 'gyxAvatar'], at: () => document.querySelector('#gyGalleryBody') },
+        { host: 'gallery', name: '相册', kids: ['emoticon', 'charPhoto', 'gyxAlbum', 'gyxMoment', 'gyxMeme', 'gyxDuo'], at: () => document.querySelector('#gyGalleryBody') },
         { host: 'days', name: '我们的日子', kids: ['gyxAnniv', 'gyxBday', 'gyxFest'], at: () => { const m = document.querySelector('#gydayModal .gyday-box'); return m && m.children[1]; } },
         { host: 'wallet', name: '钱包', kids: ['gyxBook'], at: () => { const b = document.getElementById('upWalletBox'); return b && b.firstElementChild; } },
         { host: 'intro', name: '开场动画', kids: ['gyxIntro'], at: () => { const t = document.querySelector('.gymd-tabs'); return t && t.querySelector('span.on') && /开场/.test(t.querySelector('span.on').textContent) ? t.nextElementSibling : null; } }
@@ -62,9 +62,9 @@
             pg('TA 给你的', '🎁', ['gyxPlan', 'gyxDream', 'gyxDoodle', 'gyxMystic']),
             pg('没说出口的', '🤐', ['@inner', '@phone', 'gyxMemo', 'gyxPast', 'gyxTapes', 'gyReasoningVault', 'gyxDraft', 'gyxErase', 'gyxRegen'])] },
         { id: 'hub_life', icon: '🏠', title: '生活', color: ['#feca57', '#f39c12'], desc: '小屋、收藏、钱和商城、记录', pages: [
-            pg('小屋', '🏠', ['gyxHome', 'gyx3dRoom', 'gyxGrow']),
-            pg('收藏', '🍁', ['gyxDrop', 'gyxBox', 'gyxSill']),
-            pg('钱和商城', '💰', ['gysPdd', 'gyxBook', 'gyxJar', 'mall', 'gyxShop']),
+            pg('小屋', '🏠', ['gyHomeWorld']),
+            pg('收藏', '🍁', ['gyxDrop', 'gyxBox']),
+            pg('钱和商城', '💰', ['gysPdd', 'gyxBook', 'gyxJar']),
             pg('记录', '📔', ['map', 'kit', 'period', 'moodbook', 'gyxCare'])] },
         { id: 'hub_world', icon: '🌐', title: '世界', color: ['#48dbfb', '#0abde3'], desc: '身边的人、外面、换个世界', pages: [
             pg('身边的人', '👥', ['grapevine', 'factionNetwork', 'npc', 'gyxScoop', 'gyxOnTime']),
@@ -78,8 +78,8 @@
             pg('听和看', '🎬', ['gyxListen', 'timePlace', 'gyxLang', 'gyxReact']),
             pg('记忆', '❄️', ['gyxRoll', 'gyxNotes', 'promptLib'])] },
         { id: 'hub_custom', icon: '⚙️', title: '个性化', set: true, desc: '美化、小手机、声音和文件、开关和后台', pages: [
-            pg('美化', '🎨', ['gySkinBox', 'gyxBubble', 'gyxStTheme', 'gyxDayNight', 'gyxMoodSkin', 'charSprite', 'gyxSwipe', 'intro']),
-            pg('小手机', '📱', ['gyxPhoneW', 'gyxPet', 'gyx3d', 'gyx3dVoice', 'gyxCall', 'gyxPing']),
+            pg('美化', '🎨', ['gyDressUnified', 'gyAppearanceUnified', 'gyxSwipe']),
+            pg('小手机', '📱', ['gyx3dVoice', 'gyxCall', 'gyxPing']),
             pg('声音和文件', '🎙️', ['voice', 'folder', 'chatstat']),
             pg('开关和后台', '🎛️', ['@allsw', 'gyxSwitch', 'gyxSaver', 'gyxVary', 'gyxGen'])] }
     ];
@@ -95,7 +95,7 @@
     const HOME_COLOR = { gameHall: ['#ff9f43', '#ee5a24'], gallery: ['#a29bfe', '#6c5ce7'] };
     const HOME_TITLE = { gameHall: ['🎮', '游戏'], gallery: ['🖼️', '相册'] };
     // 直接不在小功能里出现的：八卦网（「日常」里已经有）；进了聊天 🎮 的游戏
-    const HIDE0 = ['gossip'];
+    const HIDE0 = ['gyxHot','gyxHotList','gyxApps','gyxBrief','gyxWake','gyxNight','gyxWeather','gyxDual','gossip','gyxSpice','gyxBond','kit','gyxVary','gyxGen','gyxLevel','gyxBadge','gyxLetter','gyxReact','promptLib','gyxNotes','gyxRoll','timePlace','gyxFair','gossip','gyxSide','gyxOnTime','gyxScoop','gyxListen','gyxPing','folder','gyxSwipe','gyxGood','gyxRecapCfg','gyGuide','gyHelp'];
     // 🎵 10/28：音乐类都塞进网易云了（音乐盒 = 网易云「本地」，深夜电台 / 共享歌单 / 留声机 / TA写给你的歌 都在网易云里）——网易云开着就不单独出图标；把网易云关了它们会回来
     const MUSIC_IN = ['music', 'gyxRadio', 'gyxList', 'gyxSong', 'gyxTape'];
     const muOn = () => { try { return !!(window.GYS && window.GYS.APPS && window.GYS.APPS.music) && (!window.GYX || !window.GYX.on || window.GYX.on('gysMusic')); } catch (e) { return false; } };
@@ -105,12 +105,12 @@
     const hideNow = () => HIDE0.concat(muOn() ? MUSIC_IN : [], dyOn() ? WATCH_IN : []);
     const HIDE = { forEach: f => hideNow().forEach(f), [Symbol.iterator]: function* () { yield* hideNow(); } };
     const GAME_IDS = ['gyxQuest', 'gyxHunt', 'gyxPick', 'gyxTrpg', 'gyxFish', 'gyxReal', 'gyxSeek', 'gyxLoop', 'gyxRoom', 'gyxFate', 'gyxSoup', 'gyxShow', 'gyxCase', 'gyxWave'];
-    // 设置类：从小功能挪到「设置 → 🧰 功能设置」
-    const SET_IDS = ['hub_chatset', 'hub_custom', '@play', 'gyHelp', 'mcp'];   // 283：这几个在 设置 → 🧰 功能设置，不在小功能首页
+    // 功能设置已归回小功能；仅新玩法开关留在设置的“更多设置”。
+    const SET_IDS = ['@play'];
 
     const feats = () => (typeof GY_MINI_FEATURES !== 'undefined' ? GY_MINI_FEATURES : []);
     const featOf = id => feats().find(f => f.id === id);
-    const memberOf = id => { if (id[0] === '@') { const p = PSEUDO[id]; try { return p && p.ok() ? Object.assign({ id }, p) : null; } catch (e) { return null; } } const f = featOf(id); return f ? { id, icon: f.icon, title: f.title, desc: f.desc, open: f.onOpen, plugin: /^gyx/.test(id) } : null; };
+    const memberOf = id => { if(window.gyRelationshipAlias?.(id)||window.gyLifeSpaceAlias?.(id)||window.gyGameHallAlias?.(id)||window.gyImageHubAlias?.(id)||window.gyApiConfigAlias?.(id))return null; if (id[0] === '@') { const p = PSEUDO[id]; try { return p && p.ok() ? Object.assign({ id }, p) : null; } catch (e) { return null; } } const f = featOf(id); return f ? { id, icon: f.icon, title: f.title, desc: f.desc, open: f.onOpen, plugin: /^gyx/.test(id) } : null; };
     const membersOf = F => { const h = new Set(HIDE); return F.kids.filter(k => !h.has(k)).map(memberOf).filter(Boolean); };
     const liveFolder = F => membersOf(F).length >= 2;     // 只剩一个的话就不套合集了，直接平铺
     const catOf = f => { const c = f.cat || CAT[f.id] || '生活'; return CATS.some(x => x[0] === c) ? c : '陪伴'; };
@@ -337,7 +337,7 @@
             const rows = F.pages.map(P => { const L = fidsOfPage(F, P); if (!L.length) return ''; const key = F.id + '/' + P.id; KEYS[key] = L; return row(key, P.icon, (F.color || ['#8e8e93'])[1] || '#8e8e93', P.title, L); }).filter(Boolean);
             if (rows.length) h += `<div class="gyhb-sgh">${F.icon} ${esc(F.title)}${/chatset|custom/.test(F.id) ? '（设置里）' : ''}</div><div class="gyhb-sgrp">${rows.join('')}</div>`;
         });
-        const G = GAME_IDS.filter(fid => X.FEATS.some(f => f.id === fid)).map(fid => ({ fid, m: memberOf(fid) || { title: (X.FEATS.find(f => f.id === fid) || {}).n, icon: '🎮' } }));
+        const G = GAME_IDS.filter(fid => !window.gyLifeSpaceAlias?.(fid) && !window.gyGameHallAlias?.(fid) && X.FEATS.some(f => f.id === fid)).map(fid => ({ fid, m: memberOf(fid) || { title: (X.FEATS.find(f => f.id === fid) || {}).n, icon: '🎮' } }));
         if (G.length) { KEYS.games = G; h += `<div class="gyhb-sgh">🎮 游戏</div><div class="gyhb-sgrp">${row('games', '🎮', '#5856d6', '游戏厅里的', G)}</div>`; }
         let pr = 0; try { pr = +localStorage.getItem('gyPlayPruned') || 0; } catch (e) {}
         h += `<div class="gyhb-sgh">以前装过的插件</div><div class="gyhb-sgrp"><div class="gyhb-srow"><span class="t">${pr ? `已经自动拿掉了 ${pr} 个` : '没有要拿掉的'}<small>数据都还在，开关跟原来一样</small></span></div></div>`;
@@ -493,7 +493,7 @@
         if (!on()) { document.querySelectorAll('.gyhub-in').forEach(e => e.remove()); return; }
         HOSTS.forEach(h => {
             const at = h.at(); if (!at || !at.parentNode) return;
-            const kids = h.kids.map(featOf).filter(Boolean);
+            const kids = h.kids.filter(id=>!window.gyLifeSpaceAlias?.(id)&&!window.gyImageHubAlias?.(id)).map(featOf).filter(Boolean);
             const cur = at.parentNode.querySelector(':scope > .gyhub-in');
             if (!kids.length) { if (cur) cur.remove(); return; }
             const sig = kids.map(k => k.id).join(',');
@@ -505,7 +505,7 @@
         });
     }
     // 改名：「日子」→「我们的日子」、「图库」→「相册」
-    const RENAME = { days: ['我们的日子', '认识第几天、纪念日、生日——还有纪念日惊喜、给 TA 过生日'], gallery: ['相册', '图库、表情包、角色发图片、TA 的相册、表情包工坊、合照、情侣头像——图片都在这一个地方'] };
+    const RENAME = { days: ['我们的日子', '认识第几天、纪念日、生日——还有纪念日惊喜、给 TA 过生日'], gallery: ['图片与相册', '相册、表情库、TA 的照片、合照与表情包创作'] };
     function rename() {
         Object.keys(RENAME).forEach(id => {
             const f = featOf(id); if (!f) return;
@@ -520,7 +520,7 @@
         menu.querySelectorAll('[data-gyhub]').forEach(e => e.remove());
         if (!on()) return;
         const L = SET_IDS.map(id => featOf(id) || (PSEUDO[id] && (() => { try { return PSEUDO[id].ok(); } catch (e) { return false; } })() ? Object.assign({ id }, PSEUDO[id]) : null)).filter(Boolean); if (!L.length) return;
-        const sep = document.createElement('div'); sep.className = 'set-menu-sep'; sep.dataset.gyhub = '1'; sep.textContent = '🧰 功能设置（从小功能挪过来的设置类）';
+        const sep = document.createElement('div'); sep.className = 'set-menu-sep'; sep.dataset.gyhub = '1'; sep.textContent = '更多设置';
         menu.appendChild(sep);
         L.forEach(f => {
             const b = document.createElement('button'); b.type = 'button'; b.className = 'set-entry'; b.dataset.core = '1'; b.dataset.gyhub = '1';

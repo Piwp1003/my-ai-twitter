@@ -1,0 +1,35 @@
+/* The approved phone layout, displayed in its own viewport, without a nested site shell. */
+html:root,html:root body.bakery-phone-preview{width:100%;height:100%;min-height:0!important;margin:0!important;overflow:hidden!important;background:#fbf5e8!important}
+body.bakery-phone-preview>.preview-label,body.bakery-phone-preview .intro-panel,body.bakery-phone-preview .preview-controls,body.bakery-phone-preview .device-caption,body.bakery-phone-preview>.cat-page-sticker{display:none!important}
+body.bakery-phone-preview .studio{height:100dvh!important;min-height:0!important;width:100%;display:flex!important;align-items:center;justify-content:center;gap:0!important;padding:20px!important;overflow:hidden;background:radial-gradient(ellipse at 10% 15%,#f8e7af70,transparent 45%),radial-gradient(ellipse at 85% 80%,#efdbcc59,transparent 40%)}
+body.bakery-phone-preview .phone-holder{width:auto!important;height:auto!important;flex:none;display:flex;justify-content:center;align-items:center}
+body.bakery-phone-preview .device{width:min(390px,calc((100dvh - 40px)*.462))!important;height:min(844px,calc(100dvh - 40px))!important;min-height:0!important;max-height:none!important;max-width:none!important;border:7px solid #584a3f!important;border-radius:47px!important;box-shadow:0 20px 65px #8d6f3825,0 3px 9px #7f684627!important;--ink:#95784d;--muted:#b59e76;--accent:#bc9959;--tile:#fffaf0ce;--tile-border:#fffdf4;--wall:linear-gradient(150deg,#fff9e6,#fcf0d4 62%,#f8ead7)}
+body.bakery-phone-preview .phone-screen{height:100%;width:100%;min-height:0;overflow:hidden}
+body.bakery-phone-preview #screen{min-height:0}
+body.bakery-phone-preview #status,body.bakery-phone-preview .home-indicator,body.bakery-phone-preview .island{display:none!important}
+body.bakery-phone-preview .home{overflow:hidden!important;min-height:0;touch-action:pan-x}
+body.bakery-phone-preview .home-scroll{overflow-y:hidden!important;overscroll-behavior-y:none}
+body.bakery-phone-preview .home-greeting{display:none!important}
+body.bakery-phone-preview .device.cat-theme:not(.dark):not(.custom-wall) .wallpaper{background:linear-gradient(145deg,#fff9e8,#fcf2dc 60%,#f7e8d8)!important}
+body.bakery-phone-preview .device.cat-theme:not(.dark):not(.custom-wall) .wallpaper::after{background-size:70px,58px,36px,24px 24px,24px 24px!important;opacity:.25!important;background-position:right 13px bottom 165px,left 22px bottom 244px,right 40px top 52%,0 0,0 0!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .widget,body.bakery-phone-preview .cat-theme:not(.dark) .material-widget{background:linear-gradient(140deg,#fffdf6e8,#fff4dedd)!important;border:1px solid #fffff5!important;border-radius:22px!important;box-shadow:0 4px 12px #b99c5f0c!important;color:#a08a60!important}
+body.bakery-phone-preview .cat-theme :is(.collage-paper,.collage-note,.collage-card){background:#fffdf4eb!important;border-color:#e9d7ae!important;box-shadow:0 3px 10px #bd9e6620!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .widget-collage::after{background:repeating-linear-gradient(90deg,#e8ca8e59,#e8ca8e59 3px,#fff5d775 3px,#fff5d775 7px)!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .app-icon{background:linear-gradient(145deg,#fffdf7f2,#fff5dabe)!important;border-color:#fffef6!important;border-radius:16px!important;box-shadow:0 2px 7px #b39a5b10!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .app-name{color:#a18a60!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .dock{background:#fffdf2c2!important;border-color:#fffdf5!important;box-shadow:0 6px 15px #be9f5c0a!important;flex-shrink:0}
+body.bakery-phone-preview .cat-theme:not(.dark) .app-badge{background:#d7ac8c!important;color:#fffdf6!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .page-dots .on{background:#c8a261!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .character-home{background:linear-gradient(145deg,#fffaf0f5,#faf0dbf0)!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .character-caption span,body.bakery-phone-preview .cat-theme:not(.dark) .character-top{color:#a18a60!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .character-primary{color:#ad8c56!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .character-hero{border:0!important;box-shadow:0 6px 23px #a78a5914!important}
+body.bakery-phone-preview .character-title h1{color:#fffaf0!important;text-shadow:0 2px 8px #21190f35}
+body.bakery-phone-preview .character-title :is(p,span){color:#fff9e8cc!important}
+body.bakery-phone-preview .character-index{color:#fff9e8dc!important}
+body.bakery-phone-preview .character-top>span[role=button]{cursor:pointer}
+body.bakery-phone-preview .character-top>span[role=button]:focus-visible{outline:1px dashed #bca06c;outline-offset:5px;border-radius:5px}
+body.bakery-phone-preview .cat-theme:not(.dark) .sheet{background:#fffbf2f5!important;color:#9b8056!important;border-color:#fffdf8!important}
+body.bakery-phone-preview .cat-theme:not(.dark) .control-tile.on{background:#e5c986!important;color:#8a6b39!important}
+@media(max-width:600px){body.bakery-phone-preview .studio{padding:0!important;background:#fff7e6!important}body.bakery-phone-preview .phone-holder{width:100%!important;height:100%!important}body.bakery-phone-preview .device{width:100%!important;height:100%!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.bakery-phone-preview .device::before{display:none!important}}
+@media(prefers-reduced-motion:reduce){body.bakery-phone-preview *{animation:none!important;transition:none!important}}

@@ -1,0 +1,19 @@
+{
+  "version": 379,
+  "date": "2026-12-06",
+  "nativePostSavedAndReloaded": true,
+  "roleIdentityIndependentFromGeneration": true,
+  "nativeGenerationArguments": true,
+  "missingApiKeepsDraftAndUnlocksPublish": true,
+  "multilineEnterDoesNotPublish": true,
+  "nativeLibraryAndDirectUpload": true,
+  "quoteRemoveAndPost": true,
+  "locationAndZeroStats": true,
+  "homeDraftHandoffAndReopen": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

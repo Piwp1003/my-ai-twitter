@@ -169,7 +169,7 @@
         panel.appendChild(more);
     }
     function hookPanel() {
-        try { if (typeof GY_SETTINGS_PANELS !== 'undefined') GY_SETTINGS_PANELS.auto = '🎛️ 全部开关'; } catch (e) {}
+        try { if (typeof GY_SETTINGS_PANELS !== 'undefined') GY_SETTINGS_PANELS.auto = '功能控制'; } catch (e) {}
         const op0 = window.openSettingsPanel;
         if (typeof op0 === 'function' && !op0.__gysw) {
             window.openSettingsPanel = function (k) {
@@ -400,6 +400,9 @@
     // 跳过来并定位
     window.gyOpenAllSwitches = function (q) {
         try {
+            if (typeof window.gyOpenControlCenter === 'function') {
+                return window.gyOpenControlCenter(q ? 'auto' : 'features', q || '');
+            }
             if (typeof switchMainView === 'function') switchMainView('settings');
             if (typeof openSettingsPanel === 'function') openSettingsPanel('auto');
             setTimeout(() => {
@@ -432,7 +435,7 @@
             // 设置各页、记忆总览里的开关：留在原处，不收（v161 起）
             // 各功能页
             document.querySelectorAll('input[type="checkbox"][onchange]').forEach(el => {
-                if (el.closest('#setPanel-auto') || el.closest('.gysw-moved') || el.classList.contains('gysw-moved')) return;
+                if (el.closest('#gwsDialog,#gymapModal.gws-live') || el.closest('#setPanel-auto') || el.closest('.gysw-moved') || el.classList.contains('gysw-moved')) return;
                 if (el.closest('#view-settings') || el.closest('#view-memory-hub')) return;
                 const oc = el.getAttribute('onchange') || '';
                 const m = MOD.find(x => x.hide.test(oc));

@@ -72,9 +72,10 @@
                     outingFreePct: 30 }
     };
 
+    const outingFreePct = () => { const n = Number(S.settings?.outingFreePct); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 30; };
     async function save() { try { if (LF) await LF.setItem(KEY, JSON.parse(JSON.stringify(S))); } catch (e) { console.warn('[钱包] 存档失败', e); } }
     async function load() {
-        try { if (LF) { const d = await LF.getItem(KEY); if (d && typeof d === 'object') S = Object.assign(S, d); } } catch (e) {}
+        try { if (LF) { const d = await LF.getItem(KEY); if (d && typeof d === 'object') { const defaults = { ...S.settings }; S = Object.assign(S, d); S.settings = { ...defaults, ...(d.settings && typeof d.settings === 'object' ? d.settings : {}) }; } } } catch (e) {}
         if (!S.me || typeof S.me !== 'object') S.me = { cards: [], defaultCard: '' };
         if (!Array.isArray(S.me.cards)) S.me.cards = [];
         if (!S.chars || typeof S.chars !== 'object') S.chars = {};
@@ -474,6 +475,20 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
         cards: ownerId => ensureCards(ownerId).cards.slice(),
         total: totalOf, debt: debtOf, log: id => logOf(id).slice(),
         pay, earn,
+        async updateCard(ownerId, cardId, values) {
+            const c = cardOf(ownerId, cardId); if (!c) throw Error('这张卡已不存在');
+            const balance = Number(values.balance), limit = Number(values.limit);
+            if (!String(values.name || '').trim() || !KINDS[values.kind] || !/^\d{4}$/.test(values.no4 || '') || !Number.isFinite(balance) || !Number.isFinite(limit)) throw Error('请检查卡片名称、类型、后四位和金额');
+            Object.assign(c, { name: String(values.name).trim(), kind: values.kind, no4: values.no4, balance: Math.round(balance * 100) / 100, limit: Math.round(limit * 100) / 100 });
+            await save(); touched(); return c;
+        },
+        async removeCard(ownerId, cardId) {
+            const w = walletOf(ownerId); if (!w.cards.some(c => c.id === cardId)) return;
+            if (w.cards.length <= 1) throw Error('请至少保留一种支付方式');
+            w.cards = w.cards.filter(c => c.id !== cardId);
+            if (w.defaultCard === cardId) w.defaultCard = w.cards[0].id;
+            await save(); touched();
+        },
         async send({ from = 'me', to, amt, note: memo = '', kind = 'transfer', cardId } = {}) {
             if (!on('walletOn')) return null;
             const n = Math.round((Number(amt) || 0) * 100) / 100;
@@ -509,7 +524,7 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
         async outing({ charId, spot, mins }) {
             if (!on('walletOn') || !on('walletOuting')) return null;
             // ① 一定概率就是出去走走、一分钱没花（默认 30%，在钱包页里可调）
-            const freeP = Math.max(0, Math.min(100, Number(S.settings.outingFreePct))) / 100;
+            const freeP = outingFreePct() / 100;
             if (Math.random() < (isNaN(freeP) ? 0.3 : freeP)) return { total: 0, nothing: true };
             // ② 随机拿一到三样"这趟花在哪儿"
             const POOL = [
@@ -717,8 +732,8 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
                 </select>
             </div>
             <div class="gywl-set">
-                <span>什么都没花的概率　<b id="gywlFreeLab">${Number(S.settings.outingFreePct)}%</b></span>
-                <input type="range" min="0" max="100" step="5" value="${Number(S.settings.outingFreePct)}"
+                <span>什么都没花的概率　<b id="gywlFreeLab">${outingFreePct()}%</b></span>
+                <input type="range" min="0" max="100" step="5" value="${outingFreePct()}"
                     oninput="document.getElementById('gywlFreeLab').innerText=this.value+'%'"
                     onchange="gyWalletSet('outingFreePct', parseInt(this.value))">
             </div>
@@ -813,6 +828,7 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
         }).join('');
         ov.innerHTML = `<div class="modal-box gybl" style="width:94%;max-width:420px;max-height:86vh;display:flex;flex-direction:column;">
             <div class="gybl-top">
+                ${document.body.classList.contains('gyphm') ? '<button type="button" class="pm-bill-back" aria-label="返回" onclick="gyBillClose()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5-7 7 7 7"/></svg></button>' : ''}
                 <h3 style="margin:0;">🧾 ${esc(nameOf(billWho))}的账单</h3>
                 <span style="cursor:pointer;font-size:20px;color:#8b98a5;" onclick="gyBillClose()">×</span>
             </div>

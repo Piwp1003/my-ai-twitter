@@ -1,0 +1,361 @@
+{
+  "version": 376,
+  "date": "2026-12-06",
+  "entryOnly": true,
+  "active": [
+    {
+      "id": "relations",
+      "title": "关系",
+      "group": "故事与记录"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "神秘学加量",
+      "group": "故事与记录"
+    },
+    {
+      "id": "gyHomeWorld",
+      "title": "家与世界",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gysPdd",
+      "title": "拼多多",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyxCare",
+      "title": "反向养成",
+      "group": "生活与探索"
+    },
+    {
+      "id": "npc",
+      "title": "NPC 列表",
+      "group": "生活与探索"
+    },
+    {
+      "id": "now",
+      "title": "此刻",
+      "group": "生活与探索"
+    },
+    {
+      "id": "web_explore",
+      "title": "联网探索",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gysWechat",
+      "title": "微信",
+      "group": "软件"
+    },
+    {
+      "id": "gysWeibo",
+      "title": "微博",
+      "group": "软件"
+    },
+    {
+      "id": "gysBubble",
+      "title": "泡泡",
+      "group": "软件"
+    },
+    {
+      "id": "gysRed",
+      "title": "小红书",
+      "group": "软件"
+    },
+    {
+      "id": "gysDouban",
+      "title": "豆瓣",
+      "group": "软件"
+    },
+    {
+      "id": "gysImsg",
+      "title": "iMessage",
+      "group": "软件"
+    },
+    {
+      "id": "gysMusic",
+      "title": "网易云音乐",
+      "group": "软件"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "抖音",
+      "group": "软件"
+    },
+    {
+      "id": "gyComm",
+      "title": "社区",
+      "group": "软件"
+    },
+    {
+      "id": "gyDressUnified",
+      "title": "装扮商城",
+      "group": "功能设置"
+    },
+    {
+      "id": "gyAppearanceUnified",
+      "title": "角色形象",
+      "group": "功能设置"
+    },
+    {
+      "id": "gyxCall",
+      "title": "来电",
+      "group": "功能设置"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "省电模式",
+      "group": "功能设置"
+    },
+    {
+      "id": "gyDownload",
+      "title": "下载安装包",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gameHall",
+      "title": "游戏厅",
+      "group": "游戏"
+    },
+    {
+      "id": "stories",
+      "title": "故事",
+      "group": "故事与记录"
+    },
+    {
+      "id": "letters-diary",
+      "title": "信件与日记",
+      "group": "故事与记录"
+    },
+    {
+      "id": "anonymous-forum",
+      "title": "匿名论坛",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyMemoriesUnified",
+      "title": "回忆收藏",
+      "group": "故事与记录"
+    },
+    {
+      "id": "gyDailyUnified",
+      "title": "TA 的日常",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyTogetherUnified",
+      "title": "一起陪伴",
+      "group": "相处与陪伴"
+    },
+    {
+      "id": "gySupportUnified",
+      "title": "帮助与客服",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyCognitionUnified",
+      "title": "设定与认知",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyMorningUnified",
+      "title": "晨昏陪伴",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gallery",
+      "title": "图片与相册",
+      "group": "生活与探索"
+    },
+    {
+      "id": "mcp",
+      "title": "我的 MCP",
+      "group": "生活与探索"
+    },
+    {
+      "id": "gyUnspokenUnified",
+      "title": "未说出口",
+      "group": "生活与探索"
+    },
+    {
+      "id": "settings:auto",
+      "title": "功能控制",
+      "group": "功能设置"
+    }
+  ],
+  "registry": [
+    {
+      "id": "gysWeibo",
+      "title": "微博"
+    },
+    {
+      "id": "gysBubble",
+      "title": "泡泡"
+    },
+    {
+      "id": "gysRed",
+      "title": "小红书"
+    },
+    {
+      "id": "gysDouban",
+      "title": "豆瓣"
+    },
+    {
+      "id": "gysImsg",
+      "title": "iMessage"
+    },
+    {
+      "id": "gyxList",
+      "title": "共享歌单"
+    },
+    {
+      "id": "gysMusic",
+      "title": "网易云音乐"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "抖音"
+    },
+    {
+      "id": "gysPdd",
+      "title": "拼多多"
+    },
+    {
+      "id": "gysWechat",
+      "title": "微信"
+    },
+    {
+      "id": "gyComm",
+      "title": "社区"
+    },
+    {
+      "id": "hub_ta",
+      "title": "TA 的"
+    },
+    {
+      "id": "hub_soft",
+      "title": "软件"
+    },
+    {
+      "id": "web_explore",
+      "title": "联网探索"
+    },
+    {
+      "id": "gyDownload",
+      "title": "下载安装包"
+    },
+    {
+      "id": "gameHall",
+      "title": "游戏厅"
+    },
+    {
+      "id": "stories",
+      "title": "故事"
+    },
+    {
+      "id": "letters-diary",
+      "title": "信件与日记"
+    },
+    {
+      "id": "anonymous-forum",
+      "title": "匿名论坛"
+    },
+    {
+      "id": "gyAppearanceUnified",
+      "title": "角色形象"
+    },
+    {
+      "id": "gyDressUnified",
+      "title": "装扮商城"
+    },
+    {
+      "id": "gyHomeWorld",
+      "title": "家与世界"
+    },
+    {
+      "id": "gyMemoriesUnified",
+      "title": "回忆收藏"
+    },
+    {
+      "id": "gyDailyUnified",
+      "title": "TA 的日常"
+    },
+    {
+      "id": "gyTogetherUnified",
+      "title": "一起陪伴"
+    },
+    {
+      "id": "relations",
+      "title": "关系"
+    },
+    {
+      "id": "gySupportUnified",
+      "title": "帮助与客服"
+    },
+    {
+      "id": "gyCognitionUnified",
+      "title": "设定与认知"
+    },
+    {
+      "id": "gyMorningUnified",
+      "title": "晨昏陪伴"
+    },
+    {
+      "id": "music",
+      "title": "音乐盒"
+    },
+    {
+      "id": "now",
+      "title": "此刻"
+    },
+    {
+      "id": "hub_life",
+      "title": "生活"
+    },
+    {
+      "id": "hub_world",
+      "title": "世界"
+    },
+    {
+      "id": "hub_custom",
+      "title": "个性化"
+    },
+    {
+      "id": "gallery",
+      "title": "图片与相册"
+    },
+    {
+      "id": "mcp",
+      "title": "我的 MCP"
+    },
+    {
+      "id": "npc",
+      "title": "NPC 列表"
+    },
+    {
+      "id": "gyxCall",
+      "title": "来电"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "神秘学加量"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "省电模式"
+    },
+    {
+      "id": "gyxLang",
+      "title": "外语和翻译"
+    },
+    {
+      "id": "gyxCare",
+      "title": "反向养成"
+    },
+    {
+      "id": "gyUnspokenUnified",
+      "title": "未说出口"
+    }
+  ]
+}

@@ -1,0 +1,582 @@
+[
+  {
+    "name": "shell",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b521\\1 (1).png",
+    "file": "shell.png"
+  },
+  {
+    "name": "gift",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b522\\1 (11).png",
+    "file": "gift.png"
+  },
+  {
+    "name": "camera",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b526\\1 (1).png",
+    "file": "camera.png"
+  },
+  {
+    "name": "cake",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b529\\1 (1).png",
+    "file": "cake.png"
+  },
+  {
+    "name": "rabbit",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L249.Plump rabbit Emoji\\吉利chan (1).png",
+    "file": "rabbit.png"
+  },
+  {
+    "name": "letter",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L265.strawberry and rabbit\\吉利chan (1).png",
+    "file": "letter.png"
+  },
+  {
+    "name": "chat",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L249.Plump rabbit Emoji\\吉利chan (1).png",
+    "file": "app-chat.png"
+  },
+  {
+    "name": "feed",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L265.strawberry and rabbit\\吉利chan (1).png",
+    "file": "app-feed.png"
+  },
+  {
+    "name": "diary",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b525\\1 (1).png",
+    "file": "app-diary.png"
+  },
+  {
+    "name": "characters",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\1MIXXFFY’s Playful Day 1动物塑表情包\\自媒体人素材 (1).gif",
+    "file": "app-characters.gif"
+  },
+  {
+    "name": "today",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L453.cute pictures emoji\\吉利chan (1).png",
+    "file": "app-today.png"
+  },
+  {
+    "name": "calendar",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML219\\自媒体人素材 (1).png",
+    "file": "app-calendar.png"
+  },
+  {
+    "name": "music",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML205\\自媒体人素材 (1).png",
+    "file": "app-music.png"
+  },
+  {
+    "name": "beauty",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b521\\1 (1).png",
+    "file": "app-beauty.png"
+  },
+  {
+    "name": "wechat",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3380 情侣小兔兔snuggle bunny 2 kk动态24\\布丁cookies (1).gif",
+    "file": "app-wechat.gif"
+  },
+  {
+    "name": "imsg",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L529.becco_emoji1_2\\TB：吉利chan (1).png",
+    "file": "app-imsg.png"
+  },
+  {
+    "name": "bubble",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L555\\TB：吉利chan (1).png",
+    "file": "app-bubble.png"
+  },
+  {
+    "name": "red",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L37.mini emoji\\吉利chan (1).png",
+    "file": "app-red.png"
+  },
+  {
+    "name": "douban",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L342\\吉利chan (1).png",
+    "file": "app-douban.png"
+  },
+  {
+    "name": "douyin",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\K441.bread-and-dessert\\自媒体人素材(1).png",
+    "file": "app-douyin.png"
+  },
+  {
+    "name": "community",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML60-Stay home Kumakichi静态40款\\猫球素材_01.png",
+    "file": "app-community.png"
+  },
+  {
+    "name": "photos",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b526\\1 (1).png",
+    "file": "app-photos.png"
+  },
+  {
+    "name": "film",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML67-Retro Kids Room静态40款\\猫球素材_01.png",
+    "file": "app-film.png"
+  },
+  {
+    "name": "reading",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\sending a little love\\jili (1).png",
+    "file": "app-reading.png"
+  },
+  {
+    "name": "map",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b534\\甜豆素材 (1).png",
+    "file": "app-map.png"
+  },
+  {
+    "name": "mall",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b522\\1 (11).png",
+    "file": "app-mall.png"
+  },
+  {
+    "name": "wallet",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\x398\\自媒体人素材 (1).png",
+    "file": "app-wallet.png"
+  },
+  {
+    "name": "mini",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\K145.Petit Peach Pixel Party\\吉利chan (1).png",
+    "file": "app-mini.png"
+  },
+  {
+    "name": "memory",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1789梦幻 how cute you are  -)静态表情贴40\\布丁cookies (1).png",
+    "file": "app-memory.png"
+  },
+  {
+    "name": "forum",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\Be lovely emoji\\jili (1).png",
+    "file": "app-forum.png"
+  },
+  {
+    "name": "anon",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\K1991.Hamsters Mini Summer Days\\Tb：吉利chan (1).gif",
+    "file": "app-anon.gif"
+  },
+  {
+    "name": "gossip",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\K1531.fruity friends\\TB：吉利chan (1).gif",
+    "file": "app-gossip.gif"
+  },
+  {
+    "name": "kit",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c2212 柴犬 柴之美味日記本 静态表情贴40\\布丁cookies (1).png",
+    "file": "app-kit.png"
+  },
+  {
+    "name": "days",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b529\\1 (1).png",
+    "file": "app-days.png"
+  },
+  {
+    "name": "relations",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L65.Emoji Happyyyyyyy Sweetyyyyyyyyyy\\吉利chan (1).png",
+    "file": "app-relations.png"
+  },
+  {
+    "name": "now",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L510.87sn_emoji 1-3\\吉利chan (1).png",
+    "file": "app-now.png"
+  },
+  {
+    "name": "emoji",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (1).png",
+    "file": "app-emoji.png"
+  },
+  {
+    "name": "notifications",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML233\\自媒体人素材 (1).png",
+    "file": "app-notifications.png"
+  },
+  {
+    "name": "settings",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\ML65\\自媒体人素材 (1).png",
+    "file": "app-settings.png"
+  },
+  {
+    "name": "lock",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L188.krecii original emoji\\吉利chan (1).png",
+    "file": "app-lock.png"
+  },
+  {
+    "name": "widget-clock",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\MK57\\自媒体人素材 (1).png",
+    "file": "widget-clock.png"
+  },
+  {
+    "name": "widget-calendar",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L302.piku simple emoji 82-84\\吉利chan (1).png",
+    "file": "widget-calendar.png"
+  },
+  {
+    "name": "widget-music",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\b533\\1 (1).png",
+    "file": "widget-music.png"
+  },
+  {
+    "name": "widget-photo",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\Little bunny emoji\\jili (1).png",
+    "file": "widget-photo.png"
+  },
+  {
+    "name": "widget-todo",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L519.mini toast\\吉利chan (1).png",
+    "file": "widget-todo.png"
+  },
+  {
+    "name": "widget-quote",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L657.fluffy gang work_office\\TB：甜莓sweet(1).png",
+    "file": "widget-quote.png"
+  },
+  {
+    "name": "widget-note",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L516.AUTUMN Emoji(animation)\\吉利chan (1).gif",
+    "file": "widget-note.gif"
+  },
+  {
+    "name": "widget-weather",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L216.Pukkuri usagi\\吉利chan (1).png",
+    "file": "widget-weather.png"
+  },
+  {
+    "name": "widget-days",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\Little sweetie Emoji\\jili (1).png",
+    "file": "widget-days.png"
+  },
+  {
+    "name": "widget-battery",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\K452.mini Meow Meow\\吉利chan (1).gif",
+    "file": "widget-battery.gif"
+  },
+  {
+    "name": "widget-contact",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L602.Kitten looking for attention\\TB：吉利chan (1).png",
+    "file": "widget-contact.png"
+  },
+  {
+    "name": "widget-unread",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\268\\自媒体人素材_1.png",
+    "file": "widget-unread.png"
+  },
+  {
+    "name": "widget-mood",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L569.ms.mushroom\\TB：吉利chan (1).png",
+    "file": "widget-mood.png"
+  },
+  {
+    "name": "widget-year",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\MK121\\自媒体人素材 (1).png",
+    "file": "widget-year.png"
+  },
+  {
+    "name": "widget-fortune",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c356甜品Kawaii Sweets Emoji 静态40\\布丁cookies (1).png",
+    "file": "widget-fortune.png"
+  },
+  {
+    "name": "widget-food",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L221.httpsweetscom\\吉利chan (1).png",
+    "file": "widget-food.png"
+  },
+  {
+    "name": "widget-progress",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\29.c413 chima chima food 静态表情贴40\\自媒体人素材 (1).png",
+    "file": "widget-progress.png"
+  },
+  {
+    "name": "widget-accent-heart",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\155 小猫爱心十字架\\自媒体人素材 (1).png",
+    "file": "widget-accent-heart.png"
+  },
+  {
+    "name": "widget-accent-bow",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\L1150\\自媒体人素材 (1).png",
+    "file": "widget-accent-bow.png"
+  },
+  {
+    "name": "cat-app-chat",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (1).png",
+    "file": "cat-app-chat.png"
+  },
+  {
+    "name": "cat-app-feed",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (8).png",
+    "file": "cat-app-feed.png"
+  },
+  {
+    "name": "cat-app-diary",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (20).png",
+    "file": "cat-app-diary.png"
+  },
+  {
+    "name": "cat-app-characters",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (6).png",
+    "file": "cat-app-characters.png"
+  },
+  {
+    "name": "cat-app-today",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (3).png",
+    "file": "cat-app-today.png"
+  },
+  {
+    "name": "cat-app-calendar",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (33).png",
+    "file": "cat-app-calendar.png"
+  },
+  {
+    "name": "cat-app-music",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (27).png",
+    "file": "cat-app-music.png"
+  },
+  {
+    "name": "cat-app-beauty",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (4).png",
+    "file": "cat-app-beauty.png"
+  },
+  {
+    "name": "cat-app-wechat",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (9).png",
+    "file": "cat-app-wechat.png"
+  },
+  {
+    "name": "cat-app-imsg",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (10).png",
+    "file": "cat-app-imsg.png"
+  },
+  {
+    "name": "cat-app-bubble",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (12).png",
+    "file": "cat-app-bubble.png"
+  },
+  {
+    "name": "cat-app-red",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (15).png",
+    "file": "cat-app-red.png"
+  },
+  {
+    "name": "cat-app-douban",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (22).png",
+    "file": "cat-app-douban.png"
+  },
+  {
+    "name": "cat-app-douyin",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (26).png",
+    "file": "cat-app-douyin.png"
+  },
+  {
+    "name": "cat-app-community",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (23).png",
+    "file": "cat-app-community.png"
+  },
+  {
+    "name": "cat-app-photos",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (25).png",
+    "file": "cat-app-photos.png"
+  },
+  {
+    "name": "cat-app-film",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (19).png",
+    "file": "cat-app-film.png"
+  },
+  {
+    "name": "cat-app-reading",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (28).png",
+    "file": "cat-app-reading.png"
+  },
+  {
+    "name": "cat-app-map",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (2).png",
+    "file": "cat-app-map.png"
+  },
+  {
+    "name": "cat-app-mall",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (24).png",
+    "file": "cat-app-mall.png"
+  },
+  {
+    "name": "cat-app-wallet",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (16).png",
+    "file": "cat-app-wallet.png"
+  },
+  {
+    "name": "cat-app-mini",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (29).png",
+    "file": "cat-app-mini.png"
+  },
+  {
+    "name": "cat-app-memory",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (30).png",
+    "file": "cat-app-memory.png"
+  },
+  {
+    "name": "cat-app-forum",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (17).png",
+    "file": "cat-app-forum.png"
+  },
+  {
+    "name": "cat-app-anon",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (5).png",
+    "file": "cat-app-anon.png"
+  },
+  {
+    "name": "cat-app-gossip",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (7).png",
+    "file": "cat-app-gossip.png"
+  },
+  {
+    "name": "cat-app-kit",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (14).png",
+    "file": "cat-app-kit.png"
+  },
+  {
+    "name": "cat-app-days",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (34).png",
+    "file": "cat-app-days.png"
+  },
+  {
+    "name": "cat-app-relations",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (11).png",
+    "file": "cat-app-relations.png"
+  },
+  {
+    "name": "cat-app-now",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (40).png",
+    "file": "cat-app-now.png"
+  },
+  {
+    "name": "cat-app-emoji",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (18).png",
+    "file": "cat-app-emoji.png"
+  },
+  {
+    "name": "cat-app-notifications",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (21).png",
+    "file": "cat-app-notifications.png"
+  },
+  {
+    "name": "cat-app-settings",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (32).png",
+    "file": "cat-app-settings.png"
+  },
+  {
+    "name": "cat-app-lock",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c3443 软萌小猫咪Nekochan Doodle Emoji 静态40\\布丁cookies (39).png",
+    "file": "cat-app-lock.png"
+  },
+  {
+    "name": "cat-widget-clock",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (70).png",
+    "file": "cat-widget-clock.png"
+  },
+  {
+    "name": "cat-widget-calendar",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (64).png",
+    "file": "cat-widget-calendar.png"
+  },
+  {
+    "name": "cat-widget-music",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (68).png",
+    "file": "cat-widget-music.png"
+  },
+  {
+    "name": "cat-widget-photo",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (9).png",
+    "file": "cat-widget-photo.png"
+  },
+  {
+    "name": "cat-widget-todo",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (41).png",
+    "file": "cat-widget-todo.png"
+  },
+  {
+    "name": "cat-widget-quote",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (47).png",
+    "file": "cat-widget-quote.png"
+  },
+  {
+    "name": "cat-widget-note",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (53).png",
+    "file": "cat-widget-note.png"
+  },
+  {
+    "name": "cat-widget-weather",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (42).png",
+    "file": "cat-widget-weather.png"
+  },
+  {
+    "name": "cat-widget-days",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (48).png",
+    "file": "cat-widget-days.png"
+  },
+  {
+    "name": "cat-widget-battery",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (61).png",
+    "file": "cat-widget-battery.png"
+  },
+  {
+    "name": "cat-widget-contact",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (72).png",
+    "file": "cat-widget-contact.png"
+  },
+  {
+    "name": "cat-widget-unread",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (59).png",
+    "file": "cat-widget-unread.png"
+  },
+  {
+    "name": "cat-widget-mood",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (63).png",
+    "file": "cat-widget-mood.png"
+  },
+  {
+    "name": "cat-widget-year",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (58).png",
+    "file": "cat-widget-year.png"
+  },
+  {
+    "name": "cat-widget-fortune",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (54).png",
+    "file": "cat-widget-fortune.png"
+  },
+  {
+    "name": "cat-widget-food",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (69).png",
+    "file": "cat-widget-food.png"
+  },
+  {
+    "name": "cat-widget-progress",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (56).png",
+    "file": "cat-widget-progress.png"
+  },
+  {
+    "name": "cat-widget-accent-heart",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (26).png",
+    "file": "cat-widget-accent-heart.png"
+  },
+  {
+    "name": "cat-widget-accent-bow",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (5).png",
+    "file": "cat-widget-accent-bow.png"
+  },
+  {
+    "name": "cat-wall-cat",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (2).png",
+    "file": "cat-wall-cat.png"
+  },
+  {
+    "name": "cat-wall-pair",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (28).png",
+    "file": "cat-wall-pair.png"
+  },
+  {
+    "name": "cat-wall-paws",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (5).png",
+    "file": "cat-wall-paws.png"
+  },
+  {
+    "name": "cat-friend",
+    "source": "D:\\BaiduNetdiskDownload\\1卡通素材\\c1421 小猫Oborozuki._20241005222938【日文】静态72\\布丁cookies- (1).png",
+    "file": "cat-friend.png"
+  }
+]

@@ -1,0 +1,2204 @@
+[
+  {
+    "width": 1440,
+    "id": "home",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 401
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "characters",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 136
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "role-tsukumo",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 239
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "mine",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 206
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "chat",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 82
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "chat-tsukumo",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 87
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "notifications",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 136
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "post-1",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 231
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "mall",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 162
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "kit",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 177
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "photos",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "role-wallet",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 173
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "role-days",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 134
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "settings",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 386
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "today",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 458,
+      "tab": "",
+      "heading": "今日"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "together",
+    "tabRequested": "一起陪伴",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 260,
+      "tab": "一起陪伴",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "daily",
+    "tabRequested": "TA 的日常",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 259,
+      "tab": "TA 的日常",
+      "heading": "TA 的日常"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "memories",
+    "tabRequested": "回忆收藏",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 254,
+      "tab": "回忆收藏",
+      "heading": "回忆收藏"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "movie",
+    "tabRequested": "一起看电影",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 236,
+      "tab": "一起看电影",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "reading",
+    "tabRequested": "一起阅读",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 325,
+      "tab": "一起阅读",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "morning",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 403,
+      "tab": "",
+      "heading": "晨昏陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "weather",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 421,
+      "tab": "",
+      "heading": "行程与天气"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "world",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 560,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "relationship",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 36
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 711,
+      "tab": "",
+      "heading": "关系"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "interaction",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 721,
+      "tab": "",
+      "heading": "本轮预览"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "character-looks",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 276,
+      "tab": "",
+      "heading": "角色形象"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "dress",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 232,
+      "tab": "",
+      "heading": "装扮"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "memory-book",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 814,
+      "tab": "",
+      "heading": "记忆之书"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "letters",
+    "tabRequested": "信件与日记",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 381,
+      "tab": "信件与日记",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "stories",
+    "tabRequested": "故事",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 359,
+      "tab": "故事",
+      "heading": "故事"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "user-diary",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 373,
+      "tab": "",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "write-letter",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 282,
+      "tab": "",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "role-diary",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 203,
+      "tab": "",
+      "heading": "日记书房"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "now",
+    "tabRequested": "此刻",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 529,
+      "tab": "此刻",
+      "heading": "此刻"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "profile-edit",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 283,
+      "tab": "",
+      "heading": "我的资料"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "personas",
+    "tabRequested": "人设切换",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 273,
+      "tab": "人设切换",
+      "heading": "人设切换"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "wallet",
+    "tabRequested": "钱包",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 600,
+      "tab": "钱包",
+      "heading": "钱包与银行卡"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "days",
+    "tabRequested": "纪念日",
+    "outer": {
+      "overflow": false,
+      "text": 30
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 249,
+      "tab": "纪念日",
+      "heading": "我的纪念日"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "calendar",
+    "tabRequested": "日历",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 374,
+      "tab": "日历",
+      "heading": "我的日历"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "schedule",
+    "tabRequested": "日程",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 367,
+      "tab": "日程",
+      "heading": "我的日程"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "ledger",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 510,
+      "tab": "",
+      "heading": "现实账本"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "imessage",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 299,
+      "tab": "",
+      "heading": "信息"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "bubble",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 475,
+      "tab": "",
+      "heading": "泡泡"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "music",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 38
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 585,
+      "tab": "",
+      "heading": "给今天，一点旋律。"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "coverflow",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 36
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 636,
+      "tab": "",
+      "heading": "雨停以前"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "red",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 32
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 407,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "douban",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 1022,
+      "tab": "",
+      "heading": "发现生活的另一面"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "douyin",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 454,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "community",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 601,
+      "tab": "",
+      "heading": "闲聊大厅"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "games",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 32
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 872,
+      "tab": "",
+      "heading": "游戏厅"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "phone",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 430,
+      "tab": "",
+      "heading": "把谷雨，放进口袋。"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "appearance",
+    "tabRequested": "外观与主题",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 266,
+      "tab": "外观与主题",
+      "heading": "外观与主题"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "generation",
+    "tabRequested": "对话与生成",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 426,
+      "tab": "对话与生成",
+      "heading": "对话与生成"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "notice-cloud",
+    "tabRequested": "通知与云端",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 364,
+      "tab": "通知与云端",
+      "heading": "通知与云端"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "data",
+    "tabRequested": "分模块导出",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 449,
+      "tab": "分模块导出",
+      "heading": "分模块导出"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "import",
+    "tabRequested": "导入中心",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 238,
+      "tab": "导入中心",
+      "heading": "导入中心"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "help",
+    "tabRequested": "帮助与客服",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 196,
+      "tab": "帮助与客服",
+      "heading": "帮助与客服"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "download",
+    "tabRequested": "下载安装包",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 462,
+      "tab": "下载安装包",
+      "heading": "设置"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "automation",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 757,
+      "tab": "",
+      "heading": "功能控制"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "usage",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 810,
+      "tab": "",
+      "heading": "Token 用量"
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "worldbook",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 102
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "regex",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 98
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "presets",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 87
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "plugins",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 96
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "interactions": "directory search, worldbook dialog, full post reply passed",
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "home",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 401
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "characters",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 136
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "role-tsukumo",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 239
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "mine",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 206
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "chat",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 82
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "chat-tsukumo",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 87
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "notifications",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 136
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "post-1",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 231
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "mall",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 162
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "kit",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 177
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "photos",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "role-wallet",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 173
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "role-days",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 134
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "settings",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 386
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "today",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 458,
+      "tab": "",
+      "heading": "今日"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "together",
+    "tabRequested": "一起陪伴",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 254,
+      "tab": "一起陪伴",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "daily",
+    "tabRequested": "TA 的日常",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 253,
+      "tab": "TA 的日常",
+      "heading": "TA 的日常"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "memories",
+    "tabRequested": "回忆收藏",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 248,
+      "tab": "回忆收藏",
+      "heading": "回忆收藏"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "movie",
+    "tabRequested": "一起看电影",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 230,
+      "tab": "一起看电影",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "reading",
+    "tabRequested": "一起阅读",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 319,
+      "tab": "一起阅读",
+      "heading": "一起陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "morning",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 403,
+      "tab": "",
+      "heading": "晨昏陪伴"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "weather",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 421,
+      "tab": "",
+      "heading": "行程与天气"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "world",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 560,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "relationship",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 36
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 705,
+      "tab": "",
+      "heading": "关系"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "interaction",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 714,
+      "tab": "",
+      "heading": "本轮预览"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "character-looks",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 276,
+      "tab": "",
+      "heading": "角色形象"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "dress",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 232,
+      "tab": "",
+      "heading": "装扮"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "memory-book",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 499,
+      "tab": "",
+      "heading": "记忆之书"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "letters",
+    "tabRequested": "信件与日记",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 381,
+      "tab": "信件与日记",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "stories",
+    "tabRequested": "故事",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 359,
+      "tab": "故事",
+      "heading": "故事"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "user-diary",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 373,
+      "tab": "",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "write-letter",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 282,
+      "tab": "",
+      "heading": "信件与日记"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "role-diary",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 203,
+      "tab": "",
+      "heading": "日记书房"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "now",
+    "tabRequested": "此刻",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 529,
+      "tab": "此刻",
+      "heading": "此刻"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "profile-edit",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 283,
+      "tab": "",
+      "heading": "我的资料"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "personas",
+    "tabRequested": "人设切换",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 273,
+      "tab": "人设切换",
+      "heading": "人设切换"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "wallet",
+    "tabRequested": "钱包",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 600,
+      "tab": "钱包",
+      "heading": "钱包与银行卡"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "days",
+    "tabRequested": "纪念日",
+    "outer": {
+      "overflow": false,
+      "text": 30
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 249,
+      "tab": "纪念日",
+      "heading": "我的纪念日"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "calendar",
+    "tabRequested": "日历",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 374,
+      "tab": "日历",
+      "heading": "我的日历"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "schedule",
+    "tabRequested": "日程",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 367,
+      "tab": "日程",
+      "heading": "我的日程"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "ledger",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 510,
+      "tab": "",
+      "heading": "现实账本"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "imessage",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 112,
+      "tab": "",
+      "heading": "信息"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "bubble",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 111,
+      "tab": "",
+      "heading": "泡泡"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "music",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 38
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 457,
+      "tab": "",
+      "heading": "给今天，一点旋律。"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "coverflow",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 36
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 622,
+      "tab": "",
+      "heading": "雨停以前"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "red",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 32
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 349,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "douban",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 821,
+      "tab": "",
+      "heading": "发现生活的另一面"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "douyin",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 194,
+      "tab": ""
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "community",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 193,
+      "tab": "",
+      "heading": "闲聊大厅"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "games",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 32
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 811,
+      "tab": "",
+      "heading": "游戏厅"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "phone",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 166,
+      "tab": "",
+      "heading": "把谷雨，放进口袋。"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "appearance",
+    "tabRequested": "外观与主题",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 266,
+      "tab": "外观与主题",
+      "heading": "外观与主题"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "generation",
+    "tabRequested": "对话与生成",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 426,
+      "tab": "对话与生成",
+      "heading": "对话与生成"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "notice-cloud",
+    "tabRequested": "通知与云端",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 364,
+      "tab": "通知与云端",
+      "heading": "通知与云端"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "data",
+    "tabRequested": "分模块导出",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 449,
+      "tab": "分模块导出",
+      "heading": "分模块导出"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "import",
+    "tabRequested": "导入中心",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 238,
+      "tab": "导入中心",
+      "heading": "导入中心"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "help",
+    "tabRequested": "帮助与客服",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 196,
+      "tab": "帮助与客服",
+      "heading": "帮助与客服"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "download",
+    "tabRequested": "下载安装包",
+    "outer": {
+      "overflow": false,
+      "text": 34
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 462,
+      "tab": "下载安装包",
+      "heading": "设置"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "automation",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 740,
+      "tab": "",
+      "heading": "功能控制"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "usage",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 37
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "text": 810,
+      "tab": "",
+      "heading": "Token 用量"
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "worldbook",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 102
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "regex",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 98
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "presets",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 87
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "plugins",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 96
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "interactions": "directory search, worldbook dialog, full post reply passed",
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "coach",
+    "tabRequested": "TA 是你的私教",
+    "outer": {
+      "overflow": false,
+      "text": 282
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "float",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 30
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 704
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "house",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 575
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "forum",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 288
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "api",
+    "tabRequested": "API",
+    "outer": {
+      "overflow": false,
+      "text": 124
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "period",
+    "tabRequested": "经期",
+    "outer": {
+      "overflow": false,
+      "text": 120
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "context",
+    "tabRequested": "注入内容管理",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "注入内容管理",
+      "text": 464
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "wechat",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 353
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "id": "more",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 1133
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "coach",
+    "tabRequested": "TA 是你的私教",
+    "outer": {
+      "overflow": false,
+      "text": 282
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "float",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 30
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 704
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "house",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 33
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 560
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "forum",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 288
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "api",
+    "tabRequested": "API",
+    "outer": {
+      "overflow": false,
+      "text": 124
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "period",
+    "tabRequested": "经期",
+    "outer": {
+      "overflow": false,
+      "text": 120
+    },
+    "child": null,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "context",
+    "tabRequested": "注入内容管理",
+    "outer": {
+      "overflow": false,
+      "text": 35
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "注入内容管理",
+      "text": 464
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "wechat",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 31
+    },
+    "child": {
+      "overflow": false,
+      "theme": "#ae8d9e",
+      "tab": "",
+      "text": 161
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "id": "more",
+    "tabRequested": "",
+    "outer": {
+      "overflow": false,
+      "text": 1133
+    },
+    "child": null,
+    "errors": []
+  }
+]

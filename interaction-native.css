@@ -1,0 +1,26 @@
+/* Native editors retain their IDs and engine actions inside the approved view's slot. */
+#gyInteractionPages>.gip-native,#gyInteractionPages>.gip-native>.gyx-box{position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:white!important;color:#263f4c!important;font:13px/1.9 'Microsoft YaHei',sans-serif}
+#gyInteractionPages>.gip-native .gyx-bd{padding:0!important;max-height:none!important;overflow:visible!important}
+#gyInteractionPages>.gip-native .gyx-row{flex-wrap:wrap}
+#gyInteractionPages>.gip-native input,#gyInteractionPages>.gip-native textarea,#gyInteractionPages>.gip-native select{min-width:0;max-width:100%;box-sizing:border-box}
+#gyInteractionPages>.gip-native .gyx-chip{white-space:normal;max-width:100%;display:inline-block}
+/* The live incoming call keeps the original accept/reject and voicemail engine. */
+#gyCallIncoming.on{z-index:2140000020!important;display:flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;background:rgba(49,83,102,.19)!important;padding:20px;box-sizing:border-box}
+#gyCallIncoming>.gyxr-bg{display:none!important}
+#gyCallIncoming .gyin-box{width:350px!important;max-width:calc(100vw - 36px)!important;min-height:410px;max-height:85dvh;overflow:auto;padding:38px 28px 28px!important;border:1px solid #d5e7f2!important;border-radius:28px!important;box-shadow:none!important;background:linear-gradient(160deg,#eaf5fc,#f8f4fa);color:#263f4c!important;box-sizing:border-box}
+#gyCallIncoming.gyxr-sunset .gyin-box{background:linear-gradient(160deg,#eef6ec,#faf8e9)}
+#gyCallIncoming.gyxr-stars .gyin-box{background:linear-gradient(160deg,#e7e7f4,#f6eaf1)}
+#gyCallIncoming .gyin-av{width:72px!important;height:72px!important;margin:12px auto 25px!important;box-shadow:none!important}
+#gyCallIncoming .gyin-av>*{width:72px!important;height:72px!important;border-radius:50%!important}
+html body #gyCallIncoming #gyInAv .avatar{width:72px!important;height:72px!important;border-radius:50%!important;font-size:24px!important;flex:none!important}
+#gyCallIncoming .gyin-btns button{height:auto!important;min-height:80px;flex:none!important}
+#gyCallIncoming .gyin-btns button span{flex:none!important}
+#gyCallIncoming .gyin-name{font-size:23px!important;font-weight:500!important;text-shadow:none!important;color:#263f4c!important}
+#gyCallIncoming .gyin-sub,#gyCallIncoming .gyin-why{font-size:12px!important;color:#8195a2!important;line-height:1.9;text-shadow:none!important}
+#gyCallIncoming .gyin-btns{display:flex!important;justify-content:space-around;gap:30px;margin:38px 0 0!important}
+#gyCallIncoming .gyin-btns button{color:#8195a2!important;font-size:11px!important;background:transparent!important;box-shadow:none!important}
+#gyCallIncoming .gyin-btns button span{display:flex!important;align-items:center;justify-content:center;width:54px!important;height:54px!important;margin:0 auto 10px!important;border-radius:50%;background:#a5ceb9!important;color:white!important;border:0!important;box-shadow:none!important;font-size:23px!important}
+#gyCallIncoming .gyin-btns .gyin-no span{background:#dfadbb!important}
+#gyCallIncoming .cp-why{font:12px/1.8 'Microsoft YaHei',sans-serif;color:#526c7c;max-width:350px;box-sizing:border-box;background:#fff9;border-radius:7px}
+#gyCallModal.on,#gyCallMini.on{z-index:2140000021!important}
+@media(max-width:750px){#gyCallIncoming .gyin-box{width:290px!important;min-height:390px}#gyInteractionPages>.gip-native .gyx-chip{font-size:12px}}

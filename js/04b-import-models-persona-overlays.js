@@ -351,7 +351,7 @@ async function saveUserProfile() {
         if (tempCropResults.myAvatar) currentUser.avatarImg = tempCropResults.myAvatar;
         if (tempCropResults.myBg) currentUser.bgImg = tempCropResults.myBg;
 
-        globalPosts.forEach(p => { if (p.char.id === 'me') p.char = { ...currentUser }; p.replies.forEach(r => { if (r.char.id === 'me') r.char = { ...currentUser }; }); });
+        globalPosts.forEach(p => { if (p?.char?.id === 'me') p.char = { ...currentUser }; (p?.replies || []).forEach(r => { if (r?.char?.id === 'me') r.char = { ...currentUser }; }); });
         updateUserMiniProfile(); closeModal('userProfileModal'); saveAllData(); alert("个人资料更新成功！");
         if (currentProfileId === 'me' && document.getElementById('view-profile').style.display !== 'none') renderProfilePage('me');
         if (document.getElementById('view-home').style.display !== 'none' && typeof renderPosts === 'function') renderPosts();
@@ -882,7 +882,7 @@ function renderStatusTypesList() {
     if (!el) return;
     if (statusTypes.length === 0) { el.innerHTML = '<span style="color:#8b98a5; font-size:12px;">暂无状态类型，添加一个吧</span>'; return; }
     el.innerHTML = statusTypes.map(t => {
-        const opacity = Math.floor((t.opacity || 100) / 100 * 34);
+        const opacity = Math.floor((t.opacity ?? 100) / 100 * 34);
         const opacityHex = opacity.toString(16).padStart(2, '0');
         const bgColor = t.color + opacityHex;
         return `<span style="background:${bgColor}; border:1px solid ${t.color}; color:${t.color}; padding:3px 10px; border-radius:12px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
@@ -898,7 +898,7 @@ function addStatusType() {
     const label = labelInput.value.trim();
     if (!label) return alert('请输入状态名称');
     if (statusTypes.some(t => t.label === label)) return alert('这个状态类型已经存在了');
-    statusTypes.push({ id: 'st_' + Date.now(), label, color: colorInput.value, opacity: parseInt(opacityInput.value) || 100 });
+    statusTypes.push({ id: 'st_' + Date.now(), label, color: colorInput.value, opacity: Number.isFinite(parseInt(opacityInput.value)) ? Math.max(0, Math.min(100, parseInt(opacityInput.value))) : 100 });
     labelInput.value = '';
     colorInput.value = '#1d9bf0';
     opacityInput.value = 100;

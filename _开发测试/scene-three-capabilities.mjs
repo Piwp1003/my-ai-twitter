@@ -1,0 +1,1 @@
+import {chromium} from 'playwright';import {launchBrowser,fileUrl} from './_launch.mjs';import path from 'node:path';const b=await launchBrowser(chromium);const p=await b.newPage();await p.goto(fileUrl(path.resolve('文档/角色形象统一页预览.html')));console.log(await p.evaluate(()=>Object.keys(GY3D.THREE).sort()));await b.close();

@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-04",
+  "previewOnly": true,
+  "pages": [
+    "forum",
+    "period",
+    "dual",
+    "doing",
+    "scoop",
+    "mystic",
+    "traces",
+    "call",
+    "care"
+  ],
+  "viewports": [
+    1440,
+    390,
+    320
+  ],
+  "shots": [
+    "文档/互动预览-overview.png",
+    "文档/互动预览-forum.png",
+    "文档/互动预览-period.png",
+    "文档/互动预览-dual.png",
+    "文档/互动预览-doing.png",
+    "文档/互动预览-scoop.png",
+    "文档/互动预览-mystic.png",
+    "文档/互动预览-traces.png",
+    "文档/互动预览-call.png",
+    "文档/互动预览-care.png"
+  ],
+  "errors": [],
+  "tests": "楼层引用回复/发帖、日历换月和记录、好感调整、场景归档、小报评论、15种神秘学、收纳编辑和设置、来电接听静音挂断、养成状态记录"
+}

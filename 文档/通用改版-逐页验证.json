@@ -1,0 +1,1459 @@
+[
+  {
+    "id": "gyxDual",
+    "title": "好感两层",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDualOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDualOv"
+    ]
+  },
+  {
+    "id": "gyxLevel",
+    "title": "我们的等级",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxLvOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxLvOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxLvOv"
+    ]
+  },
+  {
+    "id": "gyxBadge",
+    "title": "我们的成就",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBgOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxBgOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBgOv"
+    ]
+  },
+  {
+    "id": "gyxWoo",
+    "title": "反向攻略",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWoOv"
+    ]
+  },
+  {
+    "id": "gyxRitual",
+    "title": "我们的小习惯",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxRitOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxRitOv"
+    ]
+  },
+  {
+    "id": "gyxPromise",
+    "title": "小约定",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxPrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxPrOv"
+    ]
+  },
+  {
+    "id": "gyxCoupon",
+    "title": "兑换券",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCoupOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCoupOv"
+    ]
+  },
+  {
+    "id": "gyxOA",
+    "title": "恋爱审批",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxOAOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxOAOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxOAOv"
+    ]
+  },
+  {
+    "id": "gyxWish",
+    "title": "愿望清单",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWsOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWsOv"
+    ]
+  },
+  {
+    "id": "gyx100",
+    "title": "一百件小事",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyx100Ov",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyx100Ov"
+    ]
+  },
+  {
+    "id": "gyxAnniv",
+    "title": "纪念日惊喜",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxAnOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxAnOv"
+    ]
+  },
+  {
+    "id": "gyxBday",
+    "title": "给 TA 过生日",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBdPl",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxBdPl",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBdPl"
+    ]
+  },
+  {
+    "id": "gyxFest",
+    "title": "一起过节",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxFeOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxFeOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxFeOv"
+    ]
+  },
+  {
+    "id": "gyxHandbook",
+    "title": "手帐时间线",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxHbOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxHbOv"
+    ]
+  },
+  {
+    "id": "gyxWeekly",
+    "title": "我们的周报",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWeeklyOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxWeeklyOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWeeklyOv"
+    ]
+  },
+  {
+    "id": "gyxTime",
+    "title": "时光机",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxTmOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxTmOv"
+    ]
+  },
+  {
+    "id": "gyxEye",
+    "title": "TA眼中的你",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxEyeOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxEyeOv"
+    ]
+  },
+  {
+    "id": "gyxDive",
+    "title": "记忆潜行",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDvOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxDvOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDvOv"
+    ]
+  },
+  {
+    "id": "gyxRecapCfg",
+    "title": "多久总结一次",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxRecapCfgOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxRecapCfgOv"
+    ]
+  },
+  {
+    "id": "gyxWalk",
+    "title": "陪你散步",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWalkOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWalkOv"
+    ]
+  },
+  {
+    "id": "gyxCook",
+    "title": "一起做饭",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCkOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCkOv"
+    ]
+  },
+  {
+    "id": "gyxCoach",
+    "title": "TA 是你的私教",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCoOv"
+    ]
+  },
+  {
+    "id": "gyxTrip",
+    "title": "一起旅行",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxTpOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxTpOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxTpOv"
+    ]
+  },
+  {
+    "id": "gyxMis",
+    "title": "现实小任务",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxMisOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxMisOv"
+    ]
+  },
+  {
+    "id": "gyxBrief",
+    "title": "早安简报",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBrSet",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBrSet"
+    ]
+  },
+  {
+    "id": "gyxWake",
+    "title": "叫醒与哄睡",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWkSet",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWkSet"
+    ]
+  },
+  {
+    "id": "gyxNight",
+    "title": "熬夜管家",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxNtOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxNtOv"
+    ]
+  },
+  {
+    "id": "gyxGood",
+    "title": "睡前三件好事",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxGdOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxGdOv"
+    ]
+  },
+  {
+    "id": "gyxCoax",
+    "title": "轮到你哄TA",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCoaxOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCoaxOv"
+    ]
+  },
+  {
+    "id": "gyxMakeup",
+    "title": "吵架和好",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxMkOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxMkOv"
+    ]
+  },
+  {
+    "id": "gyxSecret",
+    "title": "秘密树洞",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxScOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxScOv"
+    ]
+  },
+  {
+    "id": "gyxLetter",
+    "title": "拆信仪式",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxLtSet",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxLtSet"
+    ]
+  },
+  {
+    "id": "gyxSeal",
+    "title": "有条件才能拆的信",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSealOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSealOv"
+    ]
+  },
+  {
+    "id": "gyxCapsule",
+    "title": "时间胶囊",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCpOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCpOv"
+    ]
+  },
+  {
+    "id": "gyxBottle",
+    "title": "漂流瓶",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBtlOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBtlOv"
+    ]
+  },
+  {
+    "id": "gyxJournal",
+    "title": "交换日记本",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxJnOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxJnOv"
+    ]
+  },
+  {
+    "id": "gyxDaily",
+    "title": "每日一问",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDyOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDyOv"
+    ]
+  },
+  {
+    "id": "gyxAskBox",
+    "title": "提问箱",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxAbOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxAbOv"
+    ]
+  },
+  {
+    "id": "gyxSurvey",
+    "title": "调查问卷",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSvOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxSvOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxSvOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSvOv"
+    ]
+  },
+  {
+    "id": "gyxQuiz",
+    "title": "默契问答",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxQzOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxQzOv"
+    ]
+  },
+  {
+    "id": "gyxDilemma",
+    "title": "TA的人生选择题",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDilemmaOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDilemmaOv"
+    ]
+  },
+  {
+    "id": "gyxPlan",
+    "title": "TA的秘密计划",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxPlanOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxPlanOv"
+    ]
+  },
+  {
+    "id": "gyxDream",
+    "title": "TA 的梦",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDrOv"
+    ]
+  },
+  {
+    "id": "gyxMystic",
+    "title": "神秘学加量",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxMyOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxMyOv"
+    ]
+  },
+  {
+    "id": "gyxMemo",
+    "title": "TA 的备忘录",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxTMemoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxTMemoOv"
+    ]
+  },
+  {
+    "id": "gyxPast",
+    "title": "TA的往事",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxPastOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxPastOv"
+    ]
+  },
+  {
+    "id": "gyxTapes",
+    "title": "TA的录像带",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxTapesOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxTapesOv"
+    ]
+  },
+  {
+    "id": "gyReasoningVault",
+    "title": "思维链收纳盒",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyReasoningVaultModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyReasoningVaultModal"
+    ]
+  },
+  {
+    "id": "gyxDraft",
+    "title": "TA 的草稿箱",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxDfOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxDfOv"
+    ]
+  },
+  {
+    "id": "gyxErase",
+    "title": "你打了又删",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxEraseOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxEraseOv"
+    ]
+  },
+  {
+    "id": "gyxRegen",
+    "title": "你让TA重说了",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxRegenOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxRegenOv"
+    ]
+  },
+  {
+    "id": "gyxBox",
+    "title": "TA的旧物箱",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBoxOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBoxOv"
+    ]
+  },
+  {
+    "id": "gyxBook",
+    "title": "一起记账",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBkOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBkOv"
+    ]
+  },
+  {
+    "id": "gyxJar",
+    "title": "一起存钱罐",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxJrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxJrOv"
+    ]
+  },
+  {
+    "id": "kit",
+    "title": "随身物",
+    "error": "",
+    "roots": [
+      {
+        "id": "gykitModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": []
+  },
+  {
+    "id": "gyxCare",
+    "title": "反向养成",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxCrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxCrOv"
+    ]
+  },
+  {
+    "id": "npc",
+    "title": "NPC 列表",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyNpcPage",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyNpcPage"
+    ]
+  },
+  {
+    "id": "gyxScoop",
+    "title": "营销号自己爆料",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxScoopOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxScoopOv"
+    ]
+  },
+  {
+    "id": "gyxOnTime",
+    "title": "准点群聊",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxOnTimeOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxOnTimeOv"
+    ]
+  },
+  {
+    "id": "now",
+    "title": "此刻",
+    "error": "",
+    "roots": [
+      {
+        "id": "gynowModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": []
+  },
+  {
+    "id": "web_explore",
+    "title": "联网探索",
+    "error": "",
+    "roots": [
+      {
+        "id": "gywebModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": []
+  },
+  {
+    "id": "gyxWeather",
+    "title": "天气联动",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWeOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWeOv"
+    ]
+  },
+  {
+    "id": "gyxHot",
+    "title": "真实热搜",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxHtOv",
+        "blue": true,
+        "visible": true
+      },
+      {
+        "id": "gyxHtOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxHtOv"
+    ]
+  },
+  {
+    "id": "gyxHotList",
+    "title": "微博热搜榜",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxHotListOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxHotListOv"
+    ]
+  },
+  {
+    "id": "gyxWorld",
+    "title": "平行世界",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxWdOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxWdOv"
+    ]
+  },
+  {
+    "id": "gyxTheater",
+    "title": "换个世界",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxThOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxThOv"
+    ]
+  },
+  {
+    "id": "gyxSwap",
+    "title": "互换身份一天",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSwapOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSwapOv"
+    ]
+  },
+  {
+    "id": "gyxSide",
+    "title": "番外隔离",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSdOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSdOv"
+    ]
+  },
+  {
+    "id": "gyxBond",
+    "title": "相处模式",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxBondOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxBondOv"
+    ]
+  },
+  {
+    "id": "gyxSpice",
+    "title": "风格调料",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSpiceOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSpiceOv"
+    ]
+  },
+  {
+    "id": "gyxFair",
+    "title": "平视",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxFairOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxFairOv"
+    ]
+  },
+  {
+    "id": "gyxEcho",
+    "title": "口头禅互相传染",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxEchoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxEchoOv"
+    ]
+  },
+  {
+    "id": "gyxInfl",
+    "title": "TA被你影响",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxInflOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxInflOv"
+    ]
+  },
+  {
+    "id": "gyxEvolve",
+    "title": "TA的成长日志",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxEvolveOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxEvolveOv"
+    ]
+  },
+  {
+    "id": "gyxListen",
+    "title": "听取模式",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxLsSet",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxLsSet"
+    ]
+  },
+  {
+    "id": "timePlace",
+    "title": "时间感知",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyTimePlaceOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyTimePlaceOv"
+    ]
+  },
+  {
+    "id": "gyxLang",
+    "title": "外语和翻译",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxLangOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxLangOv"
+    ]
+  },
+  {
+    "id": "gyxReact",
+    "title": "气泡表情回应",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxRxOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxRxOv"
+    ]
+  },
+  {
+    "id": "gyxRoll",
+    "title": "总结滚雪球",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxRlOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxRlOv"
+    ]
+  },
+  {
+    "id": "gyxNotes",
+    "title": "生活小档案",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxNtsOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxNtsOv"
+    ]
+  },
+  {
+    "id": "promptLib",
+    "title": "内置提示词",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyPLOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyPLOv"
+    ]
+  },
+  {
+    "id": "gyxSwipe",
+    "title": "跟手返回",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSwpOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSwpOv"
+    ]
+  },
+  {
+    "id": "gyx3dVoice",
+    "title": "小人的声音",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyx3dVoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyx3dVoOv"
+    ]
+  },
+  {
+    "id": "gyxPing",
+    "title": "角标和分享",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxPingOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxPingOv"
+    ]
+  },
+  {
+    "id": "voice",
+    "title": "TA 的声音",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyVoOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyVoOv"
+    ]
+  },
+  {
+    "id": "folder",
+    "title": "手机文件夹",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyFolderModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyFolderModal"
+    ]
+  },
+  {
+    "id": "gyxSaver",
+    "title": "省电模式",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxSvrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxSvrOv"
+    ]
+  },
+  {
+    "id": "gyxVary",
+    "title": "文案不重样",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxVrOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxVrOv"
+    ]
+  },
+  {
+    "id": "gyxGen",
+    "title": "生成中提示",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxGenOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxGenOv"
+    ]
+  },
+  {
+    "id": "gyxList",
+    "title": "共享歌单",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyxLsOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyxLsOv"
+    ]
+  },
+  {
+    "id": "gyDownload",
+    "title": "下载安装包",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyDl",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyDl"
+    ]
+  },
+  {
+    "id": "gossip",
+    "title": "八卦网",
+    "error": "",
+    "roots": [
+      {
+        "id": "gygsModal",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": []
+  },
+  {
+    "id": "gyHelp",
+    "title": "客服 · 使用指南",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyHelpOv",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyHelpOv"
+    ]
+  },
+  {
+    "id": "mcp",
+    "title": "我的 MCP",
+    "error": "",
+    "roots": [
+      {
+        "id": "gyMcpPage",
+        "blue": true,
+        "visible": true
+      }
+    ],
+    "newIds": [
+      "gyMcpPage"
+    ]
+  }
+]

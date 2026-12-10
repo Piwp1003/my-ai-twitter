@@ -43,14 +43,14 @@ window.gyxSoupAns = async a => {
     if (!G || !G.pending) return; const p = G.pending; G.pending = null;
     if (p.guess) { G.qa.push({ q: '我猜：' + p.guess, a }); if (a === '对') return finish(true); }
     else G.qa.push({ q: p.q, a });
-    if (G.qa.length >= 20) return finish(false); await taTurn();
+    if (window.gyGameRules?.reached('gyxSoup', G.qa.filter(x => x.q !== '💡 提示').length)) return finish(false); await taTurn();
 };
 window.gyxSoupAsk = async () => {
     if (!G || busy) return; const el = document.getElementById('gyxSpQ'), q = el && el.value.trim(); if (!q) return; el.value = '';
     busy = true; paint(); let r; try { r = await judge(q); } finally { busy = false; }
-    G.qa.push({ q, a: r.a, say: r.say }); if (r.solved) return finish(true); paint();
+    G.qa.push({ q, a: r.a, say: r.say }); if (r.solved) return finish(true); if (window.gyGameRules?.reached('gyxSoup', G.qa.filter(x => x.q !== '💡 提示').length)) return finish(false); paint();
 };
-window.gyxSoupHint = async () => { if (!G || busy || G.hints >= 3) return; busy = true; paint(); const c = X.char(G.cid); let h; try { h = X.plain(await X.ask(`${X.who(c)}\n海龟汤汤面：${G.face}\n汤底：${G.truth}\n她已经问过：${G.qa.map(x => x.q + '→' + x.a).join('；')}\n给她第 ${G.hints + 1} 个提示（越往后越直接，但别直接说汤底），15字内。`) || ''); } finally { busy = false; } G.hints++; G.qa.push({ q: '💡 提示', a: h || X.pick(['想想时间', '跟爱有关', '注意那个细节']) }); paint(); };
+window.gyxSoupHint = async () => { if (!G || busy) return; busy = true; paint(); const c = X.char(G.cid); let h; try { h = X.plain(await X.ask(`${X.who(c)}\n海龟汤汤面：${G.face}\n汤底：${G.truth}\n她已经问过：${G.qa.map(x => x.q + '→' + x.a).join('；')}\n给她第 ${G.hints + 1} 个提示（越往后越直接，但别直接说汤底），15字内。`) || ''); } finally { busy = false; } G.hints++; G.qa.push({ q: '💡 提示', a: h || X.pick(['想想时间', '跟爱有关', '注意那个细节']) }); paint(); };
 async function finish(ok) {
     const c = X.char(G.cid), g = G; g.solved = ok;
     g.line = X.plain(await X.ask(`${X.who(c)}\n你们刚玩完一局海龟汤（${g.mode === 'me' ? '她出题你猜' : '你出题她猜'}），${ok ? (g.mode === 'me' ? '你猜中了' : '她猜中了') : (g.mode === 'me' ? '你没猜中，认输了' : '她没猜中，放弃了')}。用了 ${g.qa.length} 个问题。说一句，20 字以内。`) || '') || (ok ? X.v('不愧是我们。', '这都被猜到了。') : X.v('下次一定。', '汤底这么简单都没猜到？'));
@@ -67,7 +67,7 @@ function paint() {
     else {
         h = `<div class="gyx-card sp-face"><b>🐢 ${X.esc(G.title)}</b><div>${X.esc(G.face)}</div></div><div class="sp-qa">${G.qa.map(x => `<div class="sp-r"><span>${X.esc(x.q)}</span><b class="${isYes(x.a) || x.a === '对' ? 'y' : /接近/.test(x.a) ? 'm' : ''}">${X.esc(x.a)}</b>${x.say ? `<em>${X.esc(x.say)}</em>` : ''}</div>`).join('')}</div>`;
         if (G.mode === 'me') h += busy ? `<div class="gyx-tip">${N} 在想……</div>` : G.pending ? `<div class="gyx-card">${G.pending.say ? `<div class="gyx-tip">${X.esc(G.pending.say)}</div>` : ''}<b>${G.pending.guess ? '我猜汤底是：' + X.esc(G.pending.guess) : X.esc(G.pending.q)}</b></div><div class="gyx-row">${(G.pending.guess ? ['对', '不对'] : ['是', '不是', '无关', '很接近']).map(a => `<button class="gyx-btn lite" onclick="gyxSoupAns('${a}')">${a}</button>`).join('')}</div>` : '';
-        else h += `<div class="gyx-row"><input id="gyxSpQ" class="gyx-in" style="flex:1" placeholder="问一个是或不是的问题，或者直接猜汤底" onkeydown="if(event.key==='Enter'&&!event.isComposing)gyxSoupAsk()"><button class="gyx-btn" onclick="gyxSoupAsk()">${busy ? '…' : '问'}</button></div><div class="gyx-row"><button class="gyx-btn lite" onclick="gyxSoupHint()">💡 提示（${3 - G.hints}）</button><button class="gyx-btn lite" onclick="gyxSoupGiveUp()">看汤底</button></div>`;
+        else h += `<div class="gyx-row"><input id="gyxSpQ" class="gyx-in" style="flex:1" placeholder="问一个是或不是的问题，或者直接猜汤底" onkeydown="if(event.key==='Enter'&&!event.isComposing)gyxSoupAsk()"><button class="gyx-btn" onclick="gyxSoupAsk()">${busy ? '…' : '问'}</button></div><div class="gyx-row"><button class="gyx-btn lite" onclick="gyxSoupHint()">💡 提示（已用 ${G.hints} 次）</button><button class="gyx-btn lite" onclick="gyxSoupGiveUp()">看汤底</button></div>`;
     }
     X.panel('gyxSoupOv', '🐢 海龟汤 · ' + N, h);
     const q = document.querySelector('.sp-qa'); if (q) q.scrollTop = q.scrollHeight;

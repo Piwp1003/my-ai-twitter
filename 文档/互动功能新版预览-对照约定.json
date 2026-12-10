@@ -1,0 +1,34 @@
+{
+  "header": {
+    "desktopHeight": 83,
+    "mobileHeight": 68,
+    "blackShadow": false,
+    "centralMaxWidth": 1000
+  },
+  "eyebrowLanguage": "English, preserve exact preview text",
+  "productionUntouchedUntilApproval": [],
+  "previewFiles": [
+    "文档/互动功能新版预览.html",
+    "文档/互动功能新版预览.css",
+    "文档/互动功能新版预览.js"
+  ],
+  "entryMoves": {
+    "storyForum": "故事 → 论坛, separate forumThreads from anonPosts",
+    "gossip": "remove only daily duplicate; keep relationship",
+    "voice": "角色形象 → 小人的声音"
+  },
+  "counts": {
+    "done-specific": 155,
+    "software": 12,
+    "done-unmentioned": 4,
+    "pending-unmentioned": 1,
+    "pending-mentioned": 0
+  },
+  "approved": true,
+  "productionVersion": 373,
+  "productionFiles": [
+    "js/110-interaction-data.js",
+    "js/111-interaction-pages.js",
+    "interaction-native.css"
+  ]
+}

@@ -1,0 +1,216 @@
+[
+  {
+    "width": 1440,
+    "view": "home",
+    "overflow": false,
+    "bg": "rgb(255, 255, 255)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 1440,
+    "view": "characterCenter",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 1440,
+    "view": "settings",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 1440,
+    "view": "worldbook",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 1440,
+    "dialog": "openUserProfileModal",
+    "okay": true
+  },
+  {
+    "width": 1440,
+    "dialog": "gyBillOpen",
+    "okay": true
+  },
+  {
+    "width": 1440,
+    "dialog": "gyGalleryOpen",
+    "okay": true
+  },
+  {
+    "width": 1440,
+    "app": "wechat",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "imsg",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "bubble",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "music",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "red",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "douban",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "douyin",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "app": "community",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 1440,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "view": "home",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 390,
+    "view": "characterCenter",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 390,
+    "view": "settings",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 390,
+    "view": "worldbook",
+    "overflow": false,
+    "bg": "rgb(248, 244, 241)",
+    "accent": "#ad899c",
+    "font": "-apple-system, BlinkMacSystemFont, \"PingFang SC\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "width": 390,
+    "dialog": "openUserProfileModal",
+    "okay": true
+  },
+  {
+    "width": 390,
+    "dialog": "gyBillOpen",
+    "okay": true
+  },
+  {
+    "width": 390,
+    "dialog": "gyGalleryOpen",
+    "okay": true
+  },
+  {
+    "width": 390,
+    "app": "wechat",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "imsg",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "bubble",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "music",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "red",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "douban",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "app": "douyin",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(8, 9, 13)"
+  },
+  {
+    "width": 390,
+    "app": "community",
+    "visible": true,
+    "overflow": false,
+    "bg": "rgb(255, 250, 247)"
+  },
+  {
+    "width": 390,
+    "errors": []
+  }
+]

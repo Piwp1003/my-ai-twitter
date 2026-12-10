@@ -136,3 +136,6 @@ X.mini({ id: 'gyxDraft', icon: '✏️', title: 'TA 的草稿箱', desc: 'TA 打
 (async () => { D = Object.assign(D, await S.get('d', {})); D.list = D.list || []; D.cfg = Object.assign({ p: 15, recall: 5, ta: 'some' }, D.cfg || {}); setInterval(watch, 2500); setInterval(() => { hookRecall(); flushRecall(); }, 1200); hookRecall(); })();
 X.widget('gyxDraftW', { n: 'TA 的草稿箱', sizes: ['s', 'm'], tap: () => window.gyxDraftOpen(), r: w => { const d = D.list[0]; return X.gw(w, '✏️', 'TA 的草稿箱', d ? [D.list.filter(x => X.day(new Date(x.at)) === X.day()).length + ' 句没发出去', '「' + X.esc(d.text.slice(0, 24)) + '…」'] : ['TA 还没删过什么']); } }, 'gyxDraft');
 X.memArr({ k: 'gyxDraft', ico: '✏️', n: 'TA 没发出去的话', d: '打了又删的', arr: () => D.list, text: x => x.text, field: 'text', meta: x => new Date(x.at).toLocaleString() + (x.why ? ' · ' + x.why : ''), save: () => S.set('d', D) }, 'gyxDraft');
+
+/* Confirmed interaction page bridge. */
+window.gyxDraftNativeOpen=window.gyxDraftOpen;

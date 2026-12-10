@@ -107,6 +107,7 @@ function renderChatPluginActionsBar() {
 let registeredMiniGames = [];
 
 function registerMiniGame(gameDef) {
+    if(window.gyLifeSpaceAlias?.(gameDef?.id))return;
     if (!gameDef || !gameDef.id || !gameDef.name) return;
     registeredMiniGames = registeredMiniGames.filter(g => g.id !== gameDef.id); // 避免重复注册（比如插件被重新导入）
     registeredMiniGames.push(gameDef);

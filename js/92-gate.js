@@ -171,14 +171,14 @@
         return shrinkImg(file, 1280).then(function (d) { return req('/f', { data: d }, 30000); }).then(function (j) { if (!j.ok) throw new Error(j.err || '没传上去'); return j.id; });
     }
     // 视频：读成 base64，切成 1MB 左右一块，begin → part × n → done
-    function upVideo(file, vidMaxMb, prog) {
+    function upVideo(file, vidMaxMb, prog, reviewFor) {
         var max = (vidMaxMb || 20) * 1048576;
         var mime = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : /\.webm$/i.test(file.name) ? 'video/webm' : 'video/mp4');
         if (!/^video\//.test(mime)) return Promise.reject(new Error('这不是视频文件'));
         if (file.size > max) return Promise.reject(new Error('视频 ' + (Math.round(file.size / 104857.6) / 10) + ' MB，超过了 ' + vidMaxMb + ' MB 的上限，剪短一点再发'));
         return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result).split(',')[1] || ''); }; fr.onerror = function () { rej(new Error('读不出这个视频')); }; fr.readAsDataURL(file); }).then(function (b64) {
             var parts = []; for (var i = 0; i < b64.length; i += 800000) parts.push(b64.slice(i, i + 800000));   /* 309：块改小（国内线路一次最多收 1MB） */
-            return req('/fv/begin', { mime: mime, size: file.size, parts: parts.length }, 20000).then(function (j) {
+            return req('/fv/begin', { mime: mime, size: file.size, parts: parts.length, reviewFor: reviewFor }, 20000).then(function (j) {
                 if (!j.ok) throw new Error(j.err || '开始不了');
                 var id = j.id, k = 0;
                 var next = function () {
@@ -193,6 +193,43 @@
         });
     }
     API.fileUrl = fileUrl; API.upImg = upImg; API.upVideo = upVideo;
+    API.openReviewMedia = async function (id, button, token) {
+        if (!/^[a-z0-9]+$/.test(id) || button.disabled) return;
+        const label = button.textContent;
+        button.disabled = true;
+        button.textContent = '正在读取…';
+        let objectUrl;
+        try {
+            const resp = await tryFetch('/f/' + id, { headers: { 'X-Gy-Token': token || st.tok }, cache: 'no-store' }, cur);
+            if (!resp.ok) throw Error('附件暂不可用');
+            const blob = await resp.blob();
+            if (!/^(image|video)\//.test(blob.type)) throw Error('附件格式不支持');
+            if (!button.isConnected) return;
+            objectUrl = URL.createObjectURL(blob);
+            const dialog = document.createElement('dialog');
+            dialog.setAttribute('aria-label', label);
+            dialog.style.cssText = 'width:min(92vw,600px);max-height:90vh;border:0;border-radius:12px;padding:12px;text-align:center';
+            const media = document.createElement(blob.type.startsWith('video/') ? 'video' : 'img');
+            media.style.cssText = 'display:block;max-width:100%;max-height:72vh;margin:auto';
+            if (media.tagName === 'VIDEO') { media.controls = true; media.playsInline = true; }
+            else media.alt = '审核图片';
+            media.src = objectUrl;
+            const close = document.createElement('button');
+            close.textContent = '关闭预览';
+            close.onclick = () => dialog.close();
+            dialog.append(media, close);
+            dialog.addEventListener('close', () => { URL.revokeObjectURL(objectUrl); dialog.remove(); }, { once: true });
+            document.body.appendChild(dialog);
+            try { dialog.showModal(); } catch (err) { dialog.remove(); throw err; }
+        } catch (err) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            button.title = err.message;
+            button.textContent = '读取失败，点此重试';
+        } finally {
+            button.disabled = false;
+            if (button.textContent === '正在读取…') button.textContent = label;
+        }
+    };
 
     /* ---------------- 303：📝 审核处（等审核的时候进这里，不再是一张干等的卡片） ----------------
        只有你和管理员能看。能说话、发图片、发视频；管理员在社区「管理 → 入群申请」里点进来跟你聊。
@@ -213,6 +250,7 @@
         $('ggKey').onclick = function () { stopRoom(); keyLogin(); };
         $('ggRR').onclick = function () { roomPoll(true); };
         var up = $('ggUp');
+        $('ggPi').disabled = $('ggPv').disabled = true;
         var send = function (body) { return req('/ap/send', body, 15000).then(function (j) { if (!j.ok) throw new Error(j.err || '没发出去'); return roomPoll(); }); };
         $('ggRG').onclick = function () { var t = $('ggRT').value.trim(); if (!t) return; $('ggRT').value = ''; send({ text: t }).catch(function (e) { $('ggRT').value = t; up.textContent = '没发出去：' + e.message; }); };
         $('ggRT').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) $('ggRG').onclick(); };
@@ -235,6 +273,8 @@
             if (w && w.status === 'banned') { stopRoom(); return blocked('这个账号被封了'); }
             if (!j || !j.ok) { var s0 = box.querySelector('#ggRS'); if (s0) s0.textContent = w && w.status === 'pending' ? '等管理员审核中…（审核处暂时连不上，过一会儿自己重试）' : '连不上社区，过一会儿自己重试'; return; }
             R.vidMax = j.vidMax || R.vidMax; if (j.user) R.me = j.user.id;
+            box.querySelector('#ggPi').disabled = box.querySelector('#ggPv').disabled = !j.reviewMedia;
+            if (!j.reviewMedia) box.querySelector('#ggUp').textContent = '社区服务器更新后可上传审核附件。';
             var it = box.querySelector('#ggRI'); if (it && j.intro) it.textContent = j.intro;
             var s1 = box.querySelector('#ggRS'); if (s1) s1.textContent = '等管理员审核中…（只有你和管理员能看到这里）';
             var L = box.querySelector('#ggRL'); if (!L) return;
@@ -245,8 +285,14 @@
                 if (m.kind === 'sys') { d.className = 'gg-sys'; d.textContent = m.text; }
                 else {
                     var mine = m.uid === R.me; d.className = 'gg-m' + (mine ? ' me' : '');
-                    var media = !m.img ? '' : /^v/.test(m.img) ? '<video controls playsinline preload="metadata" src="' + esc(fileUrl(m.img)) + '"></video>' : '<img src="' + esc(fileUrl(m.img)) + '" alt="">';
-                    d.innerHTML = '<div><div class="nm">' + (mine ? '' : '管理员') + '</div><div class="bb">' + esc(m.text || '') + media + '</div></div>';
+                    d.innerHTML = '<div><div class="nm">' + (mine ? '' : '管理员') + '</div><div class="bb">' + esc(m.text || '') + '</div></div>';
+                    if (m.img) {
+                        var media = document.createElement('button');
+                        media.type = 'button';
+                        media.textContent = /^(av|v)/.test(m.img) ? '▶ 查看审核视频' : '▧ 查看审核图片';
+                        media.onclick = function () { API.openReviewMedia(m.img, media); };
+                        d.querySelector('.bb').appendChild(media);
+                    }
                 }
                 L.appendChild(d);
             });

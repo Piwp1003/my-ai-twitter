@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {chromium} from 'playwright';
+import {launchBrowser} from './_launch.mjs';
+
+const browser=await launchBrowser(chromium);
+try {
+    const tab=await browser.newPage({viewport:{width:390,height:820}});
+    await tab.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<body></body>'}));
+    await tab.goto('https://h5.waimai.meituan.com/waimai/mindex/searchresults?keyword=面条');
+    await tab.evaluate(()=>{
+        const root=document.body;
+        const menu=()=>{
+            history.pushState({},'','/waimai/mindex/menu');
+            root.innerHTML='<div>样例面馆</div><div class="spu_row"><span class="name_test">青菜面</span><button>选规格</button></div>';
+            root.querySelector('button').onclick=()=>{
+                root.insertAdjacentHTML('beforeend','<section><div>青菜面</div><p>已选规格：标准</p><button>加入购物车</button></section>');
+                root.querySelector('section button').onclick=()=>{
+                    root.querySelector('section').remove();
+                    root.insertAdjacentHTML('beforeend','<span class="cartCornerMark_example">1</span><button id="checkout">去结算</button>');
+                    root.querySelector('#checkout').onclick=checkout;
+                };
+            };
+        };
+        const checkout=()=>{
+            root.innerHTML=['提交订单','美团配送','测试地址','测试联系人 138****0000','立即送出','样例面馆','青菜面','标准','x1','¥17.68','打包费','¥2.60','配送费','¥4','¥0.70','已优惠¥4.42','合计¥20.98'].map(t=>'<div>'+t+'</div>').join('')+'<button style="position:fixed;bottom:0">提交订单</button>';
+            root.querySelector('button').onclick=()=>{
+                window.submits=(window.submits||0)+1;
+                root.innerHTML='<div>支付订单</div><div>交易剩余时间14:55</div><div>¥20.98</div><div>样例面馆 -123456780000</div><button>确认交易</button>';
+                root.querySelector('button').onclick=()=>window.paymentClicked=true;
+            };
+        };
+        root.innerHTML='<div class="shopCard_test"><div class="nameLine_test"><span class="name_test">样例面馆</span></div></div>';
+        root.firstChild.onclick=menu;
+    });
+    let adapter, retained, hidden=false;
+    const page={evalJS:code=>{page.pending=tab.evaluate(code).then(()=>tab.title()).then(t=>page.title=t);},getTitle:()=>page.title,hide(){hidden=true;},show(){hidden=false;}};
+    const c={window:{},setTimeout,Date,Math,JSON};
+    vm.runInNewContext(fs.readFileSync('js/99-meal-web.js','utf8'),c);
+    c.window.gyMealWeb.connect({register:(_,a)=>adapter=a},{current:v=>v===1?page:null,retain:p=>retained=p});
+    const req={webVisit:1,merchant:'样例面馆',dish:'青菜面',query:'面条',instruction:'帮我点个外卖，你决定吃什么',check(){}};
+    const q=await adapter.quoteMeal(req);
+    assert.equal(q?.cents,2098);assert.equal(q.quote.delivery,70);
+    const order={quoteId:q.quoteId,cents:q.cents,quote:q.quote,merchant:req.merchant,items:req.dish+' × 1'};
+    const pending=await adapter.create(order,req.check);
+    assert.equal(pending?.state,'pending');assert.equal(retained,page);assert(hidden);
+    order.orderId=pending.orderId;
+    assert.equal(await adapter.create(order,req.check),null);
+    assert.equal(await adapter.status({...order,orderId:'99999999'}),null);
+    await adapter.openCheckout(order);assert(!hidden);
+    assert.equal(await tab.evaluate(()=>window.submits),1);
+    assert.equal(await tab.evaluate(()=>!!window.paymentClicked),false);
+    console.log('PASS menu to quote, submit once, verified pending receipt, reopen same cashier; no payment click');
+} finally {await browser.close();}

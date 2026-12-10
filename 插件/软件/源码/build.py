@@ -14,6 +14,16 @@ MUSIC_EXTRA = ['02-深夜电台.js', '29-共享歌单.js', '56-留声机.js', '7
 
 def info(f):
     body = open(f, encoding='utf-8').read()
+    if os.path.basename(f) == '70-网易云.js':
+        body += '\n' + rd('_music-icons.js') + '\n' + rd('_music-layout.js') + '\n' + rd('_music-coverflow.js')
+    if os.path.basename(f) == '30-小红书.js':
+        body += '\n' + rd('_red-layout.js')
+    if os.path.basename(f) == '40-豆瓣.js':
+        body += '\n' + rd('_douban-layout.js')
+    if os.path.basename(f) == '80-抖音.js':
+        body += '\n' + rd('_douyin-icons.js') + '\n' + rd('_douyin-layout.js')
+    if os.path.basename(f) == '95-社区.js':
+        body += '\n' + rd('_community-icons.js') + '\n' + rd('_community-layout.js')
     name = re.sub(r'^\d+-', '', os.path.basename(f)[:-3])
     m = re.match(r'/\*\s*(\S+)\s+(.*?)\s*\*/', body, re.S)
     icon = m.group(1) if m else ''

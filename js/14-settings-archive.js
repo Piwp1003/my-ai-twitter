@@ -134,7 +134,7 @@ async function runTheaterSceneInner(manual, forChar) {
     if (!manual && typeof isAutoOn === 'function' && !isAutoOn('charTheater')) return { blocked: 'switch' };
     if (!isGlobalCharInteractionEnabled()) return { blocked: 'interaction' };
     if (!manual) {
-        if (Math.random() > 0.3) return null;   // 低概率触发，避免太频繁显得不真实
+        if (Math.random() > ({'偶尔':.15,'正常':.3,'频繁':.6}[localStorage.getItem('gyTheaterFrequency')] || .3)) return null;   // 低概率触发，避免太频繁显得不真实
     }
     const api = getApiConfig(true);
     if (!api.key) return null;

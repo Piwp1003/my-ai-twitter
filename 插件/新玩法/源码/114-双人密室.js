@@ -24,7 +24,7 @@ window.gyxRoomStart = cid => { const c = X.char(cid) || X.cur(); if (!c) return;
 window.gyxRoomSay = async () => {
     if (!G || busy) return; const el = document.getElementById('gyxRmIn'), t = el && el.value.trim(); if (!t) return; el.value = '';
     G.chat.push({ who: 'me', t }); busy = true; paint();
-    try { G.chat.push({ who: 'ta', t: await taReply(t) }); } finally { busy = false; } paint();
+    try { G.chat.push({ who: 'ta', t: await taReply(t) }); } finally { busy = false; } if (G && window.gyGameRules?.reached('gyxRoom', G.chat.filter(x => x.who === 'me').length)) return window.gyxRoomQuit(); paint();
 };
 window.gyxRoomTry = async () => {
     if (!G) return; const v = (G.dial || [0, 0, 0, 0]).slice(); G.tries++;

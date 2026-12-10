@@ -1323,6 +1323,7 @@ body.dark-theme .gf-box[data-skin="t-dark"]{background:#0c0e12;}
                 ${fCtl()}`;
         }
         box.innerHTML = fHead() + inner;
+        window.gyScheduleFloat?.(box,{k,d});
         fApplySize();   // 拖边缘调过大小的话，重画之后套回去
     }
 
@@ -1377,13 +1378,14 @@ body.dark-theme .gf-box[data-skin="t-dark"]{background:#0c0e12;}
         return gymapAskSay(id);
     };
 
-    let tab = 'map';
+    let tab = 'today';
     window.gymapOpen = function () { document.getElementById('gymapModal').classList.add('on'); renderPanel(); };
     window.gymapClose = function () { document.getElementById('gymapModal').classList.remove('on'); editingSpot = null; };
     window.gymapTab = function (t) { tab = t; editingSpot = null; renderPanel(); };
     window.gymapOpenW = function () { document.getElementById('gymapWPop').classList.add('on'); renderWeatherPop(); };
     window.gymapCloseW = function () { document.getElementById('gymapWPop').classList.remove('on'); };
 
+    window.gymapLiveUI={snapshot:()=>({user:{...S.user},weather:S.weather,float:S.float,date:S.date,move:S.move,chars:chars(),spots:allSpots(),charLoc:S.charLoc,activeDate:activeDate(),logs:dateLogs(),floatData:fdata(),floatStyles:FSKIN_CATS}),html:t=>t==='move'?tabMove():t==='date'?tabDate():t==='place'?tabPlace():tabWeather(),repaint:()=>{renderPanel();paintFloat()}};
     function renderPanel() {
         try { paintFloat(); } catch (e) {}
         const box = document.getElementById('gymapModal');
@@ -1393,7 +1395,9 @@ body.dark-theme .gf-box[data-skin="t-dark"]{background:#0c0e12;}
             if (el) el.className = 'gymap-tab' + (t === tab ? ' on' : '');
         });
         const b = document.getElementById('gymapBody');
+        if(window.gyScheduleRender?.(tab,b))return;
         b.innerHTML = tab === 'map' ? tabMap() : tab === 'move' ? tabMove() : tab === 'date' ? tabDate() : tab === 'place' ? tabPlace() : tabWeather();
+        if (tab === 'weather') window.gyWeatherLinkedMount?.(b);
         if (tab === 'map') bindCanvas();
     }
 
@@ -1413,7 +1417,7 @@ body.dark-theme .gf-box[data-skin="t-dark"]{background:#0c0e12;}
     window.gymap3dSetLoc = async (cid, sid) => { if (!window.__gymapLoaded) return false; cid = String(cid); if (sid) S.charLoc[cid] = sid; else delete S.charLoc[cid]; await save(); return true; };
     window.gymapSetUserTz = async v => { if (!window.__gymapLoaded) return; S.user.tz = String(v || ''); await save(); renderPanel(); };
     window.gymapSetUserCityText = async v => { if (!window.__gymapLoaded) return; v = String(v || '').trim(); if (!v || v === (S.user.city || '').split('（')[0]) return; S.user = { city: v, lat: null, lon: null, tz: S.user.tz || '' }; S.weather.real = null; await save(); renderPanel(); };
-    window.gymapOpenTab = function (t) { tab = t || 'map'; if (typeof window.gyOpenFeaturePage === 'function' && document.getElementById('view-feature-page')) { try { window.gyOpenFeaturePage('map'); } catch (e) { window.gymapOpen(); } } else window.gymapOpen(); setTimeout(() => { tab = t || 'map'; renderPanel(); }, 60); };
+    window.gymapOpenTab = function (t) { if (typeof window.gyWorldSchedule === 'function' && ['today','move','date','weather','place','link'].includes(t)) return window.gyWorldSchedule(t); tab = t || 'map'; if (typeof window.gyOpenFeaturePage === 'function' && document.getElementById('view-feature-page')) { try { window.gyOpenFeaturePage('map'); } catch (e) { window.gymapOpen(); } } else window.gymapOpen(); setTimeout(() => { tab = t || 'map'; renderPanel(); }, 60); };
 
     // ===== 地图页 =====
     function tabMap() {
@@ -2109,6 +2113,7 @@ ${req.trim() ? '【我的要求（以这个为准）】\n' + req.trim() + '\n' :
             <div class="gymap-picks">${picks || '<span class="gymap-hint">还没有角色</span>'}</div>
             ${saidText ? `<div class="gymap-say"><b>${esc((chars().find(c => String(c.id) === saidBy) || {}).name || '')}</b>${esc(saidText)}</div>` : ''}
             <div id="gymapSayStatus" style="font-size:11.5px;color:#8b98a5;margin-top:6px;"></div>`;
+        window.gyScheduleWeatherPopup?.(box);
     }
 
     window.gymapAskSay = async function (cid) {

@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-08",
+  "previewOnly": true,
+  "desktopAndMobile": [
+    1440,
+    390,
+    320
+  ],
+  "compactTypography": true,
+  "replyLimitsAndDays": true,
+  "japanTierRules": true,
+  "quoteBroadcast": true,
+  "nicknameReplacement": true,
+  "voiceAndTranscriptionUI": true,
+  "photosLettersAlbum": true,
+  "favorites": true,
+  "artistDiscoveryAndSubscription": true,
+  "studioDraftPublish": true,
+  "artistConversation": true,
+  "inlineBroadcastQuote": true,
+  "fanReplyAndGuess": true,
+  "settings": true,
+  "dark": true,
+  "errors": []
+}

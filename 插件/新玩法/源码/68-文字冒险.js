@@ -9,8 +9,8 @@ const WORLDS = {
     '无人岛': { ico: '🏝️', intro: '船翻了，你们被冲上一座小岛。TA 第一句话是：「你没受伤吧？」', scenes: [['天快黑了，要先做什么？', ['搭棚子', '找吃的', '生火']], ['你们在沙滩上发现了一串脚印。', ['跟上去', '躲起来观察', '在旁边留个记号']], ['椰子树很高，你们都饿了。', ['你爬上去', '让 TA 爬', '扔石头砸']], ['远处有一艘船经过。', ['拼命挥手', '点火发信号', '……其实不想走']], ['下暴雨了，棚子漏水。', ['抱在一起取暖', '冲出去修', '讲笑话转移注意力']], ['岛中心有一个山洞。', ['进去探险', '在洞口等', '让 TA 先进去']]], ends: ['你们被救了，但很多年后你们又自己回到了这座岛，在沙滩上写下两个人的名字。', '你们决定在岛上多住几天——反正，有彼此就够了。', '山洞里有宝藏，但 TA 说最大的宝藏是你，然后被你嫌弃了一路。'] }
 };
 let D = { log: [], run: null };   // run = {id, cid, w, at, steps:[{t, ch:[], pick}], end}; log = 打通的
-async function nextStep(c, r) {
-    const W = WORLDS[r.w], n = r.steps.length, last = n >= 6;
+async function nextStep(c, r, forceEnd = false) {
+    const W = WORLDS[r.w], n = r.steps.length, last = forceEnd || !!window.gyGameRules?.reached('gyxQuest', r.steps.filter(s => s.pick != null).length);
     if (!X.bailu()) {
         const hist = r.steps.map((s, i) => `第${i + 1}步：${s.t}（她选了：${s.pick || '…'}）`).join('\n');
         const j = X.json(await X.ask(`${X.who(c)}\n你在当旁白，带她玩一场文字冒险「${r.w}」。你自己也是故事里的角色，陪着她（按你的人设：会护着她、会逗她、偶尔也会拖后腿）。\n开场：${W.intro}\n${hist ? '到目前为止：\n' + hist + '\n' : ''}${last ? '这是最后一步：根据她一路的选择写一个结局（80~160 字，温暖或者有点小意外，结局要和她的选择有关）。只输出 JSON：{"end":"结局","title":"结局名（4~8 字）"}' : '写下一幕（50~110 字，接着她上一步的选择发生的事，有画面感，第二人称「你」），再给 3 个选项（要有区别，一个可以是和你有关的）。只输出 JSON：{"t":"这一幕","ch":["","",""]}'}`));
@@ -44,7 +44,8 @@ window.gyxQuestDelStep = async k => {
     if (!(await ask('删掉这一幕？后面接下来的几步会接着剩下的内容走。'))) return;
     r.steps.splice(k, 1); await S.set('d', D); window.gyxQuestOpen();
 };
-window.gyxQuestQuit = async () => { D.run = null; await S.set('d', D); window.gyxQuestOpen(); };
+window.gyxQuestStop = async () => { const r = D.run; if (!r) return; const e = await nextStep(X.char(r.cid), r, true); r.end = e.end; r.title = e.title; r.done = Date.now(); r.stopped = true; D.log.unshift(r); D.run = null; await S.set('d', D); window.gyxQuestOpen(r.cid, r.id); };
+window.gyxQuestQuit = window.gyxQuestStop;
 window.gyxQuestData = () => D;
 window.gyxQuestOpen = function (who, showId) {
     const r = D.run, c = r ? X.char(r.cid) : (X.char(who) || X.cur()); if (!c) return; const cid = String(c.id), done = showId && D.log.find(x => x.id === showId);
@@ -55,7 +56,7 @@ window.gyxQuestOpen = function (who, showId) {
         const ctrl = editable ? `<span class="qs-ed"><a onclick="event.stopPropagation();gyxQuestEditStep(${k})">✏️</a>${last ? '' : `<a onclick="event.stopPropagation();gyxQuestDelStep(${k})">🗑️</a>`}</span>` : '';
         return `<div class="qs-sc">${ctrl}${X.esc(s.t).replace(/\n/g, '<br>')}</div>${s.pick ? `<div class="qs-pick">→ ${X.esc(s.pick)}</div>` : ''}`;
     }).join('');
-    X.panel('gyxQsOv', r ? `${WORLDS[r.w].ico} ${r.w}` : done ? `${WORLDS[done.w].ico} ${X.esc(done.title)}` : '🧭 文字冒险', r ? `<div id="gyxQsBox" class="qs-box">${story(r, true)}<div class="qs-ch">${r.steps[r.steps.length - 1].ch.map((t, i) => `<button class="gyx-btn lite" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);gyxQuestPick(${i})">${X.esc(t)}</button>`).join('')}<div class="gyx-row"><input id="gyxQsOwn" class="gyx-who" style="flex:1" placeholder="或者自己写怎么做"><button class="gyx-btn" onclick="gyxQuestPick(-1)">就这么做</button></div></div></div><div class="gyx-row"><span class="gyx-tip">第 ${r.steps.length} 步 · 大约 7 步一个结局</span><span class="gyx-chip" onclick="gyxQuestQuit()">不玩了</span></div>`
+    X.panel('gyxQsOv', r ? `${WORLDS[r.w].ico} ${r.w}` : done ? `${WORLDS[done.w].ico} ${X.esc(done.title)}` : '🧭 文字冒险', r ? `<div id="gyxQsBox" class="qs-box">${story(r, true)}<div class="qs-ch">${r.steps[r.steps.length - 1].ch.map((t, i) => `<button class="gyx-btn lite" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.disabled=true);gyxQuestPick(${i})">${X.esc(t)}</button>`).join('')}<div class="gyx-row"><input id="gyxQsOwn" class="gyx-who" style="flex:1" placeholder="或者自己写怎么做"><button class="gyx-btn" onclick="gyxQuestPick(-1)">就这么做</button></div></div></div><div class="gyx-row"><span class="gyx-tip">第 ${r.steps.length} 步 · ${window.gyGameRules?.limit('gyxQuest') ? '自定 ' + window.gyGameRules.limit('gyxQuest') + ' 步' : '不限步数'}</span><span class="gyx-chip" onclick="gyxQuestQuit()">不玩了</span></div>`
         : done ? `<div class="qs-box">${story(done)}<div class="qs-end"><b>— ${X.esc(done.title)} —</b><div>${X.esc(done.end)}</div></div></div><div class="gyx-row"><button class="gyx-btn lite" onclick="gyxQuestOpen('${cid}')">‹ 冒险手账</button></div>`
         : `<div class="gyx-row">${X.whoSel(cid, 'gyxQuestOpen')}</div><div class="gyx-tip">${X.v('选一个世界，TA 带你去。', '今天想去哪儿冒险？', 'TA 已经准备好当旁白了。')}</div><div class="qs-worlds">${Object.keys(WORLDS).map(w => `<div onclick="this.style.opacity=.5;gyxQuestStart('${cid}','${w}')"><span>${WORLDS[w].ico}</span><b>${w}</b></div>`).join('')}</div>
         <div style="font-weight:700;margin:12px 0 4px">冒险手账（打通 ${D.log.filter(x => x.cid === cid).length} 次）</div>${D.log.filter(x => x.cid === cid).map(x => `<div class="qs-it" onclick="gyxQuestOpen('${cid}','${x.id}')"><span>${WORLDS[x.w].ico}</span><div><b>${X.esc(x.title)}</b><em>${x.w} · ${x.steps.length} 步 · ${new Date(x.done).toLocaleDateString()}</em></div></div>`).join('') || '<div class="gyx-tip">还没打通过</div>'}`);

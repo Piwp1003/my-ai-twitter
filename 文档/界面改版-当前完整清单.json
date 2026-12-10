@@ -1,0 +1,3790 @@
+{
+  "version": 382,
+  "date": "2026-12-08",
+  "counting": "仅核对当前保留源功能项；合并页不重复建入口，删除与别名移至 historicalCompatibility，不计有效功能或待改。软件排除。通用样式不等于专门重做。",
+  "counts": {
+    "done-specific": 155,
+    "software": 12,
+    "done-unmentioned": 4,
+    "pending-unmentioned": 1,
+    "pending-mentioned": 0
+  },
+  "rows": [
+    {
+      "id": "relations",
+      "title": "关系账本",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「关系」；复用原数据及业务"
+    },
+    {
+      "id": "gyxDual",
+      "title": "好感两层",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/44-好感两层.js",
+      "panels": [
+        {
+          "id": "gyxDualOv",
+          "title": "💞 好感两层"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v373 已完成新版专改；保留原经期/好感数据和档位、对应原提醒或判断逻辑",
+      "redesignPreview": "v373 已按确认预览正式接入"
+    },
+    {
+      "id": "gyxAxes",
+      "title": "关系四条线",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/99-关系四条线.js",
+      "panels": [
+        {
+          "id": "gyxAxOv",
+          "title": "📊 关系四条线"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「关系」；复用原数据及业务"
+    },
+    {
+      "id": "gyxLevel",
+      "title": "我们的等级",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/73-我们的等级.js",
+      "panels": [
+        {
+          "id": "gyxLvOv",
+          "title": "📈 我们的等级"
+        },
+        {
+          "id": "gyxLvOv",
+          "title": "📈 我们的等级"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxBadge",
+      "title": "我们的成就",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/69-我们的成就.js",
+      "panels": [
+        {
+          "id": "gyxBgOv",
+          "title": "🏅 我们的成就"
+        },
+        {
+          "id": "gyxBgOv",
+          "title": "🏅 我们的成就"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxWoo",
+      "title": "反向攻略",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/88-反向攻略.js",
+      "panels": [
+        {
+          "id": "gyxWoOv",
+          "title": "🎯 反向攻略"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxRitual",
+      "title": "我们的小习惯",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/109-我们的小习惯.js",
+      "panels": [
+        {
+          "id": "gyxRitOv",
+          "title": "🔁 你和 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxPromise",
+      "title": "小约定",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/12-小约定.js",
+      "panels": [
+        {
+          "id": "gyxPrOv",
+          "title": "🤙 小约定"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxCoupon",
+      "title": "兑换券",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/61-兑换券.js",
+      "panels": [
+        {
+          "id": "gyxCoupOv",
+          "title": "🎟️ 兑换券"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxOA",
+      "title": "恋爱审批",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/65-恋爱审批.js",
+      "panels": [
+        {
+          "id": "gyxOAOv",
+          "title": "🧾 审批单"
+        },
+        {
+          "id": "gyxOAOv",
+          "title": "🧾 恋爱审批"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxWish",
+      "title": "愿望清单",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/26-愿望清单.js",
+      "panels": [
+        {
+          "id": "gyxWsOv",
+          "title": "🎁 愿望清单"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyx100",
+      "title": "一百件小事",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/27-一百件小事.js",
+      "panels": [
+        {
+          "id": "gyx100Ov",
+          "title": "💯 一百件小事"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "days",
+      "title": "我们的日子",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxAnniv",
+      "title": "纪念日惊喜",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/20-纪念日惊喜.js",
+      "panels": [
+        {
+          "id": "gyxAnOv",
+          "title": "🎉 纪念日惊喜"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxBday",
+      "title": "给 TA 过生日",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/37-给TA过生日.js",
+      "panels": [
+        {
+          "id": "gyxBdPl",
+          "title": "🎂 给 TA 过生日"
+        },
+        {
+          "id": "gyxBdPl",
+          "title": "🎂 给 TA 过生日"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxFest",
+      "title": "一起过节",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/104-一起过节.js",
+      "panels": [
+        {
+          "id": "gyxFeOv",
+          "title": "🏮 一起过节"
+        },
+        {
+          "id": "gyxFeOv",
+          "title": "🏮 一起过节"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxHandbook",
+      "title": "手帐时间线",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/98-手帐时间线.js",
+      "panels": [
+        {
+          "id": "gyxHbOv",
+          "title": "📒 手帐时间线"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxWeekly",
+      "title": "我们的周报",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/71-我们的周报.js",
+      "panels": [
+        {
+          "id": "gyxWeeklyOv",
+          "title": "🗞️ 我们的周报"
+        },
+        {
+          "id": "gyxWeeklyOv",
+          "title": "🗞️ 我们的周报"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxOurBook",
+      "title": "我们的书",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/58-我们的书.js",
+      "panels": [
+        {
+          "id": "gyxObOv",
+          "title": "📖 我们的书"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxStar",
+      "title": "我们的星图",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/48-我们的星图.js",
+      "panels": [
+        {
+          "id": "gyxStarOv",
+          "title": "✨ 我们的星图"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxReel",
+      "title": "回忆放映",
+      "oldStatus": "needs-specific",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/53-回忆放映.js",
+      "panels": [
+        {
+          "id": "gyxReelPl",
+          "title": "🎞️ "
+        },
+        {
+          "id": "gyxReelOv",
+          "title": "🎞️ 回忆放映"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxTime",
+      "title": "时光机",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/45-时光机.js",
+      "panels": [
+        {
+          "id": "gyxTmOv",
+          "title": "⏳ 时光机"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxEye",
+      "title": "TA眼中的你",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/46-TA眼中的你.js",
+      "panels": [
+        {
+          "id": "gyxEyeOv",
+          "title": "👀 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxDive",
+      "title": "记忆潜行",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/89-记忆潜行.js",
+      "panels": [
+        {
+          "id": "gyxDvOv",
+          "title": "🕹️ 记忆潜行"
+        },
+        {
+          "id": "gyxDvOv",
+          "title": "🕹️ "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxRecapCfg",
+      "title": "多久总结一次",
+      "oldStatus": "adapted-shared",
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/85-回顾节奏.js",
+      "panels": [
+        {
+          "id": "gyxRecapCfgOv",
+          "title": "⚙️ 多久总结一次"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "gyxWalk",
+      "title": "陪你散步",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/50-陪你散步.js",
+      "panels": [
+        {
+          "id": "gyxWalkOv",
+          "title": "🚶 和 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxStudy",
+      "title": "一起自习室",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/03-一起自习室.js",
+      "panels": [
+        {
+          "id": "gyxStOv",
+          "title": "📚 一起自习室"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxCook",
+      "title": "一起做饭",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/23-一起做饭.js",
+      "panels": [
+        {
+          "id": "gyxCkOv",
+          "title": "🍳 一起做饭"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxCoach",
+      "title": "TA 是你的私教",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/74-TA是你的私教.js",
+      "panels": [
+        {
+          "id": "gyxCoOv",
+          "title": "🏃 TA 是你的私教"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxTrip",
+      "title": "一起旅行",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/33-一起旅行.js",
+      "panels": [
+        {
+          "id": "gyxTpOv",
+          "title": "✈️ 一起旅行"
+        },
+        {
+          "id": "gyxTpOv",
+          "title": "✈️ "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxMis",
+      "title": "现实小任务",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/107-现实小任务.js",
+      "panels": [
+        {
+          "id": "gyxMisOv",
+          "title": "📮 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "reading_together",
+      "title": "一起阅读",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxBrief",
+      "title": "早安简报",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/30-早安简报.js",
+      "panels": [
+        {
+          "id": "gyxBrSet",
+          "title": "☀️ 早安简报"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "合并页及真实弹出状态已实装，沿用原配置、闹钟、简报、故事、催睡与数据存储，独立旧入口去重",
+      "destination": "晨昏陪伴"
+    },
+    {
+      "id": "gyxWake",
+      "title": "叫醒与哄睡",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/13-叫醒与哄睡.js",
+      "panels": [
+        {
+          "id": "gyxWkSet",
+          "title": "⏰ 叫醒与哄睡"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "合并页及真实弹出状态已实装，沿用原配置、闹钟、简报、故事、催睡与数据存储，独立旧入口去重",
+      "destination": "晨昏陪伴"
+    },
+    {
+      "id": "gyxNight",
+      "title": "熬夜管家",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/21-熬夜管家.js",
+      "panels": [
+        {
+          "id": "gyxNtOv",
+          "title": "🌙 熬夜管家"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "合并页及真实弹出状态已实装，沿用原配置、闹钟、简报、故事、催睡与数据存储，独立旧入口去重",
+      "destination": "晨昏陪伴"
+    },
+    {
+      "id": "gyxHug",
+      "title": "抱抱",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/32-抱抱.js",
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxCoax",
+      "title": "轮到你哄TA",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/63-轮到你哄TA.js",
+      "panels": [
+        {
+          "id": "gyxCoaxOv",
+          "title": "🥺 轮到你哄 TA"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxMakeup",
+      "title": "吵架和好",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/34-吵架和好.js",
+      "panels": [
+        {
+          "id": "gyxMkOv",
+          "title": "吵架和好"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「一起陪伴」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxSecret",
+      "title": "秘密树洞",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/28-秘密树洞.js",
+      "panels": [
+        {
+          "id": "gyxScOv",
+          "title": "🌳 秘密树洞"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "秘密树洞已并入一起陪伴，保留原 secret 存储、提交回复、记忆开关、让TA忘掉和角色隔离，删除独立旧入口",
+      "destination": "一起陪伴 → 轻互动"
+    },
+    {
+      "id": "gyxBeat",
+      "title": "让TA听你心跳",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/49-听心跳.js",
+      "panels": [
+        {
+          "id": "gyxBeatOv",
+          "title": "💓 让 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxShake",
+      "title": "摇一摇·贴贴",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/51-摇一摇贴贴.js",
+      "panels": [
+        {
+          "id": "gyxShkOv",
+          "title": "📳 摇一摇 · 贴贴"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxStill",
+      "title": "一起安静待着",
+      "oldStatus": "needs-specific",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/108-一起安静待着.js",
+      "panels": [
+        {
+          "id": "gyxStillOv",
+          "title": "🕯️ 和 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxLetter",
+      "title": "拆信仪式",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/11-拆信仪式.js",
+      "panels": [
+        {
+          "id": "gyxLtSet",
+          "title": "💌 拆信仪式"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxSeal",
+      "title": "有条件才能拆的信",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/120-有条件才能拆的信.js",
+      "panels": [
+        {
+          "id": "gyxSealOv",
+          "title": "💌 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxCapsule",
+      "title": "时间胶囊",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/09-时间胶囊.js",
+      "panels": [
+        {
+          "id": "gyxCpOv",
+          "title": "⏳ 时间胶囊"
+        },
+        {
+          "id": "gyxCpRead",
+          "title": ""
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxPost",
+      "title": "明信片墙",
+      "oldStatus": "needs-specific",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/10-明信片墙.js",
+      "panels": [
+        {
+          "id": "gyxPcOv",
+          "title": "🏞️ 明信片墙"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxBottle",
+      "title": "漂流瓶",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/54-漂流瓶.js",
+      "panels": [
+        {
+          "id": "gyxBtlOv",
+          "title": "🍾 漂流瓶"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxJournal",
+      "title": "交换日记本",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/06-交换日记本.js",
+      "panels": [
+        {
+          "id": "gyxJnOv",
+          "title": "📓 交换日记本"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「回忆收藏」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxDaily",
+      "title": "每日一问",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/66-每日一问.js",
+      "panels": [
+        {
+          "id": "gyxDyOv",
+          "title": "🌅 每日一问"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「TA 的日常」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxAskBox",
+      "title": "提问箱",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/62-提问箱.js",
+      "panels": [
+        {
+          "id": "gyxAbOv",
+          "title": "提问箱"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「TA 的日常」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxSurvey",
+      "title": "调查问卷",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/60-调查问卷.js",
+      "panels": [
+        {
+          "id": "gyxSvOv",
+          "title": "📋 "
+        },
+        {
+          "id": "gyxSvOv",
+          "title": "📋 "
+        },
+        {
+          "id": "gyxSvOv",
+          "title": "📋 调查问卷"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxQuiz",
+      "title": "默契问答",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/19-默契问答.js",
+      "panels": [
+        {
+          "id": "gyxQzOv",
+          "title": "💞 默契问答"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxWave",
+      "title": "心电感应光谱",
+      "oldStatus": "needs-specific",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/133-心电感应光谱.js",
+      "panels": [
+        {
+          "id": "gyxWaveOv",
+          "title": "📡 心电感应光谱 · "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "gyxDilemma",
+      "title": "TA的人生选择题",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/123-TA的人生选择题.js",
+      "panels": [
+        {
+          "id": "gyxDilemmaOv",
+          "title": "🗳️ "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxPlan",
+      "title": "TA的秘密计划",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/105-TA的秘密计划.js",
+      "panels": [
+        {
+          "id": "gyxPlanOv",
+          "title": "🎁 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxDream",
+      "title": "TA 的梦",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/04-TA的梦.js",
+      "panels": [
+        {
+          "id": "gyxDrOv",
+          "title": "🌙 梦的本子"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxDoodle",
+      "title": "涂鸦互传",
+      "oldStatus": "needs-specific",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/05-涂鸦互传.js",
+      "panels": [
+        {
+          "id": "gyxDwOv",
+          "title": "🎨 涂鸦互传"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "神秘学加量",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/40-神秘学加量.js",
+      "panels": [
+        {
+          "id": "gyxMyOv",
+          "title": "🔮 神秘学加量"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已按确认预览接入正式项目，读取原存储与原引擎，旧入口统一跳转新版",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "@inner",
+      "title": "TA 的心声",
+      "oldStatus": "adapted-existing",
+      "group": "hub_ta",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "@phone",
+      "title": "TA 的手机",
+      "oldStatus": "excluded-software",
+      "group": "hub_ta",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gyxMemo",
+      "title": "TA 的备忘录",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/80-TA的备忘录.js",
+      "panels": [
+        {
+          "id": "gyxTMemoOv",
+          "title": "📝 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxPast",
+      "title": "TA的往事",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/121-TA的往事.js",
+      "panels": [
+        {
+          "id": "gyxPastOv",
+          "title": "📜 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxTapes",
+      "title": "TA的录像带",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/134-TA的录像带.js",
+      "panels": [
+        {
+          "id": "gyxTapesOv",
+          "title": "📼 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyReasoningVault",
+      "title": "思维链收纳盒",
+      "oldStatus": "adapted-native",
+      "group": "hub_ta",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已合并至「未说出口」四类标签，保留原存储与权限，移除独立目录入口",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "gyxDraft",
+      "title": "TA 的草稿箱",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/14-TA的草稿箱.js",
+      "panels": [
+        {
+          "id": "gyxDfOv",
+          "title": "✏️ TA 的草稿箱"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已合并至「未说出口」四类标签，保留原存储与权限，移除独立目录入口",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "gyxErase",
+      "title": "你打了又删",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/128-你打了又删.js",
+      "panels": [
+        {
+          "id": "gyxEraseOv",
+          "title": "⌨️ 你打了又删"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已合并至「未说出口」四类标签，保留原存储与权限，移除独立目录入口",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "gyxRegen",
+      "title": "你让TA重说了",
+      "oldStatus": "adapted-shared",
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/129-你让TA重说了.js",
+      "panels": [
+        {
+          "id": "gyxRegenOv",
+          "title": "🔁 你让TA重说了"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已合并至「未说出口」四类标签，保留原存储与权限，移除独立目录入口",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "gyxHome",
+      "title": "我们的小屋",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/55-我们的小屋.js",
+      "panels": [
+        {
+          "id": "gyxHomeOv",
+          "title": "🏠 我们的小屋"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「家与世界」；复用原数据及业务"
+    },
+    {
+      "id": "gyx3dRoom",
+      "title": "3D 小屋",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/137-3D小屋.js",
+      "panels": [
+        {
+          "id": "gyx3dRoomOv",
+          "title": "🏠 我们的家 · 3D"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「家与世界」；复用原数据及业务"
+    },
+    {
+      "id": "gyxGrow",
+      "title": "一起养小生命",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/08-一起养小生命.js",
+      "panels": [
+        {
+          "id": "gyxGrOv",
+          "title": "🌱 一起养的小生命"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「家与世界」；复用原数据及业务"
+    },
+    {
+      "id": "gyxDrop",
+      "title": "随机掉落收藏册",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/75-随机掉落收藏册.js",
+      "panels": [
+        {
+          "id": "gyxDropOv",
+          "title": "🍁 收藏册"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxBox",
+      "title": "TA的旧物箱",
+      "oldStatus": "adapted-shared",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/131-TA的旧物箱.js",
+      "panels": [
+        {
+          "id": "gyxBoxOv",
+          "title": "📦 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxSill",
+      "title": "窗台来客",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/132-窗台来客.js",
+      "panels": [
+        {
+          "id": "gyxSillOv",
+          "title": "🪟 窗台来客"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「家与世界」；复用原数据及业务"
+    },
+    {
+      "id": "gysPdd",
+      "title": "拼多多",
+      "oldStatus": "excluded-software",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gyxBook",
+      "title": "一起记账",
+      "oldStatus": "adapted-shared",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/38-一起记账.js",
+      "panels": [
+        {
+          "id": "gyxBkOv",
+          "title": "🧾 一起记账"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「TA 的日常」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "gyxJar",
+      "title": "一起存钱罐",
+      "oldStatus": "adapted-shared",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/31-一起存钱罐.js",
+      "panels": [
+        {
+          "id": "gyxJrOv",
+          "title": "🐷 一起存钱罐"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「TA 的日常」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "mall",
+      "title": "商城",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「拼多多 · 商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxShop",
+      "title": "装扮商店",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/102-装扮商店.js",
+      "panels": [
+        {
+          "id": "gyxShopOv",
+          "title": "🛍️ 装扮商店"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "map",
+      "title": "行程与天气",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "行程与天气已按确认预览实装，保留原地图、地点、角色位置、城市、真实/剧情天气、邀约、两地、20种悬浮窗和原存储，顶部只保留单一返回标题栏"
+    },
+    {
+      "id": "kit",
+      "title": "随身物",
+      "oldStatus": "adapted-native",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到关系 · 相处设置，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "period",
+      "title": "经期记录",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v373 已完成新版专改；保留原经期/好感数据和档位、对应原提醒或判断逻辑",
+      "redesignPreview": "v373 已按确认预览正式接入"
+    },
+    {
+      "id": "moodbook",
+      "title": "心情手账",
+      "oldStatus": "needs-specific",
+      "group": "hub_life",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxCare",
+      "title": "反向养成",
+      "oldStatus": "adapted-shared",
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/91-反向养成.js",
+      "panels": [
+        {
+          "id": "gyxCrOv",
+          "title": "🍙 反向养成"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已按确认预览接入正式项目，读取原存储与原引擎，旧入口统一跳转新版",
+      "previousStatus": "done-unmentioned"
+    },
+    {
+      "id": "grapevine",
+      "title": "日常",
+      "oldStatus": "needs-specific",
+      "group": "hub_world",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "factionNetwork",
+      "title": "关系网",
+      "oldStatus": "needs-specific",
+      "group": "hub_world",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「关系」；复用原数据及业务"
+    },
+    {
+      "id": "npc",
+      "title": "NPC 列表",
+      "oldStatus": "adapted-native",
+      "group": "hub_world",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装NPC列表，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "gyxScoop",
+      "title": "营销号自己爆料",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/124-营销号自己爆料.js",
+      "panels": [
+        {
+          "id": "gyxScoopOv",
+          "title": "📰 营销号自己爆料"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "gyxOnTime",
+      "title": "准点群聊",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/130-准点群聊.js",
+      "panels": [
+        {
+          "id": "gyxOnTimeOv",
+          "title": "⏰ 准点群聊"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "now",
+      "title": "此刻",
+      "oldStatus": "adapted-native",
+      "group": "hub_world",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装此刻，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "web_explore",
+      "title": "联网探索",
+      "oldStatus": "adapted-native",
+      "group": "hub_world",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装联网搜索，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "gyxWeather",
+      "title": "天气联动",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/18-天气联动.js",
+      "panels": [
+        {
+          "id": "gyxWeOv",
+          "title": "🌦️ 天气联动"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "原生天气联动嵌入原天气页，保留城市、概率与刷新，删除独立旧入口",
+      "destination": "行程与天气 → 联动与悬浮窗"
+    },
+    {
+      "id": "gyxHot",
+      "title": "真实热搜",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/90-真实热搜.js",
+      "panels": [
+        {
+          "id": "gyxHtOv",
+          "title": "🔥 真实热搜"
+        },
+        {
+          "id": "gyxHtOv",
+          "title": "🔥 真实热搜"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已迁入联网搜索的真实热搜标签；原来源、刷新与讨论业务保留"
+    },
+    {
+      "id": "gyxHotList",
+      "title": "微博热搜榜",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/125-微博热搜榜.js",
+      "panels": [
+        {
+          "id": "gyxHotListOv",
+          "title": "🔥 微博热搜榜"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已迁入设置→外观与主题→布局；原热搜样式、标题选项及业务保留"
+    },
+    {
+      "id": "gyxWorld",
+      "title": "平行世界",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/07-平行世界.js",
+      "panels": [
+        {
+          "id": "gyxWdOv",
+          "title": "🪐 平行世界"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxTheater",
+      "title": "换个世界",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/39-换个世界.js",
+      "panels": [
+        {
+          "id": "gyxThOv",
+          "title": "🎭 换个世界"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxSwap",
+      "title": "互换身份一天",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/47-互换身份.js",
+      "panels": [
+        {
+          "id": "gyxSwapOv",
+          "title": "🔄 互换身份一天"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已并入游戏厅，复用原玩法设置与记录；移除独立旧入口，保留旧函数路由与角色/记录参数",
+      "destination": "游戏厅"
+    },
+    {
+      "id": "gyxSide",
+      "title": "番外隔离",
+      "oldStatus": "adapted-shared",
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/43-番外隔离.js",
+      "panels": [
+        {
+          "id": "gyxSdOv",
+          "title": "🎬 番外隔离"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "gysWechat",
+      "title": "微信",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysWeibo",
+      "title": "微博",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysBubble",
+      "title": "泡泡",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysRed",
+      "title": "小红书",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysDouban",
+      "title": "豆瓣",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysImsg",
+      "title": "iMessage",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysMusic",
+      "title": "网易云音乐",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "抖音",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gyComm",
+      "title": "社区",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "gyxBond",
+      "title": "相处模式",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/81-相处模式.js",
+      "panels": [
+        {
+          "id": "gyxBondOv",
+          "title": "🫂 相处模式"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到关系 · 相处设置，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxSpice",
+      "title": "风格调料",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/82-风格调料.js",
+      "panels": [
+        {
+          "id": "gyxSpiceOv",
+          "title": "🧂 风格调料"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到关系 · 相处设置，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxFair",
+      "title": "平视",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/83-平视.js",
+      "panels": [
+        {
+          "id": "gyxFairOv",
+          "title": "🛡️ 平视"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装到设定与认知，原数据及编辑/规则/恢复操作保留；不再显示独立旧入口"
+    },
+    {
+      "id": "gyxEcho",
+      "title": "口头禅互相传染",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/57-口头禅传染.js",
+      "panels": [
+        {
+          "id": "gyxEchoOv",
+          "title": "🗣️ 口头禅互相传染"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxInfl",
+      "title": "TA被你影响",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/106-TA被你影响.js",
+      "panels": [
+        {
+          "id": "gyxInflOv",
+          "title": "🌱 因为你，"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxEvolve",
+      "title": "TA的成长日志",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/122-TA的成长日志.js",
+      "panels": [
+        {
+          "id": "gyxEvolveOv",
+          "title": "🪴 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并到 TA 的日常，按成长变化、故事与旧物、生活分类；原数据、配置和操作保留，移除独立旧入口",
+      "destination": "TA 的日常"
+    },
+    {
+      "id": "gyxListen",
+      "title": "听取模式",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/101-听取模式.js",
+      "panels": [
+        {
+          "id": "gyxLsSet",
+          "title": "🎬 听取模式"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "timePlace",
+      "title": "时间感知",
+      "oldStatus": "adapted-native",
+      "group": "hub_chatset",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装到设定与认知，原数据及编辑/规则/恢复操作保留；不再显示独立旧入口"
+    },
+    {
+      "id": "gyxReact",
+      "title": "气泡表情回应",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/79-气泡表情回应.js",
+      "panels": [
+        {
+          "id": "gyxRxOv",
+          "title": "🫶 气泡表情回应"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxRoll",
+      "title": "总结滚雪球",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/42-总结滚雪球.js",
+      "panels": [
+        {
+          "id": "gyxRlOv",
+          "title": "❄️ 总结滚雪球"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装到设定与认知，原数据及编辑/规则/恢复操作保留；不再显示独立旧入口"
+    },
+    {
+      "id": "gyxNotes",
+      "title": "生活小档案",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/41-生活小档案.js",
+      "panels": [
+        {
+          "id": "gyxNtsOv",
+          "title": "📇 生活小档案"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装到设定与认知，原数据及编辑/规则/恢复操作保留；不再显示独立旧入口"
+    },
+    {
+      "id": "promptLib",
+      "title": "内置提示词",
+      "oldStatus": "adapted-native",
+      "group": "hub_chatset",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装到设定与认知，原数据及编辑/规则/恢复操作保留；不再显示独立旧入口"
+    },
+    {
+      "id": "gySkinBox",
+      "title": "皮肤",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxBubble",
+      "title": "气泡工坊",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/94-气泡工坊.js",
+      "panels": [
+        {
+          "id": "gyxBwOv",
+          "title": "🫧 气泡工坊"
+        },
+        {
+          "id": "gyxBwOv",
+          "title": "🫧 气泡工坊"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxDayNight",
+      "title": "日夜主题 + 动态壁纸",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/96-日夜主题.js",
+      "panels": [
+        {
+          "id": "gyxDnOv",
+          "title": "🌗 日夜主题 + 动态壁纸"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxMoodSkin",
+      "title": "情绪皮肤",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/93-情绪皮肤.js",
+      "panels": [
+        {
+          "id": "gyxMsOv",
+          "title": "🌈 情绪皮肤"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "charSprite",
+      "title": "角色立绘",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「角色形象」；复用原数据及业务"
+    },
+    {
+      "id": "intro",
+      "title": "开场动画",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxPet",
+      "title": "桌面上的 TA",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/01-桌面上的TA.js",
+      "panels": [
+        {
+          "id": "gyxPetOv",
+          "title": "🧸 桌面上的 TA"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「角色形象」；复用原数据及业务"
+    },
+    {
+      "id": "gyx3d",
+      "title": "3D 小人",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/136-3D小人.js",
+      "panels": [
+        {
+          "id": "gyx3dOv",
+          "title": "🧊 3D 小人"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「角色形象」；复用原数据及业务"
+    },
+    {
+      "id": "gyx3dVoice",
+      "title": "小人的声音",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/138-小人的声音.js",
+      "panels": [
+        {
+          "id": "gyx3dVoOv",
+          "title": "🗣️ 小人的声音"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v372 已并入角色形象 → 小人的声音，保留原音色/滑杆/说话方式/试听，移除独立目录入口"
+    },
+    {
+      "id": "gyxCall",
+      "title": "来电",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/24-来电.js",
+      "panels": [
+        {
+          "id": "gyxCallOv",
+          "title": "📞 来电"
+        },
+        {
+          "id": "gyxCallOv",
+          "title": "📞 来电"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": false,
+      "detail": "v373 已按确认预览接入正式项目，读取原存储与原引擎，旧入口统一跳转新版",
+      "previousStatus": "pending-unmentioned"
+    },
+    {
+      "id": "gyxPing",
+      "title": "角标和分享",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/110-角标和分享.js",
+      "panels": [
+        {
+          "id": "gyxPingOv",
+          "title": "📤 角标和分享"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已整合实装至功能控制；保留原配置与存储，移除独立旧入口"
+    },
+    {
+      "id": "voice",
+      "title": "TA 的声音",
+      "oldStatus": "adapted-native",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「设置 · API 与模型」；复用原数据及业务"
+    },
+    {
+      "id": "chatstat",
+      "title": "聊天统计 · 词云",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "省电模式",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/77-省电模式.js",
+      "panels": [
+        {
+          "id": "gyxSvrOv",
+          "title": "🔋 省电模式 · 插件体检"
+        }
+      ],
+      "status": "done-unmentioned",
+      "explicitlyMentioned": false,
+      "detail": "通用功能页布局与蓝白样式，原业务交互保留"
+    },
+    {
+      "id": "gyxVary",
+      "title": "文案不重样",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/16-文案不重样.js",
+      "panels": [
+        {
+          "id": "gyxVrOv",
+          "title": "💬 文案不重样"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxGen",
+      "title": "生成中提示",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/135-生成中提示.js",
+      "panels": [
+        {
+          "id": "gyxGenOv",
+          "title": "⏳ 生成中提示"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装到装扮商城 · 表现与成长，原设置和存储保留，移除独立入口"
+    },
+    {
+      "id": "gyxRadio",
+      "title": "深夜电台",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/02-深夜电台.js",
+      "panels": [
+        {
+          "id": "gyxRdOv",
+          "title": "📻 TA 的深夜电台"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "gyxList",
+      "title": "共享歌单",
+      "oldStatus": "adapted-shared",
+      "group": "other",
+      "source": "插件/新玩法/源码/29-共享歌单.js",
+      "panels": [
+        {
+          "id": "gyxLsOv",
+          "title": "🎶 我们的歌单"
+        }
+      ],
+      "status": "done-unmentioned",
+      "explicitlyMentioned": false,
+      "detail": "通用功能页布局与蓝白样式，原业务交互保留"
+    },
+    {
+      "id": "gyxTape",
+      "title": "留声机",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/56-留声机.js",
+      "panels": [
+        {
+          "id": "gyxTpeOv",
+          "title": "📼 留声机"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "gyxSong",
+      "title": "TA 写给你的歌",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/70-TA写给你的歌.js",
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「TA 的日常」；复用原数据及业务"
+    },
+    {
+      "id": "gysMap3d",
+      "title": "3D 地图",
+      "oldStatus": "excluded-software",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "software",
+      "explicitlyMentioned": null,
+      "detail": "按本次要求暂不改，不计待改"
+    },
+    {
+      "id": "watch_together",
+      "title": "一起看电影",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyDownload",
+      "title": "下载安装包",
+      "oldStatus": "adapted-native",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-unmentioned",
+      "explicitlyMentioned": false,
+      "detail": "原生表单/列表已接入统一蓝白样式"
+    },
+    {
+      "id": "gameHall",
+      "title": "游戏厅",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "stories",
+      "title": "故事",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装故事，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "letters-diary",
+      "title": "信件与日记",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装信件与日记，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "anonymous-forum",
+      "title": "匿名论坛",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "v370 已按确认预览实装匿名论坛，复用原存储及业务；入口统一进入新版",
+      "previewStatus": "implemented",
+      "preview": "文档/六页功能新版预览.html"
+    },
+    {
+      "id": "music",
+      "title": "音乐盒",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "pending-unmentioned",
+      "explicitlyMentioned": false,
+      "detail": "可进入原功能，尚未按预览单独改造主体"
+    },
+    {
+      "id": "gossip",
+      "title": "八卦网",
+      "oldStatus": "adapted-native",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "保留关系 → 相处设置中的八卦网；v372 删除日常中的重复八卦网入口"
+    },
+    {
+      "id": "emoticon",
+      "title": "表情包 / 图片库",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「图片与相册」；复用原数据及业务"
+    },
+    {
+      "id": "webMedia",
+      "title": "一起听 · 一起看",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "real-ledger",
+      "title": "现实账本",
+      "oldStatus": "adapted-existing",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已合并实装至「TA 的日常」，原存储和交互保留，独立入口移除"
+    },
+    {
+      "id": "charPhoto",
+      "title": "角色发图片",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「设置 · API 与模型」；复用原数据及业务"
+    },
+    {
+      "id": "gyxIntro",
+      "title": "开场动画合集",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/15-开场动画合集.js",
+      "panels": [
+        {
+          "id": "gyxInOv",
+          "title": "🎬 开场动画"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxAlbum",
+      "title": "TA 的相册",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/22-TA的相册.js",
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「图片与相册」；复用原数据及业务"
+    },
+    {
+      "id": "gyxAvatar",
+      "title": "情侣头像",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/35-情侣头像.js",
+      "panels": [
+        {
+          "id": "gyxAvOv",
+          "title": "💑 情侣头像"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「装扮商城」；复用原数据及业务"
+    },
+    {
+      "id": "gyxDuo",
+      "title": "和TA合照",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/52-和TA合照.js",
+      "panels": [
+        {
+          "id": "gyxDuoRes",
+          "title": "📸 咔嚓"
+        },
+        {
+          "id": "gyxDuoAl",
+          "title": "📸 我们的合照"
+        },
+        {
+          "id": "gyxDuoOv",
+          "title": "📸 和 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「图片与相册」；复用原数据及业务"
+    },
+    {
+      "id": "mcp",
+      "title": "我的 MCP",
+      "oldStatus": "adapted-native",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-unmentioned",
+      "explicitlyMentioned": false,
+      "detail": "原生表单/列表已接入统一蓝白样式"
+    },
+    {
+      "id": "gyxPick",
+      "title": "帮我选",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/64-帮我选.js",
+      "panels": [
+        {
+          "id": "gyxPkOv",
+          "title": "🎡 帮我选"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxHunt",
+      "title": "TA 布置的寻宝",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/67-TA布置的寻宝.js",
+      "panels": [
+        {
+          "id": "gyxHtOv",
+          "title": "🎁 找到宝藏了"
+        },
+        {
+          "id": "gyxHtOv",
+          "title": "🗺️ 寻宝"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxQuest",
+      "title": "文字冒险",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/68-文字冒险.js",
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxMeme",
+      "title": "表情包工坊",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/72-表情包工坊.js",
+      "panels": [
+        {
+          "id": "gyxMmOv",
+          "title": "🎨 表情包工坊"
+        },
+        {
+          "id": "gyxMmOv",
+          "title": "🎨 表情包工坊"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「图片与相册」；复用原数据及业务"
+    },
+    {
+      "id": "gallery",
+      "title": "相册",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「图片与相册」；复用原数据及业务"
+    },
+    {
+      "id": "gyxTrpg",
+      "title": "跑团",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/87-跑团.js",
+      "panels": [
+        {
+          "id": "gyxTpOv",
+          "title": "🎲 跑团"
+        },
+        {
+          "id": "gyxTpOv",
+          "title": "🎲 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxFish",
+      "title": "一起钓鱼",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/103-一起钓鱼.js",
+      "panels": [
+        {
+          "id": "gyxFsOv",
+          "title": "🎣 一起钓鱼"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「一起陪伴」；复用原数据及业务"
+    },
+    {
+      "id": "gyxReal",
+      "title": "谁是真的TA",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/111-谁是真的TA.js",
+      "panels": [
+        {
+          "id": "gyxRealOv",
+          "title": "🎭 谁是真的 "
+        },
+        {
+          "id": "gyxRealOv",
+          "title": "🎭 谁是真的 TA"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxSeek",
+      "title": "现实捉迷藏",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/112-现实捉迷藏.js",
+      "panels": [
+        {
+          "id": "gyxSeekOv",
+          "title": "📍 和 "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxLoop",
+      "title": "时间循环",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/113-时间循环.js",
+      "panels": [
+        {
+          "id": "gyxLoopOv",
+          "title": "🔁 时间循环 · "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxRoom",
+      "title": "双人密室",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/114-双人密室.js",
+      "panels": [
+        {
+          "id": "gyxRoomOv",
+          "title": "🗝️ 双人密室"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxFate",
+      "title": "命运卡牌",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/115-命运卡牌.js",
+      "panels": [
+        {
+          "id": "gyxFateOv",
+          "title": "🃏 命运卡牌 · 第 "
+        },
+        {
+          "id": "gyxFateOv",
+          "title": "🃏 命运卡牌"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxSoup",
+      "title": "海龟汤",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/116-海龟汤.js",
+      "panels": [
+        {
+          "id": "gyxSoupOv",
+          "title": "🐢 海龟汤 · "
+        },
+        {
+          "id": "gyxSoupOv",
+          "title": "🐢 海龟汤"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxShow",
+      "title": "我们的恋综",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/117-我们的恋综.js",
+      "panels": [
+        {
+          "id": "gyxShowOv",
+          "title": "💘 我们的恋综"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxCase",
+      "title": "剧本杀",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/118-剧本杀.js",
+      "panels": [
+        {
+          "id": "gyxCaseOv",
+          "title": "🔍 剧本杀"
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「游戏厅」；复用原数据及业务"
+    },
+    {
+      "id": "gyxMoment",
+      "title": "同一秒",
+      "oldStatus": "needs-specific",
+      "group": "other",
+      "source": "插件/新玩法/源码/119-同一秒.js",
+      "panels": [
+        {
+          "id": "gyxMomentOv",
+          "title": "📸 同一秒 · "
+        }
+      ],
+      "status": "done-specific",
+      "explicitlyMentioned": true,
+      "detail": "已实装至「回忆收藏」；复用原数据及业务"
+    }
+  ],
+  "mainPending": [
+    {
+      "title": "关注列表",
+      "id": "view-following-list",
+      "explicitlyMentioned": false,
+      "detail": "主体保留原布局"
+    },
+    {
+      "title": "全站搜索结果",
+      "id": "view-search",
+      "explicitlyMentioned": false,
+      "detail": "主体保留原布局；不是已去掉的联系人搜索"
+    },
+    {
+      "title": "标签动态",
+      "id": "view-tag",
+      "explicitlyMentioned": false,
+      "detail": "主体保留原布局"
+    }
+  ],
+  "extraDone": [
+    "系统设置及9类详情",
+    "记忆之书",
+    "世界书和导入确认页",
+    "聊天及消息人列表",
+    "小功能目录",
+    "今日页面及右侧栏",
+    "TA们在做什么：新版时间线、场景详情与原自主行动记录",
+    "Token用量新版主体与保护/导出弹窗",
+    "信件与日记的用户/TA书写及封套",
+    "故事内实名论坛：楼层、引用、编辑/删除与角色/NPC互动",
+    "营销号：小报、真实快讯与评论、发布配置",
+    "未说出口：四类独立存储共用一个页面"
+  ],
+  "currentRegistryEvidence": "文档/界面改版-当前入口核对.json",
+  "historicalCompatibility": [
+    {
+      "id": "@letters",
+      "title": "信件与日记",
+      "oldStatus": "alias",
+      "group": "hub_ta",
+      "source": null,
+      "panels": [],
+      "status": "alias",
+      "explicitlyMentioned": null,
+      "detail": "重复别名，不另计功能"
+    },
+    {
+      "id": "gyxLang",
+      "title": "外语和翻译",
+      "oldStatus": "adapted-shared",
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/84-外语和翻译.js",
+      "panels": [
+        {
+          "id": "gyxLangOv",
+          "title": "🌐 外语和翻译"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "外语翻译独立入口已移除；双语显示与消息右键翻译保留"
+    },
+    {
+      "id": "gyxStTheme",
+      "title": "导入酒馆主题",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/95-酒馆主题.js",
+      "panels": [
+        {
+          "id": "gyxStOv",
+          "title": "🎨 导入酒馆主题"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "按要求删除导入酒馆主题入口"
+    },
+    {
+      "id": "gyxPhoneW",
+      "title": "手机桌面小组件",
+      "oldStatus": "needs-specific",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/78-手机桌面小组件.js",
+      "panels": [
+        {
+          "id": "gyxPwOv",
+          "title": "📲 手机桌面小组件"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "按要求删除手机桌面小组件入口"
+    },
+    {
+      "id": "@allsw",
+      "title": "全部开关",
+      "oldStatus": "alias",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "alias",
+      "explicitlyMentioned": null,
+      "detail": "重复别名，不另计功能"
+    },
+    {
+      "id": "gyxSwitch",
+      "title": "功能开关中心",
+      "oldStatus": "alias",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/17-功能开关中心.js",
+      "panels": [
+        {
+          "id": "gyxSwOv",
+          "title": "🎛️ 功能开关中心"
+        }
+      ],
+      "status": "alias",
+      "explicitlyMentioned": null,
+      "detail": "重复别名，不另计功能"
+    },
+    {
+      "id": "gyHelp",
+      "title": "客服 · 使用指南",
+      "oldStatus": "adapted-native",
+      "group": "other",
+      "source": null,
+      "panels": [],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "客服指南旧合并入口已删除；保留客服、指南的独立入口"
+    },
+    {
+      "id": "gyxGood",
+      "title": "睡前三件好事",
+      "oldStatus": "adapted-shared",
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/76-睡前三件好事.js",
+      "panels": [
+        {
+          "id": "gyxGdOv",
+          "title": "🕯️ 睡前三件好事"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "2026-12-04 按要求删除入口及运行逻辑；历史存储不清空"
+    },
+    {
+      "id": "gyxSwipe",
+      "title": "跟手返回",
+      "oldStatus": "adapted-shared",
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/97-跟手返回.js",
+      "panels": [
+        {
+          "id": "gyxSwpOv",
+          "title": "👉 跟手返回"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "2026-12-04 按要求删除入口及运行逻辑；历史存储不清空"
+    },
+    {
+      "id": "folder",
+      "title": "手机文件夹",
+      "oldStatus": "adapted-native",
+      "group": "hub_custom",
+      "source": null,
+      "panels": [],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "2026-12-04 按要求删除入口及运行逻辑；历史存储不清空"
+    },
+    {
+      "id": "gyxApps",
+      "title": "AI 小程序",
+      "oldStatus": "excluded-software",
+      "group": "hub_soft",
+      "source": "插件/新玩法/源码/100-AI小程序.js",
+      "panels": [
+        {
+          "id": "gyxApSrc",
+          "title": "代码 · "
+        },
+        {
+          "id": "gyxApOv",
+          "title": "🧩 AI 小程序"
+        }
+      ],
+      "status": "removed",
+      "explicitlyMentioned": true,
+      "detail": "按要求删除 AI 小程序；停止内置加载及注册，旧存储保留供备份，不再作为有效功能计数"
+    }
+  ],
+  "previewUpdated": "2026-12-05",
+  "pendingPreviews": [],
+  "settingsUnified": {
+    "state": "production",
+    "module": "js/99x-settings-unified.js",
+    "style": "settings-unified.css",
+    "settingsIndex": "保留原设置首页布局，仅调整本次合并入口",
+    "pages": [
+      "对话与生成（含上下文预算）",
+      "功能控制（功能与玩法、自动行为、活人感、总结节奏、AI增强）",
+      "帮助与客服",
+      "外观与主题",
+      "通知与云端",
+      "注入内容管理",
+      "导入与导出（同一页）",
+      "安装包弹窗"
+    ],
+    "imports": "现有存档/分模块/插件备份统一核对；CSS 导入增加编辑确认。世界书和预设导入沿用已实装统一样式。未新增预览示意中的云端/注入独立导入功能。"
+  },
+  "cognitionHub": {
+    "state": "production",
+    "entry": "gyCognitionUnified",
+    "title": "设定与认知",
+    "originalIds": [
+      "gyxFair",
+      "gyxNotes",
+      "gyxRoll",
+      "promptLib",
+      "timePlace"
+    ],
+    "tabs": [
+      "提示词与世界书",
+      "生活小档案",
+      "总结滚雪球",
+      "时间感知",
+      "平视"
+    ],
+    "module": "js/99y-cognition-hub.js",
+    "style": "cognition-hub.css",
+    "notes": "提示词与内置世界书原本共用一个编辑器，不重复计数。未保存草稿切页保留；原数据与业务不迁移。"
+  },
+  "chatPresence": {
+    "state": "production",
+    "ui": "聊天右上角收纳菜单内：线上 / 线下互斥切换，顶栏不再单独显示",
+    "storage": "角色/群聊的 chatPresenceMode，沿用主存档与原备份",
+    "default": "online",
+    "generation": [
+      "正常回复",
+      "重新生成",
+      "角色主动开聊",
+      "群聊"
+    ],
+    "notes": "线上按远程消息交流；线下按同处现场的面对面交流。动作描写仍遵循原开关。按会话保存，只影响之后生成的回复，不改历史消息。"
+  },
+  "lifeExpansion": {
+    "state": "production",
+    "additionalCount": 28,
+    "groups": {
+      "回忆收藏": [
+        "纪念日惊喜",
+        "给 TA 过生日",
+        "一起过节",
+        "手帐时间线",
+        "我们的周报",
+        "时光机",
+        "有条件才能拆的信",
+        "时间胶囊",
+        "漂流瓶",
+        "交换日记本"
+      ],
+      "TA 的日常": [
+        "每日一问",
+        "提问箱",
+        "一起记账",
+        "现实账本",
+        "一起存钱罐"
+      ],
+      "一起陪伴": [
+        "我们的小习惯",
+        "小约定",
+        "兑换券",
+        "恋爱审批",
+        "愿望清单",
+        "一百件小事",
+        "陪你散步",
+        "一起做饭",
+        "TA 是你的私教",
+        "一起旅行",
+        "现实小任务",
+        "轮到你哄TA",
+        "吵架和好"
+      ]
+    },
+    "destinations": {
+      "gyxAnniv": "memories",
+      "gyxBday": "memories",
+      "gyxFest": "memories",
+      "gyxHandbook": "memories",
+      "gyxWeekly": "memories",
+      "gyxTime": "memories",
+      "gyxSeal": "memories",
+      "gyxCapsule": "memories",
+      "gyxBottle": "memories",
+      "gyxJournal": "memories",
+      "gyxDaily": "daily",
+      "gyxAskBox": "daily",
+      "gyxBook": "daily",
+      "real-ledger": "daily",
+      "gyxJar": "daily",
+      "gyxRitual": "together",
+      "gyxPromise": "together",
+      "gyxCoupon": "together",
+      "gyxOA": "together",
+      "gyxWish": "together",
+      "gyx100": "together",
+      "gyxWalk": "together",
+      "gyxCook": "together",
+      "gyxCoach": "together",
+      "gyxTrip": "together",
+      "gyxMis": "together",
+      "gyxCoax": "together",
+      "gyxMakeup": "together"
+    },
+    "module": "js/99r-life-spaces.js",
+    "notes": "只扩展原有三个页面，原数据、函数、规则和功能开关保留；不新增第四个合集。愿望清单等特殊参数顺序沿用原函数。现实账本保留原生账单导入及报表控件。"
+  },
+  "relationshipDressExpansion": {
+    "state": "production",
+    "relationship": [
+      "好感两层",
+      "八卦网",
+      "风格调料",
+      "相处模式",
+      "随身物"
+    ],
+    "dress": [
+      "文案不重样",
+      "生成中提示",
+      "我们的等级",
+      "我们的成就",
+      "拆信仪式",
+      "气泡表情回应"
+    ],
+    "module": "js/100-hub-additions.js",
+    "style": "hub-additions.css",
+    "implementation": "现有关系页新增相处设置；现有装扮页新增表现与成长。原生编辑器嵌入，装扮页通过 slot 使用原文档中的控件，保持原事件和输入 ID。",
+    "scope": "原有关系账本、四条线、关系网与装扮选项保留；表情回应的实际表情配置保留。"
+  },
+  "taDailyExpansion": {
+    "state": "production",
+    "features": [
+      "TA的成长日志",
+      "TA被你影响",
+      "口头禅互相传染",
+      "TA眼中的你",
+      "TA的秘密计划",
+      "TA 的梦",
+      "TA 的备忘录",
+      "TA的往事",
+      "TA的录像带",
+      "TA的旧物箱"
+    ],
+    "module": "js/99r-life-spaces.js",
+    "mapping": "文档/TA日常-新增十项整合.json",
+    "preservation": "复用原函数与存储，保留成长同意及撤回规则、备忘录编辑删除、角色隔离和来源返回",
+    "internalDailyPositions": 24,
+    "internalThreePagePositions": 68
+  },
+  "gameHallExpansion": {
+    "state": "production",
+    "features": [
+      "记忆潜行",
+      "默契问答",
+      "反向攻略",
+      "TA的人生选择题",
+      "平行世界",
+      "换个世界",
+      "互换身份一天"
+    ],
+    "module": "js/99s-game-hall.js",
+    "totalInternalDestinations": 19,
+    "implementation": "原生玩法嵌入，记忆潜行保留 id/who 参数，换个世界保留多人及历史记录 id，七项沿用各自规则不套用虚假的轮数控制"
+  },
+  "morningNightPreview": {
+    "state": "production",
+    "page": "文档/晨昏陪伴预览.html",
+    "features": [
+      "早安简报",
+      "叫醒与哄睡",
+      "熬夜管家"
+    ],
+    "tabs": [
+      "早安简报",
+      "叫醒",
+      "哄睡",
+      "熬夜管家"
+    ],
+    "popupPage": "文档/晨昏陪伴弹窗预览.html",
+    "popupStates": [
+      "早安卡片",
+      "叫醒",
+      "哄睡故事",
+      "催睡提醒"
+    ],
+    "popupState": "production",
+    "popupNote": "早安、叫醒、哄睡故事与催睡弹窗已接真实数据。暂停按钮明确只暂停背景音；停止或关闭立即结束哄睡，生成中的故事仍保存但不重新播放。",
+    "module": "js/101-morning-weather.js",
+    "style": "morning-weather.css"
+  },
+  "weatherLinked": {
+    "state": "production",
+    "destination": "行程与天气 → 联动与悬浮窗",
+    "originalStore": "GYX.store(weather)",
+    "implementation": "复用原编辑器、城市匹配、刷新、概率与主动提醒逻辑，保留主天气模块数据与地图搜索地点列表"
+  },
+  "weatherRedesignPreview": {
+    "state": "production",
+    "page": "文档/行程天气新版预览.html",
+    "tabs": [
+      "今日行程",
+      "天气",
+      "约出去",
+      "两地",
+      "联动与悬浮窗"
+    ],
+    "popups": [
+      "天气详情",
+      "城市管理",
+      "编辑安排",
+      "邀约",
+      "行程规则",
+      "悬浮窗设置",
+      "天气来源",
+      "两地"
+    ],
+    "scope": "新版页面与弹窗仅预览，白蓝操作区，具体天气可呈晴雨雪夜不同颜色；不改原地图搜索与地点列表",
+    "floatStylesPreview": "文档/天气悬浮窗样式预览.html",
+    "floatVariants": 20,
+    "floatCategories": [
+      "天气卡",
+      "天气条",
+      "行程款",
+      "时间款",
+      "你和TA",
+      "胶囊款"
+    ],
+    "floatPreviewValidation": "原 20 布局实装蓝白无阴影样式，切换、保存、窄屏范围通过。",
+    "module": "js/102-schedule-live.js",
+    "style": "schedule-live.css",
+    "implementation": "按确认预览接真实数据，单一返回标题栏、行程/天气/邀约/两地/联动与悬浮窗，保留原地图搜索与地点列表；原生城市匹配、规则、邀约、保存与二十种悬浮窗继续使用。"
+  },
+  "entryCleanup": {
+    "version": 367,
+    "state": "production",
+    "evidence": "文档/旧入口清理-验收.json",
+    "removedSettings": [
+      "AI 增强功能（功能控制中管理）",
+      "新玩法（功能控制中管理）",
+      "活人感（功能控制中管理）",
+      "互动与描写（对话与生成中管理）",
+      "单独使用指南/客服（合并为帮助与客服）",
+      "单独预设/插件（合并为世界书与扩展）"
+    ],
+    "preserved": [
+      "记忆总览",
+      "API 与模型",
+      "功能控制",
+      "对话与生成",
+      "外观与主题",
+      "通知与云端",
+      "备份与恢复"
+    ],
+    "method": "静态源项清理 + 启动时处理 + 监听后续注入；同时识别 onclick 属性和 JS 属性绑定的具名旧入口，原模块/记录不删除。"
+  },
+  "secretTreeHole": {
+    "state": "production",
+    "destination": "一起陪伴 → 轻互动",
+    "module": "js/99r-life-spaces.js",
+    "nativeOwner": "gyxSecretOpen",
+    "store": "secret",
+    "internalTogetherPositions": 25,
+    "internalThreePagePositions": 69
+  },
+  "previewFidelity": {
+    "state": "corrected",
+    "version": 368,
+    "module": "js/103-preview-fidelity.js",
+    "evidence": "文档/预览一致性-本轮验收.json",
+    "corrected": [
+      "三页英文小标题（按用户本轮要求）",
+      "记忆之书英文小标题、说明、封面及书页页眉",
+      "对话与生成/外观/通知云端/注入/功能控制/帮助客服的预览小标题和说明",
+      "导入导出英文小标题与版式说明",
+      "功能控制恢复预览的左侧分类，窄屏横向分类"
+    ],
+    "retained": [
+      "之后已要求新增或移动的功能、标签与配置",
+      "真实数据为空的显示与状态",
+      "软件内部暂不改",
+      "现有数据、业务事件和保存逻辑"
+    ]
+  },
+  "bilingualMultiReply": {
+    "version": 369,
+    "rootCause": "去重将双语翻译标签及译文计入相似度，短句误判重复",
+    "fix": "仅对原文去重",
+    "verification": "文档/多条双语与热搜迁移-验收.json",
+    "normalAndStreaming": [
+      4,
+      4
+    ],
+    "reasoningNote": "截图思考中的计划不等同接口最终回复数量"
+  },
+  "hotEntryMoves": {
+    "realHot": "联网搜索→真实热搜",
+    "hotBoard": "设置→外观与主题→布局",
+    "apps": "删除内置执行和独立入口，保留旧存档"
+  },
+  "diaryEnvelopePreview": {
+    "date": "2026-12-04",
+    "status": "v370 已按确认预览正式接入",
+    "diary": "摊开活页手帐：日期页签、装订环、横线纸、翻页及新增日记",
+    "letters": "信封折线、邮戳、邮票，拆信显示信纸，可回信；预览内已拆状态",
+    "file": "文档/六页功能新版预览.html",
+    "verification": "文档/确认预览正式接入-验收.json",
+    "writingUpdate": {
+      "status": "v370 已实装用户写信、用户写日记与原句旁注",
+      "letter": "独立信纸：称呼、日期、横线正文、落款、草稿与装信封动作",
+      "userDiary": "装订手帐书写页：日期、标题、横线正文，保留仅自己/可能偷窥/邀请阅读模式",
+      "annotations": "原文精确划线＋右侧同段旁注，淡蓝/浅粉字迹；预览按钮明确标注示例，不生成真实角色反应",
+      "drafts": "写信及日记草稿保留在当前标签页；批注预览往返不丢失",
+      "verification": "_开发测试/writing-margin-preview-test.mjs"
+    },
+    "production": [
+      "js/105-confirmed-pages.js",
+      "js/106-confirmed-letters.js",
+      "js/107-confirmed-usage.js",
+      "js/108-confirmed-explore.js",
+      "js/109-confirmed-stories.js"
+    ]
+  },
+  "nowTokenPreview": {
+    "date": "2026-12-04",
+    "status": "v370 已按确认预览正式接入",
+    "now": "校正为世界状态快照与Token用量；角色、自动功能、挂起消息、当天调用、在线/情绪/身体/心声/关系/随身物等原有状态，不再使用编辑场景的错误概念",
+    "usage": "按项目、每次调用、按天、保存与导出；范围筛选、详情、API保护/紧急停用/解除弹窗、保留与Excel/TXT/PDF入口",
+    "file": "文档/Token用量新版预览.html",
+    "samePanel": "此刻内用量和独立Token预览复用同一视图，不重复计功能",
+    "data": "正式运行读取原 Token 累计、流水及每日统计，不复制示例记录；API保护和导出使用原函数",
+    "verification": "文档/确认预览正式接入-验收.json",
+    "production": [
+      "js/105-confirmed-pages.js",
+      "js/106-confirmed-letters.js",
+      "js/107-confirmed-usage.js",
+      "js/108-confirmed-explore.js",
+      "js/109-confirmed-stories.js"
+    ]
+  },
+  "personalDiaryPreview": {
+    "status": "v370 已按确认预览正式接入",
+    "file": "文档/用户日记新版预览.html",
+    "style": "布面书脊＋方格纸，与TA活页装订环日记区分",
+    "separation": "仅分开用户/TA日记的本子样式与记录，导航保留在信件与日记内",
+    "sentEnvelopes": "用户寄出采用横向航空信封、FROM ME与圆形寄戳；TA来信保留折盖信封，分开列表",
+    "flow": "信件与日记内我的日记标签；用户布面方格本、TA活页本、用户航空信封与TA折盖信封已接真实记录",
+    "location": "信件与日记 → 我的日记；不作为独立功能页或目录入口",
+    "writingLetterLink": "文档/用户写信新版预览.html",
+    "correction": "用户明确要求我的日记放回信件与日记。移除独立页选择项，旧日记预览链接直接打开合并页对应标签。写信直接链接打开写一封。",
+    "production": [
+      "js/105-confirmed-pages.js",
+      "js/106-confirmed-letters.js",
+      "js/107-confirmed-usage.js",
+      "js/108-confirmed-explore.js",
+      "js/109-confirmed-stories.js"
+    ],
+    "verification": "文档/确认预览正式接入-验收.json"
+  },
+  "confirmedProduction": {
+    "version": 370,
+    "date": "2026-12-04",
+    "pages": [
+      "此刻",
+      "联网搜索",
+      "故事",
+      "信件与日记",
+      "NPC列表",
+      "匿名论坛",
+      "Token用量"
+    ],
+    "insideLetters": [
+      "TA的日记",
+      "我的日记",
+      "写一封",
+      "我寄出的信"
+    ],
+    "preserved": [
+      "原信件与待回信任务",
+      "原用户日记与偷窥/邀请反应",
+      "原世界状态",
+      "Token累计/流水/保留/Excel/TXT/PDF",
+      "NPC头像/绑定/生成/评论比例",
+      "联网来源/读取代理/探索记录/分享",
+      "故事世界书/角色/素材/生成/章节点评/导入",
+      "匿名帖子与嵌套回复/身份/角色发帖"
+    ],
+    "annotation": "新批注要求逐字引用日记原句，校验匹配后划线；旧无引用批注保留原文，不伪造对应位置",
+    "tests": [
+      "_开发测试/confirmed-pages-production-test.mjs",
+      "_开发测试/confirmed-generation-actions-test.mjs",
+      "_开发测试/mcp-cache-manifest-test.mjs"
+    ],
+    "software": "未改软件内部页面",
+    "storySettings": "参与角色、第一/第二/第三人称、章节长度直接在新版写作设置中保存；世界书和素材等附加设置保留原控件；草稿独立保存，不强行计作章节"
+  },
+  "supportScrollFix": {
+    "version": 371,
+    "date": "2026-12-04",
+    "cause": "内嵌客服被通用全屏适配器误识别为独立页面",
+    "changes": [
+      "排除内嵌根节点的全屏装饰和来源/返回接管",
+      "客服聊天区独立滚动，输入区保持可见",
+      "历史阅读保留位置，底部跟随与初次最新定位",
+      "短屏输入布局"
+    ],
+    "unchanged": "功能计数、业务记录和提醒设置",
+    "test": "_开发测试/support-embedded-scroll-test.mjs",
+    "evidence": "文档/客服与合并页面滚动修复-验收.json"
+  },
+  "interactionRedesign372": {
+    "version": 372,
+    "production": [
+      "好想对你说按钮文案",
+      "可编辑写信落款，草稿/存档/信封/阅读/上下文/导出保留",
+      "去掉日常中的八卦网重复入口，关系中保留",
+      "小人的声音并入角色形象，移除旧独立目录入口"
+    ],
+    "evidence": "文档/互动功能新版预览-验收.json",
+    "tests": [
+      "_开发测试/interaction-redesign-preview-test.mjs",
+      "_开发测试/letters-signature-appearance-voice-test.mjs",
+      "_开发测试/confirmed-generation-actions-test.mjs"
+    ],
+    "entryCount": "保留原源功能计数，合并预览不新建正式入口，软件不改",
+    "status": "v373 用户确认后已全部实装",
+    "previewAt372": [
+      "故事里的论坛",
+      "经期记录",
+      "好感两层",
+      "TA们在做什么",
+      "营销号",
+      "神秘学加量",
+      "未说出口",
+      "来电",
+      "反向养成"
+    ]
+  },
+  "interactionProduction373": {
+    "version": 373,
+    "date": "2026-12-04",
+    "status": "已实装",
+    "pages": [
+      "故事内论坛",
+      "经期记录",
+      "好感两层",
+      "TA们在做什么",
+      "营销号",
+      "神秘学加量",
+      "未说出口",
+      "来电",
+      "反向养成"
+    ],
+    "files": [
+      "js/110-interaction-data.js",
+      "js/111-interaction-pages.js",
+      "interaction-native.css"
+    ],
+    "fidelity": "直接复用已确认预览的DOM/CSS与英文文案，桌面83px/手机68px顶部栏、1000px中央区域，无黑色阴影；保留项目原导航",
+    "sources": "沿用forumThreads/globalTheaterLogs/tabloidPosts/gyPeriod及GYX原功能库，接口返回的思维链按条懒读取",
+    "entryCleanup": "四类收纳独立入口收起为未说出口；旧函数/通知跳转新版；故事论坛放回故事内且与匿名论坛分离",
+    "dataSafety": "渲染分页不截断存档；取消清空不写入，单功能/角色清理互不影响；神秘学收藏也纳入原记忆总览清理",
+    "evidence": "文档/互动功能正式接入-验收.json",
+    "tests": [
+      "_开发测试/interaction-live-production-test.mjs",
+      "_开发测试/interaction-routes-call-test.mjs",
+      "_开发测试/confirmed-generation-actions-test.mjs",
+      "_开发测试/support-embedded-scroll-test.mjs",
+      "_开发测试/mcp-cache-manifest-test.mjs"
+    ],
+    "software": "未修改软件内部页面"
+  },
+  "surfaceRepair374": {
+    "version": 374,
+    "date": "2026-12-04",
+    "fixes": [
+      "互动设置按单项分组，恢复互动与描写全部原控件；配图独立分类",
+      "新开的功能子页、确认框层级高于所属页面；离开陪伴页恢复原内容并关闭观影子弹窗",
+      "匿名论坛白底回复及楼中楼使用深色昵称与正文，匿名身份不变"
+    ],
+    "redesignStatus": "13个界面仅制作交互预览，等待用户确认",
+    "preview": "文档/页面与浮窗新版预览.html",
+    "proof": "文档/页面修复与新版预览-验收.json",
+    "test": "_开发测试/surface-repair-preview-test.mjs"
+  },
+  "surfacePreviewRevision2": {
+    "date": "2026-12-04",
+    "productionVersion": 374,
+    "previewOnly": true,
+    "retained": [
+      "notifications",
+      "characters",
+      "inject",
+      "appearance",
+      "cloud",
+      "movie",
+      "coach",
+      "conversation"
+    ],
+    "revised": [
+      "progress",
+      "post",
+      "profile",
+      "more",
+      "forum"
+    ],
+    "requirement": "小浮窗与菜单保持浮层；匿名论坛仿推特帖子流",
+    "proof": "文档/第二版浮窗与匿名帖-验收.json",
+    "preview": "文档/浮窗与匿名论坛第二版预览.html"
+  },
+  "characterPreviewRevision4": {
+    "date": "2026-12-04",
+    "previewOnly": true,
+    "profile": "仿推特个人主页：横幅、头像、私信/提醒/关注、资料、置顶帖与动态流",
+    "characters": "角色展柜：三种封面氛围、性格标签、此刻状态、封面/简览切换、搜索分组及原管理入口",
+    "exampleDataOnly": true,
+    "preview": "文档/角色展示新版预览.html",
+    "proof": "文档/角色展示新版-验收.json"
+  },
+  "characterCoverPreview5": {
+    "date": "2026-12-04",
+    "previewOnly": true,
+    "image": "文档/角色展示素材/实验角色卡.png",
+    "ratios": [
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "2:3",
+      "9:16"
+    ],
+    "rules": [
+      "导入图片卡直接显示卡图",
+      "允许统一比例及单个角色覆盖",
+      "主页背景完整延伸至头像后方",
+      "换图入口收进主页与卡片的更多菜单"
+    ],
+    "preview": "文档/角色卡图与比例预览.html",
+    "proof": "文档/角色卡图与比例-验收.json"
+  },
+  "avatarPreviewRevision6": {
+    "previewOnly": true,
+    "change": "头像下移至背景下边缘，内图绝对定位且圆形裁切，修复竖图撑高变椭圆",
+    "preview": "文档/角色头像位置修订预览.html#profile",
+    "proof": "文档/角色头像修正-验收.json"
+  },
+  "homeTwitterPreview7": {
+    "previewOnly": true,
+    "home": "文档/仿推特主页预览.html",
+    "profile": "文档/主页与角色位置预览.html#profile",
+    "changes": [
+      "头像无白边",
+      "关注私信行独立放在背景下方白色资料区",
+      "仿推特三栏主页与移动底栏"
+    ],
+    "proof": "文档/主页与头像按钮-验收.json"
+  },
+  "postDetailPreview8": {
+    "date": "2026-12-05",
+    "previewOnly": true,
+    "preview": "文档/帖子详情预览.html#post/news",
+    "features": [
+      "完整正文与引用跳转",
+      "时间浏览互动统计",
+      "评论串与展开对话",
+      "指定对象回复",
+      "热门最新排序",
+      "返回动态流位置"
+    ],
+    "proof": "文档/帖子详情预览-验收.json"
+  },
+  "blackXReferencePreview": {
+    "date": "2026-12-05",
+    "previewOnly": true,
+    "reference": "D:/仿推特（黑x）美化7684358833820795722 (1).docx",
+    "home": "文档/黑X参考主页预览.html",
+    "detail": "文档/黑X参考帖子详情预览.html#post/news",
+    "profile": "文档/黑X参考角色主页预览.html#profile",
+    "proof": "文档/黑X参考新版-验收.json",
+    "status": "已按最新反馈撤回整页深色主题，仅保留帖子排版"
+  },
+  "postLayoutOnlyRevision9": {
+    "date": "2026-12-05",
+    "previewOnly": true,
+    "decision": "仅保留参考的帖子排版；撤回深色、毛玻璃、白按钮、外框主题修改",
+    "home": "文档/浅色帖子排版主页预览.html",
+    "detail": "文档/浅色帖子排版详情预览.html#post/news",
+    "profile": "文档/浅色帖子排版角色预览.html#profile",
+    "proof": "文档/仅帖子排版恢复-验收.json"
+  },
+  "sidebarLogoPreview10": {
+    "date": "2026-12-05",
+    "previewOnly": true,
+    "location": "左侧边栏左上，对齐导航；用户头像保留底部",
+    "source": "项目默认icons/icon-192.png，可点击在预览中替换/恢复",
+    "home": "文档/浅色三页预览.html",
+    "detail": "文档/浅色帖子排版详情预览.html#post/news",
+    "profile": "文档/浅色帖子排版角色预览.html#profile",
+    "proof": "文档/侧栏图标与三页入口-验收.json"
+  },
+  "socialProduction375": {
+    "version": 375,
+    "date": "2026-12-05",
+    "state": "已实装",
+    "scope": [
+      "主页动态流",
+      "帖子详情",
+      "个人主页",
+      "角色主页",
+      "角色中心",
+      "通知中心",
+      "生成提示浮窗",
+      "帖子操作菜单",
+      "更多菜单",
+      "注入内容管理",
+      "外观与主题",
+      "通知与云端",
+      "一起看电影",
+      "私教",
+      "匿名论坛",
+      "对话与生成"
+    ],
+    "style": "最新浅色页面，仅沿用参考的帖子排版；无白边正圆头像、操作行位于背景下方、换图入口收纳",
+    "implementation": [
+      "social-pages.css",
+      "js/112-social-native-pages.js",
+      "js/113-social-feature-pages.js"
+    ],
+    "nativeControls": "保留原输入控件、onclick/onchange、扩展菜单、GY_PROFILE_BLOCKS、用户/角色数据及接口；未向正式页写入示例数据",
+    "audit": {
+      "inlineHandlerFunctions": 318,
+      "registeredDestinations": 43,
+      "catalogDestinations": 36,
+      "undefinedHandlers": 0,
+      "unresolvedDestinations": 0,
+      "proof": "文档/社交实装-入口审计.json"
+    },
+    "proofs": [
+      "文档/社交页面正式接入-验收.json",
+      "文档/社交页面手机与异步-验收.json",
+      "文档/界面改版-当前入口核对.json"
+    ],
+    "fixes": [
+      "互动设置整组误分类已保留修复",
+      "字体控件移入字体标签，原上传/链接/改名/删除入口保留",
+      "通知云端三栏使用原权限、配置和测试函数",
+      "角色卡扩展导出/再导入保留原卡图、封面、比例和未知字段",
+      "旧帖子缺char/stats或数字ID不再引发整页错误",
+      "私教关闭后的异步回复/计时器不再重开旧页或继续跑",
+      "匿名通知可直接进入实际讨论，切换标签退出详情",
+      "打卡历史只分批加载，不截断存储"
+    ]
+  },
+  "implementedSocialPreviews375": [
+    {
+      "title": "生成提示浮窗",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#progress"
+    },
+    {
+      "title": "帖子操作菜单",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#post"
+    },
+    {
+      "title": "角色主页",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/角色卡图与比例预览.html#profile"
+    },
+    {
+      "title": "通知中心",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#notifications"
+    },
+    {
+      "title": "角色中心",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/角色卡图与比例预览.html#characters"
+    },
+    {
+      "title": "更多菜单",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#more"
+    },
+    {
+      "title": "注入内容管理",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#inject"
+    },
+    {
+      "title": "外观与主题",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#appearance"
+    },
+    {
+      "title": "通知与云端",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#cloud"
+    },
+    {
+      "title": "一起看电影",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#movie"
+    },
+    {
+      "title": "TA 是你的私教",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#coach"
+    },
+    {
+      "title": "对话与生成",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#conversation"
+    },
+    {
+      "title": "匿名论坛",
+      "status": "已按最新确认实装至原入口",
+      "preview": "文档/页面与浮窗新版预览.html#forum"
+    }
+  ],
+  "socialMainCompleted375": [
+    {
+      "title": "主页 / 动态流",
+      "id": "view-home",
+      "explicitlyMentioned": true,
+      "detail": "用户头像、导航隐藏/出现、返回规则已改；动态流主体尚未专门重做",
+      "status": "已实装"
+    },
+    {
+      "title": "个人主页",
+      "id": "view-profile",
+      "explicitlyMentioned": true,
+      "detail": "主体保留原布局；v374提供新版预览，等待确认后实装",
+      "status": "已实装"
+    },
+    {
+      "title": "帖子详情",
+      "id": "view-post-detail",
+      "explicitlyMentioned": true,
+      "detail": "仿推特帖子详情新版预览已制作，待确认实装",
+      "status": "已实装"
+    },
+    {
+      "title": "通知中心",
+      "id": "view-notifications",
+      "explicitlyMentioned": true,
+      "detail": "主体保留原布局；v374提供新版预览，等待确认后实装",
+      "status": "已实装"
+    },
+    {
+      "title": "角色中心",
+      "id": "view-character-center",
+      "explicitlyMentioned": true,
+      "detail": "角色列表/管理主体保留原布局；v374提供新版预览，等待确认后实装",
+      "status": "已实装"
+    }
+  ],
+  "entryAudit376": {
+    "report": "其他改版页面-入口深查.json",
+    "runtimePaths": 194,
+    "fixes": [
+      "原全部开关入口跳到可见的功能控制分区并保留搜索词",
+      "TA的手机关闭时提供设置入口，阻止旧角色页面被观察器重新挂回",
+      "天气/行程/地点/联动旧链接接回可见的行程与天气面板",
+      "独立行程面板恢复返回按钮、固定标签栏和内容滚动，天气详情/约会弹窗位于正确层级"
+    ],
+    "scope": "检查其他已改版页面与分区的运行入口、可见内联处理函数，并回归验证所列原生业务操作；不代表所有外部接口或所有输入组合均已测试"
+  },
+  "personalSettingsPreview377": {
+    "state": "implemented-v378",
+    "entry": "我的资料页面设计预览.html",
+    "index": "资料目录",
+    "pages": [
+      "基本资料",
+      "人设切换",
+      "钱包与银行卡",
+      "我的纪念日",
+      "我的日程",
+      "我的日历",
+      "聊天互动",
+      "匿名论坛身份",
+      "状态气泡样式"
+    ],
+    "alreadyConfirmed": "经期记录保留已确认设计，通过目录链接查看",
+    "note": "已按确认版接入；原表单节点、存储和处理函数保留。角色钱包与纪念日同款样式，继续沿用角色各自数据。",
+    "productionEntry": "index.html / 个人资料 / 编辑个人资料"
+  },
+  "sidebar377": {
+    "state": "implemented",
+    "note": "正式右侧栏补齐原主页预览：圆角灰底搜索、黑色标题、紧凑趋势、推荐；管理入口收纳，保留全部趋势展开/增改/跳转与关注原业务。"
+  },
+  "walletNaN377": {
+    "state": "fixed",
+    "note": "旧存档settings浅覆盖缺outingFreePct，合并默认项并对显示/计算进行有限数值兜底，保留原付款方式。"
+  },
+  "personalProduction378": {
+    "script": "js/114-personal-pages.js",
+    "style": "personal-pages.css",
+    "proof": "资料角色页面正式接入-验收.json",
+    "scope": [
+      "个人资料目录与九个子页",
+      "角色钱包与工作",
+      "角色纪念日/日历/待办",
+      "左侧栏深色线条与紧凑间距"
+    ],
+    "preserved": [
+      "图片裁剪",
+      "身份快照保存切换重命名删除",
+      "卡片余额额度修改、添加、默认付款与账单凭证",
+      "角色职业收入及自主设定",
+      "日程五种可见范围和注入设置",
+      "角色纪念日与AI记忆、寄语、日周月年视图、手动及AI待办",
+      "状态类型配色与透明度"
+    ],
+    "fixes": [
+      "改资料时兼容缺角色字段的旧帖",
+      "日程切换可见范围保留未提交输入",
+      "状态透明度0正确保存",
+      "裁剪/输入/账单/确认弹窗层级"
+    ],
+    "newNativeOperations": [
+      "日程原记录就地编辑并保留权限",
+      "个人日历四种视图与真实待办持久化",
+      "卡片元数据编辑及确认删除，账单凭证保留，至少保留一张卡"
+    ]
+  },
+  "automaticModalConversion378": {
+    "state": "removed",
+    "deletedSource": "js/85-pages.js",
+    "removedFrom": [
+      "index.html",
+      "service-worker.js",
+      "功能打开成一页设置开关",
+      "99k导航自动页面关闭兼容分支"
+    ],
+    "note": "已明确设计为页面的功能继续保留；不再扫描普通弹窗自动变页。"
+  },
+  "postComposerPreview378": {
+    "state": "implemented-v379",
+    "entry": "发帖弹窗新版预览.html",
+    "proof": "发帖弹窗新版-验收.json",
+    "production": "已按确认预览接入正式发帖弹窗，沿用原数据和处理函数"
+  },
+  "postComposerProduction379": {
+    "state": "implemented",
+    "entry": "index.html#postCreateModal",
+    "assets": [
+      "composer.css",
+      "js/115-post-composer.js"
+    ],
+    "preserved": [
+      "userPost 原生发布和角色互动",
+      "triggerManualAIPost 角色选择及自定义字数",
+      "图片库、直接上传、移除图片",
+      "引用及取消引用",
+      "定位和四项互动数字（包括 0）",
+      "主页草稿带入及关闭重开"
+    ],
+    "behavior": "多行正文，Enter 换行，Ctrl/Command+Enter 发布；角色生成仍按原设置生成并发布，不使用预览中的模拟数据",
+    "proof": "发帖弹窗-正式接入-验收.json"
+  },
+  "socialBilingual380": {
+    "state": "implemented",
+    "default": "有已有译文的双语内容默认中文；10px 显示原文按钮位于昵称下，切换后显示翻译；无来源说明",
+    "scope": [
+      "时间线、角色主页及帖子详情",
+      "评论、楼中楼及折叠回复",
+      "个人主页赞过的评论，兼容无 ID 旧回复",
+      "匿名论坛帖子和评论",
+      "小报帖子及搜索结果"
+    ],
+    "data": "不改原文、不改聊天显示、不发翻译请求。仅有外文而没有可识别译文时保留原文。",
+    "formats": [
+      "gy_translation 标签",
+      "translation 等独立字段",
+      "沿用聊天已有斜线、括号及分行双语识别",
+      "显式中外文标签，含中文在前"
+    ],
+    "preserved": [
+      "原始存档",
+      "点赞与回复",
+      "未发送草稿",
+      "编辑、引用与分享入口"
+    ],
+    "proof": "帖子评论双语切换-正式验收.json"
+  },
+  "wechatProduction381": {
+    "state": "implemented",
+    "source": "插件/软件/源码/90-微信.js",
+    "bundle": "js/61-soft.js",
+    "style": "wechat.css",
+    "scope": [
+      "桌面分栏，手机底部四标签",
+      "真实独立微信聊天与草稿",
+      "名片、原红包转账和钱包记账",
+      "朋友圈统一暗色点赞评论浮层和行内评论",
+      "原文与下方微信译文气泡",
+      "语音切换、按住录音/取消、长按转文字/收起"
+    ],
+    "preserved": [
+      "群聊",
+      "拍一拍",
+      "引用/收藏/撤回/删除",
+      "资料/备注/状态",
+      "微信运动/公众号/搜索",
+      "朋友圈可见范围与自动互动",
+      "旧存档及未知字段"
+    ],
+    "recording": "支持浏览器 MediaRecorder 录音；语音识别可用时采集文字，不可用时补充文字供角色理解；无麦克风时保留原文字生成语音入口。真实设备权限和服务取决于运行环境。",
+    "proof": "微信新版-正式接入验收.json"
+  },
+  "screenshotBilingualFix381": {
+    "state": "fixed",
+    "cause": "旧判定拒绝包含假名的译文尾部，截图中的日文话题标签导致整段双语未识别",
+    "change": "先隔离末尾话题标签，再识别中外文正文；两种显示均保留标签，原文存档不变",
+    "proof": "帖子评论双语切换-正式验收.json",
+    "image": "截图帖子双语-修复验证.png"
+  },
+  "wechatDesktop382": {
+    "state": "fixed",
+    "problem": "主框架分栏后，名片、发表朋友圈、输入弹窗和更多面板仍沿用手机布局",
+    "changes": [
+      "名片改为居中紧凑资料卡，消息/语音/视频横向排列，备注、拍一拍、朋友圈及资料编辑保留",
+      "桌面朋友圈编辑框同时填写正文、最多九张配图、位置和四种可见范围；关闭重开保留本次草稿",
+      "发表复用原朋友圈持久化及角色互动规则，并保留正文换行",
+      "桌面输入、确认和选择框使用微信桌面样式",
+      "更多与表情使用悬浮面板，不压缩聊天区域；全部十项功能保留，图标统一线条样式",
+      "设置、聊天信息等子页使用限定内容宽度",
+      "未建会话时保留真实空状态和发起聊天入口",
+      "修复切换联系人时旧输入被误记到新联系人草稿的问题"
+    ],
+    "proof": "微信桌面子页面修正-验收.json",
+    "regression": "微信新版-正式接入验收.json"
+  }
+}

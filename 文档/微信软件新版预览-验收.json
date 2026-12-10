@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "previewOnly": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "tabsAndContactProfile": true,
+  "textEmojiTransferLocation": true,
+  "momentsLikeAndComment": true,
+  "mobileBackAndSettings": true,
+  "errors": []
+}

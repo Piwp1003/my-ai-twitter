@@ -1,0 +1,222 @@
+[
+  {
+    "width": 1440,
+    "route": "home",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "route": "characters",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "route": "mine",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "route": "settings",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "route": "phone-role",
+    "viewport": 1440,
+    "overflow": false,
+    "device": {
+      "w": 376,
+      "h": 830
+    },
+    "screen": {
+      "w": 376,
+      "h": 830
+    },
+    "bodyOverflow": false,
+    "status": "none",
+    "roleVisible": true,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "route": "phone-desktop",
+    "homeOverflow": false,
+    "dockVisible": true,
+    "dockBottom": 915,
+    "screenBottom": 915,
+    "columns": "repeat(4, minmax(0px, 1fr))"
+  },
+  {
+    "width": 1440,
+    "errors": []
+  },
+  {
+    "width": 768,
+    "route": "home",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 768,
+    "route": "characters",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 768,
+    "route": "mine",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 768,
+    "route": "settings",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 768,
+    "route": "phone-role",
+    "viewport": 768,
+    "overflow": false,
+    "device": {
+      "w": 376,
+      "h": 830
+    },
+    "screen": {
+      "w": 376,
+      "h": 830
+    },
+    "bodyOverflow": false,
+    "status": "none",
+    "roleVisible": true,
+    "broken": []
+  },
+  {
+    "width": 768,
+    "route": "phone-desktop",
+    "homeOverflow": false,
+    "dockVisible": true,
+    "dockBottom": 927,
+    "screenBottom": 927,
+    "columns": "repeat(4, minmax(0px, 1fr))"
+  },
+  {
+    "width": 768,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "home",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "route": "characters",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "route": "mine",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "route": "settings",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "route": "phone-role",
+    "viewport": 390,
+    "overflow": false,
+    "device": {
+      "w": 390,
+      "h": 844
+    },
+    "screen": {
+      "w": 390,
+      "h": 844
+    },
+    "bodyOverflow": false,
+    "status": "none",
+    "roleVisible": true,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "route": "phone-desktop",
+    "homeOverflow": false,
+    "dockVisible": true,
+    "dockBottom": 844,
+    "screenBottom": 844,
+    "columns": "repeat(4, minmax(0px, 1fr))"
+  },
+  {
+    "width": 390,
+    "errors": []
+  },
+  {
+    "width": 320,
+    "route": "home",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 320,
+    "route": "characters",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 320,
+    "route": "mine",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 320,
+    "route": "settings",
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 320,
+    "route": "phone-role",
+    "viewport": 320,
+    "overflow": false,
+    "device": {
+      "w": 320,
+      "h": 640
+    },
+    "screen": {
+      "w": 320,
+      "h": 640
+    },
+    "bodyOverflow": false,
+    "status": "none",
+    "roleVisible": true,
+    "broken": []
+  },
+  {
+    "width": 320,
+    "route": "phone-desktop",
+    "homeOverflow": false,
+    "dockVisible": true,
+    "dockBottom": 640,
+    "screenBottom": 640,
+    "columns": "repeat(4, minmax(0px, 1fr))"
+  },
+  {
+    "width": 320,
+    "errors": []
+  }
+]

@@ -1,0 +1,44 @@
+/* Standalone preview skin. Kept separate from every production stylesheet. */
+html:root{--cat-bg:#584b32;--cat-paper:#ffffff;--cat-ink:#574a32;--cat-muted:#584b33;--cat-accent:#564931;--cat-line:#584b33;--bg:#584b32!important;--paper:#ffffff!important;--card:#ffffff!important;--ink:#574a32!important;--text:#574a32!important;--muted:#584b33!important;--sub:#584b33!important;--line:#584b33!important;--border:#584b33!important;--accent:#564931!important;--primary:#564931!important;--blue:#564931!important;--brand:#564931!important;--soft:#564a32!important;--fill:#584b32!important;--wash:#584b32!important;--shadow:0 10px 35px #574a3210!important}
+html,body{background-color:var(--cat-bg)!important;color:var(--cat-ink)!important}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif!important}
+button,input,select,textarea{font-family:inherit!important}
+body.cat-software :is(.bubble.me,.bubble.mine,.bubble.self,.msg.me,.im-b.me,.message.mine .bubble){background-color:#564a32!important;color:#564a32!important;border-color:#554931!important}
+body.cat-software .msg.mine .bubble:not(.transfer){background-color:#564a32!important;color:#564a32!important}
+body.cat-software .msg.mine .bubble:not(.transfer)::before{border-left-color:#564a32!important}
+body.cat-software :is(.rail,.wx-rail,.nav-rail,.app-rail){background-color:#574a32!important;color:#ffffff!important}
+body{background-image:radial-gradient(ellipse at 0 0,#584b3245,transparent 60%),linear-gradient(#584b330a 1px,transparent 1px),linear-gradient(90deg,#584b330a 1px,transparent 1px)!important;background-size:auto,25px 25px,25px 25px!important;min-width:0!important}
+body :is(.card,.panel,.section,.surface,.paper,.modal-box,.dialog-box,.modal-card,.sheet,.detail-card,.box,.section-card,.entry-card,.stat-card,.setting-card){background-color:var(--cat-paper)!important;border-color:var(--cat-line)!important;border-radius:20px!important;box-shadow:0 7px 30px #594c3310!important}
+body :is(.hero,.intro,.banner,.page-intro){background:linear-gradient(120deg,#ffffffdf,#554931bb)!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+body :is(h1,h2,h3,h4){color:var(--cat-ink)!important}
+body :is(.primary,.btn-primary,.primary-btn,.save-btn,.send-btn,.publish-btn,.btn.primary,button.active,button[aria-selected=true],button[aria-pressed=true],.tab.active,.tab.on){background-color:var(--cat-accent)!important;border-color:var(--cat-accent)!important;color:#ffffff!important}
+body :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select){border-color:var(--cat-line)!important;background-color:#ffffff!important;color:var(--cat-ink)!important;border-radius:12px!important;box-shadow:none!important;min-width:0}
+body :is(input,textarea)::placeholder{color:#574a32!important}
+body :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--cat-accent)!important}
+body :is(.tabs,.topbar,.header,.header-title,.top-tabs,.subnav,.toolbar){border-color:var(--cat-line)!important}
+body :is(.eyebrow,.kicker,.caption,.hint,.desc,.description,.subtitle,.muted){color:var(--cat-muted)!important}
+body :is(.sidebar,.left,.desktop-nav,.side.left,aside#sidebar){background-color:#594c33a8!important;border-color:var(--cat-line)!important}
+body :is(dialog,.modal,.overlay .panel){border-color:#fff!important;border-radius:24px!important;background-color:#fffffff5!important}
+dialog::backdrop{background:#584b333d!important;backdrop-filter:blur(5px)}
+body .cat-page-sticker{position:fixed;bottom:25px;right:20px;width:57px;height:57px;object-fit:contain;opacity:.32;pointer-events:none;z-index:2}
+body.cat-child-embedded{margin:0!important;padding:0!important;min-height:100dvh!important}
+body.cat-child-embedded :is(.preview-label,.preview-note,.preview-disclaimer,.device-caption){display:none!important}
+/* Feature pages use the host navigation. Software keeps its own in-app navigation. */
+body.cat-child-embedded:not(.cat-software) :is(aside.left,.desktop-nav,aside.sidebar,.side.left,aside#sidebar,.mobile-nav,#mobileNav,#bottom,aside.right,.side.right){display:none!important}
+body.cat-child-embedded:not(.cat-software) :is(.shell>aside,.app>aside,.layout>aside,body>aside){display:none!important}
+body.cat-child-embedded:not(.cat-software) :is(.shell,.app,.layout,.workspace){grid-template-columns:minmax(0,1fr)!important;max-width:100%!important;margin:0!important;gap:0!important}
+body.cat-child-embedded:not(.cat-software) main{margin-left:0!important;width:100%!important;max-width:100%!important;min-width:0!important;border:0!important}
+body.cat-child-embedded:not(.cat-software) :is(.main-content,.main,.content){margin-left:0!important;max-width:100%!important;min-width:0!important}
+body.cat-child-embedded:not(.cat-software) :is(header.header-title,.page-header){padding-left:23px!important;padding-right:23px!important}
+body.cat-child-embedded:not(.cat-software) .intro{padding:25px!important}
+body.cat-child-embedded:not(.cat-software) main :is(p,small,.desc,.hint){color:var(--cat-muted)!important}
+body.cat-child-embedded:not(.cat-software) button{border-radius:12px!important}
+body.cat-child-embedded:not(.cat-software) :is(button.on,.chip.on,.tab.on){background-color:var(--cat-accent)!important;color:#ffffff!important;border-color:var(--cat-accent)!important}
+body.cat-child-embedded:not(.cat-software) :is(.note,.hint-box,.tip,.info,.notice){border-color:var(--cat-line)!important;background-color:#574a32!important;color:var(--cat-muted)!important}
+body.cat-child-embedded:not(.cat-software) :is(.intro h2,.hero h2){font-size:25px!important;line-height:1.65!important}
+body.cat-child-embedded:not(.cat-software) :is(.section,.panel,.card){max-width:100%;min-width:0}
+body.cat-child-embedded::-webkit-scrollbar,body.cat-child-embedded *::-webkit-scrollbar{width:4px;height:4px}
+body.cat-child-embedded::-webkit-scrollbar-thumb,body.cat-child-embedded *::-webkit-scrollbar-thumb{background:transparent;border-radius:8px}
+body.cat-child-embedded .cat-scroll-ready::-webkit-scrollbar-thumb{background:#594c3342}
+body.cat-child-embedded .cat-scroll-ready{scrollbar-color:#594c3342 transparent;scrollbar-width:thin}
+@media(max-width:650px){body.cat-child-embedded:not(.cat-software) :is(.intro h2,.hero h2){font-size:21px!important}body.cat-child-embedded .cat-page-sticker{width:42px;height:42px;bottom:16px;right:15px}body.cat-child-embedded:not(.cat-software) .intro{padding:20px!important}}

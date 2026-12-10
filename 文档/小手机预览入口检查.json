@@ -1,0 +1,214 @@
+{
+  "date": "2026-12-10",
+  "count": 34,
+  "ownViews": 17,
+  "embeddedViews": 17,
+  "placeholderCount": 0,
+  "results": [
+    {
+      "id": "chat",
+      "name": "聊天",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "feed",
+      "name": "推特",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "diary",
+      "name": "信件日记",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "characters",
+      "name": "角色中心",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "today",
+      "name": "今天",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "calendar",
+      "name": "日历",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "music",
+      "name": "网易云",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "beauty",
+      "name": "美化",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "wechat",
+      "name": "微信",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "imsg",
+      "name": "iMessage",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "bubble",
+      "name": "泡泡",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "red",
+      "name": "小红书",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "douban",
+      "name": "豆瓣",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "douyin",
+      "name": "抖音",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "community",
+      "name": "社区",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "photos",
+      "name": "相册",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "film",
+      "name": "一起看电影",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "reading",
+      "name": "一起阅读",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "map",
+      "name": "地图",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "mall",
+      "name": "购物",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "wallet",
+      "name": "账单",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "mini",
+      "name": "小功能",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "memory",
+      "name": "记忆之书",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "forum",
+      "name": "论坛与小说",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "anon",
+      "name": "匿名论坛",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "gossip",
+      "name": "八卦网",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "kit",
+      "name": "随身物",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "days",
+      "name": "纪念日",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "relations",
+      "name": "关系账本",
+      "embedded": true,
+      "placeholder": false
+    },
+    {
+      "id": "now",
+      "name": "此刻",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "emoji",
+      "name": "表情",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "notifications",
+      "name": "通知",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "settings",
+      "name": "设置",
+      "embedded": false,
+      "placeholder": false
+    },
+    {
+      "id": "lock",
+      "name": "锁屏",
+      "embedded": false,
+      "placeholder": false
+    }
+  ],
+  "errors": []
+}

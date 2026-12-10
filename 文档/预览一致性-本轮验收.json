@@ -1,0 +1,68 @@
+{
+  "version": 368,
+  "date": "2026-12-04",
+  "evidence": [
+    {
+      "page": "memories",
+      "eyebrow": "OUR SHARED MEMORIES",
+      "state": "用户本轮英文小标题要求已落实"
+    },
+    {
+      "page": "daily",
+      "eyebrow": "TA’S DAILY LIFE",
+      "state": "用户本轮英文小标题要求已落实"
+    },
+    {
+      "page": "together",
+      "eyebrow": "TIME TOGETHER",
+      "state": "用户本轮英文小标题要求已落实"
+    },
+    {
+      "page": "gen",
+      "eyebrow": "CONVERSATION",
+      "title": "每一次回应，都有合适的分寸。",
+      "desc": "生成参数与互动描写统一管理。常用的回复设置在前，采样参数按需调整。",
+      "state": "与对应预览源文案一致"
+    },
+    {
+      "page": "appearance",
+      "eyebrow": "APPEARANCE",
+      "title": "熟悉的界面，你喜欢的样子。",
+      "desc": "配色与布局集中调整，皮肤素材继续由装扮入口管理。",
+      "state": "与对应预览源文案一致"
+    },
+    {
+      "page": "notify",
+      "eyebrow": "NOTIFICATIONS & CLOUD",
+      "title": "在需要的时候，收到消息。",
+      "desc": "系统通知负责提醒，云端 Worker 负责关闭页面后的主动唤醒。",
+      "state": "与对应预览源文案一致"
+    },
+    {
+      "page": "inject",
+      "eyebrow": "CONTEXT MANAGEMENT",
+      "title": "让每次生成，只带需要的内容。",
+      "desc": "全局作为默认规则；功能可以单独覆盖，关闭的内容仍保留在原来的数据里。",
+      "state": "与对应预览源文案一致"
+    },
+    {
+      "page": "auto",
+      "eyebrow": "MAKE IT YOUR OWN",
+      "title": "让每项功能，都按你的习惯运行。",
+      "desc": "用哪些功能、TA 的生活习惯、自动行为与总结节奏，在这里一起安排。",
+      "state": "与对应预览源文案一致"
+    },
+    {
+      "page": "memoryHub",
+      "state": "小标题、主标题、说明与记忆之书预览一致"
+    }
+  ],
+  "secret": {
+    "parent": "一起陪伴",
+    "originalStore": "secret",
+    "nativeSubmitForgetReload": true,
+    "roleIsolation": true,
+    "oldEntryRemoved": true,
+    "mobile": true
+  }
+}

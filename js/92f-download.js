@@ -56,20 +56,20 @@
         // 正在用的排第一；网页版在安卓手机浏览器上，把安卓排第一
         var first = now === 'web' && isAndroidWeb() ? 'android' : now;
         rows.sort(function (a, b) { return (b.k === first) - (a.k === first); });
-        var el = document.createElement('div'); el.id = 'gyDl';
-        el.innerHTML = '<div class="bx"><h2>📦 下载安装包</h2><div class="sub">谷雨完全免费。每次更新完，这里就是最新的。</div>'
+        var el = document.createElement('div'); el.id = 'gyDl'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','下载安装包'); el.setAttribute('data-gy-nopage','1');
+        el.innerHTML = '<div class="bx"><h2>下载安装包</h2><div class="sub">谷雨完全免费。每次更新完，这里就是最新的。</div>'
             + rows.map(function (r) {
-                return '<div class="it" data-k="' + r.k + '"><div class="ic">' + r.ic + '</div><div class="tx"><b>' + esc(r.t) + '</b>' + (r.k === now ? '<span class="tag">你在用的</span>' : '')
+                return '<div class="it" data-k="' + r.k + '"><div class="ic">' + ({android:'<svg viewBox="0 0 24 24"><path d="M6 2h12v20H6zM10 18h4"/></svg>',pc:'<svg viewBox="0 0 24 24"><path d="M2 3h20v14H2zM8 22h8m-4-5v5"/></svg>',web:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18-5-5-5-13 0-18"/></svg>'})[r.k] + '</div><div class="tx"><b>' + esc(r.t) + '</b>' + (r.k === now ? '<span class="tag">你在用的</span>' : '')
                     + '<div class="mt">' + esc(r.d) + '</div><div class="mt v"></div></div>'
                     + '<button data-u="' + esc(r.url) + '"' + (r.k === now ? ' class="gh"' : '') + '>' + (r.k === 'web' ? '打开' : '下载') + '</button></div>';
             }).join('')
             + '<div class="ft">下不动或者装不上，去 QQ 群 <b>' + QQ + '</b> 的群文件里拿。也可以把下载页 <span data-u="' + site() + '/download">guyu.pw/download</span> 发给朋友。</div>'
-            + '<button class="cl">关上</button></div>';
-        document.body.appendChild(el);
+            + '<button type="button" class="cl" aria-label="关闭弹窗"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>';
+        document.body.appendChild(el); const focusBefore=document.activeElement; el.querySelector('.cl').focus(); el.addEventListener('keydown',function(e){if(e.key==='Escape'){el.remove();focusBefore?.focus()}if(e.key==='Tab'){const a=[...el.querySelectorAll('button,[data-u]')].filter(x=>x.tabIndex>=0);if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus()}}});
         el.addEventListener('click', function (e) {
             var u = e.target.closest && e.target.closest('[data-u]');
             if (u) { go(u.getAttribute('data-u')); return; }
-            if (e.target === el || (e.target.classList && e.target.classList.contains('cl'))) el.remove();
+            if (e.target === el || (e.target.closest && e.target.closest('.cl'))) el.remove();
         });
         var setV = function (k, html) { var v = el.querySelector('.it[data-k="' + k + '"] .v'); if (v) v.innerHTML = html; };
         var webV = typeof GY_VERSION !== 'undefined' ? GY_VERSION : '';

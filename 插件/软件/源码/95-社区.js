@@ -35,14 +35,14 @@ const hm = t => G.hm(t);
 const mediaHtml = id => !id ? '' : /^v/.test(id) ? `<div class="cm-img cm-vid" onclick="event.stopPropagation();gysCommVid('${esc(fileUrl(id))}')"><b>▶</b><small>视频 · 点开看</small></div>` : `<img class="cm-img" src="${esc(fileUrl(id))}" onclick="event.stopPropagation();GYS.imgView&&GYS.imgView(this.src)">`;
 window.gysCommVid = u => { const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center'; o.innerHTML = `<video controls autoplay playsinline style="max-width:100%;max-height:100%" src="${esc(u)}"></video><span style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:18px;color:#fff;font-size:28px;cursor:pointer">✕</span>`; o.onclick = e => { if (e.target === o || e.target.tagName === 'SPAN') o.remove(); }; document.body.appendChild(o); };
 // 303：挑一个视频传上去（走 js/92 的 gyGate.upVideo：切块上传）。顶上挂一条进度
-const pickVid = () => new Promise(res => {
+const pickVid = reviewFor => new Promise(res => {
     if (!window.gyGate || !window.gyGate.upVideo) { X.toast('🎬 这个版本还不能发视频', '更新一下谷雨'); return res(null); }
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'video/*'; inp.style.display = 'none';
     inp.onchange = async () => {
         const f = inp.files && inp.files[0]; inp.remove(); if (!f) return res(null);
         let bar = document.getElementById('cmUpBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'cmUpBar'; bar.style.cssText = 'position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;background:rgba(28,28,30,.92);color:#fff;border-radius:999px;padding:8px 16px;font-size:13.5px'; document.body.appendChild(bar); }
         bar.textContent = '🎬 视频上传中… 0%';
-        try { const id = await window.gyGate.upVideo(f, +(B && B.cfg && B.cfg.vidMax) || 20, p => { bar.textContent = '🎬 视频上传中… ' + Math.round(p * 100) + '%（别关谷雨）'; }); bar.remove(); res(id); }
+        try { const id = await window.gyGate.upVideo(f, +(B && B.cfg && B.cfg.vidMax) || 20, p => { bar.textContent = '🎬 视频上传中… ' + Math.round(p * 100) + '%（别关谷雨）'; }, reviewFor); bar.remove(); res(id); }
         catch (e) { bar.remove(); X.toast('🎬 视频没发出去', e.message || ''); res(null); }
     };
     document.body.appendChild(inp); inp.click();
@@ -58,14 +58,14 @@ async function api(path, body, quiet) {
     if (!j.ok) { if (r.status === 401 && S.tok) { try { window.gyGate && window.gyGate.clear(); } catch (e) {} } if (!quiet) X.toast(j.err || '出错了', ''); const e = new Error(j.err || 'error'); e.status = r.status; throw e; }
     return j;
 }
-async function upload(dataUrl, max) {
+async function upload(dataUrl, max, reviewFor) {
     const small = await shrink(dataUrl, max || 512);
-    return (await api('/f', { data: small })).id;
+    return (await api('/f', { data: small, reviewFor })).id;
 }
 function shrink(d, max) {
     return new Promise(res => { if (!/^data:image/.test(d)) return res(d); const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .86)); }; im.onerror = () => res(d); im.src = d; });
 }
-const pickUp = (aspect, max) => new Promise(res => G.pickImg(aspect, async url => { try { X.toast('上传中…', ''); res(await upload(url, max)); } catch (e) { res(null); } }));
+const pickUp = (aspect, max, reviewFor) => new Promise(res => G.pickImg(aspect, async url => { try { X.toast('上传中…', ''); res(await upload(url, max, reviewFor)); } catch (e) { res(null); } }));
 
 async function boot() {
     const j = await api('/boot', null, true);
@@ -440,19 +440,21 @@ C.chEdit = id => {
     C.__delCh = async () => { if (!(await G.confirm('删掉「' + c.name + '」？'))) return; await api('/channels', { act: 'delete', channel: { id: c.id } }); S.ver = 0; PT = 0; await poll(); G.back(APP); };
 };
 /* ---------- 303：📝 审核处（管理员这边）：跟等审核的人聊、看 TA 发的图片视频、通过 / 拒绝 ---------- */
+const reviewMediaHtml = id => /^[a-z0-9]+$/.test(id || '') ? `<button type="button" class="btn-edit-small" onclick="gysComm.openReviewMedia('${id}',this)">${/^(av|v)/.test(id) ? '▶ 查看审核视频' : '▧ 查看审核图片'}</button>` : '';
+C.openReviewMedia = (id, button) => window.gyGate?.openReviewMedia(id, button, S.tok);
 let APR = null;
 C.apRoom = uid => {
     APR = { uid, msgs: [], user: null, last: 0, t: 0 };
     const R = APR;
-    const load = async () => { if (APR !== R) return; try { const j = await api('/ap/msgs?u=' + encodeURIComponent(uid) + '&after=' + R.last, null, true); if (APR !== R) return; R.user = j.user || R.user; let n = 0; (j.msgs || []).forEach(m => { if (m.id > R.last) { R.msgs.push(m); R.last = m.id; n++; } }); if (n || !R.drawn) { R.drawn = 1; G.repaint(APP); const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; } } catch (e) {} };
+    const load = async () => { if (APR !== R) return; try { const j = await api('/ap/msgs?u=' + encodeURIComponent(uid) + '&after=' + R.last, null, true); if (APR !== R) return; R.user = j.user || R.user; R.reviewMedia = !!j.reviewMedia; let n = 0; (j.msgs || []).forEach(m => { if (m.id > R.last) { R.msgs.push(m); R.last = m.id; n++; } }); if (n || !R.drawn) { R.drawn = 1; G.repaint(APP); const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; } } catch (e) {} };
     G.push(APP, { id: 'ap_' + uid, title: '审核处', cls: 'cm-chb', html: () => {
         const u = R.user || U(uid), pend = !R.user || R.user.status === 'pending';
         return `<div class="cm-grp cm-pad"><div class="cm-ah">${avHtml(u, 30)}<b>${esc(u.nick || '')}</b><small>${pend ? '等审核' : R.user.status === 'ok' ? '已通过' : '没通过'}</small></div>${R.user && R.user.apply ? `<p>${esc(R.user.apply)}</p>` : ''}${pend ? `<div class="cm-2b"><span onclick="gysComm.__apDo('${uid}','approve')">通过</span><span class="red" onclick="gysComm.__apDo('${uid}','reject')">拒绝</span></div>` : ''}</div>`
-            + (R.msgs.map(m => m.kind === 'sys' ? `<div class="cm-sys">${esc(m.text)}</div>` : `<div class="cm-dm${m.uid !== uid ? ' me' : ''}"><span>${m.uid !== uid && m.uid !== me().id ? `<small style="display:block;opacity:.7">${esc(U(m.uid).nick)}</small>` : ''}${m.text ? esc(m.text).replace(/\n/g, '<br>') : ''}${mediaHtml(m.img)}</span></div>`).join('') || '<div class="gys-empty">TA 还没在审核处说话。你可以先打个招呼</div>');
+            + (R.msgs.map(m => m.kind === 'sys' ? `<div class="cm-sys">${esc(m.text)}</div>` : `<div class="cm-dm${m.uid !== uid ? ' me' : ''}"><span>${m.uid !== uid && m.uid !== me().id ? `<small style="display:block;opacity:.7">${esc(U(m.uid).nick)}</small>` : ''}${m.text ? esc(m.text).replace(/\n/g, '<br>') : ''}${reviewMediaHtml(m.img)}</span></div>`).join('') || '<div class="gys-empty">TA 还没在审核处说话。你可以先打个招呼</div>');
     }, foot: () => `<div class="cm-bar"><span class="rb" onclick="gysComm.__apPlus('${uid}')">＋</span><input id="cmIn" placeholder="跟 TA 说点什么（只有 TA 和管理员看得到）" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysComm.__apSend('${uid}')"><span class="rb" onclick="gysComm.__apSend('${uid}')">↑</span></div>` });
     load(); R.t = setInterval(() => { if (APR !== R || !G.isOpen(APP)) { clearInterval(R.t); return; } load(); }, 4000);
     C.__apSend = async (u, extra) => { const inp = document.getElementById('cmIn'); const text = inp ? inp.value.trim() : ''; if (!text && !extra) return; if (inp) inp.value = ''; try { await api('/ap/send', Object.assign({ u, text }, extra || {})); await load(); } catch (e) { if (inp && text) inp.value = text; } };
-    C.__apPlus = async u => { const i = await G.sheet(['🖼️ 发图片', '🎬 发视频'], ''); if (i === 0) { const id = await pickUp(0, 1280); if (id) C.__apSend(u, { img: id }); } else if (i === 1) { const id = await pickVid(); if (id) C.__apSend(u, { img: id }); } };
+    C.__apPlus = async u => { if (!R.reviewMedia) return X.toast('社区服务器更新后可上传审核附件', ''); const i = await G.sheet(['🖼️ 发图片', '🎬 发视频'], ''); if (i === 0) { const id = await pickUp(0, 1280, u); if (id) C.__apSend(u, { img: id }); } else if (i === 1) { const id = await pickVid(u); if (id) C.__apSend(u, { img: id }); } };
     C.__apDo = async (u, act) => { let why = ''; if (act === 'reject') { why = await G.input('拒绝的原因（TA 在审核处能看到，可以不写）', ''); if (why === null || why === undefined) return; } else if (!(await G.confirm('通过 ' + ((R.user && R.user.nick) || '') + ' 的申请？'))) return; try { await api('/mod', { act, uid: u, why }); X.toast(act === 'approve' ? '通过了' : '拒绝了', act === 'approve' ? 'TA 那边会自动进谷雨' : 'TA 在审核处能看到原因'); if (R.user) R.user.status = act === 'approve' ? 'ok' : 'left'; await load(); G.repaint(APP); } catch (e) {} };
 };
 window.gysCommApRooms = () => { window.gysCommOpen(); setTimeout(() => { try { STAB = 'app'; C.staff(); } catch (e) {} }, 300); };
@@ -481,9 +483,10 @@ const badgeCh = () => B ? B.channels.reduce((n, c) => n + (c.kind === 'notice' |
 const badgeFr = () => B ? (B.friends || []).filter(f => f.b === me().id && f.state === 'req' && !(B.friends || []).some(g => g.a === me().id && g.b === f.a)).length : 0;
 G.app(APP, {
     tabs: [['ch', 'i:home', '频道', badgeCh], ['dm', 'i:chat', '私聊', badgeDm], ['fr', 'i:person', '好友', badgeFr], ['me', 'i:gear', '我']],
-    head: t => `<div class="gys-hd"><span class="gys-bk" onclick="GYS.close('${APP}')">${G.ic('back', 22)}</span><b></b>${S.tok && B && t === 'ch' ? `<span class="gys-hr" onclick="gysComm.members()">👥</span>` : ''}</div>`,
+    head: t => cmNativeHead(t),
     render: t => { if (!S.tok) return joinHtml(); if (!B) { if (!BUSY.boot) { BUSY.boot = 1; boot().then(() => G.repaint(APP)).catch(e => { if (e.status === 401) { S.tok = ''; save(); } INFO = null; G.repaint(APP); }).finally(() => { BUSY.boot = 0; }); } return '<div class="gys-busy">⏳ 连接社区…</div>'; } if (me().status === 'pending') return pendingHtml(); return t === 'dm' ? dmTab() : t === 'fr' ? frTab() : t === 'me' ? meTab() : chTab(); },
-    after: r => { r.classList.toggle('cm-nojoin', !S.tok || !B || (me() && me().status === 'pending')); }
+    after: r => { r.classList.toggle('cm-nojoin', !S.tok || !B || (me() && me().status === 'pending')); },
+    afterPage: (r,v) => cmNativeAfter(r,v)
 });
 window.gysCommOpen = (tab) => { G.open(APP, tab); PT = 0; poll(); };
 window.gysCommOpenCh = ch => { G.open(APP, 'ch'); if (B) C.open(ch); };

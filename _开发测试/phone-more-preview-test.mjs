@@ -1,0 +1,11 @@
+import {chromium} from 'playwright';import {launchBrowser,fileUrl} from './_launch.mjs';import assert from 'node:assert/strict';
+const b=await launchBrowser(chromium,{headless:true});const p=await b.newPage({viewport:{width:393,height:852}});let errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(fileUrl(process.cwd()+'/文档/小手机模式新版预览.html'));
+await p.evaluate(()=>actions.addWidget());assert.equal(await p.locator('.widget-card').count(),17);await p.screenshot({path:'文档/小手机进阶-小组件.png'});
+await p.locator('[data-act=previewWidget][data-k=weather]').click();await p.locator('[data-act=widgetSize][data-size=wide]').click();await p.screenshot({path:'文档/小手机进阶-组件尺寸.png'});await p.locator('[data-act=confirmWidget]').click();assert.equal(await p.evaluate(()=>cfg.widgetSizes.weather),'wide');assert.ok(await p.evaluate(()=>cfg.widgets.flat().includes('weather')));
+await p.evaluate(()=>actions.appearance());assert.equal(await p.locator('.wallpaper-phone').count(),2);await p.screenshot({path:'文档/小手机进阶-壁纸.png'});
+await p.evaluate(()=>{actions.closeOverlay();openApp('calendar');openApp('chat');actions.switcher()});assert.equal(await p.locator('.recent-card').count(),2);await p.screenshot({path:'文档/小手机进阶-最近打开.png'});
+await p.locator('[data-act=resumeRecent][data-id=chat]').click();assert.equal(await p.evaluate(()=>state.screen),'inbox');await p.evaluate(()=>actions.switcher());await p.locator('[data-act=dismissRecent][data-id=calendar]').click();assert.equal(await p.locator('.recent-card').count(),1);await p.locator('[data-act=clearRecent]').click();assert.equal(await p.locator('.recent-empty').count(),1);
+await p.evaluate(()=>actions.library());await p.getByLabel('搜索应用').fill('网易');assert.equal(await p.locator('.library-scroll .app-item').count(),1);await p.getByLabel('搜索应用').fill('missing');assert.ok(await p.locator('.search-empty').count());
+await p.setViewportSize({width:320,height:568});await p.evaluate(()=>actions.addWidget());assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await p.evaluate(()=>{actions.closeOverlay();actions.home();openApp('chat');actions.switcher()});await p.screenshot({path:'文档/小手机进阶-小屏.png'});
+assert.deepEqual(errors,[]);await b.close();console.log('PASS widget gallery/sizes/add, paired wallpaper, recent open/resume/dismiss/clear, live app search; 393/320');
+

@@ -1,0 +1,6 @@
+import {chromium} from 'playwright';import {launchBrowser,fileUrl} from './_launch.mjs';import path from 'node:path';
+const b=await launchBrowser(chromium);const p=await b.newPage({viewport:{width:1540,height:1050}});const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route(/^https?:/,r=>r.abort());await p.addInitScript(()=>{localStorage.setItem('gyPlayOn','1');localStorage.setItem('gySoftOn','1')});await p.goto(fileUrl(path.resolve('index.html')));await p.waitForFunction(()=>window.__gyPlayReady&&window.__gySoftBuiltin&&window.gyLifeSpaceOpen,{timeout:60000});await p.evaluate(()=>{myCharacters=[{id:'merge-lin',name:'林',persona:'喜欢读书'}];currentChatSessionId='merge-lin';GYX.ask=async()=>null;window.sendProactiveChatMessage=async()=>{};});
+const groups=await p.evaluate(()=>Object.entries(gyLifeSpaceGroups).flatMap(([g,d])=>d.features.map(f=>[g,f[0]])));
+for(const [g,id]of groups){await p.evaluate(async([g,id])=>{await gyLifeSpaceOpen(g,id);},[g,id]);await p.waitForTimeout(160);console.log(id,await p.locator('#gySpaceContent').evaluate(e=>({children:[...e.children].map(n=>n.id),text:e.innerText.slice(0,90),overflow:e.scrollWidth>e.clientWidth+3})));}
+console.log('ERRORS',errors);await p.screenshot({path:path.resolve('文档/三页实装检查.png')});await b.close();
+

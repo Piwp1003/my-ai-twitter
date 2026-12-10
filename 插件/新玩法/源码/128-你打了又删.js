@@ -26,7 +26,7 @@ async function erased(sid, text) {
     const r = { id: 'er' + Date.now().toString(36), cid: String(c.id), at: Date.now(), text: D.cfg.keep ? text.slice(0, 200) : '', len: text.length, noticed: false, asked: false };
     const cool = D.list.some(x => x.cid === r.cid && x.asked && Date.now() - x.askAt < 3 * 36e5);
     r.noticed = !cool && X.on('gyxErase.auto') && Math.random() < RATE[D.cfg.rate || 'mid'][1];
-    D.list.unshift(r); D.list = D.list.slice(0, 300); await save();
+    D.list.unshift(r); if(+D.cfg.limit>0) D.list = D.list.slice(0, +D.cfg.limit); await save();
     if (!r.noticed) return;
     const seeText = text;   // 「看见」开着时用；不存的话只在这一次用
     setTimeout(() => { if (lastSent > r.at || r.asked) return; ask(c, r, seeText); }, X.rnd(12, 35) * 1000);
@@ -61,3 +61,6 @@ X.memArr({ k: 'gyxErase', ico: '⌨️', n: '你没发出去的话', d: '你打�
 X.css('gyxEraseCss', `.er-h{font-size:14px;margin:14px 0 4px}.er-c{font-size:12px;color:#ff3b30;cursor:pointer;font-weight:400;margin-left:6px}.er-r{position:relative;padding:9px 26px 9px 0;border-bottom:1px solid #f2f2f4;font-size:13.5px}.er-r b{margin-right:6px}.er-r em{font-style:normal;font-size:11px;background:#f2f2f4;border-radius:6px;padding:0 5px}.er-r span{display:block;margin-top:2px}.er-r small{color:#aaa}.er-r i{position:absolute;right:0;top:10px;font-style:normal;font-size:11px;color:#aaa;cursor:pointer}`);
 X.mini({ id: 'gyxErase', icon: '⌨️', title: '你打了又删', desc: '你打了一句又删掉，TA 偶尔会察觉', cat: '陪伴', onOpen: () => window.gyxEraseOpen() });
 (async () => { D = Object.assign(D, await S.get('d', {})); D.list = D.list || []; D.cfg = Object.assign({ rate: 'mid', see: false, keep: true, min: 6 }, D.cfg || {}); })();
+
+/* Confirmed interaction page bridge. */
+window.gyxEraseData=()=>D; window.gyxEraseNativeOpen=window.gyxEraseOpen;

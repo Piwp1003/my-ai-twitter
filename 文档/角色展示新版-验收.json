@@ -1,0 +1,38 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "page": "characters",
+      "width": 1440
+    },
+    {
+      "page": "profile",
+      "width": 1440
+    },
+    {
+      "page": "characters",
+      "width": 390
+    },
+    {
+      "page": "profile",
+      "width": 390
+    },
+    {
+      "page": "characters",
+      "width": 320
+    },
+    {
+      "page": "profile",
+      "width": 320
+    }
+  ],
+  "interactions": [
+    "分组筛选与性格搜索",
+    "空搜索结果",
+    "封面/简览布局切换",
+    "角色独立记忆与删除取消",
+    "展柜进入对应角色主页",
+    "关注/标签/点赞/私聊/更多菜单/返回"
+  ],
+  "errors": []
+}

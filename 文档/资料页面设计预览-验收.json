@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-06",
+  "previewOnly": true,
+  "pages": [
+    "index",
+    "basic",
+    "persona",
+    "wallet",
+    "anniv",
+    "myday",
+    "mycal",
+    "chat",
+    "anon",
+    "status"
+  ],
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "routeChecks": 30,
+  "operations": [
+    "wallet default/edit/receipt",
+    "calendar views/add event/todo",
+    "persona selection",
+    "nudge live preview",
+    "anonymous identity live preview",
+    "status add"
+  ],
+  "errors": []
+}

@@ -5,7 +5,7 @@ const S = X.store('fate');
 let D = { runs: [], ends: {} };   // runs: {id,cid,at,days,end,line}  ends: {key: {at, n}}
 let R = null, busy = false;   // {cid, m:[4], days, deck:[], card, last}
 const M = [['💗', '感情'], ['💰', '钱包'], ['🧠', '理智'], ['🌍', '世界']];
-const ENDS = { '0-0': ['💔 冷掉了', '你们之间的话越来越少，某天发现已经很久没说过晚安。'], '0-1': ['🫠 窒息', '黏得太紧，谁都喘不过气。爱也会把人淹死。'], '1-0': ['🧾 破产', '钱包空了。浪漫交不起房租。'], '1-1': ['💎 金丝笼', '钱多到什么都能买，却买不回一个普通的下午。'], '2-0': ['🌀 崩溃', '你们俩的理智同时断了线。'], '2-1': ['🧊 太清醒', '想得太明白，反而没办法心动了。'], '3-0': ['🏝️ 与世隔绝', '你们关起门来过日子，世界把你们忘了。'], '3-1': ['📸 活在热搜里', '全世界都在看你们，你们却看不见彼此。'] };
+const ENDS = { stopped: ['本局结束', '你决定在这里暂时收起卡牌。'], '0-0': ['💔 冷掉了', '你们之间的话越来越少，某天发现已经很久没说过晚安。'], '0-1': ['🫠 窒息', '黏得太紧，谁都喘不过气。爱也会把人淹死。'], '1-0': ['🧾 破产', '钱包空了。浪漫交不起房租。'], '1-1': ['💎 金丝笼', '钱多到什么都能买，却买不回一个普通的下午。'], '2-0': ['🌀 崩溃', '你们俩的理智同时断了线。'], '2-1': ['🧊 太清醒', '想得太明白，反而没办法心动了。'], '3-0': ['🏝️ 与世隔绝', '你们关起门来过日子，世界把你们忘了。'], '3-1': ['📸 活在热搜里', '全世界都在看你们，你们却看不见彼此。'] };
 const BASE = [
     ['他想养一只猫。', ['算了吧', [0, 5, 0, 0]], ['养！', [10, -10, 5, 0]]], ['老板让你周末加班。', ['拒绝', [5, -10, 5, 0]], ['答应', [-10, 15, -5, 0]]],
     ['他半夜说睡不着，想跟你打电话。', ['明天再说', [-10, 0, 5, 0]], ['打！', [12, 0, -8, 0]]], ['朋友约你们一起去音乐节。', ['在家好了', [5, 5, 0, -10]], ['去！', [5, -12, 5, 12]]],
@@ -30,8 +30,9 @@ window.gyxFatePick = async side => {
         const line = X.plain(await X.ask(`${X.who(c)}\n她玩「命运卡牌」，你们一起过了 ${R.days} 天，结局是「${E[0]}」：${E[1]}\n说一句，20 字以内。`) || '') || X.v('再来一次，这次我们小心点。', '没关系，下一局我陪你。', '……这结局我不认。');
         D.ends[key] = { at: Date.now(), n: ((D.ends[key] || {}).n || 0) + 1 };
         D.runs.unshift({ id: 'ft' + Date.now().toString(36), cid: R.cid, at: R.at, days: R.days, end: key, line }); D.runs = D.runs.slice(0, 100); await S.set('d', D);
-        const r = R; R = null; return window.gyxFateOpen(r.cid, { key, days: r.days, line, m: r.m });
+        R.m = [50, 50, 50, 50]; R.last.say = line + ' 这一章结束，下一张卡继续。';
     }
+    if (window.gyGameRules?.reached('gyxFate', R.days)) return window.gyxFateStop();
     await draw();
 };
 function paint() {
@@ -44,13 +45,14 @@ function paint() {
     const dn = e => { x0 = (e.touches ? e.touches[0] : e).clientX; dx = 0; }, mv = e => { if (x0 == null) return; dx = (e.touches ? e.touches[0] : e).clientX - x0; el.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; }, up = () => { window.removeEventListener('pointermove', mv); if (x0 == null) return; x0 = null; if (Math.abs(dx) > 80) gyxFatePick(dx > 0 ? 1 : 0); else el.style.transform = ''; };
     el.addEventListener('pointerdown', e => { dn(e); window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up, { once: true }); });
 }
+window.gyxFateStop = async () => { if (!R || busy) return; const r = R; R = null; const line = '由你主动结束 · 共 ' + r.days + ' 张卡'; D.runs.unshift({ id: 'ft' + Date.now().toString(36), cid: r.cid, at: r.at, days: r.days, end: 'stopped', line }); await S.set('d', D); window.gyxFateOpen(r.cid, { key: 'stopped', days: r.days, line }); };
 window.gyxFateData = () => D; window.gyxFateLive = () => R;
 window.gyxFateOpen = function (who, end) {
     const c = X.char(who) || X.cur(); if (!c) return; if (R && R.cid === String(c.id)) return paint(); const cid = String(c.id), best = D.runs.filter(r => r.cid === cid).reduce((a, r) => Math.max(a, r.days), 0);
     X.panel('gyxFateOv', '🃏 命运卡牌', `${end ? `<div class="gyx-card ft-end"><b>${ENDS[end.key][0]}</b><div>${ENDS[end.key][1]}</div><div class="gyx-tip">你们一起过了 ${end.days} 天</div><div>${X.esc(X.name(c))}：「${X.esc(end.line)}」</div></div>` : ''}
       <div class="gyx-row">${X.whoSel(cid, 'gyxFateOpen')}<button class="gyx-btn" onclick="gyxFateStart('${cid}')">${end ? '再来一局' : '开始'}</button></div>
       <div class="gyx-tip">${X.v('每张卡都是你们日子里的一件事，左滑右滑替你们决定。', '四条槽，别让任何一条见底——也别爆满。', '爱太满也会出事。')}${best ? ' 最长坚持了 ' + best + ' 天。' : ''}</div>
-      <h4 style="font-size:14px;margin:12px 0 6px">结局图鉴（${Object.keys(D.ends).length}/8）</h4><div class="ft-ends">${Object.keys(ENDS).map(k => D.ends[k] ? `<div class="on"><b>${ENDS[k][0]}</b><span>${ENDS[k][1]}</span></div>` : `<div><b>❓</b><span>还没遇到</span></div>`).join('')}</div>`);
+      <h4 style="font-size:14px;margin:12px 0 6px">结局图鉴（${Object.keys(D.ends).length}/8）</h4><div class="ft-ends">${Object.keys(ENDS).filter(k => k !== 'stopped').map(k => D.ends[k] ? `<div class="on"><b>${ENDS[k][0]}</b><span>${ENDS[k][1]}</span></div>` : `<div><b>❓</b><span>还没遇到</span></div>`).join('')}</div>`);
 };
 X.ctx(id => { const r = D.runs.find(x => x.cid === String(id)); return r && Date.now() - r.at < 6 * 36e5 ? `【刚才你们玩了命运卡牌】一起过了 ${r.days} 天，结局是「${ENDS[r.end][0]}」。` : ''; }, 'gyxFate');
 X.action({ key: 'gyx_fate', label: '约她玩命运卡牌（看你们能一起撑多少天）', hint: '命运卡牌', need: c => !D.runs.some(x => x.cid === String(c.id) && Date.now() - x.at < 3 * 864e5),

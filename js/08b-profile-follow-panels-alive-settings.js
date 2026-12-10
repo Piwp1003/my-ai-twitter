@@ -49,7 +49,7 @@ window.gyProfMoreToggle = function (ev) {
 function renderProfilePage(charId) {
     currentProfileId = charId; currentProfileTab = 'posts'; document.querySelectorAll('#view-profile .top-tabs .tab').forEach(el => el.classList.remove('active')); document.getElementById('prof-tab-posts').classList.add('active');
     let char = charId === 'me' ? currentUser : (charId === 'tabloid_admin' ? tabloidAccount : myCharacters.find(c => c.id == charId)); if (!char) return;
-    let charPosts = charId === 'tabloid_admin' ? tabloidPosts : globalPosts.filter(p => p.char.id == charId); document.getElementById('profHeadName').innerHTML = `${char.name} ${char.verified ? verifiedSVG : ''}`; document.getElementById('profHeadPosts').innerText = `${charPosts.length} 帖子`;
+    let charPosts = charId === 'tabloid_admin' ? tabloidPosts : globalPosts.filter(p => p?.char?.id == charId); document.getElementById('profHeadName').innerHTML = `${char.name} ${char.verified ? verifiedSVG : ''}`; document.getElementById('profHeadPosts').innerText = `${charPosts.length} 帖子`;
     let bgStyle = char.bgImg ? `background-image:url('${char.bgImg}'); background-size:cover; background-position:center;` : `background-color:${char.themeColor || '#f0f8ff'};`;
     document.getElementById('profBanner').style.cssText = bgStyle; document.getElementById('profAvatarWrap').innerHTML = getAvatarHTML(char, 134, 'profile-avatar-large');
     let btn = document.getElementById('profFollowBtn');
@@ -88,7 +88,7 @@ function renderProfilePage(charId) {
 function renderProfileFeed() {
     const container = document.getElementById('profileFeedSection'); let postsToShow = [];
     if (currentProfileId === 'tabloid_admin') { postsToShow = tabloidPosts; }
-    else if (currentProfileTab === 'posts') postsToShow = globalPosts.filter(p => p.char.id == currentProfileId);
+    else if (currentProfileTab === 'posts') postsToShow = globalPosts.filter(p => p?.char?.id == currentProfileId);
     else if (currentProfileTab === 'replies') postsToShow = globalPosts.filter(p => p.replies && p.replies.some(r => r.char.id == currentProfileId));
     else if (currentProfileTab === 'highlights') { renderMemoryAlbum(); return; }
     
@@ -152,8 +152,9 @@ function renderProfileFeed() {
                                 <span>·</span>
                                 <span>${timeAgo(item.timestamp)}</span>
                             </div>
+                            ${GYPostBilingual.control(r,GYPostBilingual.replyKey(item.postId,r))}
                             <div style="font-size: 16px; color: #0f1419; margin-top: 4px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;">
-                                ${r.replyTo ? `<span style="color:#1d9bf0;">回复 @${r.replyTo} </span>` : ''}${formatPostText(r.text, r.charId || (r.char && r.char.id, { statusContext: 'comment' }) || null)}
+                                ${r.replyTo ? `<span style="color:#1d9bf0;">回复 @${r.replyTo} </span>` : ''}${GYPostBilingual.body(r,GYPostBilingual.replyKey(item.postId,r),r.charId||(r.char&&r.char.id)||null,'comment',r.id)}
                             </div>
                             <div style="margin-top: 8px; font-size: 13px; color: #536471; background: rgba(0,0,0,0.03); padding: 8px 12px; border-radius: 8px; border-left: 3px solid #cfd9de; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
                                 来自 @${item.postChar.name} 的推文: "${item.postText.substring(0, 45)}..."
@@ -1027,7 +1028,7 @@ async function resetTokenStats() {
 
 function renderPosts(filterTag = null) {
     const container = filterTag ? document.getElementById('tagFeedSection') : document.getElementById('feedSection');
-    let postsToShow = filterTag ? globalPosts.filter(p => p.text.includes(filterTag)) : (homeTab === 'following' ? globalPosts.filter(p => p.char.id !== 'me' && myCharacters.find(c=>c.id==p.char.id)?.isFollowing) : globalPosts);
+    let postsToShow = filterTag ? globalPosts.filter(p => String(p?.text || '').includes(filterTag)) : (homeTab === 'following' ? globalPosts.filter(p => p?.char?.id !== 'me' && myCharacters.find(c=>c.id==p?.char?.id)?.isFollowing) : globalPosts);
     if (postsToShow.length === 0) { container.innerHTML = `<div class="empty-state">这里空空如也...</div>`; return; }
     container.innerHTML = generatePostHTML(postsToShow);
     if (typeof enableChatScriptExecution !== 'undefined' && enableChatScriptExecution) { try { executeInjectedScripts(container); } catch (e) { console.error('执行首页信息流注入脚本时出错：', e); } }
@@ -1693,6 +1694,7 @@ const GY_MINI_FEATURES = [];
 
 // 内置功能走这个注册（插件不用管，靠下面的认领）
 function registerMiniFeature(def) {
+    if (['gyxPhoneW', 'gyxStTheme'].includes(def?.id) || window.gyCustomizationAlias?.(def?.id) || window.gyWorldFeatureAlias?.(def?.id) || window.gyCommerceAlias?.(def?.id) || window.gyLifeSpaceAlias?.(def?.id) || window.gyGameHallAlias?.(def?.id) || window.gyImageHubAlias?.(def?.id) || window.gyApiConfigAlias?.(def?.id)) return;
     if (!def || !def.id) return;
     const i = GY_MINI_FEATURES.findIndex(f => f.id === def.id);
     if (i >= 0) GY_MINI_FEATURES[i] = def; else GY_MINI_FEATURES.push(def);
@@ -1762,6 +1764,11 @@ function renderMiniFeaturePanel() {
 }
 
 function gyOpenMiniFeature(id) {
+    if (window.gyCommerceAlias?.(id)) return window.gysPddOpen('home');
+    const lifeSpace=window.gyLifeSpaceAlias?.(id);if(lifeSpace)return window.gyLifeSpaceOpen(lifeSpace.g,lifeSpace.id);
+    if (window.gyWorldFeatureAlias?.(id)) return window.gyWorldOpen();
+    const merged = window.gyCustomizationAlias?.(id);
+    if (merged) return window.gyOpenCustomization(...merged);
     const f = GY_MINI_FEATURES.find(x => x.id === id);
     if (f && typeof f.onOpen === 'function') { try { f.onOpen(); } catch (e) { console.warn('[小功能] 打开出错：', e); } }
 }
@@ -1987,7 +1994,7 @@ function gyNeedSwitchHint(key, whatFor) {
 let gyGrapevineTab_ = 'theater';
 
 function gyGrapevineTab(t) {
-    gyGrapevineTab_ = t || 'theater';
+    gyGrapevineTab_ = t === 'gossip' ? 'theater' : t || 'theater';
     const body = document.getElementById('grapevineBody');
     if (!body) return;
     document.querySelectorAll('#grapevineTabs .gy-tab').forEach(b =>
@@ -2001,14 +2008,6 @@ function gyGrapevineTab(t) {
         el.style.display = 'none';
         if (el.parentElement !== main) main.appendChild(el);
     });
-
-    if (gyGrapevineTab_ === 'gossip') {
-        body.innerHTML = `<div style="padding:24px 20px;font-size:13px;color:#536471;line-height:1.9;">
-            八卦网现在还是个弹窗（它整套渲染都绑在弹窗上，硬拆成页面容易出事）。<br>
-            <button type="button" class="btn-edit-small" style="margin-top:10px;" onclick="if(typeof gygsOpen==='function')gygsOpen();else appAlert('八卦网还没加载好，刷新一下试试。')">🗣️ 打开八卦网</button>
-        </div>`;
-        return;
-    }
 
     const id = gyGrapevineTab_ === 'tabloid' ? 'view-tabloid' : 'view-theater';
     const el = document.getElementById(id);

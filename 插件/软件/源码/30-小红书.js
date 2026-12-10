@@ -70,7 +70,7 @@ function richText(t) {
         .replace(/@([一-龥\w-]{1,20})/g, (m, k) => `<a class="rd-tg" onclick="event.stopPropagation();gysRd.atName('${k}')">@${k}</a>`);
 }
 const card = n => `<div class="rd-card" onclick="gysRd.open('${n.id}')">${cover(n)}${n.from === 'phone' ? '<i class="rd-flag">📱 TA 手机里的</i>' : n.by === 'x:real' ? '<i class="rd-flag">📎 真小红书</i>' : n.vis === 'self' ? '<i class="rd-flag">🔒 仅自己可见</i>' : ''}<div class="rd-ct">${esc(n.title || n.body.slice(0, 20))}</div><div class="rd-cb">${G.av(APP, n.by, 18)}<span>${esc(nameOf(n.by))}</span><i class="${liked(n) ? 'on' : ''}" onclick="event.stopPropagation();gysRd.like('${n.id}')">${liked(n) ? '❤️' : '🤍'} ${likeAll(n) ? G.fmtN(likeAll(n)) : ''}</i></div></div>`;
-const grid = L => L.length ? `<div class="rd-grid">${L.map(card).join('')}</div>` : '';
+const grid = L => rdNativeGrid(L);
 function act(k, by, nid, text) { if (by === 'me') return; D.acts.unshift({ k, by, nid, text: String(text || '').slice(0, 80), at: Date.now(), seen: 0 }); if (D.acts.length > 300) D.acts.length = 300; saveD(); }
 const unread = () => D.acts.filter(a => !a.seen).length + Object.values(D.dms).reduce((k, t) => k + (t.unread || 0), 0);
 async function chooser(opts, title) {
@@ -645,7 +645,8 @@ window.gysRedOpenCart = () => { G.open(APP, 'mall'); R.cart(); };
 const STYLE = '- 这是「小红书」：昵称多半带 emoji 或「是xx呀」「xx酱」这种；简介写星座、城市、职业、爱好、「日常分享」「不定期更新」；tags 写 2~4 个（星座、城市、学校、MBTI 之类）；粉丝数按身份给';
 G.app(APP, {
     tabs: [['home', 'i:home', '首页'], ['mall', 'i:bag', '市集'], ['post', 'i:plus', ''], ['msg', 'i:chat', '消息', () => unread() || ''], ['me', 'i:person', '我']],
-    head, render: t => t === 'post' ? composeHtml() : t === 'mall' ? mallTab() : t === 'msg' ? msgTab() : t === 'me' ? meTab() : home(),
+    head: t => rdNativeHead(t), render: t => t === 'post' ? composeHtml() : t === 'mall' ? mallTab() : t === 'msg' ? msgTab() : t === 'me' ? meTab() : home(),
+    afterPage: (r,v) => rdNativeAfter(r,v),
     onOpen: async () => { await migrate(); syncPhone(); if (!D.notes.some(n => n.by !== 'me') && !BUSY['f推荐']) genFeed('推荐'); else if (Date.now() - (D.last['feedf推荐'] || 0) > 4 * 3600e3 && !BUSY['f推荐']) genFeed('推荐'); const L = cast().filter(w => !G.prof(APP, w).gen); if (L.length) G.genProfiles(APP, L.slice(0, 8), STYLE).then(() => G.repaint(APP)); }
 });
 window.gysRedOpen = tab => G.open(APP, tab);

@@ -3,7 +3,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const taskSrc=fs.readFileSync('js/99-mcp-tasks.js','utf8'),source=fs.readFileSync('js/99-mcp.js','utf8');
 let count=0;
-export function setup(stage='model', instant=false){
+export function setup(stage='model', instant=false, mcpSource=source){
  const tool={name:'lookup',description:'lookup',inputSchema:{type:'object',properties:{}}};
  const data={gyMcpCfg:JSON.stringify({servers:[{id:'s',kind:'http',url:'https://mcp.invalid',tools:[tool]}]})};
  let release,at='',clock=100000,model=0,textModel=0,calls=0,signal,replies=0;
@@ -29,7 +29,7 @@ export function setup(stage='model', instant=false){
    if(b.method==='tools/call'){calls++;await block('tool');if(stage==='tool_error')throw Error('transport lost');result={content:[{type:'text',text:'late result'}]};}
    return {ok:true,status:200,headers:{get:()=>null},text:async()=>JSON.stringify({id:b.id,result})};
   }};
- c.window=c;vm.runInNewContext(taskSrc,c);vm.runInNewContext(fs.readFileSync('js/99-mcp-execution.js','utf8'),c);vm.runInNewContext(source,c);
+ c.window=c;vm.runInNewContext(taskSrc,c);vm.runInNewContext(fs.readFileSync('js/99-mcp-execution.js','utf8'),c);vm.runInNewContext(mcpSource,c);
  return {c,release,timers,at:()=>at,replies:()=>replies,calls:()=>calls,model:()=>model,signal:()=>signal,advance:(ms=180001)=>clock+=ms};
 }
 export async function reach(x,stage){for(let i=0;i<200;i++){if(x.at()===stage)return;await Promise.resolve();}throw Error('did not reach '+stage);}

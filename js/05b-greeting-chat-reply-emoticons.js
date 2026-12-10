@@ -216,7 +216,7 @@ async function triggerNudge(sessionId, targetId) {
             let data = await callChatCompletionAPI(api, prompt);
             let repText = data.choices?.[0]?.message?.content?.trim() || "";
             currentlyTypingChars.delete(targetChar.name); updateTypingIndicator();
-            
+
             if (repText.toUpperCase().startsWith("NO") && repText.length < 5) return;
             // 兜底清洗：模型偶尔还是会照着历史里的系统消息，自己写一句「X"拍了拍"Y的手背」当开场。
             // 这句本来就由系统生成并单独显示，气泡里再来一遍就是重复，而且引号常常是错乱的。
@@ -240,6 +240,7 @@ function isScheduleStale(char) {
 
 function showCharLifeStatePopup(charId, event) {
     const char = myCharacters.find(c => c.id == charId); if (!char) return;
+    const statusEsc = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const bubble = document.getElementById('charStatusBubble');
     document.getElementById('charStatusPopupAvatar').innerHTML = getAvatarHTML(char, 44);
     document.getElementById('charStatusPopupName').innerText = char.name;
@@ -255,23 +256,23 @@ function showCharLifeStatePopup(charId, event) {
     }
     if (char.lifeState && char.lifeState.activity) {
         const ago = formatDurationZh(Math.max(0, Date.now() - (char.lifeState.updatedAt || Date.now())));
-        const typeBadge = char.lifeState.statusTypeLabel ? `<span style="background:${typeColor}; color:#fff; font-size:10px; padding:1px 8px; border-radius:8px; margin-right:6px;">${char.lifeState.statusTypeLabel}</span>` : '';
-        statusHtml = `${typeBadge}💭 ${char.lifeState.activity}<br><span style="font-size:11px; color:#8b98a5;">（${ago}前）</span>`;
+        const typeBadge = char.lifeState.statusTypeLabel ? `<span class="gbs-state-badge" style="background:${typeColor || '#169fe6'};color:#fff">${statusEsc(char.lifeState.statusTypeLabel)}</span>` : '';
+        statusHtml = `<div class="gbs-activity">${typeBadge}<p>${statusEsc(char.lifeState.activity)}</p><small>${statusEsc(ago)}前</small></div>`;
     } else {
         statusHtml = `暂时还不知道ta在做什么，多聊聊看吧～`;
     }
     if (enableAffinitySystem) {
         const aff = char.affinity || 0;
-        statusHtml += `<br><span style="font-size:12px; color:${aff >= 0 ? '#17bf63' : '#f91880'};">💗 好感度 ${aff > 0 ? '+' : ''}${aff}</span>`;
+        statusHtml += `<div class="gbs-affinity" style="color:${aff >= 0 ? '#17bf63' : '#f91880'};">好感度 ${aff > 0 ? '+' : ''}${aff}</div>`;
     }
     if (enableScheduleAutoCheck && isScheduleStale(char)) {
-        statusHtml += `<br><span style="font-size:11px; color:#f91880;">⚠️ 日程是之前生成的，可能已过期，右键头像可更新</span>`;
+        statusHtml += `<p class="gbs-stale" style="color:#f91880;">日程是之前生成的，可能已过期，右键头像可更新</p>`;
     }
     textEl.innerHTML = statusHtml + ((typeof window.gyInnerPopupHtml === 'function') ? window.gyInnerPopupHtml(char) : '');   // 💭 心声便签（js/81）
     const scheduleToggle = document.getElementById('charStatusScheduleToggle');
     const scheduleText = document.getElementById('charStatusScheduleText');
     scheduleText.style.display = 'none'; scheduleText.dataset.expanded = '0';
-    scheduleToggle.innerText = '📅 查看今日日程';
+    scheduleToggle.innerText = '查看今日日程';
     if (char.schedule && char.schedule.text) {
         scheduleToggle.style.display = 'inline-block';
         scheduleToggle.dataset.charId = char.id;
@@ -279,6 +280,7 @@ function showCharLifeStatePopup(charId, event) {
         scheduleToggle.style.display = 'none';
     }
 
+    if (typeof window.gyBlueShowStatusPopup === 'function') { window.gyBlueShowStatusPopup(char); if (event) event.stopPropagation(); return; }
     // 先展示出来才能测量气泡自身尺寸，用于自适应定位
     bubble.style.display = 'block';
     bubble.style.visibility = 'hidden';
@@ -339,6 +341,7 @@ function renderChatMessages() {
     try { if (typeof renderAliveBar === 'function') renderAliveBar(); } catch (e) {}
     const container = document.getElementById('chatMessagesArea'); if (!currentChatSessionId) return;
     let history = globalChats[currentChatSessionId] || [], isGroup = currentChatSessionId.startsWith('g_');
+    const __scrollSnapshot = window.gyChatScrollBefore?.(container, currentChatSessionId, history);
     let groupData = isGroup ? groupChats.find(g => g.id === currentChatSessionId) : null, totalMembers = isGroup ? (groupData?.members.length || 1) : 1;
 
     // 防御：单条消息渲染出错（比如内容含有异常字符/宏替换失败）之前会导致 .map() 整体抛错，
@@ -366,7 +369,7 @@ function renderChatMessages() {
     container.innerHTML = history.map((msg, idx) => {
         try {
             const __sep = sepHtml(msg.timestamp);
-            if (msg.sender === 'system') return __sep + `<div class="chat-system-msg"><span>${msg.text}</span></div>`;
+            if (msg.sender === 'system') return __sep + `<div class="chat-system-msg"><span role="button" tabindex="0" title="点击或长按可编辑、删除系统提示" onclick="gySystemChatMenu(event, ${idx})" oncontextmenu="gySystemChatMenu(event, ${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();gySystemChatMenu(event, ${idx})}" ontouchstart="gySystemChatTouchStart(event, ${idx})" ontouchend="gySystemChatTouchEnd()" ontouchcancel="gySystemChatTouchEnd()" ontouchmove="gySystemChatTouchEnd()">${escapeHtml(String(msg.text || ''))}</span></div>`;
             // 📨 邀请卡片（js/28）：一起看电影 / 一起听歌 / 一起阅读 / 约出去，
             //    都是聊天里的一张卡，不是气泡。谁发起的、答没答应、TA 说了什么，全在卡上。
             if (msg.type === 'invite' && msg.invite && typeof gyInviteCardHtml === 'function') {
@@ -375,6 +378,12 @@ function renderChatMessages() {
             // 📦 包裹卡片（js/30）：下单 / 到货 / 收货。跟邀请卡是两种卡，样子也不一样。
             if (msg.type === 'parcel' && msg.parcel && typeof gyParcelCardHtml === 'function') {
                 return __sep + gyParcelCardHtml(msg, idx);
+            }
+            if (msg.type === 'realOrder' && window.gyOrderCard) {
+                return __sep + window.gyOrderCard.html(msg, currentChatSessionId);
+            }
+            if (msg.type === 'shoppingItem' && window.gyShoppingCard) {
+                return __sep + window.gyShoppingCard.html(msg, currentChatSessionId);
             }
             // 📷 角色发的图（js/42）：图 + TA 对这张图说的那句话。
             //    四种路子（只发卡片 / 图库里挑 / 现画 / 网上搜）出来的都是这一张卡，
@@ -388,7 +397,7 @@ function renderChatMessages() {
             let readStatusHtml = '';
             if (isMe && enableTypingIndicator) {
                 let readCount = Array.isArray(msg.readBy) ? msg.readBy.length : 0;
-                if (isGroup) { let unreadCount = totalMembers - readCount; readStatusHtml = unreadCount > 0 ? `<div style="font-size:10px; color:#888; margin-top:2px;">${unreadCount}人未读</div>` : `<div style="font-size:10px; color:#1d9bf0; margin-top:2px;">全部已读</div>`; } 
+                if (isGroup) { let unreadCount = totalMembers - readCount; readStatusHtml = unreadCount > 0 ? `<div style="font-size:10px; color:#888; margin-top:2px;">${unreadCount}人未读</div>` : `<div style="font-size:10px; color:#1d9bf0; margin-top:2px;">全部已读</div>`; }
                 else { readStatusHtml = readCount > 0 ? `<div style="font-size:10px; color:#1d9bf0; margin-top:2px;">已读</div>` : `<div style="font-size:10px; color:#888; margin-top:2px;">未读</div>`; }
             }
             // 🔗 角色转过来的网页（js/29）：分享感想时把 TA 刚读的那个网页一起转过来，
@@ -411,7 +420,7 @@ function renderChatMessages() {
             //    跟气泡一样左右分边、带头像，只是气泡里装的是转账单。所以放在这儿，
             //    要用到上面算好的 isMe / senderChar / timeStr。
             let avatarHtml = !isMe && senderChar ? `<div style="cursor:pointer;" onclick="showCharLifeStatePopup('${senderChar.id}', event)" ondblclick="triggerNudge('${currentChatSessionId}', '${senderChar.id}')" title="左键查看状态·双击拍一拍">${getAvatarHTML(senderChar, 40)}</div>` : `<div style="cursor:pointer;" onclick="gyMeAvatarClick(event)" ondblclick="gyMeAvatarDbl();triggerNudge('${currentChatSessionId}', 'me')" title="点一下看你自己的状态（反向养成）·双击拍一拍">${getAvatarHTML(currentUser, 40)}</div>`;
-            
+
             // 🌟 核心渲染：侧滑抽卡控件 🌟
             let swipeHtml = '';
             if (!isMe && msg.swipes && msg.swipes.length > 1) {
@@ -463,24 +472,34 @@ function renderChatMessages() {
                 <div class="chat-msg-row other">
                     ${avatarHtml}
                     <div class="chat-bubble-wrapper" style="align-items:flex-start;">
-                        <div class="chat-sender-name" style="font-size:10px;">${isGroup ? (senderChar && senderChar.name) || '' : ''} <i class="chat-msg-time">${timeStr}</i></div>
+                        <div class="chat-sender-name" style="font-size:10px;">${isGroup ? (senderChar && senderChar.name) || '' : ''} <i class="chat-msg-time">${timeStr}</i>${isMe ? `<span class="chat-read-status">${readStatusHtml}</span>` : ''}</div>
                         ${window.gyPhonePeekHtml(msg)}
                     </div>
                 </div>`;
             }
             if (msg.type === 'money' && msg.money && typeof gyMoneyCardHtml === 'function') {
                 return __sep + `
-                <div class="chat-msg-row ${isMe ? 'me' : 'other'}">
+                <div class="chat-msg-row ${isMe ? 'me' : 'other'}" data-chat-index="${idx}">
                     ${!isMe ? avatarHtml : ''}
                     <div class="chat-bubble-wrapper" style="align-items: ${isMe ? 'flex-end' : 'flex-start'};">
-                        <div class="chat-sender-name" style="font-size:10px;">${!isMe && isGroup ? (senderChar && senderChar.name) || '' : ''} <i class="chat-msg-time">${timeStr}</i></div>
+                        <div class="chat-sender-name" style="font-size:10px;">${!isMe && isGroup ? (senderChar && senderChar.name) || '' : ''} <i class="chat-msg-time">${timeStr}</i>${isMe ? `<span class="chat-read-status">${readStatusHtml}</span>` : ''}</div>
                         ${gyMoneyCardHtml(msg, idx)}
-                        ${isMe ? readStatusHtml : ''}
+
                     </div>
                     ${isMe ? avatarHtml : ''}
                 </div>`;
             }
 
+            let __translationHtml = '';
+            if (typeof gyBilingualSplit === 'function') {
+                const pair = gyBilingualSplit(displayText, typeof gyBilingualStoredTranslation === 'function' ? gyBilingualStoredTranslation(msg) : msg.translation);
+                if (pair.original && pair.translation) {
+                    displayText = pair.original;
+                    __translationHtml = gyBilingualTranslationHtml(pair.translation);
+                } else if (!isMe && typeof gyBilingualObserve === 'function') {
+                    __translationHtml = gyBilingualObserve(msg, senderChar, currentChatSessionId);
+                }
+            }
             // 💡 聊天气泡改为【纯文本显示】：不再渲染MVU状态栏卡片、记忆召回面板，也不再把
             // renderMarkdownLite（会保留卡/正则里原样的HTML标签）用在聊天正文上——统一换成
             // renderPlainChatText，只剥离标签取纯文字。注意：mvuSnapshot/recallHtml 等后台数据
@@ -489,12 +508,13 @@ function renderChatMessages() {
                 <div class="chat-msg-row ${isMe ? 'me' : 'other'}">
                     ${!isMe ? avatarHtml : ''}
                     <div class="chat-bubble-wrapper" style="align-items: ${isMe ? 'flex-end' : 'flex-start'};">
-                        <div class="chat-sender-name" style="font-size:10px;">${!isMe && isGroup ? senderChar?.name : ''} <i class="chat-msg-time">${timeStr}</i></div>
+                        <div class="chat-sender-name" style="font-size:10px;">${!isMe && isGroup ? senderChar?.name : ''} <i class="chat-msg-time">${timeStr}</i>${isMe ? `<span class="chat-read-status">${readStatusHtml}</span>` : ''}</div>
                         ${(() => { if (!isMe && swipeHtml && !String(displayText || '').replace(/<[^>]*>/g, '').trim() && !msg.mediaUrl) displayText = '（这一版是空的，点 ◀ 翻回去）'; return ''; })()}${(displayText || msg.mediaUrl || msg.quote || !(__statusCard || __widget)) ? `<div class="chat-bubble ${isMe ? 'me' : 'other'}" oncontextmenu="showChatContextMenu(event, ${idx})" ontouchstart="chatBubbleTouchStart(event, ${idx})" ontouchend="chatBubbleTouchEnd(event)" ontouchmove="chatBubbleTouchEnd(event)">${msg.quote ? `<div class="chat-quote-bubble${msg.quote.type === 'tweet' ? ' tweet-quote-card' : ''}">${msg.quote.type === 'tweet' ? '<div class="tweet-quote-label">🐦 分享的推文</div>' : ''}<b>${msg.quote.name}</b>: ${renderPlainChatText(msg.quote.text)}</div>` : ''}${renderPlainChatText(displayText)}${msg.mediaUrl ? `<img src="${msg.mediaUrl}">` : ''}${swipeHtml}</div>` : ''}
+                        ${__translationHtml}
                         ${__widget}
                         ${__statusCard}
                         ${(!isMe && msg.reasoningKey && typeof gyVaultChipHtml === 'function') ? gyVaultChipHtml(msg.reasoningKey) : ''}
-                        ${isMe ? readStatusHtml : ''}
+
                     </div>
                     ${isMe ? avatarHtml : ''}
                 </div>`;
@@ -504,7 +524,8 @@ function renderChatMessages() {
         }
     }).join('');
     if (__markedAnyRead) saveAllData();   // 整轮只存一次，不再每条一次
-    container.scrollTop = container.scrollHeight;
+    if (window.gyChatScrollAfter) gyChatScrollAfter(container, currentChatSessionId, history, __scrollSnapshot);
+    else container.scrollTop = container.scrollHeight;
 
     // 「空着点发送＝重新生成」这个功能得让人看得见，不然没人知道有它。
     // 只在真的可用（最后一条是你说的）而且输入框空着的时候改提示文字。
@@ -560,7 +581,7 @@ function executeInjectedScripts(container) {
 }
 function showChatContextMenu(e, msgIdx) {
     e.preventDefault(); let msg = globalChats[currentChatSessionId][msgIdx]; if (!msg || msg.sender === 'system') return;
-    chatContextMenuTarget = { name: msg.sender === 'me' ? currentUser.name : (myCharacters.find(c => c.id == msg.sender)?.name || '未知'), text: msg.text }; chatContextMenuMsgIdx = msgIdx; 
+    chatContextMenuTarget = { name: msg.sender === 'me' ? currentUser.name : (myCharacters.find(c => c.id == msg.sender)?.name || '未知'), text: msg.text }; chatContextMenuMsgIdx = msgIdx;
     const menu = document.getElementById('chatContextMenu');
     menu.innerHTML = `
         <button class="context-btn" onclick="contextActionReplyChat()">引用回复</button>
@@ -569,6 +590,7 @@ function showChatContextMenu(e, msgIdx) {
             : '<button class="context-btn" onclick="contextActionEditCharMsg()">✏️ 编辑这条消息</button><button class="context-btn" onclick="contextActionRegenerateChat()">🔄 侧滑重新生成</button>'}
         ${!currentChatSessionId.startsWith('g_') ? '<button class="context-btn" style="color:#17bf63;" onclick="contextActionBranchChat()">🌳 从此处开辟分支（保留旧对话）</button>' : ''}
         <button class="context-btn" onclick="contextActionSpeakChat()">🔊 朗读这条消息</button>
+        <button class="context-btn" onclick="contextActionTranslateChat()">翻译</button>
         <button class="context-btn" onclick="contextActionAddToMemory()">⭐ 收藏进相册</button>
         <button class="context-btn" style="color:#f91880;" onclick="contextActionDeleteChat()">删除消息</button>
     `;
@@ -805,6 +827,7 @@ async function contextActionEditChat() {
     if (chatContextMenuMsgIdx === null) return; const idx = chatContextMenuMsgIdx, sessionId = currentChatSessionId, msg = globalChats[sessionId][idx];
     document.getElementById('chatContextMenu').style.display = 'none';
     let newText = await appPrompt("重新编辑您的消息：", msg.text); if (newText === null || newText.trim() === "") return;
+    if (msg.translation && !msg.gyTranslationSource) msg.gyTranslationSource = String(msg.text || '');
     msg.text = newText.trim(); globalChats[sessionId].splice(idx + 1); renderChatMessages(); saveAllData();
     await triggerAIBatchReply(sessionId, msg.text);
 }
@@ -844,6 +867,7 @@ async function contextActionEditCharMsg() {
     if (!newText) return alert('内容不能为空。想让这条消失请用"删除消息"。');
     if (newText === oldText) return;
 
+    if (msg.translation && !msg.gyTranslationSource) msg.gyTranslationSource = String(msg.text || '');
     msg.text = newText;
     msg.editedAt = Date.now();
 
@@ -939,34 +963,37 @@ window.contextActionRegenerateChat = async function() {
     if (!api.key) return alert("请先配置 API Key！");
 
     let oldText = msg.text;
+    if (msg.translation && !msg.gyTranslationSource) msg.gyTranslationSource = String(msg.text || '');
     msg.text = "🔄 尝试新路线中...";
     renderChatMessages();
 
     let emoPrompt = typeof getEmoticonPrompt === 'function' ? getEmoticonPrompt() : '';
+    const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
     let actionTagReminder = allowActionTags
         ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感。\n`
         : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
-        
+
     // 💡 修复：让重新生成的提示词也严格遵守 JSON 格式
     // 💡 再修复：这段文案原来把"不超过chatWordLimit字"写死了，不看"聊天回复条数/长度模式"，
     //    导致经典模式下一侧滑重新生成就变回可控字数模式的短回复。现在统一走 getChatRegenReplyBlock()。
     let multiReplyBlock = getChatRegenReplyBlock();
+    if(window.gyChatModeReplyBlock)multiReplyBlock=gyChatModeReplyBlock(multiReplyBlock,chatPresenceMode);
 
     // 结构化消息改造：历史记录改成独立的user/assistant轮次，不再拼进正文文本里
-    let systemText = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt()}`;
+    let systemText = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}`;
     let finalUserText = `请尝试一条全新的思路重新生成你的最新回复。
 ${emoPrompt}
 ${actionTagReminder}
-${multiReplyBlock}`;
+${multiReplyBlock}${window.gyChatModePrompt?.(sessionId,chatPresenceMode)||''}`;
     let prompt = buildStructuredMessages(systemText, historyTurns, finalUserText);
 
     try {
         let data = await callChatCompletionAPI(api, prompt);
         let rawText = data.choices?.[0]?.message?.content?.trim() || "";
-        
+
         let repText = "";
         let repMediaUrl = null;
-        
+
         // 💡 修复：加入 JSON 解析逻辑（改用 extractJsonObject，能容错AI输出里常见的裸换行/多余逗号等小毛病）
         try {
             let parsed = extractJsonObject(rawText);
@@ -977,7 +1004,7 @@ ${multiReplyBlock}`;
 
                 if (parsed.replies && Array.isArray(parsed.replies) && parsed.replies.length > 0) {
                     // 模型有时写成 content / message / 直接字符串——都认；空的那几条不要（以前会拼出一个只有换行的空气泡）
-                    repText = parsed.replies.map(r => typeof r === 'string' ? r : (r && (r.text || r.content || r.message || r.msg)) || '')
+                    repText = parsed.replies.map(r => typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(r) : typeof r === 'string' ? r : (r && (r.text || r.content || r.message || r.msg)) || '')
                         .map(t => String(t).trim()).filter(Boolean).join('\n');
                 } else if (parsed.stateUpdate) {
                     repText = `(${parsed.stateUpdate})`;
@@ -1034,6 +1061,7 @@ window.swipeMessage = function(sessionId, msgIdx, direction) {
     if (cIdx < 0) cIdx = msg.swipes.length - 1;
     if (cIdx >= msg.swipes.length) cIdx = 0;
     msg.currentSwipe = cIdx;
+    if (msg.translation && !msg.gyTranslationSource) msg.gyTranslationSource = String(msg.text || '');
     msg.text = msg.swipes[cIdx];
     saveAllData();
     renderChatMessages();
@@ -1191,7 +1219,7 @@ function gyNoRepeatNote() {
     return GY_NOREPEAT_DEF;
 }
 function gyReplyNorm(t) {
-    return String(t || '').replace(/\[[A-Za-z_]+(?::[^\]]*)?\]/g, '').replace(/[（(【][^）)】]{0,80}[）)】]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase();
+    return String(t || '').replace(/<gy_translation\s*>[\s\S]*?<\/gy_translation\s*>/gi, '').replace(/<\/?gy_translation\b[^>]*>/gi, '').replace(/\[[A-Za-z_]+(?::[^\]]*)?\]/g, '').replace(/[（(【][^）)】]{0,80}[）)】]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase();
 }
 function gyReplySim(a, b) {
     if (a === b) return 1;
@@ -1226,9 +1254,9 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
         if (g && g.text) triggerText = g.text;
         if (g && g.catchUp) aliveCatch = g.catchUp;
     }
-    const api = getApiMain(); 
+    const api = getApiMain();
     if (!api.key) return alert("请先配置 API Key！");
-    
+
     let emoPrompt = getEmoticonPrompt(), isGroup = sessionId.startsWith('g_'), targetChars = [];
     let groupObj = null, speakOrder = 'all';
     if (isGroup) {
@@ -1258,7 +1286,7 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
                 targetChars.sort((a, b) => score(b) - score(a));
             }
         }
-    } 
+    }
     else { let c = myCharacters.find(c => c.id == sessionId); if (c) targetChars = [c]; }
 
     let currentBatchText = triggerText, anyCharReplied = false;
@@ -1280,7 +1308,7 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
     for (let char of targetChars) {
         let isMentioned = isGroup ? (currentBatchText.includes('@所有人') || currentBatchText.includes('@' + char.name) || ((char.handle||'').replace('@','').toLowerCase() && currentBatchText.toLowerCase().includes('@' + (char.handle||'').replace('@','').toLowerCase()))) : true;
         if (isGroup && speakOrder === 'mentioned' && !isMentioned) continue; // 仅@到的人回复模式：没被@就完全跳过，不给AI判断机会
-        
+
         // 结构化消息改造：以前是把人设/世界书/聊天记录/各种指令全部拼成一整段文本塞进一条user消息；
         // 现在拆成 system（人设+世界书+语义上下文+时间感知等"背景设定"部分）+ 按发言人分开的历史轮次
         // （user/assistant交替，不再是一整段夹在中间的文本）+ 最后一条user消息（"这一轮到底要AI做什么"
@@ -1344,17 +1372,19 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
         // ⚠️ 修复"开启了动作/心理描写开关，但角色还是没有动作描写"的bug：
         // 之前这条规则只在 buildBasePrompt 里出现一次，位置偏早，容易被后面"真人聊天铁律"里大段
         // 强调"短句为主、别写小说化描写"的内容盖过去。这里在prompt末尾再明确重申一次，位置越靠后模型越重视。
+        const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
         let actionTagReminder = allowActionTags
             ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突，不要因为追求聊天感就完全省略掉这些描写。\n`
             : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
-        
+
         let multiReplyBlock = getChatMultiReplyBlock() + gyNoRepeatNote();
+        if(window.gyChatModeReplyBlock)multiReplyBlock=gyChatModeReplyBlock(multiReplyBlock,chatPresenceMode);
 
         // 群聊转私聊：角色看完群里的对话，可以自己决定要不要私下来找用户说这件事。
         // 只在**群聊**里给这个选项——1v1本来就是私聊，再"转私聊"没有意义，白占提示词。
         // 跟推特评论区那个转私聊是同一套机制（[MOVETOCHAT] + deliverCharMoveToChatMessage），
         // 但开关是分开的：群里当着大家的面不好说的话，和评论区不想公开回应，是两回事。
-        let groupMoveToChatOption = (isGroup && (typeof enableGroupMoveToChat === 'undefined' || enableGroupMoveToChat))
+        let groupMoveToChatOption = (chatPresenceMode !== 'offline' && isGroup && (typeof enableGroupMoveToChat === 'undefined' || enableGroupMoveToChat))
             ? `\n【额外选项·可以私戳】：如果群里聊到的事你不想当着大家的面接、只想单独跟${userDisplayName()}说，就在那条回复的最前面加上"[MOVETOCHAT]"，紧跟着写你想私下说的话（例：[MOVETOCHAT]刚才那事我们私下说吧），这条会变成私聊消息发给${userDisplayName()}，群里的人看不到。
 可以加不止一条，也**可以一边在群里正常接话、一边私戳TA**——真人本来就是这样：群里说着场面话，私聊里说真话，两边同时进行。所以不用二选一，该在群里说的照常在群里说，同时把不方便公开的那句单独标出来就行。
 用不用、用几条你自己判断。大部分话本来就该在群里说，别每次都用；不想用就正常回复，什么都不用加。\n`
@@ -1373,7 +1403,7 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
         // （见 js/06 那个函数顶上的说明）。那是**数据格式**层面的修复，不占提示词、
         // 不跟任何设定打架，效果也更稳。
 
-        let systemText = `${buildBasePrompt(char, true, recentHistory, { sessionId, excludeDepthPresetEntries: true, excludeWorldbookPositions: ['at_depth', 'before_an', 'after_an'], precomputedWbEntries: wbEntriesForChat })}${semanticContext}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt()}`;
+        let systemText = `${buildBasePrompt(char, true, recentHistory, { sessionId, excludeDepthPresetEntries: true, excludeWorldbookPositions: ['at_depth', 'before_an', 'after_an'], precomputedWbEntries: wbEntriesForChat })}${semanticContext}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}`;
         if (isGroup && typeof window.gyGroupInfoPrompt === 'function') systemText += window.gyGroupInfoPrompt(sessionId, char);   // 👑 群名 / 群主 / 管理员 / 公告（js/82）
         let finalUserText = `${replyRule}
 你可以通过输出 [NUDGE] 主动拍一拍用户。也可艾特别人。
@@ -1387,7 +1417,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
         const mcpFacts = !isGroup && typeof window.gyMcpReplyFacts === 'function'
             ? window.gyMcpReplyFacts(mcpReplyReceipt, sessionId, char.id) : { prompt: '', fixedReply: '' };
         systemText += '\n' + mcpFacts.prompt;
-        finalUserText += '\n' + mcpFacts.prompt;
+        finalUserText += '\n' + mcpFacts.prompt + (window.gyChatModePrompt?.(sessionId,chatPresenceMode)||'');
         let prompt = buildStructuredMessages(systemText, historyTurns, finalUserText);
 
         try {
@@ -1502,7 +1532,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 }
                 let replyObj = replyQueue.shift();
                 if (!gotFirstReply) { gotFirstReply = true; currentlyTypingChars.delete(char.name); updateTypingIndicator(); }
-                let repText = replyObj.text || "";
+                let repText = typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(replyObj) : replyObj.text || "";
                 if (gyReplyIsDup(__gySaid, repText, sessionId, char)) continue;   // 304：跟刚说过的几乎一样，这条不发
                 let delaySec = replyObj.delay || 1;
 
@@ -1583,7 +1613,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 }
 
                 if (repText.includes("[NUDGE]")) { repText = repText.replace(/\[NUDGE\]/ig, '').trim(); globalChats[sessionId].push({ sender: 'system', text: `"${char.name}" 拍了拍 "${currentUser.name}" ${currentUser.nudgeText || '的脑袋'}`, timestamp: Date.now() }); anyCharReplied = true; }
-                
+
                 if (!repText && isMentioned && !__acts.length) {
                     // 诊断日志：AI这一轮实际解析出的回复内容是空的，才会走到这条兜底"嗯。"。
                     // 之前这里完全没有痕迹，出现"角色只回一个嗯"的时候没法判断是AI真的没写内容、
@@ -1620,10 +1650,10 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                     try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}
                     globalChats[sessionId].push(aiMsg); anyCharReplied = true; currentBatchText += `\n${char.name}: ${repText}`;
                     embedMessageInBackground(aiMsg);
-                    if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { renderChatMessages(); } 
+                    if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { renderChatMessages(); }
                     else {
                         let avatarHtml = isGroup ? getGroupAvatarHTML(groupChats.find(x=>x.id===sessionId), 80) : getAvatarHTML(char, 80);
-                        showToast(avatarHtml, isGroup ? `[${groupChats.find(x=>x.id===sessionId).name}] ${char.name}` : `${char.name} 发来消息`, repText || "[图片/表情/拍一拍]", null, sessionId);
+                        showToast(avatarHtml, isGroup ? `[${groupChats.find(x=>x.id===sessionId).name}] ${char.name}` : `${char.name} 发来消息`, (typeof gyBilingualSplit === 'function' ? gyBilingualSplit(repText).original : repText) || "[图片/表情/拍一拍]", null, sessionId);
                         globalNotifications.unshift({ text: `<b>${char.name}</b> 给您发来消息`, postId: null, chatCharId: sessionId, timestamp: Date.now() }); unreadNotifs++; updateNotifBadge(); renderChatCharList();
                     }
                     saveAllData(); checkAndAutoSummarizeChat(sessionId);
@@ -1676,8 +1706,8 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 alert(`⚠️ 聊天 API 报错（${char.name} 回复失败）:\n${(typeof enhanceNetworkErrorMessage === 'function') ? enhanceNetworkErrorMessage(data.error.message || JSON.stringify(data.error)) : (data.error.message || JSON.stringify(data.error))}`);
                 continue;
             }
-        } catch(e) { 
-            currentlyTypingChars.delete(char.name); updateTypingIndicator(); 
+        } catch(e) {
+            currentlyTypingChars.delete(char.name); updateTypingIndicator();
         }
     }
 
@@ -1692,7 +1722,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
 
 function openCreateGroupModal() {
     document.getElementById('groupChatCharPicker').innerHTML = myCharacters.map(char => `<div class="char-checkbox-item"><input type="checkbox" id="gpick_${char.id}" value="${char.id}"><label for="gpick_${char.id}">${getAvatarHTML(char, 28)} ${char.name}</label></div>`).join('');
-    document.getElementById('newGroupChatName').value = ''; 
+    document.getElementById('newGroupChatName').value = '';
     document.getElementById('newGroupAvatarFile').value = '';
     document.getElementById('groupAvatarPreview').style.display = 'none';
     tempCropResults.groupAvatar = null;
@@ -1702,7 +1732,7 @@ function openCreateGroupModal() {
 async function saveGroupChat() {
     let name = document.getElementById('newGroupChatName').value.trim(), selected = [...document.querySelectorAll('#groupChatCharPicker input[type=checkbox]:checked')].map(cb => parseInt(cb.value));
     if(!name) return alert("请输入群聊名称"); if(selected.length < 2) return alert("群聊至少需要选择两个角色");
-    
+
     let newG = { id: 'g_' + Date.now(), name: name, members: selected, avatarImg: tempCropResults.groupAvatar || null, speakOrder: 'all' };
     groupChats.push(newG); closeModal('createGroupChatModal'); saveAllData(); renderChatCharList(); switchChatSession(newG.id);
 }

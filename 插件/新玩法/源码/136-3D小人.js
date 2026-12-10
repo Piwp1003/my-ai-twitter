@@ -13,7 +13,7 @@ function lib() {
 }
 const save = () => S.set('cfg', D);
 const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-const KIND = { doll: '低模小人', chibi: '捏的', pic: '图片变的', vrm: 'VRM', glb: 'GLB', fbx: 'FBX', pmx: 'MMD' };
+const KIND = { blueContour: '低模小人', doll: '低模小人', chibi: '捏的', pic: '图片变的', vrm: 'VRM', glb: 'GLB', fbx: 'FBX', pmx: 'MMD' };
 // 动作 / 表情（给模型选的时候用中文也认）
 const ACTS = { wave: '挥手', nod: '点头', shake: '摇头', jump: '跳跳', spin: '转圈', dance: '跳舞', clap: '拍手', heart: '比心', hug: '张开手要抱', sway: '摇摆', fall: '倒下', walk: '走路', run: '跑步', think: '思考', shy: '害羞', angry: '生气跺脚', cry: '哭', stretch: '伸懒腰', poke: '吓一跳', bow: '鞠躬', cheer: '欢呼', tilt: '歪头', look: '东张西望', yawn: '打哈欠', pat: '摸摸头', sulk: '闹别扭', sit: '坐下', sleep: '睡觉', eat: '吃东西', read: '看书', daze: '发呆', phone: '玩手机', idle: '站着' };
 const FACES = { normal: '平常', happy: '开心', closed: '闭眼', surprised: '惊讶', angry: '生气', sad: '难过', shy: '害羞' };
@@ -28,6 +28,7 @@ X.plGroup('🧊 3D 小人', '🧊 3D 小人', [['3d.page', '换页面时的反�
 const modelOf = c => { if (!c) return null; const id = D.who[String(c.id)]; return id && D.models[id] ? id : null; };
 async function descOf(id) {
     const m = D.models[id]; if (!m) return null;
+    if (m.kind === 'blueContour') return {kind:'blueContour',options:m.options||{}};
     if (m.kind === 'chibi') return { kind: 'chibi', look: m.look, thick: m.thick, round: m.round, step: m.step };
     const b = await S.get('m_' + id);
     if (m.kind === 'doll') return Object.assign({ kind: 'doll', look: m.look, thick: m.thick, round: m.round, step: m.step, facet: m.facet, parts: m.parts, backReal: m.backReal, shape: m.shape, block: m.block, pixel: m.pixel, lightYaw: m.lightYaw, lightPitch: m.lightPitch, lightContrast: m.lightContrast, miiH: m.miiH, miiW: m.miiW, miiHead: m.miiHead, skel: m.skel, straight: m.straight }, b || {});
@@ -35,7 +36,7 @@ async function descOf(id) {
     return Object.assign({ kind: m.kind, thick: m.thick, round: m.round, step: m.step }, b);
 }
 const avCache = {};
-async function buildAv(id) { const G = await lib(); const d = await descOf(id); if (!d) throw new Error('这个小人的数据找不到了'); return G.build(d); }
+async function buildAv(id) { const G = await lib(); const d = await descOf(id); if (!d) throw new Error('这个小人的数据找不到了'); return d.kind==='blueContour'&&window.gyBuildContourAvatar ? gyBuildContourAvatar(G,d.options) : G.build(d); }
 // 没给 TA 捏的时候，小屋里先用一个按名字随机出来的小人顶着
 function defaultLook(seed, girl) {
     let h = 0; String(seed || 'x').split('').forEach(ch => h = (h * 31 + ch.charCodeAt(0)) >>> 0);
@@ -47,7 +48,7 @@ function defaultLook(seed, girl) {
 async function avFor(c, girl) {
     const id = c === 'me' ? (D.models[D.me] ? D.me : null) : modelOf(c);
     if (id) return buildAv(id);
-    const G = await lib(); return G.fromChibi(c === 'me' ? defaultLook(X.me(X.cur()) + 'me', true) : defaultLook(c && (c.name || c.id), false));
+    const G = await lib(); if(window.gyBuildContourAvatar)return gyBuildContourAvatar(G,{hair:'#359c9c',outfit:'#ead7a5',style:'short',face:'closed',head:100,body:100}); return G.fromChibi(c === 'me' ? defaultLook(X.me(X.cur()) + 'me', true) : defaultLook(c && (c.name || c.id), false));
 }
 window.gyx3dLib = lib; window.gyx3dAvFor = avFor; window.gyx3dModelOf = c => modelOf(c);
 window.gyx3dData = () => D;
@@ -448,7 +449,7 @@ setInterval(() => {
 // 换页面：TA 当场做个反应
 let lastPage = 0, pageBusy = false;
 async function onPage(name) {
-    if (!name || !X.on('gyx3d') || !X.on('gyx3dPage') || !petOn() || pageBusy || document.hidden) return;
+    if (D.page===false || !name || !X.on('gyx3d') || !X.on('gyx3dPage') || !petOn() || pageBusy || document.hidden) return;
     if (Date.now() - lastPage < (D.pageGap || 60) * 1000 || Math.random() > (D.pageRate || 0.6)) return;
     lastPage = Date.now(); pageBusy = true;
     try {

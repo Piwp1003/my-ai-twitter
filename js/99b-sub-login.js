@@ -270,7 +270,7 @@
 
     /* =================== 面板（设置 → API 与模型 最上面） =================== */
     function paint() {
-        const host = document.getElementById('setPanel-api'); if (!host) return;
+        const host = document.getElementById('gac-main') || document.getElementById('setPanel-api'); if (!host) return;
         let box = document.getElementById('gySubBox');
         if (!box) { box = document.createElement('div'); box.id = 'gySubBox'; const first = host.querySelector('div[style*="rgba(29, 155, 240, 0.05)"]'); host.insertBefore(box, first || host.firstChild); }
         const cg = cfg.cg || {}, using = (typeof myApiUrl !== 'undefined' && myApiUrl === CG_BASE) ? '主 API' : (typeof subApiUrl !== 'undefined' && subApiUrl === CG_BASE) ? '副 API' : '';

@@ -1146,7 +1146,7 @@ function renderQuotedPostPreviewHTML(quotedPostId) {
             <b style="font-size:13px; color:#0f1419;">${escapeHtml(qChar.name)}</b>
             <span style="font-size:12px; color:#536471;">${escapeHtml(qChar.handle || '')}</span>
         </div>
-        <div style="font-size:13px; color:#0f1419; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${escapeHtml((qp.text || '').slice(0, 120))}</div>
+        <div style="font-size:13px; color:#0f1419; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${escapeHtml(GYPostBilingual.display(qp,'post:'+qp.id).slice(0,120))}</div>
     </div>`;
 }
 
@@ -1232,19 +1232,19 @@ function renderQuotePreviewInModal() {
                 ${getAvatarHTML(qChar, 18)}
                 <b style="font-size:13px; color:#0f1419;">${escapeHtml(qChar.name)}</b>
             </div>
-            <div style="font-size:13px; color:#0f1419; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${escapeHtml((qp.text || '').slice(0, 120))}</div>
+            <div style="font-size:13px; color:#0f1419; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">${escapeHtml(GYPostBilingual.display(qp,'post:'+qp.id).slice(0,120))}</div>
         </div>
         <button class="btn-edit-small" style="flex-shrink:0;" title="取消引用" onclick="cancelQuoteComposer()">✕</button>
     </div>`;
 }
 
 function generatePostHTML(posts) {
-    return posts.map(post => {
+    return posts.filter(post => post && typeof post === 'object').map(post => {
         // 少了 stats 的帖子（很旧的备份、手工导进来的、别的地方 push 忘了带）
         // 会让下面 post.stats.comments 直接抛错——**整条时间线一条都渲染不出来**，
         // 页面看着像白屏。补一个空的，宁可显示 0 也不能让一条坏数据拖垮整页。
         if (!post.stats) post.stats = { comments: 0, retweets: 0, likes: 0, views: 0 };
-        let char = post.char;
+        let char = post.char || myCharacters.find(c => String(c.id) === String(post.charId)) || { id: 'unknown', name: '未知用户', handle: '@unknown' };
         let isMe = char.id === 'me';
         let verifiedIcon = char.verified ? verifiedSVG : '';
         let mediaHTML = post.mediaUrl ? `<div class="post-media" onclick="event.stopPropagation();"><img src="${post.mediaUrl}" loading="lazy"></div>` : '';
@@ -1256,7 +1256,9 @@ function generatePostHTML(posts) {
         
         let replyPreview = '';
         if (post.replies && post.replies.length > 0) {
-            let topReply = post.replies[post.replies.length - 1];
+            let topReply = post.replies.filter(Boolean).at(-1);
+            if (!topReply) topReply = { text: '', char: { id: 'unknown', name: '未知用户' } };
+            else if (!topReply.char) topReply = { ...topReply, char: { id: 'unknown', name: '未知用户' } };
             
             // 💡核心修复：给最外层加 width:100%，给名字和内容加上 display:block; flex:1; min-width:0; 强制它在超长时显示省略号...
             replyPreview = `
@@ -1266,7 +1268,7 @@ function generatePostHTML(posts) {
                     <div style="font-size:13px; color:#536471; display:flex; align-items:center; gap:4px; flex-grow:1; min-width:0;">
                         <b style="flex-shrink:0; max-width:100px; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${topReply.char.name}</b> 
                         <span style="flex-shrink:0;">回复了：</span>
-                        <span style="color:#0f1419; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; display:block; flex:1; min-width:0;">${topReply.text}</span>
+                        <span style="color:#0f1419; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; display:block; flex:1; min-width:0;">${escapeHtml(GYPostBilingual.display(topReply,GYPostBilingual.replyKey(post.id,topReply)))}</span>
                     </div>
                 </div>
             </div>`;
@@ -1287,7 +1289,8 @@ function generatePostHTML(posts) {
                     </div>
                     <button class="post-more-btn" onclick="gyPostMenu(event, '${post.id}')" title="更多">${moreDotsSVG}</button>
                 </div>
-                <div class="post-body" ondblclick="editPost('${post.id}', this); event.stopPropagation();" title="双击可直接修改此帖子">${namespaceInjectedIds(formatPostText(post.text, char.id, { statusContext: 'post' }), post.id)}</div>
+                ${GYPostBilingual.control(post,'post:'+post.id)}
+                <div class="post-body" ondblclick="editPost('${post.id}', this); event.stopPropagation();" title="双击可直接修改此帖子">${GYPostBilingual.body(post,'post:'+post.id,char.id,'post',post.id)}</div>
                 ${locationHTML}
                 ${mediaHTML}
                 ${quotedHTML}
@@ -1341,9 +1344,10 @@ window.gyPostMenu = function (e, postId) {
     }
     menu.innerHTML = rows.join('');
     menu.style.display = 'flex';
-    let x = e.pageX, y = e.pageY;
-    if (x + 190 > window.innerWidth) x = window.innerWidth - 195;
-    if (y + rows.length * 42 > window.innerHeight) y = Math.max(8, window.innerHeight - rows.length * 42 - 10);
+    // Measure the rendered menu: translated labels and mobile widths vary.
+    const rect = menu.getBoundingClientRect();
+    let x = Math.max(8, Math.min(e.clientX ?? (e.pageX - window.scrollX), window.innerWidth - rect.width - 8));
+    let y = Math.max(8, Math.min(e.clientY ?? (e.pageY - window.scrollY), window.innerHeight - rect.height - 8));
     menu.style.left = x + 'px'; menu.style.top = y + 'px';
 };
 // 🖼️ 换 / 删推文里的图。选的图先压一下（长边 1280），不然存档一下子就胖了

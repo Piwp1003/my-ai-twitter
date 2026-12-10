@@ -29,7 +29,11 @@ function mkSong(o) {
 const box = () => { try { return window.gymState ? window.gymState() : null; } catch (e) { return null; } };
 function syncBox() {
     const B = box(); if (!B || !Array.isArray(B.tracks)) return [];
-    return B.tracks.map(tr => mkSong({ t: tr.title || '未命名', a: tr.artist || '', bid: tr.id })).filter(Boolean);
+    return B.tracks.map(tr => {
+        const prior = Object.values(D.songs).find(s => s.bid === tr.id);
+        if (prior) { const t = tr.title || '未命名', a = tr.artist || ''; if (prior.t !== t || prior.a !== a) { prior.t = t; prior.a = a; saveD(); } return prior; }
+        return mkSong({ t: tr.title || '未命名', a: tr.artist || '', bid: tr.id });
+    }).filter(Boolean);
 }
 const playable = s => !!(s && (s.bid && box() && box().tracks.some(x => x.id === s.bid)));
 const coverBg = s => { let h = 0; for (const ch of String((s && (s.al || s.t)) || 'x')) h = (h * 31 + ch.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h},48%,52%),hsl(${(h + 50) % 360},55%,34%))`; };
@@ -166,8 +170,8 @@ M.play = async (id, quiet) => {
     const s = songOf(id); if (!s) return;
     if (s.on && !playable(s) && window.gymAddOnline) { const [src, oid] = s.on.split(':'); const t = await window.gymAddOnline({ src, id: oid, name: s.t, ar: s.a, al: s.al, cover: s.pic || '' }, false); if (t) { s.bid = t.id; saveD(); } }   // 287：同步来的歌第一次放时才挂音源
     if (s.ta && s.sgid && typeof window.gyxSongPlay === 'function') { window.gyxSongPlay(s.sgid); NOW = { id, t0: Date.now(), dur: 90e3, real: 1 }; }
-    else if (playable(s) && window.gymPlayTrackId) { window.gymPlayTrackId(s.bid); NOW = { id, t0: Date.now(), dur: 0, real: 1 }; }
-    else { const tr = window.gymFindTrack && window.gymFindTrack(s.t); if (tr && window.gymPlayTrackId) { s.bid = tr.id; window.gymPlayTrackId(tr.id); NOW = { id, t0: Date.now(), dur: 0, real: 1 }; } else { NOW = { id, t0: Date.now(), dur: G.rnd(180, 290) * 1000, real: 0 }; if (!quiet && !M.__warned) { M.__warned = 1; X.toast(X.v('这首还没有音源', '在「听」这首（没有声音）'), X.v('能在音乐盒里加上它的音频，就能真的放', '播放页里点「加到音乐盒」')); } } }
+    else if (playable(s) && window.gymPlayTrackId) { await window.gymPlayTrackId(s.bid); NOW = { id, t0: Date.now(), dur: 0, real: 1 }; }
+    else { const tr = window.gymFindTrack && window.gymFindTrack(s.t); if (tr && window.gymPlayTrackId) { s.bid = tr.id; await window.gymPlayTrackId(tr.id); NOW = { id, t0: Date.now(), dur: 0, real: 1 }; } else { NOW = { id, t0: Date.now(), dur: G.rnd(180, 290) * 1000, real: 0 }; if (!quiet && !M.__warned) { M.__warned = 1; X.toast(X.v('这首还没有音源', '在「听」这首（没有声音）'), X.v('能在音乐盒里加上它的音频，就能真的放', '播放页里点「加到音乐盒」')); } } }
     addPlay(meW, s); listening().forEach(cid => addPlay('c:' + cid, s));
     if (!quiet) G.push(APP, { id: 'player', title: '', cls: 'mu-pb', html: () => playerHtml(), after: () => tick() });
 };
@@ -175,7 +179,7 @@ function nowInfo() {
     const s = NOW && songOf(NOW.id); if (!s) return null;
     const bi = s.bid && window.gymNowInfo ? window.gymNowInfo() : null;
     if (bi && bi.id === s.bid) return { s, t: bi.t, d: bi.d, playing: bi.playing };
-    const d = NOW.dur || 200e3, t = Math.min(d, Date.now() - NOW.t0);
+    const d = NOW.dur || 200e3, t = Math.min(d, NOW.paused ? NOW.pausedAt || 0 : Date.now() - NOW.t0);
     return { s, t: t / 1000, d: d / 1000, playing: !NOW.paused && t < d };
 }
 let TK = null;
@@ -718,7 +722,7 @@ G.app(APP, {
 });
 window.gysMusicOpen = tab => G.open(APP, tab);
 window.gysMusicState = () => D;   // 测试 / 别的面板只读
-window.gysMusicOpenSong = id => { G.open(APP); if (songOf(id)) M.play(id, 1), M.openPlayer(); };
+window.gysMusicOpenSong = async id => { G.open(APP); if (songOf(id)) { await M.play(id, 1); M.openPlayer(); } };
 window.gysMusicOpenList = id => { G.open(APP); M.list(id); };
 window.gysMusicOpenCmt = id => { G.open(APP); M.cmts(id); };
 window.gysMusicOpenProf = w => { G.open(APP); M.prof(w); };

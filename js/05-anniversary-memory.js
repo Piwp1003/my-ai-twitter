@@ -848,7 +848,7 @@ function renderChatCharList() {
     const inputArea = document.getElementById('chatInputArea');
     // 进到具体某个聊天里之后，顶上那一行（← 联系人列表 / ▦ 头像条 / ＋）整条藏掉。
     // 返回用左上角的 ‹ 就够了，顶着一排按钮占地方也不好看。
-    const inOneChat = (chatListViewMode !== 'row') && !chatListShowingList;
+    const inOneChat = chatListViewMode === 'row' || !chatListShowingList;
     if (topBar) topBar.style.display = inOneChat ? 'none' : 'flex';
 
     if (chatListViewMode === 'row') {
@@ -857,6 +857,7 @@ function renderChatCharList() {
         if (listContainer) listContainer.style.display = 'none';
         if (backBtn) backBtn.style.display = 'none';
         if (messagesArea) messagesArea.style.display = 'flex';
+        if (inputArea) inputArea.style.display = currentChatSessionId ? 'flex' : 'none';
         renderChatCharRow();
     } else {
         // 竖排列表模式：列表和聊天内容二选一显示，点进某个联系人才看到聊天界面
@@ -874,6 +875,7 @@ function renderChatCharList() {
             // inputArea 的显示由 switchChatSession 自己控制，这里不用管
         }
     }
+    if (window.gyBlueChatSync) window.gyBlueChatSync();
 }
 
 // ---------- 视图一：横向头像条（原有样式，加了排序/筛选/置顶）----------
@@ -917,6 +919,7 @@ function renderChatCharListVertical() {
                 const senderChar = myCharacters.find(c => c.id == lastMsg.sender);
                 previewText = x.members ? `${senderChar ? senderChar.name : '未知'}：${lastMsg.text}` : lastMsg.text;
             }
+            if (lastMsg.sender !== 'me' && lastMsg.sender !== 'system' && typeof gyBilingualSplit === 'function') previewText = gyBilingualSplit(previewText).original;
             previewText = String(previewText).replace(/\n/g, ' ').slice(0, 30);
         }
         const timeText = lastMsg ? timeAgo(lastMsg.timestamp) : '';
@@ -1077,6 +1080,7 @@ function buildQuotableRecentMessages(sessionId, char, isGroup) {
 
 
 function switchChatSession(id) {
+    window.gyChatEnterLatest?.();
     currentChatSessionId = id.toString();
     chatListShowingList = false;
     renderChatCharList();

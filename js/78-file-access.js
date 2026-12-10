@@ -107,17 +107,16 @@
     }
     window.gyFolderAllow = async () => { await dir(true); paint(); };
     window.gyFolderSet = (k, v) => { setCfg(k, v); paint(); };
-    window.gyFolderOpen = function () {
+    window.gyFolderOpen = function () { return;
         let m = document.getElementById('gyFolderModal');
         if (!m) { m = document.createElement('div'); m.id = 'gyFolderModal'; m.innerHTML = `<div class="gyf-card"><div class="gyf-hd"><b>📂 手机文件夹</b><span onclick="document.getElementById('gyFolderModal').remove()">✕</span></div><div id="gyFolderBox"></div></div>`; m.addEventListener('click', e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); }
         paint();
     };
-    // 每天自动存一份（只在已经允许过的情况下，不会弹窗）
-    setInterval(async () => { const c = cfg(); if (!c.autoBak) return; if (c.last && Date.now() - c.last < 20 * 3600000) return; if (await dir(false)) window.gyFolderBackup(true); }, 10 * 60000);
+    // Retired: no automatic folder backup timer. Existing storage is retained.
     const css = document.createElement('style'); css.textContent = `#gyFolderModal{position:fixed;inset:0;z-index:100010;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}.gyf-card{background:#fff;color:#1d1d1f;border-radius:20px;width:min(520px,94vw);max-height:86vh;overflow:auto;padding:16px 18px}.gyf-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.gyf-hd span{cursor:pointer;color:#999;font-size:18px}
 .gyf-tip{font-size:12.5px;color:#888;line-height:1.7;margin:6px 0}.gyf-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;font-size:13.5px}.gyf-row button,.gyf-list button{padding:6px 12px;border-radius:12px;border:1px solid #e3e3e6;background:#f5f5f7;cursor:pointer;font-family:inherit}.gyf-row button.main{background:#1d1d1f;color:#fff;border:none}.gyf-row .ok{color:#2a9d8f}
 .gyf-list>div{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f2f2f2;font-size:13px}.gyf-list span{flex:1;word-break:break-all}.gyf-list em{font-style:normal;color:#aaa;font-size:11.5px}`;
     document.head.appendChild(css);
-    const reg = () => { try { if (typeof registerMiniFeature === 'function') { registerMiniFeature({ id: 'folder', icon: '📂', title: '手机文件夹', desc: '备份直接存进手机里的文件夹、从里面恢复' + (isB() ? '、导入字卡' : '') + '；也修好了「选文件选不到」', onOpen: () => window.gyFolderOpen(), cat: 'set' }); return true; } } catch (e) {} return false; };
+    const reg = () => true; // folder entry removed; generic file helpers retained
     if (!reg()) { let n = 0; const iv = setInterval(() => { if (reg() || ++n > 40) clearInterval(iv); }, 500); }
 })();

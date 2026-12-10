@@ -1,0 +1,38 @@
+
+/* Color character home. No vertical scroll and no bottom gesture bar. */
+.character-home{height:100%;min-height:0;display:flex;flex-direction:column;padding:0 20px 12px;gap:0;color:#1d1810;background:linear-gradient(145deg,#000000f2,#1d1911e6);overflow:hidden;touch-action:pan-x}
+.character-top{height:60px;min-height:50px;display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:2px;color:#19160f;flex-shrink:0}
+.character-top i{font-style:normal;color:#18140e;margin:0 7px}.character-top button{padding:3px;color:#16120c}.character-top .svg{width:21px;height:21px}
+.character-hero{flex:1;min-height:155px;max-height:58%;position:relative;overflow:hidden;border-radius:25px;background:#15120c;isolation:isolate;border:1px solid #ffffffcc;box-shadow:0 9px 25px #3f35240d}
+.character-hero>img{height:100%;width:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 24%;filter:none;transition:transform .5s}
+.character-veil{position:absolute;inset:0;background:linear-gradient(180deg,#00000024,transparent 37%,#00000008 51%,#4b402bb8)}
+.character-index{position:absolute;left:19px;top:19px;z-index:1;color:#ffffffe0;font-size:8px;letter-spacing:2px;mix-blend-mode:screen}
+.character-index i{font-style:normal;color:#ffffff66;margin:0 5px}
+.character-title{position:absolute;bottom:0;left:0;right:0;padding:21px 20px 22px;color:#fff}
+.character-eyebrow{font-size:9px;color:#ffffffad;letter-spacing:3px}
+.character-title h1{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft Yahei",sans-serif;font-size:29px;letter-spacing:1px;font-weight:400;margin:10px 0 7px}
+.character-title p{font-size:10px;letter-spacing:1px;color:#ffffff9c}
+.character-caption{display:flex;align-items:center;justify-content:space-between;padding:19px 2px 17px}
+.character-caption span{font-size:12px;line-height:1.9;letter-spacing:2px;color:#110e09}
+.character-caption b{font:300 20px/.95 Arial,sans-serif;letter-spacing:-1px;color:#12100b;text-align:right}
+.character-actions{display:flex;align-items:center;gap:17px;flex-shrink:0}
+.character-primary{display:flex;align-items:center;gap:9px;flex:1;padding:13px 14px;background:#ffffff8f;border:1px solid #fff;border-radius:16px;box-shadow:0 2px 12px #41372506;backdrop-filter:blur(22px);font-size:11px;color:#231e14;text-align:left}
+.character-primary .svg{width:17px;height:17px}.character-primary span{flex:1}.character-primary .svg:last-child{transform:rotate(180deg);width:12px;color:#1a160f}
+.character-secondary{font-size:10px;color:#14110b;padding:0 4px;white-space:nowrap}
+.character-footer{margin-top:auto;display:flex;align-items:center;justify-content:space-between;min-height:39px;padding:5px 3px}
+.character-footer>span{font-size:8px;letter-spacing:1px;color:#16130d}
+.character-footer .page-dots{padding:0;gap:6px}
+.character-footer .page-dots button{background:#17140d}
+.character-footer .page-dots .on{background:#1d1911}
+.character-home .dock{height:74px;border-radius:24px;padding:10px 12px;background:#ffffff6e;border:1px solid white;flex-shrink:0}
+.character-home .dock .app-icon{width:49px;height:49px;border-radius:14px;color:#1b170f!important;background:#ffffffbf!important;box-shadow:0 2px 5px #53473007;border:1px solid #fff}
+.character-home .dock .phone-glyph{width:26px;height:26px}
+.character-home .app-badge{background:#1b1710}
+.character-dot{border:1px solid #272117!important;background:transparent!important}
+@container(max-height:680px){.character-top{height:48px;min-height:43px}.character-hero{max-height:53%;border-radius:21px}.character-caption{padding:13px 2px 10px}.character-caption span{font-size:10px}.character-title{padding:15px 17px}.character-title h1{font-size:25px}.character-actions{gap:12px}.character-primary{padding:11px}.character-home .dock{height:67px;padding:8px}.character-home .dock .app-icon{width:46px;height:46px}.character-footer{min-height:31px}}
+@media(prefers-reduced-motion:no-preference){.character-hero{animation:character-arrive .35s ease both}@keyframes character-arrive{from{opacity:.4;transform:translateX(-15px)}to{opacity:1;transform:translateX(0)}}}
+
+
+/* Horizontal paging is handled by pointer gestures, not native browser panning. */
+.character-home,.home,.home-scroll{touch-action:pan-y}
+

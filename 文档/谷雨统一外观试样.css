@@ -1,0 +1,85 @@
+/* Preview only. Applied to the existing application markup by the screenshot harness. */
+body[data-appearance-sample] {
+    --sample-bg: #fafafa;
+    --sample-surface: #fff;
+    --sample-ink: #262626;
+    --sample-muted: #616161;
+    --sample-line: #dedede;
+    --sample-accent: #0069ac;
+    --sample-tint: #ebf5fd;
+    --gy-accent: var(--sample-accent);
+    --gy-accent-rgb: 0, 105, 172;
+    --gy-line: var(--sample-line);
+    --gy-border: var(--sample-line);
+    --gy-bg: var(--sample-surface);
+    --gy-sub: var(--sample-muted);
+    background: var(--sample-bg) !important;
+    color: var(--sample-ink);
+}
+body[data-appearance-sample="x"] {
+    color-scheme: dark;
+    --sample-bg: #08090b;
+    --sample-surface: #101216;
+    --sample-ink: #f3f4f5;
+    --sample-muted: #a1a8b0;
+    --sample-line: #33373d;
+    --sample-accent: #78c8ff;
+    --sample-tint: #172a39;
+    --gy-accent-rgb: 120, 200, 255;
+}
+[data-appearance-sample] :is(.layout-container,.main-content,.sidebar-left,.sidebar-right,#view-home,#view-chat,#view-diary,#view-settings) {
+    background: var(--sample-bg) !important;
+    color: var(--sample-ink) !important;
+    border-color: var(--sample-line) !important;
+}
+[data-appearance-sample] :is(.header-title,.top-tabs,.mobile-topbar,.mobile-bottom-nav,.chat-input-area,.diary-action-bar,.chat-header,.setting-section,.set-section,.modal-content,.search-box,.right-box) {
+    background: var(--sample-surface) !important;
+    color: var(--sample-ink) !important;
+    border-color: var(--sample-line) !important;
+}
+[data-appearance-sample] :is(.post-placeholder,.post-header,.nav-item,.mnav-item,.set-version,.set-entry,.chat-char-item,.diary-card-title) {
+    color: var(--sample-ink) !important;
+    border-color: var(--sample-line) !important;
+}
+[data-appearance-sample] :is(.post-footer,.user-handle,.form-hint,.empty-state,.diary-card-date,.diary-card-excerpt,.tab) {
+    color: var(--sample-muted) !important;
+}
+[data-appearance-sample] .mobile-topbar :is(button,.mtb-center,svg) {color:var(--sample-ink)!important}
+[data-appearance-sample] :is(.info-card,.modal-box,.chat-bubble) {
+    background:var(--sample-surface)!important;
+    color:var(--sample-ink)!important;
+    border-color:var(--sample-line)!important;
+}
+[data-appearance-sample] .chat-msg-row.me .chat-bubble {background:var(--sample-tint)!important}
+[data-appearance-sample] :is(.trend-name,.suggest-name,.user-name) {color:var(--sample-ink)!important}
+[data-appearance-sample] :is(.nav-item.active,.mnav-item.active,.tab.active,.back-btn) {
+    color: var(--sample-accent) !important;
+}
+[data-appearance-sample] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select) {
+    background: var(--sample-surface) !important;
+    color: var(--sample-ink) !important;
+    border-color: var(--sample-line) !important;
+}
+[data-appearance-sample] :is(.btn-primary,.btn-post,#fabPost) {
+    background: var(--sample-accent) !important;
+    color: var(--sample-bg) !important;
+    border-color: var(--sample-accent) !important;
+}
+[data-appearance-sample] #gyNotebook:not(.is-letter) .gy-book-pages {
+    background-color: var(--sample-surface);
+    color: var(--sample-ink);
+    border-color: var(--sample-line);
+}
+[data-appearance-sample] #gyNotebook :is(.diary-card,.my-diary-entry) {
+    background: var(--sample-surface) !important;
+    color: var(--sample-ink) !important;
+    border-color: var(--sample-line) !important;
+}
+[data-appearance-sample] #gyBillPreview :is([data-heading],[data-summary]) {
+    background: var(--sample-tint);
+    color: var(--sample-ink);
+}
+[data-appearance-sample] #gyBillPreview [data-ticket] {
+    background: var(--sample-surface);
+    color: var(--sample-ink);
+}

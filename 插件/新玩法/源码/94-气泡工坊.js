@@ -60,7 +60,8 @@ window.gyxBubbleOpen = function (tab) {
         <div class="gyx-tip">从这几套改起：</div><div class="gyx-row">${Object.entries(PRE).map(([k, [n]]) => `<span class="gyx-chip" onclick="gyxBubblePre('${k}')">${n}</span>`).join('')}</div>
         ${D.themes.map(t => { const m = merge(t.cfg); return `<div class="gyx-card bw-it"><span class="bw-sw" style="background:${m.ta.bg};border-radius:${m.ta.r}px"></span><span class="bw-sw" style="background:${m.me.bg};border-radius:${m.me.r}px"></span><div style="flex:1;min-width:0"><b>${X.esc(t.n)}</b>${t.by !== 'me' ? ` <span class="gyx-tip">${X.esc(X.name(X.char(t.by)))} 配的${t.line ? '：' + X.esc(t.line) : ''}</span>` : ''}<div class="gyx-row"><span class="gyx-chip ${D.on === t.id ? 'on' : ''}" onclick="gyxBubbleUse('${t.id}')">全局用</span>${c ? `<span class="gyx-chip ${D.per[cid] === t.id ? 'on' : ''}" onclick="gyxBubbleUse(${D.per[cid] === t.id ? "''" : `'${t.id}'`},'${cid}')">只给 ${X.esc(X.name(c))}</span>` : ''}<span class="gyx-chip" onclick="gyxBubbleEdit('${t.id}')">改</span><span class="gyx-chip" onclick="gyxBubbleDel('${t.id}')">删</span></div></div></div>`; }).join('')}`);
 };
-window.gyxBubbleData = () => D;
+window.gyxBubbleData=()=>D;
+window.gyxBubbleSaveConfig=async function(cfg,n,cid,existingId){const m=merge(cfg);m.maxw=Math.min(80,Math.max(50,+m.maxw||80));let t=existingId&&D.themes.find(x=>x.id===existingId);if(t){t.cfg=m;t.n=n||t.n;}else{t={id:'bw'+Date.now().toString(36),n:n||'我的搭配',by:'me',at:Date.now(),cfg:m};D.themes.unshift(t);}if(cid)D.per[String(cid)]=t.id;else D.on=t.id;await saveD();lastCss=null;apply();return t;};
 window.gyxBubbleCss = () => lastCss;
 async function taMake(c) {
     const r = X.bailu() ? null : X.json(await X.ask(`${X.who(c)}\n你在偷偷给她的聊天界面配一套气泡颜色（她的气泡、你的气泡），按你对她的印象和你们最近的感觉来。输出 JSON：{"n":"给这套起名（6 字以内）","me":"她的气泡底色 #hex","meFg":"她的字色 #hex","ta":"你的气泡底色 #hex","taFg":"你的字色 #hex","r":圆角 4~26,"line":"一句话说为什么这么配（20 字以内）"}`));

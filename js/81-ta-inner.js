@@ -143,16 +143,16 @@
             const it = char.inner, rel = relBits(char);
             let h = '';
             if (it) {
-                h += `<div class="gyinr-note"><div class="gyinr-note-h">💭 心声<span>${ago(it.at)}${it.src === 'card' ? ' · 状态栏' : ''}</span></div>`
+                h += `<div class="gyinr-note"><div class="gyinr-note-h">心声<span>${ago(it.at)}${it.src === 'card' ? ' · 状态栏' : ''}</span></div>`
                     + (it.t ? `<div class="gyinr-note-t">${esc(it.t)}</div>` : '')
                     + (it.words && it.words.length ? `<div class="gyinr-words">${it.words.map(w => `<i>${esc(w)}</i>`).join('')}</div>` : '')
                     + (it.feel && it.feel.length ? `<div class="gyinr-feel">${it.feel.map(f => `<div>${f.p ? `<b>${esc(f.p)}</b>` : ''}${esc(f.s)}</div>`).join('')}</div>` : '')
                     + '</div>';
             } else if (!isBailu() && !on()) {
-                h += `<div class="gyinr-hint">想看 TA 没说出口的话：设置 → ⚙️ 自动化功能 → 🫀 活人感 → 打开「TA 的心声和身体感受」</div>`;
+                h += `<div class="gyinr-hint">想看 TA 没说出口的话：设置 → 自动化功能 → 活人感 → 打开「TA 的心声和身体感受」</div>`;
             }
-            if (rel && rel.last) h += `<div class="gyinr-rel">💗 ${esc(rel.stage)} · 最近一笔 <b style="color:${rel.last.d > 0 ? '#f91880' : '#5b7fff'}">${rel.last.d > 0 ? '+' : ''}${rel.last.d}</b> ${esc(rel.last.why || '')}</div>`;
-            h += `<div class="gyinr-more" onclick="event.stopPropagation();document.getElementById('charStatusBubble').style.display='none';gyInnerOpen('${esc(char.id)}')">TA 的状态 ›</div>`;
+            if (rel && rel.last) h += `<div class="gyinr-rel">${esc(rel.stage)} · 最近一笔 <b style="color:${rel.last.d > 0 ? '#f91880' : '#5b7fff'}">${rel.last.d > 0 ? '+' : ''}${rel.last.d}</b> ${esc(rel.last.why || '')}</div>`;
+            h += `<button type="button" class="gyinr-more" onclick="event.stopPropagation();if(window.gyBlueCloseStatus)gyBlueCloseStatus();else document.getElementById('charStatusBubble').style.display='none';gyInnerOpen('${esc(char.id)}')">查看完整心声与状态</button>`;
             return h;
         } catch (e) { return ''; }
     };
@@ -166,23 +166,23 @@
         const list = chars(); const c = charById(charId) || list.find(x => String(x.id) === String(window.currentChatSessionId)) || list[0];
         if (!c) return;
         let ov = document.getElementById('gyInnerOv');
-        if (!ov) { ov = document.createElement('div'); ov.id = 'gyInnerOv'; ov.className = 'gyinr-ov'; ov.onclick = e => { if (e.target === ov) ov.remove(); }; document.body.appendChild(ov); }
+        if (!ov) { ov = document.createElement('div'); ov.id = 'gyInnerOv'; ov.className = 'gyinr-ov'; ov.setAttribute('data-gy-nopage','1'); ov.setAttribute('data-gy-noresize','1'); document.body.appendChild(ov); }
         const rel = relBits(c);
         let mv = 0; try { mv = typeof aliveMoodValue === 'function' ? aliveMoodValue(c) : 0; } catch (e) {}
         let body = []; try { body = typeof aliveBodyState === 'function' && isAutoOn('aliveBody') ? aliveBodyState(c).map(x => x.t) : []; } catch (e) {}
         const it = c.inner, log = c.innerLog || [];
         const bk = rel && window.gyRel ? (window.gyRel.book(c.id) || []).slice(-8).reverse() : [];
-        ov.innerHTML = `<div class="gyinr-box"><div class="gyinr-hd"><b>💭 TA 的状态</b><select onchange="gyInnerOpen(this.value)">${list.map(x => `<option value="${esc(x.id)}"${String(x.id) === String(c.id) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select><a onclick="document.getElementById('gyInnerOv').remove()">✕</a></div><div class="gyinr-bd">
-            <div class="gyinr-sub">随故事更新 · ${it ? '上次更新 ' + ago(it.at) : '还没捕捉到'}</div>
+        ov.innerHTML = `<div class="gyinr-box"><div class="gyinr-hd"><button type="button" class="gbu-crumb" onclick="toggleDrawer()">小功能</button><span class="gbu-slash">/</span><button type="button" class="gbu-title-return" onclick="gyBlueMiniReturn()" aria-label="TA 的心声，返回小功能选择页面">TA 的心声</button></div><div class="gyinr-bd">
+            <div class="gyinr-person"><div class="gyinr-person-name"><strong>${esc(c.name)}</strong><div class="gyinr-sub">随故事更新 · ${it ? '上次更新 ' + ago(it.at) : '还没捕捉到'}</div></div><select aria-label="选择角色" onchange="gyInnerOpen(this.value)">${list.map(x => `<option value="${esc(x.id)}"${String(x.id) === String(c.id) ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
             <div class="gyinr-grid">
-              ${rel ? bar('💗 关系', rel.sc + 100, 200, rel.sc >= 0 ? '#f91880' : '#5b7fff', esc(rel.stage) + ' ' + (rel.sc > 0 ? '+' : '') + rel.sc) : ''}
-              ${bar('🌡️ 情绪', mv + 5, 10, mv >= 0 ? '#ffb74d' : '#7986cb', (mv > 0 ? '+' : '') + mv.toFixed(1) + (c.mood && c.mood.why ? ' · ' + esc(c.mood.why) : ''))}
+              ${rel ? bar('关系', rel.sc + 100, 200, rel.sc >= 0 ? '#f91880' : '#5b7fff', esc(rel.stage) + ' ' + (rel.sc > 0 ? '+' : '') + rel.sc) : ''}
+              ${bar('情绪', mv + 5, 10, mv >= 0 ? '#ffb74d' : '#7986cb', (mv > 0 ? '+' : '') + mv.toFixed(1) + (c.mood && c.mood.why ? ' · ' + esc(c.mood.why) : ''))}
             </div>
             ${it && it.words && it.words.length ? `<div class="gyinr-sec"><h4>情绪气泡</h4><div class="gyinr-words big">${it.words.map(w => `<i>${esc(w)}</i>`).join('')}</div></div>` : ''}
-            <div class="gyinr-sec"><h4>💭 心声</h4>${it && it.t ? `<div class="gyinr-note"><div class="gyinr-note-t">${esc(it.t)}</div></div>` : `<div class="gyinr-empty">${on() ? '心声还没记录，聊一轮就有了。' : '「活人感 → TA 的心声和身体感受」关着；角色卡状态栏里写了心声的也会出现在这里。'}</div>`}</div>
-            <div class="gyinr-sec"><h4>🫀 身体</h4>${(it && it.feel && it.feel.length) || body.length ? `<div class="gyinr-feel">${(it && it.feel || []).map(f => `<div>${f.p ? `<b>${esc(f.p)}</b>` : ''}${esc(f.s)}</div>`).join('')}${body.map(t => `<div><b>推算</b>${esc(t)}</div>`).join('')}</div>` : '<div class="gyinr-empty">暂时没有身体感受的记录。</div>'}</div>
-            ${bk.length ? `<div class="gyinr-sec"><h4>💗 好感为什么变 <a onclick="document.getElementById('gyInnerOv').remove();gyrelOpen('${esc(c.id)}')">关系账本 ›</a></h4>${bk.map(e => `<div class="gyinr-led"><b style="color:${e.d > 0 ? '#f91880' : '#5b7fff'}">${e.d > 0 ? '+' : ''}${e.d}</b><span>${esc(e.why || '')}</span><em>${esc(e.src || '')} · ${ago(e.at)}</em></div>`).join('')}</div>` : ''}
-            ${log.length > 1 ? `<div class="gyinr-sec"><h4>🕰️ 之前的心声</h4>${log.slice(1, 20).map(x => `<div class="gyinr-hist"><em>${ago(x.at)}${x.words && x.words.length ? ' · ' + esc(x.words.join('、')) : ''}${x.mv != null ? ' · 情绪 ' + (x.mv > 0 ? '+' : '') + x.mv : ''}</em>${x.t ? esc(x.t) : (x.feel || []).map(f => esc((f.p ? f.p + '：' : '') + f.s)).join('；')}</div>`).join('')}</div>` : ''}
+            <div class="gyinr-sec"><h4>此刻的心声</h4>${it && it.t ? `<div class="gyinr-note"><div class="gyinr-note-t">${esc(it.t)}</div></div>` : `<div class="gyinr-empty">${on() ? '心声还没记录，聊一轮就有了。' : '「活人感 → TA 的心声和身体感受」关着；角色卡状态栏里写了心声的也会出现在这里。'}</div>`}</div>
+            <div class="gyinr-sec"><h4>身体感受</h4>${(it && it.feel && it.feel.length) || body.length ? `<div class="gyinr-feel">${(it && it.feel || []).map(f => `<div>${f.p ? `<b>${esc(f.p)}</b>` : ''}${esc(f.s)}</div>`).join('')}${body.map(t => `<div><b>推算</b>${esc(t)}</div>`).join('')}</div>` : '<div class="gyinr-empty">暂时没有身体感受的记录。</div>'}</div>
+            ${bk.length ? `<div class="gyinr-sec"><h4>好感为什么变 <a onclick="document.getElementById('gyInnerOv').remove();gyrelOpen('${esc(c.id)}')">关系账本 ›</a></h4>${bk.map(e => `<div class="gyinr-led"><b style="color:${e.d > 0 ? '#f91880' : '#5b7fff'}">${e.d > 0 ? '+' : ''}${e.d}</b><span>${esc(e.why || '')}</span><em>${esc(e.src || '')} · ${ago(e.at)}</em></div>`).join('')}</div>` : ''}
+            ${log.length > 1 ? `<div class="gyinr-sec"><h4>之前的心声</h4>${log.slice(1, 20).map(x => `<div class="gyinr-hist"><em>${ago(x.at)}${x.words && x.words.length ? ' · ' + esc(x.words.join('、')) : ''}${x.mv != null ? ' · 情绪 ' + (x.mv > 0 ? '+' : '') + x.mv : ''}</em>${x.t ? esc(x.t) : (x.feel || []).map(f => esc((f.p ? f.p + '：' : '') + f.s)).join('；')}</div>`).join('')}</div>` : ''}
             <div class="gyinr-sub">心声和身体只有你看得到，TA 不会知道你看过。在记忆总览里能改能删。</div>
         </div></div>`;
     };

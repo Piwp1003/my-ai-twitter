@@ -164,6 +164,7 @@ ${list}
         const nb = r.querySelector('.gys-body'); if (nb && st) nb.scrollTop = st;
         r.__last = v ? v.id || v.title : A.tab;
         if (v && v.after) try { v.after(r); } catch (e) {} else if (!v && A.after) try { A.after(r); } catch (e) {}
+        if (A.afterPage) try { A.afterPage(r, v); } catch (e) { console.error('[软件布局]', key, e); }
     };
     S.repaint = key => { if (S.isOpen(key)) S.paint(key); };
 
@@ -207,7 +208,9 @@ ${list}
     const UIK = 'gysUi';
     S.ui = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem(UIK) || '{}') || {}; } catch (e) {} return Object.assign({ sb: 'off', lock: false, banner: true, swipe: true, anim: true }, o); })();
     S.uiSet = (k, v) => { S.ui[k] = v; try { localStorage.setItem(UIK, JSON.stringify(S.ui)); } catch (e) {} document.querySelectorAll('.gys-root.on').forEach(r => { const key = r.id.replace(/^gys_/, ''); S.paint(key); }); };
-    const wide = () => window.innerWidth >= 640;
+    // 小手机的页面宽度取屏幕本身，不能拿电脑浏览器的宽度判断布局。
+    S.viewportWidth = () => document.body.classList.contains('gyphm') ? (parseFloat(getComputedStyle(document.getElementById('gyPmHome') || document.body).width) || Math.min(innerWidth, 390)) : innerWidth;
+    const wide = () => S.viewportWidth() >= 640;
     S.framed = () => false;   // 她说不要手机外壳和灵动岛
     S.sbOn = () => S.ui.sb === 'on';
     const I = {

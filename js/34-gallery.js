@@ -144,6 +144,7 @@
 
     /* ---------- 页面 ---------- */
     let tab = '';        // '' 公共；角色 id 就是那个人的私库
+    window.gyGalleryCurrentOwner = () => tab;
     window.gyGalTab = t => { tab = String(t || ''); render(); };
     // 换装设置里改了模式要重画一次（"我来定"那档才显示时长输入框）
     window.gyGalleryRepaint = () => { try { render(); } catch (e) {} };

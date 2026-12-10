@@ -1,0 +1,171 @@
+/* 小猫来信 · 谷雨全局 CSS
+   只调整外观，不添加示例记录、不隐藏功能入口、不改变业务逻辑。
+   图片变量由 build_cat_css.py 嵌入；交付文件为「谷雨-小猫来信主题.css」。
+*/
+html:root,html:root body,html:root body.dark-theme{
+ --cat-bg:#f8f4f1;--cat-paper:#fffaf7;--cat-glass:#fffaf8d9;--cat-ink:#705e6a;--cat-muted:#a18b98;--cat-accent:#ad899c;--cat-soft:#f2e6ed;--cat-line:#e8dbe2;--cat-shadow:0 10px 35px #9b789010;
+ --gy-font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif!important;
+ --gy-accent:#ad899c!important;--gy-accent-rgb:173,137,156!important;--gy-bg:#f8f4f1!important;--gy-card:#fffaf7!important;--gy-text:#705e6a!important;--gy-sub:#a18b98!important;--gy-border:#e8dbe2!important;
+ --gbu-blue:#ad899c!important;--gbu-ink:#705e6a!important;--gbu-sub:#a18b98!important;--gl-line:#e8dbe2!important;--gyp-bg:#fffaf7!important;--gyp-fg:#705e6a!important;
+ --bg:#f8f4f1;--paper:#fffaf7;--card:#fffaf7;--ink:#705e6a;--text:#705e6a;--muted:#a18b98;--sub:#a18b98;--line:#e8dbe2;--border:#e8dbe2;--accent:#ad899c;--primary:#ad899c;--blue:#ad899c;--soft:#f2e6ed;--wash:#f7edf1;--fill:#f5eaf0;
+}
+/* 桌面与原有三栏：保留用户设定的宽度和背景照片。 */
+html:root body{background-color:var(--cat-bg)!important;color:var(--cat-ink)!important}
+html:root body:not(.gyphm):not([style*="background-image"]){background-image:radial-gradient(ellipse at 2% 5%,#efdee84d,transparent 48%),radial-gradient(ellipse at 96% 80%,#eee1d547,transparent 43%),linear-gradient(#ccbac30b 1px,transparent 1px),linear-gradient(90deg,#ccbac30b 1px,transparent 1px)!important;background-size:auto,auto,25px 25px,25px 25px!important;background-attachment:fixed!important}
+html:root body:not(.gyphm) .main-content{background:var(--cat-glass)!important;border-color:#ffffffc9!important;border-radius:24px;box-shadow:var(--cat-shadow);backdrop-filter:blur(18px)}
+html:root body #mainLayoutContainer{background:transparent!important}
+html:root body:not(.gyphm) #mainLayoutContainer>.main-content{border:1px solid #ffffffc9!important;border-radius:24px!important}
+html:root body:not(.gyphm) :is(.sidebar-left,.sidebar-right){background:transparent!important;border-color:transparent!important}
+html:root body .sidebar-content{scrollbar-width:none}
+html:root body .sidebar-content::-webkit-scrollbar{display:none}
+html:root body .nav-menu>.nav-item{color:#8c7483!important;border-radius:16px!important;font-size:17px;font-weight:450}
+html:root body .nav-menu>.nav-item:is(.active,:hover){background:#fffaf8ce!important;color:#98718a!important;box-shadow:0 4px 18px #ae88940a}
+html:root body .nav-menu>.nav-item>.nav-icon{opacity:0}
+html:root body .nav-menu>.nav-item::before{content:'';position:absolute;left:12px;top:50%;transform:translateY(-50%);width:27px;height:27px;background:var(--cat-nav-more) center/contain no-repeat;pointer-events:none}
+html:root body .nav-menu>.nav-item[onclick*="'home'"]::before{background-image:var(--cat-nav-home)}
+html:root body .nav-menu>.nav-item[onclick*="'following'"]::before{background-image:var(--cat-nav-follow)}
+html:root body .nav-menu>.nav-item[onclick*="'notifications'"]::before{background-image:var(--cat-nav-notice)}
+html:root body .nav-menu>.nav-item[onclick*="'chat'"]::before{background-image:var(--cat-nav-chat)}
+html:root body .nav-menu>.nav-item[onclick*="'miniHub'"]::before{background-image:var(--cat-nav-features)}
+html:root body .nav-menu>.nav-item[onclick*="'profile'"]::before{background-image:var(--cat-nav-profile)}
+html:root body .nav-menu>.nav-item[onclick*="'characterCenter'"]::before{background-image:var(--cat-nav-roles)}
+html:root body .nav-menu>.nav-item[onclick*="'settings'"]::before{background-image:var(--cat-nav-settings)}
+html:root body .user-profile-mini{background:#fffaf8bd!important;border-color:#fff9!important;border-radius:24px!important;color:var(--cat-ink)!important}
+html:root body :is(.user-handle,.post-handle,.post-time,.post-meta,.notification-time){color:var(--cat-muted)!important}
+html:root body :is(.top-tabs,.header-title,.mobile-topbar){background:#fffaf7e8!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important;backdrop-filter:blur(20px)}
+html:root body :is(.tab,.back-btn){color:var(--cat-muted)!important}
+html:root body .tab.active{color:var(--cat-accent)!important}
+html:root body .tab.active::after{background:var(--cat-accent)!important;height:3px!important}
+html:root body :is(.sidebar-right .right-panel,.sidebar-right .trends-box,.sidebar-right .trends-card,.sidebar-right .trending-box,.sidebar-right .who-to-follow,.sidebar-right .search-box){background:var(--cat-glass)!important;border:1px solid #fff!important;border-radius:23px!important;box-shadow:var(--cat-shadow)}
+html:root body .sidebar-right :is(h2,h3,.trend-title,.trending-title){color:var(--cat-ink)!important}
+html:root body .sidebar-right .info-card{background:var(--cat-glass)!important;border:1px solid #fff!important;border-radius:23px!important;box-shadow:var(--cat-shadow)}
+html:root body .sidebar-right :is(.trend-item,.trending-item){border-color:var(--cat-line)!important}
+/* 原有发帖区域、推文、详情、评论与引用卡片。 */
+html:root body :is(.tweet,.post-card,.post-item,.post-detail,.comment-item,.reply-item,.notification-item,.user-post-area){background-color:transparent!important;color:var(--cat-ink)!important;border-color:#e9dfe580!important}
+html:root body :is(.tweet,.post-card,.post-item):hover{background-color:#fffaf87a!important}
+html:root body :is(.tweet-text,.post-text,.post-content,.comment-text,.reply-text){color:var(--cat-ink)!important;line-height:1.85}
+html:root body :is(.tweet-actions,.post-actions,.comment-actions,.post-action,.action-btn){color:#af95a4!important}
+html:root body :is(.quoted-post,.quote-card,.tweet-quote,.retweet-card,.embedded-post){background:#fffaf77d!important;border:1px solid var(--cat-line)!important;border-radius:17px!important;box-shadow:none!important}
+html:root body :is(.avatar,.profile-avatar-large,#profAvatarWrap .avatar){border:0!important;box-shadow:none!important;flex-shrink:0;aspect-ratio:1}
+html:root body :is(.avatar,.profile-avatar-large){color:var(--cat-accent)!important}
+html:root body :is(.avatar img,.profile-avatar-large img){object-fit:cover}
+html:root body #profBanner{-webkit-mask:none!important;mask:none!important;clip-path:none!important;border-radius:23px 23px 0 0}
+html:root body :is(#profName,#profBio,#profHeadName){color:var(--cat-ink)!important}
+html:root body :is(#profHandle,#profLocation,#profJoinDate){color:var(--cat-muted)!important}
+html:root body :is(#profFollowBtn,.follow-btn,.profile-edit-btn,#socialEditMyProfile){border-color:#d9c4d2!important;border-radius:25px!important;background:#fffaf8d4!important;color:#95758a!important}
+html:root body #postDetailSection{background:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body #myCommentInput{background:#fffaf7!important;color:var(--cat-ink)!important;border-color:#d9c4d2!important}
+html:root body :is(.social-role-card,.character-card,.social-gallery-card){background:var(--cat-paper)!important;border-color:#fff!important;border-radius:23px!important;box-shadow:var(--cat-shadow)}
+/* 表单和操作：不触碰 display / visibility，保留禁用、删除、错误等语义。 */
+html:root body :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,select){color:var(--cat-ink)!important;border-color:#e3d4de!important;background-color:#fffaf8!important;border-radius:12px!important;box-shadow:none!important}
+html:root body :is(input,textarea)::placeholder{color:#b39ca9!important}
+html:root body :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--cat-accent)!important}
+html:root body :is(input,textarea,select):focus-visible{outline-color:#b38fa5!important;box-shadow:0 0 0 3px #bd9bb220!important}
+html:root body :is(.btn-primary,.primary-btn,.btn-post,.btn-send,.send-button,.save-button,.gyp-btn.primary,.gyx-btn:not(.lite),.gsu-save,.gyl-primary){background:var(--cat-accent)!important;border-color:var(--cat-accent)!important;color:#fff9fc!important;border-radius:15px!important;box-shadow:0 5px 15px #a7809620!important}
+html:root body :is(.gyap-primary,.gbu-primary,.pc-publish,#socialHomeCompose button[type=submit]){background:var(--cat-accent)!important;border-color:var(--cat-accent)!important;color:#fff9fc!important;border-radius:15px!important}
+html:root body #socialHomeCompose{background:transparent!important;border-color:var(--cat-line)!important}
+html:root body #socialHomeCompose :is([data-options],.social-compose-identity){color:var(--cat-muted)!important}
+html:root body :is(a:not(.nav-item),.settings-section-title,.settings-group-title,.gbu-crumb,.gbu-slash,.gbu-text-action,.gsu-intro>small){color:var(--cat-accent)!important}
+html:root body :is(.btn-secondary,.secondary-btn,.btn-outline,.gyx-btn.lite){background:#fffaf8!important;border-color:#dfcdda!important;color:#9a7d90!important;border-radius:14px!important}
+html:root body button:disabled{opacity:.45}
+html:root body :is(.badge,.notification-badge,.unread-badge){border-color:var(--cat-paper)!important}
+/* 全局模态框、菜单、上传 / 导入确认、编辑器和原生 dialog。 */
+html:root body :is(.modal-overlay,.gyp-ov,.gyx-ov,.gys-bd){background-color:#6b556741!important;backdrop-filter:blur(5px)}
+html:root body :is(.modal-box,.modal-content,.gyp-box,.gyx-box,.gys-dialog,.popup-panel,.context-menu,.custom-context-menu){background:var(--cat-glass)!important;color:var(--cat-ink)!important;border:1px solid #fff!important;border-radius:23px!important;box-shadow:0 20px 60px #755d7520!important;backdrop-filter:blur(20px)}
+html:root body dialog{color:var(--cat-ink)!important;background:#fffaf7f5!important;border-color:#fff!important;border-radius:24px!important;box-shadow:0 20px 70px #765e7528!important}
+html:root body dialog::backdrop{background:#6b556741!important;backdrop-filter:blur(5px)}
+html:root body :is(.modal-header,.dialog-header,.gyp-hd,.gyx-hd,.modal-footer,.dialog-footer){color:var(--cat-ink)!important;background-color:#fffaf7c9!important;border-color:var(--cat-line)!important}
+html:root body :is(.context-btn,.context-menu-item,.menu-item){color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body :is(.context-btn,.context-menu-item,.menu-item):hover{background-color:var(--cat-soft)!important}
+html:root body :is(.toast,.toast-message){background:#8d7287ef!important;color:#fff8fc!important;border-color:#fff6!important;border-radius:18px!important}
+/* 个人 / 角色资料、钱包、纪念日、日程日历、经期及身份。 */
+html:root body :is(#userProfileModal,#gywlProfModal,#charCalendarModal) :is(.modal-box,.pp-page,.pp-body,.gywl-box){background:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body :is(.pp-top,.pp-footer,.pp-intro,.pp-index-hero){background:#fffaf8e0!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body :is(.pp-persona,.pp-anniversaries,.pp-personal-todos,.pp-todo,.pp-live,.pp-calendar,.pp-cal-detail,.pp-anon-post,.gywl-sum,.gywl-billbtn){background:#fffaf8c9!important;border:1px solid #f0e2e9!important;border-radius:19px!important;color:var(--cat-ink)!important}
+html:root body :is(.pp-persona.selected,.pp-cal-grid .selected,.pp-cal-grid .today){background:#f0e0e9!important;border-color:#c6a3ba!important;color:#8a687e!important}
+html:root body :is(.gywl-cd,.pp-bank-card){border-radius:21px!important;box-shadow:0 6px 20px #947d9514!important}
+html:root body .gywl-cd.k-balance{background:linear-gradient(125deg,#cbb3c5,#a78da5)!important}
+html:root body :is(.pp-cal-grid,.pp-cal-week,.pp-cal-agenda,.pp-cal-year){border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body :is(.pp-cal-grid>div,.pp-cal-grid>button,.gymd-row,.gymd-list){border-color:#eadce480!important}
+html:root body .pp-cover{border-radius:22px!important}
+/* 原生设计页共同表面，不覆盖布局尺寸或移动节点。 */
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub,#gyMemoryBook){--blue:#ad899c!important;--line:#e8dbe2!important;--muted:#a18b98!important;--gyp-bg:#fffaf7!important;--gyp-fg:#705e6a!important;background:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub) :is(.hero,.intro,.section,.card,.panel,.empty,.native-card){background-color:#fffaf8!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important;border-radius:20px!important;box-shadow:var(--cat-shadow)!important}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub) :is(h1,h2,h3,h4,.hero-title,.section-title){color:var(--cat-ink)!important}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub) :is(.eyebrow,.desc,.hint,.subtitle){color:var(--cat-muted)!important}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub) :is(.tabs,.header-title,.toolbar,.row){border-color:var(--cat-line)!important}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#gyRelationshipHub,#gyGameHall,#gyImageHub,#gyCognitionHub) :is(.primary,button[aria-selected=true],button[aria-pressed=true]){background:var(--cat-accent)!important;color:#fff9fc!important;border-color:var(--cat-accent)!important;border-radius:13px!important}
+html:root body :is(#gyConfirmedPages,#gyLifeSpaces) :is(.gyl-tabs,.six-toolbar,.gy-space-tabs,.tabs)>button{color:var(--cat-muted)!important;border-color:var(--cat-line)!important}
+html:root body :is(#gykitModal,#gydayModal,#gynowModal,#gyBillModal,#gyGalModal,#rtOverlay,#gyrelModal,#gygsModal,#gymapModal,#gymMgr) :is(.gykit-box,.gyday-box,.gynow-box,.gyrel-box,.gygs-box,.gymap-box,.gym-box,.modal-box,.gyp-box){background:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important;border-radius:23px!important}
+html:root body :is(.gykit-sec,.gyday-sec,.gyrel-sec,.gygs-sec,.gynow-card,.gymd-card,.rt-card){background:#fffaf8!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important;border-radius:18px!important}
+html:root body :is(.gykit-tab.on,.gyday-tab.on,.gyrel-tab.on,.gygs-tab.on){color:var(--cat-accent)!important;border-color:var(--cat-accent)!important}
+/* 设置、API、导入导出、注入内容、帮助及功能控制。 */
+html:root body :is(#view-settings,.gsu-details,.gsu-panel,.gsu-section,.gsu-support,.gsu-transfer,.gac-panel,.gac-section){background-color:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body :is(.set-entry,.set-menu,.gsu-card,.gsu-section,.gac-card,.gy-control-card,.gy-setting-card,.setting-section,.preset-card,.worldbook-card){border-color:var(--cat-line)!important;border-radius:18px!important;background:#fffaf8!important;color:var(--cat-ink)!important;box-shadow:0 4px 20px #a3869810!important}
+html:root body :is(.set-entry-ico,.gsu-icon,.gsu-badge,.gac-icon){background:#f0e3eb!important;color:#ab889e!important;border-radius:13px!important}
+html:root body :is(.set-entry-title,.gsu-title,.gac-title,.settings-section-title){color:var(--cat-ink)!important}
+html:root body :is(.set-entry-desc,.gsu-desc,.gac-desc,.form-hint){color:var(--cat-muted)!important}
+html:root body :is(#gacTabs,#gsuControlTabs,.gsu-tabs,.gsu-nav){background:#fffaf7!important;border-color:var(--cat-line)!important}
+html:root body :is(#gacTabs,#gsuControlTabs,.gsu-tabs,.gsu-nav) button[aria-selected=true]{background:#f1e3ec!important;color:#96718a!important;border-color:#b88ea9!important}
+html:root body :is(.switch.on,.toggle.on,.gyp-sw.on,.gy-sw.on,.gysw-sw.on,.gsu-toggle.on,.set-switch.on){background:#b08b9f!important}
+html:root body :is(#globalCSSInput,#worldbookContainer,#presetListContainer,#regexListContainer){border-color:var(--cat-line)!important}
+/* 软件外壳：各软件的栏位、时间线和交互结构均不改变。 */
+html:root body .gys-root{--bg:#f8f4f1!important;--side:#f4ebf0!important;--canvas:#faf5f2!important;--paper:#fffaf7!important;--ink:#705e6a!important;--muted:#a18b98!important;--line:#e8dbe2!important;--blue:#ad899c!important;--purple:#ad899c!important;--red:#ad899c!important;--green:#ad899c!important;--soft:#f2e6ed!important;--accent:#ad899c!important;--im-bg:#fffaf7!important;--im-side:#f3eaf0!important;--im-ink:#705e6a!important;--im-gray:#f1e6ed!important;--im-line:#e8dbe2!important;--im-muted:#a18b98!important;--im-blue:#ad899c!important;background-color:var(--cat-paper)!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body .gys-root :is(.gys-hd,.gys-sb,.gys-tabs,.topbar,.workspace-head,.community-head,.profile-head){background-color:#fffaf7ed!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body .gys-root :is(.gys-card,.card,.side-block,.comments-panel,.note-card,.playlist-card,.list-row,.order-card,.role-card,.empty){border-color:var(--cat-line)!important;background-color:#fffaf8!important;color:var(--cat-ink)!important;border-radius:18px!important}
+html:root body .gys-root :is(.btn.primary,.primary,.btn.red,.publish,.send:not(:disabled)){background-color:var(--cat-accent)!important;border-color:var(--cat-accent)!important;color:#fff9fc!important;border-radius:14px!important}
+html:root body .gys-root :is(.sidebar,.rooms,.side,.gys-side){background-color:#f7eef3!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body .gys-root :is(.nav-item.active,.nav-button.active,.channel.active){background:#f0e0eb!important;color:#947289!important;border-color:#d9c1d2!important}
+/* 微信：聊天、语音转文字、译文、名片和朋友圈。 */
+html:root body #gys_wechat :is(.wx-desktop-sidebar,.wx-cells,.wx-me){background:#f7eef3!important;border-color:var(--cat-line)!important}
+html:root body #gys_wechat .wx-desktop-rail{background:#a38b9d!important;color:#fff8fc!important}
+html:root body #gys_wechat :is(.wx-msgs,.wx-chat-view,.wx-mo){background-color:#f6f0f2!important}
+html:root body #gys_wechat .wx-b:not(.transfer):not(.wx-redpack){background-color:#fffaf7!important;color:var(--cat-ink)!important;border-color:var(--cat-line)!important}
+html:root body #gys_wechat .wx-row.me .wx-b:not(.transfer):not(.wx-redpack){background-color:#ead9e5!important;color:#775d70!important}
+html:root body #gys_wechat .wx-row.me .wx-b::before{border-left-color:#ead9e5!important}
+html:root body #gys_wechat :is(.wx-translation,.wx-vtx,.wx-in,.wx-inr,.wx-card,.wx-mofb,.wx-comment-foot){background-color:#fffaf7!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body #gys_wechat .wx-send{background-color:#b392a5!important;color:#fffafc!important;border-color:#b392a5!important}
+html:root body #gys_wechat .wx-mo-menu{background:#a38b9d!important;color:#fff8fc!important;border-color:#a38b9d!important}
+html:root body #gys_wechat .wx-mo-menu button{background:transparent!important;color:#fff8fc!important;border-color:#cbb6c680!important}
+/* iMessage 和 bubble：独立气泡与翻译保持结构，只换色。 */
+html:root body #gys_imsg .im-b.me:not(.sms):not(.sched){background:#b18aab!important;color:#fff8fc!important}
+html:root body #gys_imsg .im-b:not(.me){background:#f0e5ed!important;color:var(--cat-ink)!important}
+html:root body #gys_imsg :is(.im-side,.im-list,.im-foot){background-color:#f7eef3!important;border-color:var(--cat-line)!important}
+html:root body #gys_bubble :is(.bb-me,.bubble.me,.bb-message.me){background-color:#e8d7e5!important;color:#775d70!important}
+html:root body #gys_bubble :is(.bb-in,.bb-list,.bb-chat){background-color:#fbf6f3!important;border-color:var(--cat-line)!important}
+/* 音乐盒、封面墙及悬浮播放器。 */
+html:root body :is(#gymMgr,#gymFloat,#gymRestoreChip,.gym-player,.gym-manager,.gym-card){border-color:#e6d5e1!important;background-color:#fffaf7ed!important;color:var(--cat-ink)!important;border-radius:20px!important;box-shadow:var(--cat-shadow)!important}
+html:root body #gys_music :is(.box-page,.track-row,.box-section,.playlist-detail,.settings-group,.floating-player){border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body #gys_music :is(.track-row.current,.box-tab.active,.box-nav.active){background:#f0e0e9!important;color:#98738d!important}
+html:root body #gys_music :is(.coverflow-stage,.player-art,.hero-record,.cover,.cover-round){filter:none!important}
+/* 小红书、豆瓣、社区与抖音面板。视频、封面和画布不铺白。 */
+html:root body :is(#gys_red,#gys_douban,#gys_community) :is(.feed,.reply,.thread,.message,.review,.note-detail,.chat-attachment,.reply-banner){border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body #gys_community .rail{background:#a38b9d!important;color:#fff8fc!important}
+html:root body #gys_community :is(.messages,.workspace,.composer,.compose-box,.members){background-color:#fffaf7!important;border-color:var(--cat-line)!important}
+html:root body #gys_douyin :is(.sidebar,.comments-panel,.right,.publish-panel,.settings-panel){background-color:#f9f1f5!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+html:root body #gys_douyin :is(.video-stage,.video-info,.action-rail,.player-controls,.scene-caption){color:#fff!important}
+/* 原有小手机：复用同套调色；不改变图标布局、Dock、锁屏与手势行为。 */
+html:root body.gyphm{--pm-bg:#f8f4f1!important;--pm-card:#fffaf7!important;--pm-text:#705e6a!important;--pm-sub:#a18b98!important;--pm-hair:#eadce480!important;--pm-fill:#f2e6ed!important;--pm-glass:#fffaf7cf!important;--pm-accent:#ad899c!important;--pm-ic-bg:#fffaf7cc!important;--pm-ic-fg:#a17b92!important}
+html:root body #gyPmSheet .box{background:#fffaf7f5!important;color:var(--cat-ink)!important;border-color:#fff!important;border-radius:25px!important}
+html:root body :is(#gyPmNC .nc-n,#gyPmApp .pmc-day.sel){background-color:#f1e2eb!important;border-color:var(--cat-line)!important;color:var(--cat-ink)!important}
+/* 轻装饰：指向内嵌素材，没有额外网络请求。 */
+html:root body:not(.gyphm) .sidebar-content::after{content:'';position:absolute;right:14px;bottom:119px;width:90px;height:75px;background:var(--cat-widget-note) right center/contain no-repeat;opacity:.45;pointer-events:none}
+html:root body:not(.gyphm) .sidebar-right::after{content:'ฅ^•ﻌ•^ฅ';display:block;text-align:center;padding:20px 0;font-size:12px;color:#c2a6b7;letter-spacing:2px}
+html:root body :is(.gy-blue-panel,#gyConfirmedPages,#gyLifeSpaces,#view-settings)>.hero::after{content:'';display:block;width:64px;height:50px;background:var(--cat-widget-heart) center/contain no-repeat;opacity:.4;pointer-events:none}
+/* 原滚动行为保留，只让滚动条轻一点。 */
+html:root body *{scrollbar-color:#b89eaf35 transparent;scrollbar-width:thin}
+html:root body *::-webkit-scrollbar{width:4px;height:4px}
+html:root body *::-webkit-scrollbar-track{background:transparent}
+html:root body *::-webkit-scrollbar-thumb{background:#b89eaf35;border-radius:12px}
+html:root body ::selection{background:#e5cfdf;color:#705e6a}
+html:root body :is(.bad,.error,.danger,.btn-danger,.delete-btn,#ctxBtnDeleteNovel,#ctxBtnUnfollow,[role=alert]){color:#b95874!important}
+@media(min-width:901px){html:root body:not(.gyphm) .main-content{margin-top:18px;margin-bottom:18px}html:root body:not(.gyphm) .sidebar-left .sidebar-content{padding-top:15px}}
+@media(max-width:900px){
+ html:root body:not(.gyphm) .main-content{border-radius:0!important;box-shadow:none!important}
+ html:root body:not(.gyphm) #mainLayoutContainer>.main-content{border-radius:0!important;border:0!important}
+ html:root body #mobileBottomNav{background:#fffaf7ed!important;border-color:#fff!important;backdrop-filter:blur(20px);box-shadow:0 -5px 25px #ab889411!important}
+ html:root body #mobileBottomNav .mnav-item{color:#aa869d!important}
+ html:root body :is(.modal-box,.modal-content,.gyp-box,.gyx-box){border-radius:22px!important}
+ html:root body :is(.pp-body,.pp-footer,.pp-intro){border-radius:16px!important}
+ html:root body:not(.gyphm) .sidebar-content::after{content:none}
+}

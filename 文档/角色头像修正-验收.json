@@ -1,0 +1,50 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "width": 1440,
+      "avatar": [
+        104,
+        104
+      ],
+      "image": [
+        100,
+        100
+      ],
+      "edge": 0.5,
+      "nameBelow": true,
+      "clip": "hidden",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "avatar": [
+        80,
+        80
+      ],
+      "image": [
+        76,
+        76
+      ],
+      "edge": 0.5,
+      "nameBelow": true,
+      "clip": "hidden",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "avatar": [
+        80,
+        80
+      ],
+      "image": [
+        76,
+        76
+      ],
+      "edge": 0.5,
+      "nameBelow": true,
+      "clip": "hidden",
+      "overflow": false
+    }
+  ]
+}

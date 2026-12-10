@@ -8,7 +8,7 @@ const saveD = () => S.set('d', D);
 const st = cid => { const k = String(cid); return D.by[k] || (D.by[k] = { v: { trust: 50, close: 50, safe: 50, respect: 50 }, last: '', seenAt: 0, log: [], decayAt: Date.now() }); };
 const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
 const lastMsgAt = c => { const H = (typeof globalChats !== 'undefined' && globalChats[c.id]) || []; for (let i = H.length - 1; i >= 0; i--) if (H[i].sender === 'me') return H[i].timestamp || 0; return 0; };
-function add(cid, k, dv, why, src) { const s = st(cid), o = s.v[k]; s.v[k] = clamp(o + dv); if (s.v[k] === o) return; s.log.unshift({ id: 'ax' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), cid: String(cid), at: Date.now(), k, dv: s.v[k] - o, why: String(why || '').slice(0, 60), src: src || 'chat' }); s.log = s.log.slice(0, 200); }
+function add(cid, k, dv, why, src) { const s = st(cid), o = s.v[k]; s.v[k] = clamp(o + dv); if (s.v[k] === o) return; s.log.unshift({ id: 'ax' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), cid: String(cid), at: Date.now(), k, dv: s.v[k] - o, why: String(why || '').slice(0, 60), src: src || 'chat' }); }
 // 久不联系：亲密、安心慢慢回落
 function decay(c) { const s = st(c.id), lm = lastMsgAt(c); if (!lm) return; const quiet = (Date.now() - lm) / 864e5, since = (Date.now() - (s.decayAt || Date.now())) / 864e5; if (quiet < 2 || since < 1) return; const n = Math.floor(since); add(c.id, 'close', -n, `${Math.floor(quiet)} 天没怎么说话了`, 'decay'); if (quiet >= 3) add(c.id, 'safe', -n, '好久没消息，有点不踏实', 'decay'); s.decayAt = Date.now(); }
 async function assess(c, force) {
@@ -40,6 +40,20 @@ window.gyxAxesOpen = function (who) {
         <div style="font-weight:600;margin:10px 0 4px">变化记录</div>${s.log.slice(0, 20).map(x => `<div class="gyx-tip">${new Date(x.at).toLocaleString()} · ${AX[x.k][0]} ${AX[x.k][1]} ${x.dv > 0 ? '+' : ''}${x.dv} · ${X.esc(x.why)}${x.src === 'decay' ? '（太久没联系）' : ''}</div>`).join('') || '<div class="gyx-tip">还没有变化</div>'}`, 'gyx-ax');
 };
 window.gyxAxesData = () => D;
+window.gyAxesHubStore = {
+    read: cid => {const s=st(cid);return {v:{...s.v},log:s.log.map(x=>({...x}))};},
+    async entry(cid,id,k,dv,why,src){
+        if(!AX[k]||!Number.isFinite(dv))throw Error('请选择感受并填写有效变化数值');
+        const s=st(cid),old=id?s.log.find(x=>String(x.id)===String(id)):null;
+        if(id&&!old)throw Error('记录已被删除，请重新打开');
+        if(old){s.v[old.k]=clamp(s.v[old.k]-old.dv);s.log.splice(s.log.indexOf(old),1);}
+        const before=s.v[k];s.v[k]=clamp(before+dv);
+        const row={...(old||{}),id:old?.id||'ax'+Date.now().toString(36)+Math.random().toString(36).slice(2),cid:String(cid),at:old?.at||Date.now(),k,dv:s.v[k]-before,why:String(why),src:String(src||old?.src||'手动')};
+        s.log.unshift(row);s.log.sort((a,b)=>(b.at||0)-(a.at||0));await saveD();
+    },
+    async remove(cid,ids){const s=st(cid);for(const row of s.log.filter(x=>ids.includes(String(x.id))))s.v[row.k]=clamp(s.v[row.k]-row.dv);s.log=s.log.filter(x=>!ids.includes(String(x.id)));await saveD();},
+    async assess(cid){const c=X.char(cid);if(!c)throw Error('角色已不存在');decay(c);return assess(c,true);}
+};
 window.gyxAxesAssess = (cid, f) => assess(X.char(cid), f);
 X.ctx(id => { const s = D.by[String(id)]; if (!s) return ''; const L = s.log.filter(x => Date.now() - x.at < 3 * 864e5).slice(0, 3); return `【你心里对她的四条线】${Object.entries(AX).map(([k, [, n]]) => n + ' ' + s.v[k]).join('，')}（满分 100）。${L.length ? '最近的变化：' + L.map(x => AX[x.k][1] + (x.dv > 0 ? '+' : '') + x.dv + '（' + x.why + '）').join('；') + '。' : ''}这些影响你说话的样子；她问起你为什么不高兴，你知道原因。不要说「数值」「线」这些词。`; }, 'gyxAxes');
 X.action({ key: 'gyx_axes', label: '心里某条线最近变了不少，想跟她说说为什么', hint: '信任 / 亲密 / 安心 / 尊重', need: c => { const s = D.by[String(c.id)]; return !!s && s.log.some(x => Math.abs(x.dv) >= 3 && Date.now() - x.at < 2 * 864e5 && !x.told); },
@@ -53,4 +67,4 @@ X.css('gyxAxCss', `.gyx-ax .gyx-box{width:min(600px,100%)}.ax-top{display:flex;g
 .ax-w svg{width:100%;height:100%;color:var(--pm-sub)}.ax-wm{flex-direction:row!important;align-items:center;gap:6px}.ax-wm svg{width:96px;height:96px;flex:none;color:var(--pm-sub)}.ax-wm>div{display:flex;flex-direction:column;gap:2px}`);
 X.mini({ id: 'gyxAxes', icon: '📊', title: '关系四条线', desc: '信任 / 亲密 / 安心 / 尊重，每次变化都有原因', cat: '回忆', onOpen: () => window.gyxAxesOpen() });
 async function tick() { if (!X.on('gyxAxes')) return; for (const c of X.chars()) { decay(c); if (X.on('gyxAxes.auto')) await assess(c).catch(() => {}); } await saveD(); }
-(async () => { D = Object.assign(D, await S.get('d', {})); D.by = D.by || {}; setTimeout(tick, 30000); setInterval(tick, 3 * 3600e3); })();
+window.gyAxesReady = (async () => { D = Object.assign(D, await S.get('d', {})); D.by = D.by || {}; setTimeout(tick, 30000); setInterval(tick, 3 * 3600e3); })();

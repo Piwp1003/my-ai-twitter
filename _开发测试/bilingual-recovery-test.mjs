@@ -1,0 +1,27 @@
+import {chromium} from 'playwright';import {launchBrowser,fileUrl} from './_launch.mjs';import path from 'node:path';import assert from 'node:assert/strict';
+const browser=await launchBrowser(chromium);try{
+ const page=await browser.newPage({viewport:{width:1100,height:950}});page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/^https?:/,r=>r.abort());await page.addInitScript(()=>localStorage.setItem('gyPlayOn','1'));await page.goto(fileUrl(path.resolve('index.html')));await page.waitForFunction(()=>window.__gyPlayReady&&window.gyBilingualObserve);
+ const pairs=await page.evaluate(()=>[
+ gyBilingualSplit('起きたばっかり？ /刚起来？'),
+ gyBilingualSplit('おはよう。今日の記帳、ちゃんとしてね。 / 早安。今天的账要好好记哦。'),
+ gyBilingualSplit('おはよう\n早上好'),
+ gyBilingualSplit('おやすみ（晚安）'),
+ gyBilingualSplit('今天 / 明天都可以'),
+ gyBilingualSplit('https://example.com/test'),
+ gyBilingualSplit('2026/12/03'),
+ gyBilingualSplit('日本語の https://example.com/中文'),
+ gyBilingualSplit('今日忙咗成日。 / 今天忙了一整天。')]);
+ assert.equal(pairs[0].original,'起きたばっかり？');assert.equal(pairs[0].translation,'刚起来？');assert.equal(pairs[1].translation,'早安。今天的账要好好记哦。');assert.equal(pairs[2].translation,'早上好');assert.equal(pairs[3].translation,'晚安');for(const i of [4,5,6,7])assert.equal(pairs[i].translation,'');assert.equal(pairs[8].translation,'今天忙了一整天。');
+ await page.evaluate(()=>{myCharacters=[{id:'jp-fix',name:'林',persona:'用日语聊天，附中文翻译。'}];myApiKey='unit';myApiUrl='https://unit.invalid/v1';myModel='unit';window.__calls=[];window.__fail=false;window.__resolve=null;window.callChatCompletionAPI=async(api,prompt)=>{__calls.push(prompt[1].content);if(__fail)throw new Error('unit failure');if(__hold)return new Promise(r=>__resolve=r);await new Promise(r=>setTimeout(r,25));return{choices:[{message:{content:'对应的中文译文'}}]}};window.__hold=false;globalChats['jp-fix']=[{sender:'jp-fix',text:'起きたばっかり？ /刚起来？',timestamp:Date.now()-4000},{sender:'jp-fix',text:'おはよう まだ起きてたんだ',timestamp:Date.now()-3000},{sender:'jp-fix',text:'ちゃんと寝た？',timestamp:Date.now()-2000},{sender:'jp-fix',text:'ちゃんと寝た？',timestamp:Date.now()-1000}];currentChatSessionId='jp-fix';chatListShowingList=false;switchMainView('chat');switchChatSession('jp-fix');for(let i=0;i<5;i++)renderChatMessages();});
+ try{await page.waitForFunction(()=>globalChats['jp-fix'].slice(1,4).every(m=>m.translation));}catch(e){console.log(await page.evaluate(()=>({calls:__calls,history:globalChats['jp-fix'],dom:document.getElementById('chatMessagesArea').innerText,api:!!getApiConfig(true).key})));throw e;}assert.equal(await page.evaluate(()=>__calls.length),2);assert.equal(await page.locator('.gy-chat-translation').count(),4);assert(!(await page.locator('.chat-bubble.other').first().innerText()).includes('刚起来'));
+ await page.evaluate(()=>{for(let i=0;i<5;i++)renderChatMessages()});await page.waitForTimeout(120);assert.equal(await page.evaluate(()=>__calls.length),2);
+ // A changed swipe while a request is running must never receive the previous version's translation.
+ await page.evaluate(()=>{__hold=true;const msg={sender:'jp-fix',text:'昨日は楽しかった',timestamp:Date.now(),swipes:['昨日は楽しかった','普通中文版本'],currentSwipe:0};globalChats['jp-fix'].push(msg);renderChatMessages();});await page.waitForFunction(()=>__resolve);await page.evaluate(()=>{const idx=globalChats['jp-fix'].length-1;swipeMessage('jp-fix',idx,1);__hold=false;__resolve({choices:[{message:{content:'昨天很开心'}}]});});await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>globalChats['jp-fix'].at(-1).translation||''),'');
+ // Persisted translations are scoped to their source when switching versions.
+ await page.evaluate(()=>{globalChats['jp-fix'].push({sender:'jp-fix',text:'ありがとう',translation:'谢谢',gyTranslationSource:'ありがとう',swipes:['ありがとう','中文版本'],currentSwipe:0,timestamp:Date.now()});renderChatMessages();swipeMessage('jp-fix',globalChats['jp-fix'].length-1,1);});assert(!(await page.locator('.chat-msg-row').last().innerText()).includes('谢谢'));
+ // Visible failure can be retried; no repeated requests on each render.
+ await page.evaluate(()=>{__fail=true;globalChats['jp-fix'].push({sender:'jp-fix',text:'また明日会おう',timestamp:Date.now()});renderChatMessages();});await page.locator('[data-gy-translation-retry]').waitFor();const failedCalls=await page.evaluate(()=>__calls.length);await page.evaluate(()=>renderChatMessages());await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>__calls.length),failedCalls);await page.evaluate(()=>__fail=false);await page.locator('[data-gy-translation-retry]').click();await page.waitForFunction(()=>globalChats['jp-fix'].at(-1).translation);
+ const before=await page.evaluate(()=>__calls.length);await page.evaluate(()=>{globalChats['jp-fix'].push({sender:'me',text:'不要中文翻译，只用日语。',timestamp:Date.now()},{sender:'jp-fix',text:'もう寝ようか',timestamp:Date.now()});renderChatMessages();});await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>__calls.length),before);
+ assert.equal(await page.evaluate(()=>gyVoiceClean('起きたばっかり？ /刚起来？')),'起きたばっかり？');
+ await page.locator('#chatMessagesArea').evaluate(e=>e.scrollTop=0);await page.screenshot({path:path.resolve('文档/双语翻译修复-实装.png')});assert.deepEqual(errors,[]);console.log('PASS screenshot slash formats, native tags, newlines, safe ordinary text and URLs, missing-translation recovery/cache, stale swipes and pending races, retry, opt-out, TTS original');
+}finally{await browser.close()}

@@ -6,7 +6,7 @@
    · 家具自由摆：35 种，位置随便拖、角度随便转（存 x, z, a 度），能换颜色
    · 天气、白天黑夜：137 传进来（跟天气联动 / 行程与天气 / 真实时间走）
    · 两个小人住在里面：上下楼走楼梯（单数层楼梯在左后、双数层在右后，错开不打架）
-   · window.GyHouse3D = { House, FURN, FURN_GROUPS, STYLES, ROOFS, defaultPlan, clean, place, clampItem, spotsOf, H }
+   · window.GyHouse3D = { House, FURN, FURN_GROUPS, STYLES, ROOFS, defaultPlan, miniaturePlan, clean, place, clampItem, spotsOf, H }
    约定：每件家具「背面」是 -z（靠墙那面），正面 +z；小人 rot = 0 时脸朝 +z。
    ===================================================================== */
 (function () {
@@ -97,6 +97,7 @@ function defaultPlan(style) {
     ['bed', 'wardrobe', 'desk', 'night', 'lamp', 'rug', 'plant'].forEach(t => place(P, 1, t));
     return P;
 }
+function miniaturePlan(){return clean({style:'wood',w:6,d:5,wall:'#e5ddcf',roof:'flat',roofC:'#c8b69f',win:'small',floors:[{name:'我的家',c:'#c6aa86',items:[{id:'home_sofa',t:'sofa',x:1.25,z:-.12,a:0,c:'#8caaa2'},{id:'home_rug',t:'rug',x:.7,z:.9,a:0,c:'#e2c9b1'},{id:'home_table',t:'round',x:.2,z:1.05,a:0,c:'#b3906c'},{id:'home_shelf',t:'shelf',x:1.9,z:-2.1,a:0,c:'#b3906c'},{id:'home_plant',t:'plant',x:-2,z:.8,a:0,c:'#78976a'}]}]});}
 const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v) : d;
 // 存档 / AI 给的方案 → 能用的房子（坏了的地方用默认的补上）
 function clean(P0) {
@@ -190,6 +191,16 @@ function furn(it, night) {
 }
 
 /* ---------------- 房子 ---------------- */
+function miniatureFurniture(it,night){
+ const g=new THREE.Group(),color=it.c||FURN[it.t][4],add=(w,h,d,c,x=0,y=0,z=0)=>{const m=box(w,h,d,c,x,y,z);g.add(m);return m;};
+ if(it.t==='sofa'){add(2.2,.40,1.05,color,0,.4,0);add(2.2,.72,.18,color,0,.77,-.51);for(const x of [-1.05,1.05])add(.18,.55,1.1,color,x,.61,0);for(const x of [-.5,.5])add(.85,.1,.86,'#f5f1e6',x,.65,0);}
+ else if(it.t==='round'){const m=cyl(.7,.7,.09,color,0,.57,0,26);g.add(m);for(const x of [-.44,.44])for(const z of [-.4,.4])add(.06,.53,.06,color,x,.28,z);}
+ else if(it.t==='shelf'){for(const x of [-.42,.42])add(.05,1.5,.4,color,x,.75,0);for(const y of [.1,.55,1,1.5])add(.85,.04,.4,'#f5f1e6',0,y,0);for(let i=0;i<6;i++)add(.07,.32,.24,['#c97564','#739bb0','#b9a16e'][i%3],-.25+i*.09,1.18,.02);add(.5,.4,.05,'#f5f1e6',0,.77,.22);add(.41,.3,.035,'#bfcfae',0,.77,.26);}
+ else if(it.t==='rug'){add(2.8,.025,2,color,0,.025,0);}
+ else if(it.t==='plant'){g.add(cyl(.24,.17,.37,'#b29077',0,.2,0,16));add(.025,.64,.025,'#b3906c',0,.65,0);for(const [x,y,a]of [[-.18,.65,-.5],[.20,.85,.5],[-.14,1.04,-.5]]){const m=new THREE.Mesh(new THREE.SphereGeometry(.23,16,10),mat(color));m.position.set(x,y,0);m.scale.set(1,.25,.5);m.rotation.z=a;g.add(m);}}
+ else return furn(it,night);
+ g.rotation.y=rad(it.a||0);return g;
+}
 class House {
     constructor(canvas, overlay, plan, opt = {}) {
         this.canvas = canvas; this.ov = overlay; this.opt = opt;
@@ -224,10 +235,11 @@ class House {
     setEnv(env) { this.env = Object.assign({}, this.env, env); this.buildHouse(); this.buildWorld(); Object.values(this.avs).forEach(a => a.av.setDim && a.av.setDim(this.night ? 0.62 : 1)); }
     setView(v) { this.view = v === 'all' ? 'all' : Math.max(0, Math.min(this.plan.floors.length - 1, +v || 0)); this.buildHouse(); this._vis(); }
     setSel(id) { this.sel = id; this.buildHouse(); }
-    camPreset(k) { const P = { iso: [0.7, 0.95], front: [0, 1.3], top: [0.3, 0.12], side: [PI / 2, 1.2] }[k] || [0.7, 0.95]; this.C.th = P[0] + rad(this.plan.rot || 0) * 0; this.C.ph = P[1]; this.C.r = 16 + Math.max(this.plan.w, this.plan.d) * 1.3; }
+    camPreset(k) { const P = { iso: [0.7, 0.95], front: [0, 1.3], top: [0.3, 0.12], side: [PI / 2, 1.2] }[k] || [0.7, 0.95]; this.C.th = P[0] + rad(this.plan.rot || 0) * 0; this.C.ph = P[1]; this.C.r = this.opt.miniature?Math.max(this.plan.w,this.plan.d)*2.5:16 + Math.max(this.plan.w, this.plan.d) * 1.3; }
     _wallMat(c, focus) { return focus ? mat(c, { transparent: true, opacity: 0.2, depthWrite: false }) : mat(c); }
     _wall(len, h, side, c, glassy, lvl) {
-        const g = new THREE.Group(), t = 0.16, focus = this.view !== 'all' && this.view === lvl, night = this.night;
+        const g = new THREE.Group(), t = 0.16, focus = !this.opt.miniature && this.view !== 'all' && this.view === lvl, night = this.night;
+        if(this.opt.miniature){g.add(box(len,h,t,c));if(side==='back'){const x=-len*.23;const frame=box(1.8,1.2,.05,'#b3906c',x,.2,.12);g.add(frame);const pane=box(1.62,1.03,.03,this.env.wx==='rain'?'#9ebacc':this.env.wx==='snow'?'#d9e5e8':'#b8e0ef',x,.2,.16);pane.userData.tap='window';pane.userData.fl=lvl;g.add(pane);g.add(box(.04,1.08,.04,'#f5f1e6',x,.2,.19));g.add(box(1.7,.04,.04,'#f5f1e6',x,.2,.19));g.add(box(2.05,.08,.4,'#b3906c',x,-.45,.16));}return g;}
         const glassM = mat(night ? '#f2d9a8' : '#b9d0e2', { transparent: true, opacity: focus ? 0.12 : night ? 0.55 : 0.3, roughness: 0.15, emissive: night ? '#5a4220' : '#000000', depthWrite: false });
         if (glassy) {
             const p = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.05), glassM); p.userData.tap = 'window'; p.userData.fl = lvl; g.add(p);
@@ -248,20 +260,20 @@ class House {
     }
     buildHouse() {
         drop(this.house); this.floorTops = [];
-        const P = this.plan, n = P.floors.length, w = P.w, d = P.d, snow = this.env.wx === 'snow', wallH = H - 0.25, glassy = P.win === 'glass';
+        const P = this.plan, n = P.floors.length, w = P.w, d = P.d, snow = this.env.wx === 'snow', wallH = this.opt.miniature?2.6:H - 0.25, glassy = P.win === 'glass';
         P.floors.forEach((F, i) => {
             const g = new THREE.Group(); g.position.y = i * H; g.visible = this.view === 'all' || i <= this.view; g.userData.fl = i; this.house.add(g);
             g.add(box(w + 0.3, 0.25, d + 0.3, i === 0 ? '#9aa4ae' : '#e6e9ec', 0, 0.125, 0));
             const top = box(w - 0.1, 0.02, d - 0.1, F.c || '#cdbb9f', 0, 0.26, 0); top.userData.floor = i; g.add(top); this.floorTops[i] = top;
             const y = 0.25 + wallH / 2;
-            const fr = this._wall(w, wallH, 'front', P.wall, glassy, i); fr.position.set(0, y, d / 2 - 0.08); g.add(fr);
+            const fr = this._wall(w, wallH, 'front', P.wall, glassy, i); if(this.opt.miniature&&this.view!=='all'&&i===this.view)fr.visible=false; fr.position.set(0, y, d / 2 - 0.08); g.add(fr);
             const bk = this._wall(w, wallH, 'back', P.wall, glassy, i); bk.position.set(0, y, -d / 2 + 0.08); g.add(bk);
             const lf = this._wall(d, wallH, 'side', P.wall, false, i); lf.rotation.y = PI / 2; lf.position.set(-w / 2 + 0.08, y, 0); g.add(lf);
-            const rt = this._wall(d, wallH, 'side', P.wall, false, i); rt.rotation.y = PI / 2; rt.position.set(w / 2 - 0.08, y, 0); g.add(rt);
-            if (i === 0) { const dr = box(1.1, 2.1, 0.12, '#6b4a34', 0, 1.3, d / 2 + 0.02); dr.userData.tap = 'door'; g.add(dr); g.add(box(1.6, 0.12, 0.9, '#c7ccd2', 0, 0.06, d / 2 + 0.55)); }
+            const rt = this._wall(d, wallH, 'side', P.wall, false, i); if(this.opt.miniature&&this.view!=='all'&&i===this.view)rt.visible=false; rt.rotation.y = PI / 2; rt.position.set(w / 2 - 0.08, y, 0); g.add(rt);
+            if (i === 0 && !this.opt.miniature) { const dr = box(1.1, 2.1, 0.12, '#6b4a34', 0, 1.3, d / 2 + 0.02); dr.userData.tap = 'door'; g.add(dr); g.add(box(1.6, 0.12, 0.9, '#c7ccd2', 0, 0.06, d / 2 + 0.55)); }
             if (i < n - 1) { const r = stairOf(P, i); for (let k = 0; k < 10; k++) g.add(box(r.w, 0.3 * (k + 1), r.d / 10, '#a99a87', r.x, 0.25 + 0.15 * (k + 1), r.z + r.d / 2 - (k + 0.5) * r.d / 10)); }
             F.items.forEach(it => {
-                const m = furn(it, this.night); m.position.set(it.x, FT, it.z); m.userData.iidG = it.id; g.add(m);
+                const m = this.opt.miniature?miniatureFurniture(it,this.night):furn(it, this.night); m.position.set(it.x, FT, it.z); m.userData.iidG = it.id; g.add(m);
                 if (this.sel === it.id) { const [fw, fd] = footOf(it); g.add(box(fw + 0.2, 0.02, fd + 0.2, '#4a6fa5', it.x, FT + 0.01, it.z, { transparent: true, opacity: 0.45 })); }
             });
             if (this.night) { const pl = new THREE.PointLight(0xffc98a, 5, Math.max(w, d) * 1.5, 1.2); pl.position.set(0, 2.3, 0); g.add(pl); }
@@ -292,6 +304,7 @@ class House {
         const dim = t === 'night' ? 0.3 : t === 'dusk' ? 0.65 : 1, wet = (w === 'rain' || w === 'fog') ? 0.75 : w === 'cloud' ? 0.85 : 1;
         this.hemi.intensity = 1.6 * dim * wet + (t === 'night' ? 0.25 : 0); this.sun.intensity = (w === 'sun' ? 1.8 : 1.0) * dim;
         this.sun.color.set(t === 'dusk' ? '#ffc39a' : t === 'night' ? '#9fb3d9' : '#ffffff'); this.hemi.color.set(t === 'night' ? '#8ea2c8' : '#ffffff');
+        if(this.opt.miniature){const bg=t==='night'?'#343b50':t==='dusk'?'#e1caba':'#e8e2d6';this.scene.background.set(bg);this.scene.fog.color.set(bg);this.hemi.intensity=t==='night'?1.1:2;this.sun.intensity=t==='night'?.6:1.8;this.sun.color.set('#fff0d7');return;}
         const ground = cyl(70, 70, 0.4, snow ? '#eef2f6' : w === 'rain' ? '#7e9579' : '#9db38b', 0, -0.2, 0, 48); ground.castShadow = false; this.world.add(ground);
         const gw = new THREE.Group(); gw.rotation.y = rad(P.rot); this.world.add(gw);
         const path = box(1.4, 0.04, 9, snow ? '#d9dfe6' : '#c9c6bf', 0, 0.02, P.d / 2 + 5); path.castShadow = false; gw.add(path);
@@ -428,7 +441,7 @@ class House {
         const C = this.C, n = this.plan.floors.length, ty = this.view === 'all' ? Math.min(n * H, 12) * 0.45 : this.view * H + 1.2;
         C.ty += (ty - C.ty) * 0.15; C.ph = Math.max(0.08, Math.min(1.5, C.ph)); C.r = Math.max(7, Math.min(90, C.r));
         if (this.opt.spin && !this.edit) C.th += dt * 0.08;
-        const rr = C.r * (w / h < 1 ? 1.25 : 1);
+        const rr = C.r * (this.opt.miniature?Math.max(1,.95/(w/h)):(w / h < 1 ? 1.25 : 1));
         this.cam.position.set(rr * Math.sin(C.ph) * Math.sin(C.th), C.ty + rr * Math.cos(C.ph), rr * Math.sin(C.ph) * Math.cos(C.th)); this.cam.lookAt(0, C.ty, 0);
         if (this.flakes) { const p = this.flakes.geometry.attributes.position, a = p.array; if (this.flakes.userData.rain) { for (let i = 0; i < a.length; i += 6) { a[i + 1] -= dt * 18; a[i + 4] -= dt * 18; if (a[i + 4] < 0) { const y = 28 + Math.random() * 2; a[i + 1] = y; a[i + 4] = y - 0.7; } } } else for (let i = 0; i < a.length; i += 3) { a[i + 1] -= dt * 1.6; a[i] += Math.sin(now / 900 + i) * dt * 0.3; if (a[i + 1] < 0) a[i + 1] = 28 + Math.random() * 2; } p.needsUpdate = true; }
         (this.clouds || []).forEach(c => { c.position.x += dt * c.userData.v; if (c.position.x > 50) c.position.x = -50; });
@@ -453,5 +466,5 @@ class House {
     }
     dispose() { this.alive = false; cancelAnimationFrame(this.raf); Object.keys(this.avs).forEach(k => this.remove(k)); drop(this.house); drop(this.world); drop(this.fx); drop(this.items); this.r.dispose(); try { this.r.forceContextLoss(); } catch (e) {} }
 }
-window.GyHouse3D = { House, FURN, FURN_GROUPS, STYLES, ROOFS, KIND, defaultPlan, clean, place, clampItem, footOf, spotsOf, H };
+window.GyHouse3D = { House, FURN, FURN_GROUPS, STYLES, ROOFS, KIND, defaultPlan, miniaturePlan, clean, place, clampItem, footOf, spotsOf, H };
 })();

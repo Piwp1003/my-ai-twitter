@@ -577,7 +577,9 @@ ${existing ? `【已有角色（参考他们之间的关系）】\n${existing}\n
         const T = { list: '👥 NPC 列表', edit: (S.npcs.find(x => x.id === V.id) || {}).name || '新 NPC', gen: '✨ 生成 NPC', mix: '⚖️ 评论里的比例' };
         document.getElementById('gyNpcTitle').textContent = T[V.view] || T.list;
         if (V.view === 'edit') paintEdit(); else if (V.view === 'gen') paintGen(); else if (V.view === 'mix') paintMix(); else paintList();
+        window.gyConfirmedNpcUpdated?.(V.view);
     }
+    window.gyNpcLiveState = () => ({view:V.view,id:V.id,filter:V.f});
     window.gyNpcPaint = paint;
 
     const CSS = `

@@ -1,0 +1,41 @@
+
+.cat-kit-page .view-content,.cat-sticker-page .view-content{padding:24px 19px}
+.cat-collection-tabs,.cat-sticker-tabs{display:flex;gap:9px;margin-bottom:20px}
+.cat-collection-tabs button,.cat-sticker-tabs button{padding:9px 16px;background:#ffffffad;border:1px solid white;border-radius:12px;font-size:11px;color:#3c3322}
+.cat-collection-tabs .selected,.cat-sticker-tabs .selected{background:#5d4f36a8;color:#3f3624}
+.cat-collection-tools{display:flex;align-items:center;gap:14px;padding:0 3px 16px}
+.cat-collection-tools>div{flex:1;display:flex;gap:13px}
+.cat-collection-tools button{font-size:9px;color:#423826;padding:0}
+.cat-collection-tools button.selected{color:#3d3423}
+.cat-collection-tools .svg{width:15px;height:15px}
+.cat-kit-list{display:flex;flex-direction:column;gap:13px}
+.cat-kit-item{display:flex;align-items:flex-start;gap:13px;padding:18px 13px;background:#ffffffbf;border:1px solid white;border-radius:21px;width:100%;text-align:left}
+.cat-kit-token{width:43px;height:43px;display:grid;place-items:center;background:#84704c7a;border:1px solid white;border-radius:13px;flex-shrink:0}
+.cat-kit-token img{width:35px;height:35px;object-fit:contain}
+.cat-kit-item>div{flex:1;min-width:0}
+.cat-kit-item h3{font-size:12px;color:#322b1d;line-height:1.8;font-weight:400}
+.cat-kit-item h3 em{font-style:normal;font-size:7px;border:1px solid #554831;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle;color:#413725;white-space:nowrap}
+.cat-kit-item p{font-size:10px;line-height:1.9;color:#362e1f;margin-top:6px;overflow-wrap:anywhere}
+.cat-kit-item small{display:block;font-size:8px;color:#3d3423;margin-top:9px}
+.cat-kit-state{font-size:8px;color:#3e3423;border:1px solid #64553a;background:#937d557a;border-radius:7px;padding:4px 6px;white-space:nowrap;flex-shrink:0;margin-top:2px}
+.cat-kit-state.gone{color:#362e1f;background:transparent;border-style:dashed}
+.cat-kit-bottom,.cat-sticker-bottom{display:flex;justify-content:center;gap:17px;flex-wrap:wrap;margin:23px 0 10px}
+.cat-kit-bottom button,.cat-sticker-bottom button{font-size:10px;color:#403625;padding:9px 13px;background:#ffffffb0;border:1px solid white;border-radius:12px}
+.cat-sticker-tabs{gap:7px}
+.cat-sticker-tabs button{flex:1;padding:9px 5px;font-size:10px}
+.cat-sticker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 11px}
+.cat-sticker-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-width:0;padding:12px 7px;background:#ffffffad;border:1px solid white;border-radius:20px}
+.cat-sticker-grid img{width:67px;height:67px;object-fit:contain}
+.cat-sticker-grid span{max-width:100%;font-size:8px;color:#3f3524;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-sticker-detail{display:grid;place-items:center;min-height:175px;margin:5px 0 25px;background:radial-gradient(#6c5c3e3d 1px,transparent 1px);background-size:13px 13px}
+.cat-sticker-detail img{width:148px;height:148px;object-fit:contain}
+.cat-sticker-detail-actions{display:flex;gap:11px}
+.cat-sticker-detail-actions button{flex:1;padding:13px 10px;background:#ffffffb0;color:#423926;border:1px solid white;border-radius:13px;font-size:11px}
+.cat-sticker-detail-actions .selected{background:#65563a9c;color:#443a27}
+.cat-kaomoji-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cat-kaomoji-grid button{background:#ffffffb0;border:1px solid white;border-radius:18px;padding:25px 9px;font-size:13px;color:#453b28;letter-spacing:.5px}
+.cat-kaomoji-grid button:last-child{font-size:10px}
+.cat-conversation .bubble-row p.cat-sticker-bubble,.bubble-row p.cat-sticker-bubble{background:transparent;border:0;box-shadow:none;padding:0;max-width:115px}
+.cat-sticker-bubble img{height:99px;width:99px;object-fit:contain}
+@media(max-width:350px){.cat-kit-page .view-content,.cat-sticker-page .view-content{padding:20px 15px}.cat-kit-item{padding:16px 11px;gap:9px}.cat-kit-token{height:35px;width:35px}.cat-kit-token img{height:30px;width:30px}.cat-kit-state{font-size:7px;padding:4px}.cat-kit-item h3{font-size:11px}.cat-kit-item p{font-size:9px}.cat-sticker-grid{gap:12px 9px}.cat-sticker-grid img{height:56px;width:56px}.cat-sticker-grid button{border-radius:17px;padding:11px 5px}.cat-kaomoji-grid button{font-size:11px;padding:22px 6px}}
+

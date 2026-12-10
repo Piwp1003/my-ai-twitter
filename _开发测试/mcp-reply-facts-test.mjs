@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';import {setup} from './mcp-cancel-test.mjs';
+import {readForegroundFixture} from './_foreground-mcp-fixture.mjs';
 let checks=0;
 async function run(name,value,{remote=false,modelError=false}={}){
- const x=setup('none');x.c.plus={android:{}};let n=0;
+ const x=setup('none',false,readForegroundFixture('99-mcp.js'));x.c.plus={android:{}};let n=0;
  x.c.gyMcpState().servers.splice(0,1,{id:'phone',kind:remote?'http':'builtin',url:'https://mcp.invalid',tools:[{name,inputSchema:{type:'object',properties:{}}}]});
  x.c.gysPh={mcp:{inspectScreen:()=>value}};x.c.gyMeituan={search:()=>value};x.c.gyMeituanCheckout={read:()=>value};x.c.gyMeituanOrders={read:()=>value};
  const original=x.c.smartFetch;

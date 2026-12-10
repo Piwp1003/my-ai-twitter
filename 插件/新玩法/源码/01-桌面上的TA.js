@@ -36,6 +36,8 @@ function moodNow(c) {
     return '默认';
 }
 function imgOf(c) {
+    if(C.source==='avatar')return '';
+    if(C.source==='sprite'&&window.gySpriteData){const v=gySpriteData().chars[String(c?.id)];const a=v?.sprites?.find(s=>s.mood===(v.face||'默认'))||v?.sprites?.[0];if(a)return a.src;}
     const p = perOf(c);
     if (p && p.imgs && p.imgs.length) { const m = moodNow(c), L = p.imgs.filter(x => x.mood === m); const D2 = p.imgs.filter(x => x.mood === '默认'); return (X.pick(L.length ? L : D2.length ? D2 : p.imgs) || {}).src || ''; }
     return (C.imgAll && C.img) || '';   // 没传立绘的角色：用 TA 自己的头像（除非你勾了「所有人共用一张」）
@@ -68,6 +70,8 @@ function bubble(t, ms) {
     try { if (window.gyDesk && C.desk && C.on) window.gyDesk.petSay(t); } catch (e) {}
     clearTimeout(b.__t); b.__t = setTimeout(() => b.classList.remove('on'), ms || Math.max(4000, t.length * 280));
 }
+window.gyxPetData = () => C;
+window.gyxPetApply = async patch => {Object.assign(C,patch);await S.set('cfg',C);paint();desk();};
 window.gyxPetSay = bubble;
 window.gyxPetWho = () => who();   // 304：🗣️ 小人的声音要知道桌面上是谁
 window.gyxPetImgOf = c => { try { return imgOf(c) || (c && c.avatarImg) || ''; } catch (e) { return (c && c.avatarImg) || ''; } };   // 合照等插件用：这个角色此刻的立绘

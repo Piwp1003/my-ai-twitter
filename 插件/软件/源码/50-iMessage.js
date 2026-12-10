@@ -11,6 +11,9 @@ let D = { th: {}, cfg: { keep: 600 }, focus: '', last: {} };
 const saveD = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => ST.set('d', D), 300); }; })();
 const BUSY = {};
 const M = window.gysIm = {};
+const IM_DRAFT = {}, IM_TRANSCRIPT = {};
+let IM_PLUS = '', IM_INFO = '';
+const imPair = m => window.GYPostBilingual ? GYPostBilingual.split(m) : { original: String(m.text || ''), translation: typeof m.translation === 'string' ? m.translation : '' };
 const TAPS = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
 const BFX = [['slam', '猛击'], ['loud', '大声'], ['gentle', '轻声'], ['ink', '隐形墨水']];
 const SFX = [['balloons', '🎈 气球'], ['confetti', '🎊 五彩纸屑'], ['love', '❤️ 爱心'], ['lasers', '🌈 激光'], ['fireworks', '🎆 烟花'], ['celebration', '✨ 庆祝']];
@@ -169,18 +172,18 @@ const isViewing = id => { const v = G.isOpen(APP) && G.top(APP); return !!(v && 
 
 /* ---------------- 列表 ---------------- */
 let Q = '';
-function head() { return `<div class="gys-hd im-hd"><span class="gys-bk" onclick="GYS.close('${APP}')">${G.ic('back', 22)}</span><span class="im-edit" onclick="gysIm.listMenu()">${D.focus ? FOCI.find(f => f[0] === D.focus)[1].split(' ')[0] + ' ' : ''}编辑</span><span class="gys-hr"><span onclick="gysIm.compose()">${G.ic('compose', 24)}</span></span></div>`; }
+function head() { return `<div class="gys-hd im-hd"><button type="button" class="gys-bk" aria-label="关闭信息" onclick="GYS.close('${APP}')">${G.ic('back', 22)}</button><button type="button" class="im-edit" onclick="gysIm.listMenu()">${D.focus ? FOCI.find(f => f[0] === D.focus)[1].split(' ')[0] + ' ' : ''}编辑</button><span class="gys-hr"><button type="button" aria-label="新信息" onclick="gysIm.compose()">${G.ic('compose', 24)}</button></span></div>`; }
 function list() {
     const ts = Object.values(D.th).filter(t => t.msgs.length || t.kind === 'group').filter(t => !Q || thName(t).indexOf(Q) >= 0 || t.msgs.some(m => (m.text || '').indexOf(Q) >= 0)).sort((a, b) => b.at - a.at);
     const pins = ts.filter(t => t.pin), rest = ts.filter(t => !t.pin);
     return `<div class="im-big">信息${D.focus ? `<small>${esc(FOCI.find(f => f[0] === D.focus)[1])}</small>` : ''}</div>
       <div class="im-search"><input placeholder="🔍 搜索" value="${esc(Q)}" oninput="gysIm.q(this.value)"></div>
       ${pins.length ? `<div class="im-pins">${pins.map(t => `<div onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : ''}${thAv(t, 64)}<b>${esc(thName(t))}</b></div>`).join('')}</div>` : ''}
-      ${rest.map(t => { const m = t.msgs.slice(-1)[0]; return `<div class="im-row" onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : '<i class="im-dot off"></i>'}${thAv(t, 46)}<div><div class="im-rt"><b>${esc(thName(t))}</b><small>${m ? timeShort(m.at) : ''} ›</small></div><em>${t.typing ? '正在输入…' : m ? esc(preview(t, m)) : '新群聊'}</em></div>${t.mute ? '<span class="im-mute">🔕</span>' : ''}</div>`; }).join('')}
+      ${rest.map(t => { const m = t.msgs.slice(-1)[0]; return `<div class="im-row${G.top(APP)?.id === 'th_' + t.id ? ' selected' : ''}" data-thread="${esc(t.id)}" onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : '<i class="im-dot off"></i>'}${thAv(t, 46)}<div><div class="im-rt"><b>${esc(thName(t))}</b><small>${m ? timeShort(m.at) : ''} ›</small></div><em>${t.typing ? '正在输入…' : m ? esc(preview(t, m)) : '新群聊'}</em></div>${t.mute ? '<span class="im-mute">🔕</span>' : ''}</div>`; }).join('')}
       ${!ts.length ? `<div class="gys-empty">还没有信息<br><span class="gys-btn" onclick="gysIm.compose()">✏️ 新信息</span></div>` : ''}
       <div class="im-tip">长按（电脑上右键）一行可以置顶、静音、删除</div>`;
 }
-function preview(t, m) { const who = t.kind === 'group' && m.from !== 'me' && m.from !== 'sys' ? nameOf(m.from) + '：' : ''; if (m.unsent) return (m.from === 'me' ? '你' : nameOf(m.from)) + '撤回了一条信息'; return who + ({ img: '照片', loc: '📍 位置', sticker: m.text, checkin: '报平安', voice: '🎙️ 语音', memoji: '拟我表情', hand: '✍️ 手写', touch: '数字触感', cash: '💵 Apple Cash', live: '📍 正在共享位置', locreq: '📍 请求位置', game: '🎮 ' + (GAMES[m.kind] || '小游戏'), song: '🎵 ' + (m.title || '歌'), post: '🔗 ' + ((G.APPS[(m.card || {}).app] || {}).n || '分享') + (m.card && m.card.kind ? '·' + m.card.kind : ''), ftmsg: '📹 FaceTime 留言' }[m.t] || (m.fx === 'ink' ? '（以隐形墨水发送）' : m.text)); }
+function preview(t, m) { const who = t.kind === 'group' && m.from !== 'me' && m.from !== 'sys' ? nameOf(m.from) + '：' : ''; if (m.unsent) return (m.from === 'me' ? '你' : nameOf(m.from)) + '撤回了一条信息'; return who + ({ img: '照片', contact: '共享的联系人', loc: '📍 位置', sticker: m.text, checkin: '报平安', voice: '🎙️ 语音', memoji: '拟我表情', hand: '✍️ 手写', touch: '数字触感', cash: '💵 Apple Cash', live: '📍 正在共享位置', locreq: '📍 请求位置', game: '🎮 ' + (GAMES[m.kind] || '小游戏'), song: '🎵 ' + (m.title || '歌'), post: '🔗 ' + ((G.APPS[(m.card || {}).app] || {}).n || '分享') + (m.card && m.card.kind ? '·' + m.card.kind : ''), ftmsg: '📹 FaceTime 留言' }[m.t] || (m.fx === 'ink' ? '（以隐形墨水发送）' : m.text)); }
 function timeShort(t) { const d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return G.hm(t); if (n - d < 2 * 86400e3 && n.getDate() !== d.getDate()) return '昨天'; if (n - d < 7 * 86400e3) return '星期' + '日一二三四五六'[d.getDay()]; return (d.getMonth() + 1) + '/' + d.getDate(); }
 M.q = v => { Q = v; G.repaint(APP); const i = document.querySelector('#gys_imsg .im-search input'); if (i) { i.focus(); i.selectionStart = i.selectionEnd = i.value.length; } };
 M.rowMenu = async id => {
@@ -213,11 +216,13 @@ M.mkGroup = () => {
 let REP = {}, FX = {};
 M.open = id => {
     const t = thOf(id); if (!t) return; t.unread = 0; saveD();
-    G.push(APP, { id: 'th_' + id, title: '', cls: 'im-thb', html: () => thHtml(id), foot: () => footHtml(id), after: r => { afterTh(r, id); } });
+    IM_PLUS = ''; IM_INFO = '';
+    const view = { id: 'th_' + id, title: '', cls: 'im-thb', html: () => thHtml(id), foot: () => footHtml(id), after: r => { afterTh(r, id); } };
+    if (G.top(APP)?.id?.startsWith('th_')) G.replace(APP, view); else G.push(APP, view);
 };
 function afterTh(r, id) {
     const t = thOf(id); if (!t) return;
-    const h = r.querySelector('.gys-hd'); if (h && !h.querySelector('.im-th')) { const b = h.querySelector('b'); if (b) b.outerHTML = `<div class="im-th" onclick="gysIm.info('${id}')">${thAv(t, 38)}<span>${esc(thName(t))} ›</span></div>`; }
+    const h = r.querySelector('.gys-hd'); if (h && !h.querySelector('.im-th')) { const b = h.querySelector('b'); if (b) b.outerHTML = `<button type="button" class="im-th" onclick="gysIm.info('${id}')">${thAv(t, 38)}<span><b>${esc(thName(t))} ›</b><small>${t.kind === 'dm' ? esc(phoneOf(t.who)) : (t.members.length + 1) + ' 位成员'}</small></span></button>`; const right = h.querySelector('.gys-hr'); if (right) right.innerHTML = `${t.kind === 'dm' ? `<button type="button" aria-label="FaceTime" onclick="gysIm.ftMenu('${t.who}')">${imIcon('video')}</button>` : ''}<button type="button" class="im-info-button" aria-label="对话详情" onclick="gysIm.info('${id}')">${imIcon('info')}</button>`; }
     const body = r.querySelector('.gys-body'); const n = t.msgs.length + (t.typing ? 1000 : 0) + Object.values(REP).length; if (body && r.__imN !== id + n) { body.scrollTop = body.scrollHeight; r.__imN = id + n; }
     r.querySelectorAll('[data-mid]').forEach(el => {
         if (el.__im) return; el.__im = 1; let tm = null;
@@ -233,7 +238,7 @@ const PLAYED = {};
 function thHtml(id) {
     const t = thOf(id); if (!t) return '';
     let h = '', lastAt = 0, lastFrom = '';
-    if (t.kind === 'dm') h += `<div class="im-head">${G.av(APP, t.who, 64)}<b>${esc(nameOf(t.who))}</b><small>iMessage · ${esc(phoneOf(t.who))}</small></div>`;
+    h += `<div class="im-service">${t.sms ? '短信' : 'iMessage'}</div>`;
     const myLast = t.msgs.filter(m => m.from === 'me' && !m.unsent).slice(-1)[0];
     t.msgs.forEach((m, i) => {
         if (m.at - lastAt > 15 * 60e3) { h += `<div class="im-time">${dayStr(m.at)}</div>`; lastFrom = ''; }
@@ -244,7 +249,7 @@ function thHtml(id) {
         if (m.unsent) { h += `<div class="im-sys">${me ? '你' : esc(nameOf(m.from))}撤回了一条信息</div>`; lastFrom = ''; return; }
         if (t.kind === 'group' && !me && lastFrom !== m.from) h += `<div class="im-gname">${esc(nameOf(m.from))}</div>`;
         const rp = m.reply && msgOf(t, m.reply);
-        h += `<div class="im-m ${me ? 'me' : 'ta'}${tail ? ' tail' : ''}">${t.kind === 'group' && !me ? (tail ? G.av(APP, m.from, 28) : '<span class="im-avsp"></span>') : ''}<div class="im-mc">
+        h += `<div class="im-m ${me ? 'me' : 'ta'}${tail ? ' tail' : ''}${Object.keys(m.react || {}).length ? ' im-reacted' : ''}">${t.kind === 'group' && !me ? (tail ? G.av(APP, m.from, 28) : '<span class="im-avsp"></span>') : ''}<div class="im-mc">
           ${rp ? `<div class="im-rq" onclick="gysIm.jump('${id}','${rp.id}')">${esc(rp.from === 'me' ? '你' : nameOf(rp.from))}：${esc(rp.t === 'text' ? rp.text : preview(t, rp)).slice(0, 40)}</div>` : ''}
           ${bubble(t, m)}
           ${Object.keys(m.react || {}).length ? `<div class="im-tb">${Object.values(m.react).map(e => `<i>${e}</i>`).join('')}</div>` : ''}
@@ -266,7 +271,8 @@ function bubble(t, m) {
     if (m.t === 'sticker') return `<div class="im-stk" data-mid="${m.id}">${esc(m.text)}</div>`;
     if (m.t === 'loc') return `<div class="im-loc" data-mid="${m.id}"><div class="im-map"><i>📍</i></div><b>${esc(m.text)}</b><small>${me ? '我的位置' : esc(nameOf(m.from)) + '的位置'}</small></div>`;
     if (m.t === 'checkin') return ckCard(t, m);
-    if (m.t === 'voice') return `<div class="im-b ${me ? 'me' : 'ta'}${t.sms && me ? ' sms' : ''} im-voice" data-mid="${m.id}" onclick="gysIm.play('${t.id}','${m.id}')"><span class="im-vp">▶︎</span><span class="im-wave">${wave(m, 22)}</span><em>${durS(m.sec || Math.max(1, Math.round((m.text || '').length / 4)))}</em></div>${m.text ? `<div class="im-vtx">${esc(m.text)}</div>` : ''}`;
+    if (m.t === 'voice') return `<div class="im-b ${me ? 'me' : 'ta'}${t.sms && me ? ' sms' : ''} im-voice" data-mid="${m.id}" onclick="gysIm.play('${t.id}','${m.id}')"><span class="im-vp">▶︎</span><span class="im-wave">${wave(m, 22)}</span><em>${durS(m.sec || Math.max(1, Math.round((m.text || '').length / 4)))}</em></div>${IM_TRANSCRIPT[m.id] ? `<div class="im-vtx">${esc(imPair(m).original || '这条语音暂无文字内容')}<button type="button" onclick="gysIm.transcribe('${t.id}','${m.id}')">收起文字</button></div>` : ''}`;
+    if (m.t === 'contact') return `<div class="im-contact-message" data-mid="${m.id}" onclick="gysIm.card('${esc(m.contact)}')"><div>${G.av(APP, m.contact, 38)}<span><b>${esc(nameOf(m.contact))}</b><small>${esc(phoneOf(m.contact))}</small></span></div><button type="button">查看联系人</button></div>`;
     if (m.t === 'memoji') return `<div class="im-memo" data-mid="${m.id}">${G.av(APP, m.from, 92)}<i>${esc(m.face || '😊')}</i></div>`;
     if (m.t === 'hand') return handHtml(m);
     if (m.t === 'touch') return touchHtml(m);
@@ -278,7 +284,8 @@ function bubble(t, m) {
     if (m.t === 'post') return postHtml(m);
     if (m.t === 'ftmsg') return `<div class="im-ftm" data-mid="${m.id}" onclick="this.classList.add('played')"><span class="im-ftp">📹</span><div><b>FaceTime 留言</b><small>${me ? '我' : esc(nameOf(m.from))} · 轻点播放</small></div><em class="im-ftt">${esc(m.text || '')}</em></div>`;
     const f = m.fmt || {}, tf = m.tfx ? ' tfx-' + m.tfx : '';
-    return `<div class="${cls}${t.sms && me ? ' sms' : ''}${tf}${f.b ? ' fb' : ''}${f.i ? ' fi' : ''}${f.u ? ' fu' : ''}${f.s ? ' fs' : ''}" data-mid="${m.id}" ${m.fx === 'ink' ? 'onclick="this.classList.toggle(\'open\')"' : ''}>${fmtHtml(m)}</div>${linkCard(m)}`;
+    const pair = imPair(m);
+    return `<div class="${cls}${t.sms && me ? ' sms' : ''}${tf}${f.b ? ' fb' : ''}${f.i ? ' fi' : ''}${f.u ? ' fu' : ''}${f.s ? ' fs' : ''}" data-mid="${m.id}" ${m.fx === 'ink' ? 'onclick="this.classList.toggle(\'open\')"' : ''}>${fmtHtml(Object.assign({}, m, {text:pair.original}))}</div>${pair.translation ? `<div class="im-translation"><div>${esc(pair.translation)}</div><small>译文</small></div>` : ''}${linkCard(m)}`;
 }
 const bg = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h},55%,75%),hsl(${(h + 40) % 360},60%,62%))`; };
 function ckCard(t, m) {
@@ -290,7 +297,7 @@ function footHtml(id) {
     const t = thOf(id); if (!t) return ''; const rp = REP[id] && msgOf(t, REP[id]);
     return `<div class="im-in">${rp ? `<div class="im-rpbar">回复 ${esc(rp.from === 'me' ? '自己' : nameOf(rp.from))}：${esc((rp.text || preview(t, rp)).slice(0, 30))}<i onclick="gysIm.unreply('${id}')">✕</i></div>` : ''}${FX[id] ? `<div class="im-rpbar">✨ 将以「${esc(FXN[FX[id]].replace(/^\S+\s/, ''))}」发送<i onclick="gysIm.fxClear('${id}')">✕</i></div>` : ''}
       ${FMT[id] && (FMT[id].b || FMT[id].i || FMT[id].u || FMT[id].s || FMT[id].tfx) ? `<div class="im-rpbar">Aa ${['b', 'i', 'u', 's'].filter(k => FMT[id][k]).map(k => ({ b: '粗体', i: '斜体', u: '下划线', s: '删除线' })[k]).concat(FMT[id].tfx ? ['动态：' + TFXN[FMT[id].tfx]] : []).join(' · ')}<i onclick="gysIm.fmtClr('${id}')">✕</i></div>` : ''}
-      <div class="im-inr"><span class="im-plus" onclick="gysIm.plus('${id}')">＋</span><div class="im-pill"><input id="imIn" placeholder="${t.sms ? '短信' : 'iMessage'}" oninput="gysIm.__typing(this)" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysIm.send('${id}')"><span class="im-aa" onclick="gysIm.fmtMenu('${id}')" title="文字格式">Aa</span><span class="im-fxb" onclick="gysIm.fxMenu('${id}')" title="发送特效">✨</span><span class="im-mic" onclick="gysIm.rec('${id}')" title="语音">${G.ic('mic', 20)}</span><span class="im-send${t.sms ? ' sms' : ''}" onclick="gysIm.send('${id}')">↑</span></div></div></div>`;
+      ${IM_PLUS === id ? imApps(t) : ''}<div class="im-inr"><button type="button" class="im-plus" aria-label="更多功能" aria-expanded="${IM_PLUS === id}" onclick="gysIm.plus('${id}')">＋</button><div class="im-pill${IM_DRAFT[id]?.trim() ? ' has' : ''}"><textarea id="imIn" data-im-thread="${esc(id)}" rows="1" aria-label="信息内容" placeholder="${t.sms ? '短信' : 'iMessage'}" oninput="gysIm.__typing(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();gysIm.send('${id}')}">${esc(IM_DRAFT[id] || '')}</textarea><button type="button" class="im-mic" onclick="gysIm.rec('${id}')" aria-label="录制语音">${G.ic('mic', 20)}</button><button type="button" class="im-send${t.sms ? ' sms' : ''}" aria-label="发送" onclick="gysIm.send('${id}')">↑</button></div></div><div class="im-composer-tools"><span>Enter 发送 · Shift + Enter 换行</span><button type="button" onclick="gysIm.fmtMenu('${id}')" aria-label="文字格式">Aa</button><button type="button" onclick="gysIm.fxMenu('${id}')" aria-label="发送特效">✧</button></div></div>`;
 }
 M.unreply = id => { delete REP[id]; G.repaint(APP); };
 M.fmtClr = id => { delete FMT[id]; G.repaint(APP); };
@@ -300,7 +307,7 @@ const AUTO_FX = [[/生日快乐/, 'balloons'], [/恭喜|祝贺/, 'confetti'], [/
 M.send = async (id, opt) => {
     const t = thOf(id), inp = document.getElementById('imIn'); if (!t || !inp) return;
     const send = document.querySelector('#gys_imsg .im-send'); if (send && send.__long) { send.__long = 0; return; }
-    const tx = inp.value.trim(); if (!tx) return; inp.value = '';
+    const tx = inp.value.trim(); if (!tx) return; inp.value = ''; IM_DRAFT[id] = ''; IM_PLUS = '';
     let fx = FX[id] || ''; if (!fx) { const a = AUTO_FX.find(([re, f]) => f && re.test(tx)); if (a) fx = a[1]; }
     const fm = FMT[id] || {}; const m = addMsg(t, { from: 'me', text: tx.slice(0, 2000), reply: REP[id] || '', fx: t.sms ? '' : fx, urgent: opt && opt.urgent, fmt: (fm.b || fm.i || fm.u || fm.s) ? { b: fm.b, i: fm.i, u: fm.u, s: fm.s } : null, tfx: t.sms ? '' : fm.tfx || '' });
     delete REP[id]; delete FX[id]; delete FMT[id]; G.repaint(APP); if (fx) playFx(m);
@@ -318,7 +325,7 @@ M.urgent = async id => { const t = thOf(id); if (!t) return; X.toast('🔔 仍�
 M.msgMenu = (id, mid) => {
     const t = thOf(id), m = t && msgOf(t, mid); if (!m || m.unsent) return;
     const me = m.from === 'me', age = Date.now() - m.at;
-    const ops = [['reply', '↩︎ 回复'], ['copy', '📋 拷贝']].concat(me && m.t === 'text' && age < 15 * 60e3 ? [['edit', '✏️ 编辑']] : [], me && age < 2 * 60e3 ? [['unsend', '↶ 撤回']] : [], [['del', '🗑️ 删除（只删我这边）']]);
+    const ops = [['reply', '↩︎ 回复'], ['copy', '📋 拷贝']].concat(m.t === 'voice' ? [['transcribe', IM_TRANSCRIPT[mid] ? '收起文字' : '转文字']] : [], me && m.t === 'text' && age < 15 * 60e3 ? [['edit', '✏️ 编辑']] : [], me && age < 2 * 60e3 ? [['unsend', '↶ 撤回']] : [], [['del', '🗑️ 删除（只删我这边）']]);
     const d = document.createElement('div'); d.className = 'im-ov';
     d.innerHTML = `<div class="im-ovin ${me ? 'me' : 'ta'}"><div class="im-taps">${TAPS.concat((m.react || {}).me && !TAPS.includes(m.react.me) ? [m.react.me] : []).map(e => `<i class="${(m.react || {}).me === e ? 'on' : ''}" data-e="${e}">${e}</i>`).join('')}<i data-more="1" class="im-more">＋</i></div><div class="im-ovb">${bubble(t, m)}</div><div class="im-ovm">${ops.map(([k, n]) => `<div data-k="${k}">${n}</div>`).join('')}</div></div>`;
     d.onclick = async e => {
@@ -326,7 +333,8 @@ M.msgMenu = (id, mid) => {
         if (e.target.getAttribute('data-more')) { d.remove(); const j = await chooser(MORE, '用任意表情回应'); if (j == null) return; em = MORE[j]; }
         else { if (!em && !k && e.target !== d) return; d.remove(); }
         if (em) { m.react = m.react || {}; if (m.react.me === em) delete m.react.me; else m.react.me = em; saveD(); G.repaint(APP); if (!me && t.kind === 'dm' && Math.random() < 0.25) setTimeout(() => taReply(t, `她给你那句「${(m.text || '').slice(0, 20)}」贴了 ${em}`), 2500); return; }
-        if (k === 'reply') { REP[id] = mid; G.repaint(APP); setTimeout(() => { const i = document.getElementById('imIn'); if (i) i.focus(); }, 30); }
+        if (k === 'transcribe') M.transcribe(id, mid);
+        else if (k === 'reply') { REP[id] = mid; G.repaint(APP); setTimeout(() => { const i = document.getElementById('imIn'); if (i) i.focus(); }, 30); }
         else if (k === 'copy') { try { navigator.clipboard.writeText(m.text || ''); X.toast('拷贝好了', ''); } catch (er) {} }
         else if (k === 'edit') { const v = await G.input('编辑信息（对方会看到「已编辑」）', m.text); if (v && v.trim() && v !== m.text) { (m.edits = m.edits || []).push({ text: m.text, at: Date.now() }); m.text = v.trim().slice(0, 2000); m.edited = Date.now(); saveD(); G.repaint(APP); if (t.kind === 'dm' && m.st === 'read' && Math.random() < 0.5) setTimeout(() => taReply(t, `她把刚才那句从「${m.edits[m.edits.length - 1].text}」改成了「${m.text}」（你看到了「已编辑」）`), 2000); } }
         else if (k === 'unsend') { if (m.st === 'read') m.seenText = m.text; m.unsent = Date.now(); saveD(); G.repaint(APP); X.toast('↶ 撤回了', m.st === 'read' ? X.v('不过 TA 好像已经看到了……', 'TA 已读过了') : ''); if (t.kind === 'dm' && m.st === 'read' && Math.random() < 0.6) setTimeout(() => taReply(t, `她撤回了一条，但你已经看到了，写的是「${m.seenText}」`), 2500); }
@@ -338,10 +346,9 @@ M.edits = (id, mid) => { const t = thOf(id), m = t && msgOf(t, mid); if (!m) ret
 
 /* ---------------- 特效 ---------------- */
 M.fxMenu = async id => {
-    const opts = ['不用特效'].concat(BFX.map(([k, n]) => '气泡 · ' + n), SFX.map(([k, n]) => '屏幕 · ' + n));
-    const i = await chooser(opts, '以特效发送（长按 ↑ 也能打开）'); if (i == null) return;
-    const keys = [''].concat(BFX.map(x => x[0]), SFX.map(x => x[0]));
-    if (keys[i]) FX[id] = keys[i]; else delete FX[id];
+    if (!thOf(id)) return;
+    const fx = await imEffects(id); if (fx == null) return;
+    if (fx) FX[id] = fx; else delete FX[id];
     G.repaint(APP); const inp = document.getElementById('imIn'); if (inp && inp.value.trim()) M.send(id);
 };
 M.replay = (id, mid) => { const t = thOf(id), m = t && msgOf(t, mid); if (m) playFx(m, true); };
@@ -365,9 +372,14 @@ function playFx(m, force) {
 }
 
 /* ---------------- ⊕：照片 / 位置 / 报平安 / 稍后发送 / 贴纸 ---------------- */
-M.plus = async id => {
-    const t = thOf(id); const ops = [['📷 照片', 'pic'], ['🎵 分享一首歌', 'song'], ['🖼️ 共享相簿', 'album'], ['😊 拟我表情', 'memo'], ['🫶 贴纸', 'stk'], ['✍️ 手写', 'hand'], ['💓 数字触感', 'touch'], ['🎙️ 语音', 'rec'], ['💵 Apple Cash', 'cash'], ['📍 共享位置 / 请求位置', 'share'], ['📌 发送我现在的位置', 'loc'], ['🛡️ 报平安', 'ck'], ['🕒 稍后发送', 'sched'], ['🎮 小游戏', 'game']].filter(x => !(t.sms && ['memo', 'hand', 'touch', 'cash', 'share', 'game', 'song', 'album'].includes(x[1])));
-    const i = await chooser(ops.map(x => x[0])); if (i == null) return; const k0 = ops[i][1];
+const IM_APPS = [['pic','照片','photo'],['rec','音频','mic'],['stk','贴纸','smile'],['loc','位置','pin'],['ck','报平安','check'],['sched','稍后发送','clock'],['cash','Apple Cash','wallet'],['fx','发送特效','star'],['contact','联系人','person'],['game','小游戏','game'],['hand','手写','edit'],['touch','Digital Touch','heart'],['memo','拟我表情','smile'],['song','分享歌曲','music'],['album','共享相簿','photo'],['share','共享位置','pin'],['fmt','文字格式','edit']];
+const imAllowed = t => IM_APPS.filter(x => !(t.sms && ['memo','hand','touch','cash','share','game','song','album','fx'].includes(x[0])));
+function imApps(t) { return `<div class="im-apps" aria-label="更多功能">${imAllowed(t).map(([key,label,icon])=>`<button type="button" data-im-action="${key}" onclick="gysIm.act('${t.id}','${key}')"><span>${imIcon(icon)}</span><small>${label}</small></button>`).join('')}</div>`; }
+M.plus = id => { if (!thOf(id)) return; IM_PLUS = IM_PLUS === id ? '' : id; G.repaint(APP); };
+M.act = async (id,k0) => {
+    const t = thOf(id); if (!t || !imAllowed(t).some(x=>x[0]===k0)) return;
+    IM_PLUS = ''; G.repaint(APP);
+    if (k0 === 'fx') return M.fxMenu(id); if (k0 === 'fmt') return M.fmtMenu(id); if (k0 === 'contact') return M.sendContact(id);
     if (k0 === 'song') return M.song(id); if (k0 === 'album') return M.album(id);
     if (k0 === 'pic') G.pickImgs(4, L => { L.forEach(src => addMsg(t, { from: 'me', t: 'img', img: src })); G.repaint(APP); afterSend(t); });
     else if (k0 === 'loc') { const v = await G.input('你在哪？', G.prof(APP, 'me').loc || ''); if (!v) return; addMsg(t, { from: 'me', t: 'loc', text: X.plain(v).slice(0, 40) }); G.repaint(APP); afterSend(t); }
@@ -402,19 +414,21 @@ function schedTick() { Object.values(D.th).forEach(t => { const due = (t.sched |
 /* ---------------- 名片 / 群信息 ---------------- */
 M.info = id => {
     const t = thOf(id); if (!t) return;
+    if (G.viewportWidth() >= 900 && t.kind === 'dm' && G.top(APP)?.id === 'th_' + id) { IM_INFO = IM_INFO === id ? '' : id; G.repaint(APP); return; }
     if (t.kind === 'group') return G.push(APP, { title: '群聊信息', html: () => `<div class="im-card">${thAv(t, 90)}<h3>${esc(thName(t))}</h3><div class="im-cbtns"><span onclick="gysIm.gEdit('${id}')">✏️<em>改名 / 头像</em></span></div></div>
       <div class="im-sech">${t.members.length + 1} 位成员</div>${t.members.map(w => `<div class="im-urow" onclick="gysIm.card('${w}')">${G.av(APP, w, 36)}<b>${esc(nameOf(w))}</b><span>›</span></div>`).join('')}<div class="im-urow"><span class="gys-av e" style="width:36px;height:36px;background:#8e8e93">我</span><b>我</b></div>
       <div class="im-list"><div onclick="gysIm.gAdd('${id}')">＋ 添加成员</div><div onclick="gysIm.toggle('${id}','mute')">${t.mute ? '🔔 取消隐藏提醒' : '🔕 隐藏提醒'}</div><div class="red" onclick="gysIm.leave('${id}')">离开此对话</div></div>` });
     M.card(t.who);
 };
-M.card = w => {
-    G.push(APP, { id: 'card_' + w, title: '', html: () => { const p = G.prof(APP, w), c = charOfW(w); return `<div class="im-card">${G.av(APP, w, 96)}<h3>${esc(nameOf(w))}</h3>
+M.card = w => G.push(APP, { id: 'card_' + w, title: '联系人', html: () => imContactHtml(w) });
+function imContactHtml(w) {
+    const p = G.prof(APP, w), c = charOfW(w); return `<div class="im-card">${G.av(APP, w, 96)}<h3>${esc(nameOf(w))}</h3>
       <div class="im-cbtns"><span onclick="gysIm.open('${dmOf(w).id}')">💬<em>信息</em></span>${c && typeof window.gyCallStart === 'function' ? `<span onclick="gysIm.call('${w}')">📞<em>电话</em></span><span onclick="gysIm.ftMenu('${w}')">📹<em>FaceTime</em></span>` : ''}</div>${c ? `<div class="im-crow" onclick="gysIm.album('${dmOf(w).id}')"><small>🖼️ 共享相簿</small><b>${((dmOf(w).album) || []).length} 张 ›</b></div>` : ''}</div>
       <div class="im-list"><div><small>手机</small><b>${esc(phoneOf(w))}</b></div>${p.bio ? `<div><small>备注</small><b>${esc(p.bio)}</b></div>` : ''}
         ${c ? `<div onclick="gysIm.callMe('${w}')"><small>TA 手机里给你存的名字</small><b>${p.callMe ? esc(p.callMe) : BUSY['cm' + w] ? '⏳ 偷看中…' : '👀 点一下偷看'}</b></div>` : ''}
         ${G.linksOf(APP, w).map(([k, h]) => `<div><small>${G.APPS[k].ico} ${G.APPS[k].n}</small><b>${esc(h)}</b></div>`).join('')}</div>
-      <div class="im-list"><div onclick="gysIm.smsTog('${w}')">${(D.th[w] || {}).sms ? '💬 改回 iMessage' : '🟢 以短信发送（绿色气泡）'}</div><div onclick="gysIm.rrTog('${w}')">TA 的已读回执：${rrTa(w) ? '开着（你能看到「已读」）' : '关着（只显示「已送达」）'}</div><div onclick="gysIm.editCard('${w}')">✏️ 编辑联系人（名字、照片、手机号、备注）</div></div>`; } });
-};
+      <div class="im-list"><div onclick="gysIm.smsTog('${w}')">${(D.th[w] || {}).sms ? '💬 改回 iMessage' : '🟢 以短信发送（绿色气泡）'}</div><div onclick="gysIm.rrTog('${w}')">TA 的已读回执：${rrTa(w) ? '开着（你能看到「已读」）' : '关着（只显示「已送达」）'}</div><div onclick="gysIm.editCard('${w}')">✏️ 编辑联系人（名字、照片、手机号、备注）</div></div>`;
+}
 M.smsTog = w => { const t = dmOf(w); t.sms = !t.sms; addMsg(t, { from: 'sys', text: t.sms ? '以后用短信发送' : '已改回 iMessage' }); G.repaint(APP); };
 M.rrTog = w => { const p = G.prof(APP, w); p.rr = !rrTa(w); G.save(); G.repaint(APP); };
 M.editCard = w => G.editProf(APP, w, [['phone', '手机号', '+86 1xx xxxx xxxx'], ['callMe', 'TA 给你存的名字', '比如：❤️小雨']]);
@@ -456,7 +470,7 @@ M.fmtMenu = id => {
     d.onclick = e => { const el = e.target.closest('[data-f],[data-t],[data-x]'); if (!el && e.target !== d) return; if (!el || el.getAttribute('data-x')) { d.remove(); G.repaint(APP); return; } if (el.getAttribute('data-f')) { const k = el.getAttribute('data-f'); f[k] = !f[k]; } else f.tfx = el.getAttribute('data-t'); d.innerHTML = draw(); };
     document.body.appendChild(d);
 };
-M.__typing = el => { const p = el.closest('.im-pill'); if (p) p.classList.toggle('has', !!el.value.trim()); };
+M.__typing = el => { if(el.dataset.imThread) IM_DRAFT[el.dataset.imThread] = el.value; const p = el.closest('.im-pill'); if (p) p.classList.toggle('has', !!el.value.trim()); el.style.height='25px'; el.style.height=Math.min(100,el.scrollHeight)+'px'; };
 
 /* ---------------- 🎙️ 语音 ---------------- */
 let REC = null;
@@ -466,8 +480,9 @@ M.rec = async id => {
     d.innerHTML = `<div class="im-recb"><i class="im-rdot"></i><b id="imRecT">0:00</b><span class="im-rwave">${'<i></i>'.repeat(24)}</span></div><p id="imRecTx">正在录音…（说完点发送）</p><div class="im-recbt"><span onclick="gysIm.recStop(false)">取消</span><span class="b" onclick="gysIm.recStop(true)">↑ 发送</span></div>`;
     document.body.appendChild(d);
     REC = { id, d, chunks: [], text: '', t0: Date.now() };
-    try { REC.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); REC.mr = new MediaRecorder(REC.stream); REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); }; REC.mr.start(); }
-    catch (e) { REC.err = 1; const p = document.getElementById('imRecTx'); if (p) p.textContent = '没拿到麦克风——点发送以后打字告诉 TA 你说了什么'; }
+    const recording = REC;
+    try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); if (REC !== recording) { stream.getTracks().forEach(x=>x.stop()); return; } recording.stream = stream; recording.mr = new MediaRecorder(stream); recording.mr.ondataavailable = e => { if (e.data && e.data.size) recording.chunks.push(e.data); }; recording.mr.start(); }
+    catch (e) { if (REC !== recording) return; recording.err = 1; const p = document.getElementById('imRecTx'); if (p) p.textContent = '没拿到麦克风——点发送以后打字告诉 TA 你说了什么'; }
     try { const C = window.SpeechRecognition || window.webkitSpeechRecognition; if (C && !REC.err) { const r = new C(); r.lang = 'zh-CN'; r.continuous = true; r.interimResults = true; r.onresult = ev => { let s = ''; for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; if (REC) { REC.text = s; const p = document.getElementById('imRecTx'); if (p) p.textContent = s; } }; r.start(); REC.sr = r; } } catch (e) {}
     REC.tm = setInterval(() => { const el = document.getElementById('imRecT'); if (el && REC) { const s = Math.round((Date.now() - REC.t0) / 1000); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } }, 300);
 };
@@ -674,6 +689,60 @@ M.trash = () => G.push(APP, { title: '最近删除', html: () => { const L = Obj
 M.restore = id => { const x = (D.trash || {})[id]; if (!x) return; D.th[id] = x.t; delete D.trash[id]; saveD(); G.repaint(APP); X.toast('恢复了', ''); };
 M.purge = async id => { if (!(await G.dialog({ title: '永久删除？', text: '删了就再也找不回来了', ok: '删除', danger: true }))) return; delete D.trash[id]; saveD(); G.repaint(APP); };
 const rrTa = w => G.prof(APP, w).rr !== false;
+
+/* Confirmed iMessage redesign: render the native store and keep every native route. */
+function imIcon(name) {
+    const paths = {photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/>',mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',smile:'<circle cx="12" cy="12" r="9"/><path d="M8 15q4 4 8 0M8 9h.01M16 9h.01"/>',pin:'<path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9" r="2"/>',check:'<circle cx="12" cy="12" r="9"/><path d="m7 12 3 3 7-7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 14h5"/>',star:'<path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 22v-4a8 8 0 0 1 16 0v4"/>',game:'<rect x="2" y="6" width="20" height="13" rx="5"/><path d="M6 12h6M9 9v6M16 11h.01M19 14h.01"/>',edit:'<path d="m16 3 5 5L8 21H3v-5ZM13 6l5 5"/>',heart:'<path d="M20 4c-3-2-6 0-8 3-2-3-5-5-8-3-6 5 1 11 8 17 7-6 14-12 8-17Z"/>',music:'<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="19" rx="3" ry="2"/><ellipse cx="18" cy="17" rx="3" ry="2"/>',video:'<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>'};
+    return `<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.star}</svg>`;
+}
+M.transcribe = (id,mid) => { const m=msgOf(thOf(id)||{msgs:[]},mid); if(!m || m.t!=='voice')return; IM_TRANSCRIPT[mid]=!IM_TRANSCRIPT[mid]; G.repaint(APP); };
+M.sendContact = async id => { const t=thOf(id); if(!t)return; const people=cast(); const i=await chooser(people.map(nameOf),'分享联系人'); if(i==null)return; addMsg(t,{from:'me',t:'contact',contact:people[i]});G.repaint(APP);afterSend(t); };
+window.gysImsgState = () => D;
+const imPaint = G.paint;
+G.paint = function(key) {
+    if(key!==APP)return imPaint.apply(this,arguments);
+    const r=document.getElementById('gys_imsg'), input=r?.querySelector('#imIn'), body=r?.querySelector(':scope>.gys-body');
+    if(input?.dataset.imThread)IM_DRAFT[input.dataset.imThread]=input.value;
+    const focus=input&&document.activeElement===input ? {tid:input.dataset.imThread,start:input.selectionStart,end:input.selectionEnd}:null;
+    const oldThread=r?.dataset.imThread, oldCount=r?.dataset.imCount, scroll=body?.scrollTop||0, atBottom=body ? body.scrollHeight-body.scrollTop-body.clientHeight<50:true;
+    const result=imPaint.apply(this,arguments); imLayout();
+    const root=document.getElementById('gys_imsg'),top=G.top(APP),tid=top?.id?.startsWith('th_')?top.id.slice(3):'';
+    if(root){root.dataset.imThread=tid;root.dataset.imCount=tid?thOf(tid)?.msgs.length||0:0;}
+    if(focus&&tid===focus.tid){const next=root?.querySelector('#imIn');if(next){next.focus({preventScroll:true});next.setSelectionRange(focus.start,focus.end);}}
+    queueMicrotask(()=>{const b=root?.querySelector(':scope>.gys-body');if(!b||!tid||root.dataset.imThread!==tid)return;if(oldThread!==tid||atBottom||Number(oldCount)<(thOf(tid)?.msgs.length||0))b.scrollTop=b.scrollHeight;else b.scrollTop=scroll;});
+    return result;
+};
+function imLayout(){
+    const r=document.getElementById('gys_imsg');if(!r?.classList.contains('on'))return;
+    const top=G.top(APP),tid=top?.id?.startsWith('th_')?top.id.slice(3):'',t=tid&&thOf(tid);
+    r.classList.add('im-redesign');r.classList.toggle('im-chat-view',!!t);r.classList.toggle('im-has-view',!!top);r.classList.toggle('im-info-open',!!(t&&IM_INFO===tid&&G.viewportWidth()>=900));
+    if(G.viewportWidth()>=900){
+        const side=document.createElement('aside');side.className='im-desktop-sidebar';side.innerHTML=head()+list()+`<div class="im-side-footer"><span>长按信息可添加回应</span><button type="button" onclick="gysIm.focusMenu()">专注模式</button></div>`;r.prepend(side);
+        if(!top){const b=r.querySelector(':scope>.gys-body');if(b)b.innerHTML=`<div class="im-desktop-empty">${G.ic('chat',60)}<p>选择一个对话，开始发信息</p><button type="button" onclick="gysIm.compose()">新信息</button></div>`;}
+        else if(!t){const body=r.querySelector(':scope>.gys-body'),wrap=document.createElement('div');wrap.className='im-document';while(body?.firstChild)wrap.appendChild(body.firstChild);body?.append(wrap);}
+        if(t&&IM_INFO===tid){const info=document.createElement('aside');info.className='im-info-panel';info.innerHTML=`<button type="button" class="im-info-close" aria-label="关闭详情" onclick="gysIm.info('${tid}')">×</button>`+imContactHtml(t.who);r.append(info);}
+    }
+    r.querySelectorAll('.im-row[onclick],.im-pins>div').forEach(el=>{let timer;el.addEventListener('touchstart',()=>{timer=setTimeout(()=>{timer=null;el.dataset.imHeld='1';el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));},550);},{passive:true});['touchend','touchmove','touchcancel'].forEach(evt=>el.addEventListener(evt,()=>clearTimeout(timer),{passive:true}));el.addEventListener('click',e=>{if(el.dataset.imHeld){delete el.dataset.imHeld;e.preventDefault();e.stopImmediatePropagation();}},true);});
+    const input=r.querySelector('#imIn');if(input)M.__typing(input);
+}
+window.addEventListener('resize',()=>{if(G.isOpen(APP))G.repaint(APP);});
+document.addEventListener('pointerdown',e=>{if(IM_PLUS && !e.target.closest('.im-in')){IM_PLUS='';document.querySelector('#gys_imsg .im-apps')?.remove();document.querySelector('#gys_imsg .im-plus')?.setAttribute('aria-expanded','false');}});
+const imInput=G.input, imConfirm=G.confirm;
+function imAsk(title,def,confirm){return new Promise(resolve=>{const d=document.createElement('dialog');d.className='im-native-dialog';d.innerHTML=`<form><h2>${esc(title)}</h2>${confirm?'':`<textarea aria-label="${esc(title)}" rows="3">${esc(def||'')}</textarea>`}<footer><button type="button" data-cancel>取消</button><button type="submit">确定</button></footer></form>`;let result=confirm?false:null;d.querySelector('[data-cancel]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();result=confirm?true:d.querySelector('textarea').value;d.close();};d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});document.body.append(d);d.showModal();d.querySelector('textarea')?.focus();});}
+function imEffects(id){return new Promise(resolve=>{
+    document.getElementById('imEffects')?.close();
+    const d=document.createElement('dialog');d.id='imEffects';d.className='im-native-dialog im-effects';let selected=FX[id]||'',tab='bubble',result=null;
+    const draw=()=>{d.innerHTML=`<header><h2>以特效发送</h2><button type="button" data-close>取消</button></header><nav><button type="button" data-tab="bubble" class="${tab==='bubble'?'active':''}">气泡</button><button type="button" data-tab="screen" class="${tab==='screen'?'active':''}">屏幕</button></nav><div class="im-effect-demo"><div class="im-b me ${selected==='ink'?'ink':selected?'fx-'+selected:''}">${esc(IM_DRAFT[id]||'给你发一条特别的信息。')}</div></div><div class="im-effect-options">${[['','不用特效']].concat(tab==='bubble'?BFX:SFX).map(([key,label])=>`<button type="button" data-effect="${key}" class="${key===selected?'active':''}">${esc(label)}</button>`).join('')}</div><button type="button" class="im-effect-send">${IM_DRAFT[id]?.trim()?'发送':'选用特效'}</button>`;d.querySelector('[data-close]').onclick=()=>d.close();d.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();});d.querySelectorAll('[data-effect]').forEach(b=>b.onclick=()=>{selected=b.dataset.effect;draw();if(SFX.some(x=>x[0]===selected))playFx({fx:selected},true);});d.querySelector('.im-effect-send').onclick=()=>{result=selected;d.close();};};
+    d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});document.body.append(d);draw();d.showModal();
+});}
+G.input=function(title,def){if(G.isOpen(APP))return imAsk(title,def,false);return imInput.apply(this,arguments);};
+G.confirm=function(title){if(G.isOpen(APP))return imAsk(title,'',true);return imConfirm.apply(this,arguments);};
+const imClose=G.close;G.close=function(key){if(key===APP){IM_PLUS='';IM_INFO='';if(REC)M.recStop(false);document.getElementById('imEffects')?.close();}return imClose.apply(this,arguments);};
+const imOpen=G.open;G.open=function(key){
+    if(key===APP)document.querySelectorAll('.gys-root.on').forEach(r=>{if(r.id!=='gys_imsg')G.close(r.id.replace(/^gys_/,''));});
+    else if(G.isOpen(APP))G.close(APP);
+    return imOpen.apply(this,arguments);
+};
 
 /* ---------------- 外壳 ---------------- */
 const STYLE = '- 这是 iPhone 的「信息」（iMessage）：nick 写用户手机通讯录里存这个人的名字（多半就是真名，熟的人可能是昵称）；bio 留空；不要认证、粉丝';

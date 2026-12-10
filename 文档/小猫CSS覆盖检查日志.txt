@@ -1,0 +1,290 @@
+[
+  {
+    "width": 1440,
+    "check": "CSS loaded",
+    "body": "rgb(255, 255, 254)",
+    "accent": "#ad899c",
+    "nav": true,
+    "rules": 128
+  },
+  {
+    "width": 1440,
+    "view": "home",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "view": "characterCenter",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "view": "settings",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "view": "worldbook",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "view": "notifications",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "view": "profile",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 1440,
+    "dialog": "openUserProfileModal",
+    "boxes": [
+      {
+        "cl": "modal-overlay gy-blue-dialog pp-page",
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px"
+      },
+      {
+        "cl": "modal-box pp-body",
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px"
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "dialog": "gyBillOpen",
+    "boxes": [
+      {
+        "cl": "modal-box gybl",
+        "bg": "rgb(255, 250, 247)",
+        "radius": "23px"
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "dialog": "gyGalleryOpen",
+    "boxes": []
+  },
+  {
+    "width": 1440,
+    "app": "wechat",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "imsg",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "bubble",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "music",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "red",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "douban",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(247, 248, 245)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "douyin",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(22, 23, 34)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "app": "community",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 255, 255)",
+    "overflow": false
+  },
+  {
+    "width": 1440,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "check": "CSS loaded",
+    "body": "rgb(254, 254, 253)",
+    "accent": "#ad899c",
+    "nav": true,
+    "rules": 128
+  },
+  {
+    "width": 390,
+    "view": "home",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "view": "characterCenter",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "view": "settings",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "view": "worldbook",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "view": "notifications",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "view": "profile",
+    "overflow": false,
+    "mainBg": "rgba(255, 250, 248, 0.85)"
+  },
+  {
+    "width": 390,
+    "dialog": "openUserProfileModal",
+    "boxes": [
+      {
+        "cl": "modal-overlay gy-blue-dialog pp-page",
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px"
+      },
+      {
+        "cl": "modal-box pp-body",
+        "bg": "rgb(255, 255, 255)",
+        "radius": "0px"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "dialog": "gyBillOpen",
+    "boxes": [
+      {
+        "cl": "modal-box gybl",
+        "bg": "rgb(255, 250, 247)",
+        "radius": "23px"
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "dialog": "gyGalleryOpen",
+    "boxes": []
+  },
+  {
+    "width": 390,
+    "app": "wechat",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "imsg",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "bubble",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "music",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "red",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 250, 247)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "douban",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 255, 255)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "douyin",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(8, 9, 13)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "app": "community",
+    "exists": true,
+    "visible": true,
+    "bg": "rgb(255, 255, 255)",
+    "overflow": false
+  },
+  {
+    "width": 390,
+    "errors": []
+  }
+]

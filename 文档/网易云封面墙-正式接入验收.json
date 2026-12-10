@@ -1,0 +1,15 @@
+{
+  "version": 387,
+  "passed": true,
+  "nativeAudio": true,
+  "modeSwitchKeepsSongProgressAndListeners": true,
+  "queueSelection": true,
+  "retainedCardsAndDrag": true,
+  "preferencePersists": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

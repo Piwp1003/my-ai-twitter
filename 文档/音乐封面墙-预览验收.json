@@ -1,0 +1,14 @@
+{
+  "previewOnly": true,
+  "passed": true,
+  "coverflow": true,
+  "keyboardQueueAndSwipe": true,
+  "localAudio": true,
+  "displayChangeKeepsAudio": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

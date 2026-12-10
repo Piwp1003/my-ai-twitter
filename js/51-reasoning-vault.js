@@ -80,6 +80,7 @@
             const id = mkId(rec);
             if (store) await store.setItem(id, rec);
             IDS.unshift(id);
+            const keep=+window.gyVaultRetentionLimit||0; if(keep>0&&IDS.length>keep){const removed=IDS.splice(keep);if(store)await Promise.all(removed.map(k=>store.removeItem(k)));KEYS.clear();IDS.forEach(k=>{const key=parseId(k).key;if(key)KEYS.add(key)});}
             if (rec.key) { KEYS.add(rec.key); refreshChatSoon(); }
             const m = document.getElementById(MID);
             if (m && !m.__keyMode) { m.__dirty = true; const b = m.querySelector('.gyrv-new'); if (b) b.style.display = ''; }
@@ -257,6 +258,10 @@
         const m = document.getElementById(MID); const cnt = m && m.querySelector('.gyrv-count'); if (cnt) cnt.textContent = `共 ${IDS.length} 条`;
         refreshChatSoon();
     };
+    window.gyVaultListMeta = () => IDS.map(parseId);
+    window.gyVaultReadRecord = getRec;
+    window.gyVaultWriteRecord = async (id, text) => { const rec=await getRec(id); if(rec&&store){rec.text=String(text);await store.setItem(id,rec);} };
+    window.gyVaultRemoveRecord = async id => { if(store)await store.removeItem(id);IDS=IDS.filter(x=>x!==id);const k=parseId(id).key;if(k&&!IDS.some(x=>parseId(x).key===k))KEYS.delete(k);refreshChatSoon(); };
     window.gyVaultClearAll = async function () {
         if (!IDS.length) return;
         if (!confirm(`确定清空全部 ${IDS.length} 条思维链记录？清了就找不回来了。`)) return;

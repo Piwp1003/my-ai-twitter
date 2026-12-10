@@ -1,0 +1,21 @@
+{
+  "version": 382,
+  "date": "2026-12-08",
+  "compactProfileAndAllActions": true,
+  "desktopInputAndOptions": true,
+  "momentEditorTextImagesLocationVisibility": true,
+  "draftCloseReopen": true,
+  "chatDraftsIsolatedBetweenContacts": true,
+  "nativePublishAndReload": true,
+  "compactFloatingPlusPanel": true,
+  "settingsBounded": true,
+  "emptyStateAction": true,
+  "widths": [
+    1280,
+    1440,
+    1680,
+    390,
+    320
+  ],
+  "errors": []
+}

@@ -3,19 +3,20 @@ if (window.__gyxDuo) return; window.__gyxDuo = 1;
 X.feat('gyxDuo', { n: '📸 和TA合照', desc: '前置摄像头 + TA 的立绘，倒数三秒拍合照，存进图库' });
 const S = X.store('duo');
 let D = { pics: [] };   // [{id, cid, src, at, say, gal}]  src 是压缩过的 jpeg
+let camEpoch = 0;
 let CAM = null, ST = { x: .62, y: .28, s: .55, flip: false, frame: 0, img: '' };
 const FRAMES = ['无', '拍立得', '日期', '爱心'];
-function stop() { try { if (CAM) CAM.getTracks().forEach(t => t.stop()); } catch (e) {} CAM = null; }
+function stop() { camEpoch++; try { if (CAM) CAM.getTracks().forEach(t => t.stop()); } catch (e) {} CAM = null; }
 const taImg = c => { try { return (window.gyxPetImgOf && window.gyxPetImgOf(c)) || c.avatarImg || ''; } catch (e) { return c.avatarImg || ''; } };
-async function cam() { stop(); try { CAM = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1440 } }, audio: false }); const v = document.getElementById('gyxDuoV'); if (v) { v.srcObject = CAM; v.play().catch(() => {}); } return true; } catch (e) { const t = document.getElementById('gyxDuoTip'); if (t) t.textContent = '打不开前置摄像头（' + (e.name || '') + '），可以选一张你的照片来合。'; return false; } }
+async function cam() { stop(); const epoch = camEpoch; try { const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1080 }, height: { ideal: 1440 } }, audio: false }); const v = document.getElementById('gyxDuoV'); if (epoch !== camEpoch || !v) { stream.getTracks().forEach(t => t.stop()); return false; } CAM = stream; if (v) { v.srcObject = CAM; v.play().catch(() => {}); } return true; } catch (e) { const t = document.getElementById('gyxDuoTip'); if (t) t.textContent = '打不开前置摄像头（' + (e.name || '') + '），可以选一张你的照片来合。'; return false; } }
 function place() { const t = document.getElementById('gyxDuoTa'); if (!t) return; Object.assign(t.style, { left: (ST.x * 100) + '%', top: (ST.y * 100) + '%', width: (ST.s * 100) + '%', transform: `translate(-50%,0) scaleX(${ST.flip ? -1 : 1})` }); }
 window.gyxDuoSet = (k, v) => { if (k === 'flip') v = !ST.flip; ST[k] = v; place(); if (k === 'frame') document.querySelectorAll('.duo-fr span').forEach((e, i) => e.classList.toggle('on', i === v)); };
 function drag(e) { const box = document.getElementById('gyxDuoBox'), r = box.getBoundingClientRect(), p = e.touches ? e.touches[0] : e; ST.x = Math.max(0, Math.min(1, (p.clientX - r.left) / r.width)); ST.y = Math.max(-.3, Math.min(.95, (p.clientY - r.top) / r.height - ST.s * .35)); place(); }
 window.gyxDuoGrab = e => { e.preventDefault(); const mv = ev => drag(ev), up = () => { removeEventListener('mousemove', mv); removeEventListener('touchmove', mv); removeEventListener('mouseup', up); removeEventListener('touchend', up); }; addEventListener('mousemove', mv); addEventListener('touchmove', mv, { passive: false }); addEventListener('mouseup', up); addEventListener('touchend', up); };
 window.gyxDuoPick = inp => { const f = inp.files && inp.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { stop(); const b = document.getElementById('gyxDuoBg'); b.src = fr.result; b.style.display = 'block'; document.getElementById('gyxDuoV').style.display = 'none'; }; fr.readAsDataURL(f); };
 window.gyxDuoShot = async cid => {
-    const c = X.char(cid), cd = document.getElementById('gyxDuoCd');
-    for (const n of [3, 2, 1]) { cd.textContent = n; cd.style.display = 'flex'; await new Promise(r => setTimeout(r, 800)); } cd.style.display = 'none';
+    const c = X.char(cid), cd = document.getElementById('gyxDuoCd'), epoch = camEpoch; if (!cd) return;
+    for (const n of [3, 2, 1]) { cd.textContent = n; cd.style.display = 'flex'; await new Promise(r => setTimeout(r, 800)); if (epoch !== camEpoch || !cd.isConnected) return; } cd.style.display = 'none';
     const box = document.getElementById('gyxDuoBox'), W = 900, H = Math.round(W * box.clientHeight / box.clientWidth), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const v = document.getElementById('gyxDuoV'), bg = document.getElementById('gyxDuoBg'), src = bg.style.display === 'block' ? bg : v;
     const sw = src.videoWidth || src.naturalWidth || W, sh = src.videoHeight || src.naturalHeight || H, k = Math.max(W / sw, H / sh);
@@ -36,7 +37,7 @@ window.gyxDuoShot = async cid => {
 };
 window.gyxDuoSend = id => { const it = D.pics.find(x => x.id === id), c = it && X.char(it.cid); if (!c) return; try { const sid = String(c.id); globalChats[sid] = globalChats[sid] || []; globalChats[sid].push({ sender: 'me', text: `<img src="${it.src}" style="max-width:220px;border-radius:10px">`, timestamp: Date.now(), readBy: [], gyx: 1 }); saveAllData(); if (typeof renderChatMessages === 'function' && String(currentChatSessionId) === sid) renderChatMessages(); } catch (e) {} X.say(c, it.say); X.toast('📸 发过去了', ''); };
 window.gyxDuoDel = async id => { D.pics = D.pics.filter(x => x.id !== id); await S.set('d', D); window.gyxDuoAlbum(); };
-window.gyxDuoData = () => D;
+window.gyxDuoStop = stop; window.gyxDuoData = () => D;
 window.gyxDuoAlbum = () => X.panel('gyxDuoAl', '📸 我们的合照', `<div class="duo-al">${D.pics.map(x => `<div><img src="${x.src}" onclick="window.gyPhotoBig?gyPhotoBig(this.src):0"><em>${X.esc(x.say)}</em><i onclick="gyxDuoDel('${x.id}')">删</i></div>`).join('') || '<div class="gyx-tip">还没合过照</div>'}</div>`);
 window.gyxDuoOpen = function (who) {
     const c = X.char(who) || X.cur(); if (!c) return; const cid = String(c.id); ST.img = taImg(c);

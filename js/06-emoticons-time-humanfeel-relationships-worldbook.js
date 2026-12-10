@@ -631,8 +631,8 @@ ${gyPL('core.timeRules', GY_PL_TIMERULES)}
 }
 
 // ===== 真人聊天感模块（已按要求移除，保留空函数避免调用处报错）=====
-function getChatNaturalnessPrompt() {
-    return '';
+function getChatNaturalnessPrompt(sessionId, mode) {
+    return window.gyChatModePrompt?.(sessionId, mode) || '';
 }
 
 
@@ -1353,6 +1353,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
 }
 
 function renderWorldbookCards() {
+    if(window.gyWorldbookRender)return window.gyWorldbookRender();
     renderWorldbookCategoryBar();
     const container = document.getElementById('worldbookContainer');
     if(worldbooks.length === 0) { container.innerHTML = '<div class="empty-state" style="padding:20px;">暂无世界书，请添加设定</div>'; return; }

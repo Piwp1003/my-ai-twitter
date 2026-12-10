@@ -1,3 +1,5 @@
+/* Retired by user request: keep old storage, do not register or run. */
+return;
 /* 🕯️ 睡前三件好事：每晚睡前一个小仪式——你写下今天的三件好事（再小都算），和一件明天期待的事；TA 也写 TA 的，然后互相看。到点 TA 会来提醒，攒下来是一本只有好事的本子 */
 if (window.__gyxGood) return; window.__gyxGood = 1;
 X.feat('gyxGood', { n: '🕯️ 睡前三件好事', desc: '每晚写三件好事和一件明天期待的事，TA 也写，攒成好事本' });

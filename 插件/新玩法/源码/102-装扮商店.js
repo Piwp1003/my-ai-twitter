@@ -19,9 +19,11 @@ const ITEMS = [
     { id: 'u_ink', k: 'bubble', n: '气泡 · 水墨', p: 28, ico: '🖌️', cfg: { me: { bg: '#2f2f2f', fg: '#f5f1e8', r: 6 }, ta: { bg: '#f5f1e8', fg: '#2f2f2f', r: 6, bw: 1, bc: '#2f2f2f' } } },
     { id: 'u_choco', k: 'bubble', n: '气泡 · 巧克力', p: 28, ico: '🍫', cfg: { me: { bg: '#7b4b2a', fg: '#fff3e6', r: 18 }, ta: { bg: '#fff3e6', fg: '#5a3418', r: 18 } } }
 ];
+const EXTRA_PALS=[['雾蓝','#83bce1','#eaf6ff'],['海盐','#71b6bd','#e8f7f4'],['暮紫','#a1a5d5','#f1effa'],['桃雾','#d9a9b7','#fff2f5'],['奶油','#c7b48d','#fff8e9'],['松绿','#80a599','#edf6ef'],['月光','#8eadd2','#f3f6fc'],['珊瑚','#deaa9e','#fff1eb'],['蓝墨','#63859e','#eef3f8'],['薄荷','#9fc9b6','#effaf2'],['杏雨','#c7b296','#faf4eb'],['星河','#65799e','#eaf0fb']];
+EXTRA_PALS.forEach(([name,a,b],i)=>{ITEMS.push({id:'f_ext_'+i,k:'frame',n:name+'细线框',p:12+i*2,ico:'',css:'box-shadow:0 0 0 2px '+a+',0 0 0 5px '+b},{id:'b_ext_'+i,k:'bg',n:name+'壁纸',p:10+i,ico:'',css:'background:linear-gradient(150deg,'+b+','+a+'55)!important'},{id:'u_ext_'+i,k:'bubble',n:name+'气泡',p:16+i,ico:'',cfg:{me:{bg:a,fg:'#ffffff',r:16+i%4*3},ta:{bg:b,fg:'#29485c',r:16+i%4*3}}});});
 let D = { own: [], wear: { me: '', ta: {}, bg: '' }, gifts: [] };   // own: [itemId]；wear.ta[cid] = frameId；gifts: {id,cid,at,item,line}
 const saveD = () => S.set('d', D);
-const item = id => ITEMS.find(x => x.id === id);
+const catalog=()=>ITEMS.concat(D.custom||[]);const item=id=>catalog().find(x=>x.id===id);
 const wallet = () => window.gyWallet && typeof window.gyWallet.spend === 'function' ? window.gyWallet : null;
 async function pay(who, it) { const w = wallet(); if (!w) return { ok: true, free: true }; const r = await w.spend(who, it.p, '装扮商店：' + it.n, { cat: '装扮' }); return r && r.skipped ? { ok: true, free: true } : r; }
 let lastCss = null;
@@ -38,11 +40,11 @@ function apply() {
     let st = document.getElementById('gyxShopLive'); if (!st) { st = document.createElement('style'); st.id = 'gyxShopLive'; document.head.appendChild(st); } st.textContent = css;
 }
 function toBubble(it) { try { const B = window.gyxBubbleData && window.gyxBubbleData(); if (!B) return false; if (!B.themes.some(t => t.shop === it.id)) B.themes.unshift({ id: 'bw' + Date.now().toString(36), n: it.n.replace('气泡 · ', ''), by: 'me', at: Date.now(), shop: it.id, cfg: JSON.parse(JSON.stringify(it.cfg)) }); X.store('bubble').set('d', B); return true; } catch (e) { return false; } }
-window.gyxShopBuy = async id => {
+window.gyxShopBuy = async (id,opt={}) => {
     const it = item(id); if (!it || D.own.includes(id)) return;
     const r = await pay('me', it); if (!r || !r.ok) { X.toast('没买成', (r && r.reason) || '钱包里没有能用的卡'); return; }
     D.own.push(id); if (it.k === 'bubble') toBubble(it); await saveD();
-    X.toast(X.v('买到啦', '🛍️ 到手', '装进衣柜了'), it.ico + ' ' + it.n + (r.free ? '（钱包没开，免费拿）' : ' · ¥' + it.p)); window.gyxShopOpen();
+    X.toast(X.v('买到啦', '🛍️ 到手', '装进衣柜了'), it.ico + ' ' + it.n + (r.free ? '（钱包没开，免费拿）' : ' · ¥' + it.p)); if(!opt.stay)window.gyxShopOpen();
 };
 window.gyxShopWear = async (id, who) => {
     const it = item(id); let sid = null; try { sid = String(currentChatSessionId); } catch (e) {}
@@ -57,14 +59,17 @@ window.gyxShopWho = who => { window.__gyxShopWho = who; window.gyxShopOpen(); };
 window.gyxShopOpen = function (tab) {
     const T = tab || window.__gyxShopTab || 'frame'; window.__gyxShopTab = T; const c = (window.__gyxShopWho && X.char(window.__gyxShopWho)) || X.cur() || X.chars()[0], w = wallet();
     let bal = ''; try { if (w) bal = '钱包余额 ¥' + (w.total('me') || 0); } catch (e) {}
-    const L = ITEMS.filter(x => x.k === T);
+    const L = catalog().filter(x => x.k === T);
     X.panel('gyxShopOv', '🛍️ 装扮商店', `${c && X.chars().length > 1 ? `<div class="gyx-row">给谁戴：${X.whoSel(String(c.id), 'gyxShopWho')}</div>` : ''}<div class="gyx-row">${[['frame', '头像框'], ['bg', '聊天背景'], ['bubble', '气泡套装']].map(([k, n]) => `<span class="gyx-chip ${T === k ? 'on' : ''}" onclick="gyxShopOpen('${k}')">${n}</span>`).join('')}<span class="gyx-tip" style="margin-left:auto">${bal || '钱包没开：免费拿'}</span></div>
         <div class="sh-grid">${L.map(it => { const own = D.own.includes(it.id), wm = D.wear.me === it.id, wt = c && D.wear.ta[String(c.id)] === it.id, wb = D.wear.bg === it.id; return `<div class="sh-it${own ? ' own' : ''}"><div class="sh-pv ${it.k}" style="${it.k === 'frame' ? '' : it.k === 'bg' ? it.css.replace(/!important/g, '') : `background:${it.cfg.me.bg}`}">${it.k === 'frame' ? `<i style="${it.css}">${it.pair ? it.pair[0] : it.badge || ''}</i>` : it.k === 'bubble' ? `<i style="background:${it.cfg.ta.bg};color:${it.cfg.ta.fg};border-radius:${it.cfg.ta.r}px">在吗</i>` : ''}</div><b>${it.ico} ${X.esc(it.n)}</b>
             ${own ? (it.k === 'frame' ? (it.pair ? `<span class="gyx-chip ${wm && wt ? 'on' : ''}" onclick="gyxShopWear('${it.id}','pair')">${wm && wt ? '摘下' : '一起戴'}</span>` : `<span class="gyx-chip ${wm ? 'on' : ''}" onclick="gyxShopWear('${it.id}','me')">${wm ? '摘下' : '我戴'}</span>${c ? `<span class="gyx-chip ${wt ? 'on' : ''}" onclick="gyxShopWear('${it.id}','${c.id}')">${wt ? '摘下' : '给 ' + X.esc(X.name(c))}</span>` : ''}`) : it.k === 'bg' ? `<span class="gyx-chip ${wb ? 'on' : ''}" onclick="gyxShopWear('${it.id}','bg')">${wb ? '换回去' : '用上'}</span>` : `<span class="gyx-chip" onclick="gyxShopWear('${it.id}','bubble')">去气泡工坊用</span>`)
             : `<button class="gyx-btn" onclick="gyxShopBuy('${it.id}')">¥${it.p}</button>`}</div>`; }).join('')}</div>
         ${D.gifts.slice(0, 5).map(g => `<div class="gyx-tip">🎁 ${X.esc(X.name(X.char(g.cid)))} 送了你 ${X.esc((item(g.item) || {}).n || '')}${g.line ? '：' + X.esc(g.line) : ''}</div>`).join('')}`, 'gyx-shop');
 };
-window.gyxShopData = () => D;
+window.gyxShopData=()=>D;window.gyxShopCatalog=()=>catalog();
+window.gyxShopAddCustom=async function(o){const id='custom_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);const it={id,k:['frame','bg','bubble'].includes(o.k)?o.k:'bg',n:String(o.n||'我的装扮').slice(0,40),p:0,ico:'',custom:true,css:String(o.css||''),cfg:o.cfg||{me:{bg:'#169fe6',fg:'#fff',r:18},ta:{bg:'#edf7fd',fg:'#29485c',r:18}}};D.custom=D.custom||[];D.custom.unshift(it);D.own.push(id);await saveD();return it;};
+window.gyxShopDeleteCustom=async id=>{if(!(D.custom||[]).some(x=>x.id===id))return;D.custom=D.custom.filter(x=>x.id!==id);D.own=D.own.filter(x=>x!==id);if(D.wear.bg===id)D.wear.bg='';if(D.wear.me===id)D.wear.me='';Object.keys(D.wear.ta).forEach(k=>{if(D.wear.ta[k]===id)delete D.wear.ta[k];});await saveD();lastCss=null;apply();};
+window.gyxShopRefresh=()=>{lastCss=null;apply();};
 window.gyxShopCss = () => lastCss;
 async function gift(c) {
     const L = ITEMS.filter(x => !D.own.includes(x.id)); if (!L.length) return null; const it = X.pick(L);

@@ -19,7 +19,7 @@ async function lines(c, plan) {
     return j && Array.isArray(j.steps) ? j : null;
 }
 function tickRun() {
-    if (!RUN) return; const c = X.char(RUN.cid), P = PLANS[RUN.plan], st = P.steps[RUN.i];
+    if (!RUN) return; if (!document.getElementById('gyxCoRun')) { clearInterval(RUN.t); RUN = null; X.stopSpeak(); return; } const c = X.char(RUN.cid), P = PLANS[RUN.plan], st = P.steps[RUN.i];
     if (RUN.paused) return;
     RUN.left--; RUN.total++;
     const b = document.getElementById('gyxCoT'); if (b) b.textContent = RUN.left;
@@ -30,10 +30,10 @@ function tickRun() {
 }
 function start() { const c = X.char(RUN.cid), st = PLANS[RUN.plan].steps[RUN.i]; RUN.left = st[1]; paint(); say(c, (RUN.L && RUN.L.steps && RUN.L.steps[RUN.i]) ? X.plain(RUN.L.steps[RUN.i]) : `${st[0]}，${st[1]} 秒。${st[2]}。`); }
 async function finish(done) {
-    if (!RUN) return; clearInterval(RUN.t); const r = RUN, c = X.char(r.cid); RUN = null; X.stopSpeak();
+    if (!RUN) return; clearInterval(RUN.t); const origin = document.getElementById('gyxCoOv'), r = RUN, c = X.char(r.cid); RUN = null; X.stopSpeak();
     const end = done ? ((r.L && r.L.end) || X.pick(['练完啦！今天的你闪闪发光。', '好，收工。去喝水，然后抱一下。', '做完了？我就知道你可以。'])) : X.pick(['今天就到这儿吧，能动一动已经很好了。', '没关系，下次我们再继续。']);
     const it = { id: 'co' + Date.now().toString(36), cid: r.cid, plan: r.plan, sec: r.total, done: !!done, at: Date.now(), say: X.plain(end), steps: r.i }; D.log.unshift(it); await S.set('d', D);
-    if (D.cfg.voice) X.offerVoice(c, it.say); window.gyxCoachOpen(r.cid, it.id);
+    if (!origin?.isConnected || RUN) return; if (D.cfg.voice) X.offerVoice(c, it.say); window.gyxCoachOpen(r.cid, it.id);
 }
 function paint() {
     const b = document.getElementById('gyxCoRun'); if (!b || !RUN) return; const P = PLANS[RUN.plan], st = P.steps[RUN.i];
@@ -45,8 +45,8 @@ window.gyxCoachGo = async (cid, plan, fast) => {
     const c = X.char(cid) || X.cur(); if (!c || !PLANS[plan]) return; if (RUN) clearInterval(RUN.t);
     RUN = { cid: String(c.id), plan, i: 0, left: 0, total: 0, L: null };
     X.panel('gyxCoOv', PLANS[plan].ico + ' ' + plan, `<div id="gyxCoRun" class="co-run"><div class="gyx-tip" style="text-align:center">${X.esc(X.name(c))} ${X.v('在换衣服……', '准备好了，在等你', '把垫子铺好了')}</div></div><div class="gyx-tip" style="text-align:center">⚠️ 哪里疼、头晕就停下来，TA 不会怪你</div>`);
-    const ov = document.getElementById('gyxCoOv'), rm = ov.remove.bind(ov); ov.remove = () => { if (RUN) { clearInterval(RUN.t); RUN = null; X.stopSpeak(); } rm(); };
-    RUN.L = await lines(c, plan); if (!RUN) return;
+    const run = RUN, ov = document.getElementById('gyxCoOv'), rm = ov.remove.bind(ov); ov.remove = () => { clearInterval(run.t); if (RUN === run) { RUN = null; X.stopSpeak(); } rm(); };
+    const generated = await lines(c, plan); if (RUN !== run) return; if (!ov.isConnected) { RUN = null; X.stopSpeak(); return; } run.L = generated;
     say(c, X.plain((RUN.L && RUN.L.start) || X.pick(['好，开始了。跟着我。', '准备——开始！', '今天我陪你练。'])));
     start(); RUN.t = setInterval(tickRun, fast ? 5 : 1000);
 };
@@ -56,13 +56,15 @@ window.gyxCoachStop = () => finish(false);
 window.gyxCoachCfg = (k, v) => { D.cfg[k] = v; S.set('d', D); };
 window.gyxCoachData = () => D;
 const streak = cid => { const ds = new Set(D.log.filter(x => x.cid === cid && x.done).map(x => X.day(new Date(x.at)))); const d = new Date(); if (!ds.has(X.day(d))) d.setDate(d.getDate() - 1); let n = 0; while (ds.has(X.day(d))) { n++; d.setDate(d.getDate() - 1); } return n; };
+let socialCoachLimit = 60;
+window.gyxCoachMore = cid => { socialCoachLimit += 60; window.gyxCoachOpen(cid); requestAnimationFrame(() => document.querySelector('#gyxCoOv [data-coach-tab="1"]')?.click()); };
 window.gyxCoachOpen = function (who, hl) {
     const c = X.char(who) || X.cur(); if (!c) return; const cid = String(c.id), L = D.log.filter(x => x.cid === cid), last = hl && L.find(x => x.id === hl);
     X.panel('gyxCoOv', '🏃 TA 是你的私教', `<div class="gyx-row">${X.whoSel(cid, 'gyxCoachOpen')}<span class="gyx-tip">连续 ${streak(cid)} 天 · 一共 ${L.filter(x => x.done).length} 次</span></div>
         ${last ? `<div class="gyx-card"><b>${last.done ? '✅ 练完了' : '⏹ 先到这儿'}</b> · ${X.esc(last.plan)} · ${Math.round(last.sec / 60)} 分钟<div>${X.esc(X.name(c))}：${X.esc(last.say)}</div></div>` : ''}
         <div class="co-plans">${Object.keys(PLANS).map(k => `<div onclick="gyxCoachGo('${cid}','${k}')"><span>${PLANS[k].ico}</span><b>${k}</b><em>${Math.round(PLANS[k].steps.reduce((a, s) => a + s[1], 0) / 60)} 分钟 · ${PLANS[k].steps.length} 个动作</em></div>`).join('')}</div>
         <div class="gyx-row gyx-tip">TA 的风格 ${['温柔', '严格'].map(s => `<span class="gyx-chip${D.cfg.style === s ? ' on' : ''}" onclick="gyxCoachCfg('style','${s}');gyxCoachOpen('${cid}')">${s}</span>`).join('')} <label><input type="checkbox" ${D.cfg.voice ? 'checked' : ''} onchange="gyxCoachCfg('voice',this.checked)"> TA 念出来 （不会自己念，点 ▶ 才放）</label></div>
-        <div style="font-weight:700;margin:12px 0 4px">打卡记录</div>${L.slice(0, 20).map(x => `<div class="gyx-tip">${new Date(x.at).toLocaleString()} · ${x.done ? '✅' : '⏹'} ${X.esc(x.plan)} · ${Math.round(x.sec / 60)} 分钟</div>`).join('') || '<div class="gyx-tip">还没练过</div>'}`);
+        <div style="font-weight:700;margin:12px 0 4px">打卡记录</div>${L.slice(0, socialCoachLimit).map(x => `<div class="gyx-tip">${new Date(x.at).toLocaleString()} · ${x.done ? '✅' : '⏹'} ${X.esc(x.plan)} · ${Math.round(x.sec / 60)} 分钟</div>`).join('') || '<div class="gyx-tip">还没练过</div>'}${L.length > socialCoachLimit ? `<button type="button" class="gyx-btn lite" onclick="gyxCoachMore('${cid}')">继续加载打卡记录</button>` : ''}`);
 };
 X.ctx(id => { const L = D.log.filter(x => x.cid === String(id)); if (!L.length) return ''; const x = L[0]; return `【你是她的私教】连续打卡 ${streak(String(id))} 天。${Date.now() - x.at < 864e5 ? `今天她刚做了「${x.plan}」${x.done ? '' : '（没做完）'}。` : ''}`; }, 'gyxCoach');
 X.action({ key: 'gyx_coach', label: '叫她起来活动一下，你陪着', hint: 'TA 是你的私教', need: c => !D.log.some(x => x.cid === String(c.id) && Date.now() - x.at < 864e5),

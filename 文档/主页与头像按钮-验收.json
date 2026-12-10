@@ -1,0 +1,35 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "width": 1440,
+      "circle": true,
+      "border": "0px",
+      "buttonsBelow": true,
+      "avatarEdge": true
+    },
+    {
+      "width": 390,
+      "circle": true,
+      "border": "0px",
+      "buttonsBelow": true,
+      "avatarEdge": true
+    },
+    {
+      "width": 320,
+      "circle": true,
+      "border": "0px",
+      "buttonsBelow": true,
+      "avatarEdge": true
+    }
+  ],
+  "homeInteractions": [
+    "推荐关注切换",
+    "点赞",
+    "菜单开关",
+    "展开全文",
+    "发帖",
+    "回复"
+  ],
+  "errors": []
+}

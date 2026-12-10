@@ -79,7 +79,7 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
 // 所以这里改用JS实时量出"当前真正看得见的高度"(visualViewport优先，更准)，
 // 写成一个CSS变量--app-vh，样式表里用它代替写死的100vh。
 (function () {
-    var baseH = 0; // 记下"键盘没弹出来时"的可视高度，用来判断键盘是不是弹出来了
+    var baseH = 0, baseW = 0; // 记下"键盘没弹出来时"的可视高度，用来判断键盘是不是弹出来了
 
     function setAppVH() {
         var h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
@@ -88,8 +88,15 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
         // 键盘检测：可视高度比"正常高度"矮了 15% 以上，就认为软键盘顶上来了。
         // 用比例而不是固定像素，是因为各机型屏幕高度差很多；15% 这个阈值能躲开
         // 浏览器地址栏收起/展开那种几十像素的小变化，只有真键盘才会让高度掉这么多。
+        var width = window.innerWidth;
+        // Rotation or desktop resizing establishes a new baseline, not a keyboard event.
+        if (!baseW || Math.abs(width - baseW) > 40) { baseH = h; baseW = width; }
         if (h > baseH) baseH = h;
-        var kb = baseH > 0 && h < baseH * 0.85;
+        var focused = document.activeElement;
+        while (focused && focused.shadowRoot && focused.shadowRoot.activeElement) focused = focused.shadowRoot.activeElement;
+        var editing = focused && (focused.isContentEditable || focused.tagName === 'TEXTAREA' ||
+            focused.tagName === 'INPUT' && !/^(range|color|file|checkbox|radio|button|submit)$/i.test(focused.type));
+        var kb = !!editing && baseH > 0 && h < baseH * 0.85;
         document.body.classList.toggle('keyboard-open', kb);
     }
 

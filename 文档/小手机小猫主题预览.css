@@ -1,0 +1,36 @@
+
+/* A quiet kitten collage, paired with two non-overlapping sets of cat artwork. */
+.cat-theme:not(.custom-wall):not(.dark) .wallpaper{background:linear-gradient(150deg,#fff9f5c9,#f9eef0a6),var(--wall)}
+.cat-theme .wallpaper{background:var(--wall);background-size:cover;background-position:center}
+.cat-theme:not(.custom-wall) .wallpaper:after{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("小手机装饰素材/cat-wall-cat.png"),url("小手机装饰素材/cat-wall-pair.png"),url("小手机装饰素材/cat-wall-paws.png"),linear-gradient(#d9cebf22 1px,transparent 1px),linear-gradient(90deg,#d9cebf22 1px,transparent 1px);background-repeat:no-repeat,no-repeat,no-repeat,repeat,repeat;background-size:91px,63px,44px,23px 23px,23px 23px;background-position:right 19px bottom 177px,left 24px bottom 245px,right 57px top 52%,0 0,0 0;opacity:.46;display:block}
+.cat-theme .home .app-name,.cat-theme .library .app-name{color:#947f7a}
+.cat-theme .home .app-icon,.cat-theme .library .app-icon,.cat-theme .icon-gallery .app-icon{background:#fffcf8bd!important;border-color:#ffffffef!important;box-shadow:0 2px 7px #b6a7a213!important}
+.cat-theme .dock{background:#fffdf9a6;border-color:#ffffffd9}
+.cat-theme .page-dots .on{background:#b69b9a}
+.cat-theme .app-badge{background:#d4a6a8}
+.cat-theme .character-home{background:linear-gradient(145deg,#fcf9f6eb,#f7f0f1e8 65%,#f8f5efed)}
+.cat-theme .character-caption span{color:#a89393}.cat-theme .character-top{color:#a08d88}
+.cat-theme .character-primary{color:#9f858b}.cat-theme .character-friend{width:51px;height:51px}
+.cat-theme .material-widget{box-shadow:0 3px 12px #b6a8a30a!important;border-color:#fffefbef!important}
+.cat-theme .material-widget[data-widget=music] .album-art .svg{color:#c1a4ae}
+.cat-theme .library-section{background:#fffaf5a1;border-color:#ffffffbd}
+.cat-theme .sheet{background:#fffaf7ed;border-color:#fffdfb}
+.cat-theme .sheet header h2,.cat-theme .library-head h1{color:#a18a87}
+.cat-theme .widget-mini{border-color:#fffdf7}
+.cat-theme .mini-collage:after,.cat-theme .widget-collage:after{background:repeating-linear-gradient(90deg,#dbbfc756,#dbbfc756 4px,#fff3ed75 4px,#fff3ed75 8px)}
+.cat-theme .widget-collage .collage-accent{opacity:.3}
+.cat-theme .mini-accent{opacity:.27}
+.cat-theme .switcher-screen{background:#f4eeeed1}.cat-theme .recent-mock{background:linear-gradient(#fffdfbed,#f6f0efed)}
+.cat-theme .control-tile.on,.cat-theme .widget-confirm{background:#bc9fa8;color:#fffefa}
+@container(max-height:680px){.cat-theme:not(.custom-wall) .wallpaper:after{background-size:66px,46px,34px,23px 23px,23px 23px;background-position:right 14px bottom 132px,left 18px bottom 182px,right 37px top 50%,0 0,0 0}}
+
+
+.cat-theme:not(.custom-wall) .wallpaper:after{height:100%;width:100%;left:0;right:0;top:0;bottom:0;transform:none;border-radius:0;border:0}
+.cat-theme .wallpaper:before{display:none}.cat-theme.custom-wall .wallpaper:after{display:none}
+.cat-wordstickers{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.cat-wordstickers span{position:absolute;font:12px/1.6 "Segoe UI","Microsoft Yahei",sans-serif;color:#b29a9f;letter-spacing:.8px;padding:5px 11px;background:#fffcf799;border:1px dashed #dbcbd380;border-radius:8px;box-shadow:0 2px 8px #beadba06;white-space:nowrap}
+.cat-wordstickers span:first-child{right:39px;bottom:281px;transform:rotate(7deg)}
+.cat-wordstickers span:last-child{left:24px;bottom:166px;transform:rotate(-7deg);font-size:10px;color:#b4a190;background:#fffdf791;border-color:#ded2c275}
+.cat-kaomoji{position:absolute;z-index:2;right:9px;top:11px;color:#c3a8b3;font-size:8px;line-height:1.5;letter-spacing:.5px;transform:rotate(5deg);pointer-events:none}
+.material-widget:has(.cat-kaomoji) .collage-accent{display:none}
+@container(max-height:680px){.cat-wordstickers span{font-size:10px;padding:3px 8px}.cat-wordstickers span:first-child{bottom:215px;right:29px}.cat-wordstickers span:last-child{bottom:119px;left:22px;font-size:9px}.cat-kaomoji{font-size:7px;right:6px;top:8px}}

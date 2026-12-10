@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-08",
+  "previewOnly": true,
+  "wechatTranslationBubbles": true,
+  "incomingWhiteOutgoingGreen": true,
+  "transcriptionRightClickAndLongPress": true,
+  "transcriptionCollapsible": true,
+  "noRecognitionServiceCalled": true,
+  "widths": [
+    390,
+    320
+  ],
+  "errors": []
+}

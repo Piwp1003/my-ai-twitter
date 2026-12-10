@@ -169,6 +169,8 @@ body.gy-polish .gy-chat-status[open]>summary{opacity:1}
     /* ---------- 音乐播放器：没放歌时缩成小圆按钮 ---------- */
     function tidyMusic() {
         const r = document.getElementById('gymRoot'); if (!r) return;
+        // v385：音乐盒自身管理页面内 / 悬浮 / 收起，旧圆点会与显式显示状态冲突。
+        if (typeof window.gymDisplay === 'function') { r.classList.remove('gypl-empty'); r.querySelector('.gypl-mball')?.remove(); return; }
         if (!r.querySelector('.gypl-mball')) { const b = document.createElement('div'); b.className = 'gypl-mball'; b.title = '音乐盒'; b.textContent = '🎵'; b.addEventListener('click', () => { try { window.gymOpenMgr ? window.gymOpenMgr() : window.gymShow(); } catch (e) {} }); r.appendChild(b); }
         let empty = false; try { empty = typeof window.gymNowInfo === 'function' && !window.gymNowInfo(); } catch (e) {}
         r.classList.toggle('gypl-empty', on() && empty);

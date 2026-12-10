@@ -1,0 +1,98 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "page": "progress",
+      "width": 1440
+    },
+    {
+      "page": "post",
+      "width": 1440
+    },
+    {
+      "page": "profile",
+      "width": 1440
+    },
+    {
+      "page": "more",
+      "width": 1440
+    },
+    {
+      "page": "forum",
+      "width": 1440
+    },
+    {
+      "page": "progress",
+      "width": 390
+    },
+    {
+      "page": "post",
+      "width": 390
+    },
+    {
+      "page": "profile",
+      "width": 390
+    },
+    {
+      "page": "more",
+      "width": 390
+    },
+    {
+      "page": "forum",
+      "width": 390
+    },
+    {
+      "page": "progress",
+      "width": 320
+    },
+    {
+      "page": "post",
+      "width": 320
+    },
+    {
+      "page": "profile",
+      "width": 320
+    },
+    {
+      "page": "more",
+      "width": 320
+    },
+    {
+      "page": "forum",
+      "width": 320
+    },
+    {
+      "retained": "notifications"
+    },
+    {
+      "retained": "characters"
+    },
+    {
+      "retained": "inject"
+    },
+    {
+      "retained": "appearance"
+    },
+    {
+      "retained": "cloud"
+    },
+    {
+      "retained": "movie"
+    },
+    {
+      "retained": "coach"
+    },
+    {
+      "retained": "conversation"
+    }
+  ],
+  "errors": [],
+  "interactions": [
+    "聊天背景操作",
+    "生成收起展开停止",
+    "帖子菜单开关与引用浮窗",
+    "更多菜单与记忆浮窗",
+    "匿名发帖/筛选/帖子详情/回复/返回",
+    "八个保留页面未替换"
+  ]
+}

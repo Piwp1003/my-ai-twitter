@@ -1,0 +1,34 @@
+{
+  "version": 373,
+  "date": "2026-12-04",
+  "pages": [
+    "故事内论坛",
+    "经期记录",
+    "好感两层",
+    "TA们在做什么",
+    "营销号",
+    "神秘学加量",
+    "未说出口",
+    "来电",
+    "反向养成"
+  ],
+  "viewports": [
+    1440,
+    390,
+    320
+  ],
+  "headerHeights": [
+    83,
+    68
+  ],
+  "nativeData": true,
+  "forumQuoteFloor": true,
+  "periodSharingSave": true,
+  "dualEvidenceSave": true,
+  "draftAndVaultEditReload": true,
+  "lazyVaultSearch": true,
+  "care225RecordsPreserved": true,
+  "mysticCollectionMemoryClear": true,
+  "perRoleVoicemailSave": true,
+  "errors": []
+}

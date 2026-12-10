@@ -25,7 +25,7 @@
             ]
         },
         {
-            id: 'story', nav: 'nav-novel',
+            id: 'story', nav: 'nav-minihub',
             tabs: [
                 { view: 'novel',       label: '📚 我们的故事', go: () => switchMainView('novel') },
                 { view: 'storyStudio', label: '✍️ 续写',      go: () => switchMainView('storyStudio') }

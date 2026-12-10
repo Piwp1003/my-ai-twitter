@@ -1,0 +1,342 @@
+/* Shared blue/white functional pages; excluded software and bespoke canvases never receive these classes. */
+.gy-blue-panel{--gbu-blue:#169fe6;--gbu-ink:#182630;--gbu-sub:#75838d;color:#182630!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+body .gy-blue-panel:not(.gyx-inhub){position:fixed!important;inset:0!important;display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;background:#fff!important;z-index:100100}
+body .gy-blue-panel>.gyx-box{display:flex!important;flex-direction:column!important;width:100%!important;max-width:800px!important;height:100%!important;max-height:100dvh!important;min-height:0;background:#fff!important;color:#182630!important;box-shadow:none!important;border-radius:0!important;border-inline:1px solid #edf1f4;overflow:hidden!important;margin:0!important}
+body .gy-blue-panel.gyx-inhub>.gyx-box{height:auto!important;max-height:none!important;border:0}
+body .gy-blue-panel .gyx-hd{position:relative!important;inset:auto!important;flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:14px!important;min-height:80px;padding:18px 28px!important;background:#fff!important;border-bottom:1px solid #edf1f4!important;backdrop-filter:none!important;color:#182630!important;justify-content:flex-start!important;z-index:4}
+body .gy-blue-panel .gyx-hd>b{position:static!important;opacity:1!important;display:block!important;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:24px!important;font-weight:500!important;color:#182630!important}
+body .gy-blue-panel .gbu-crumb{border:0!important;padding:0!important;background:none!important;color:#238fc6!important;font-size:15px!important;white-space:nowrap;min-height:44px}
+.gbu-slash{color:#c4d1d9;font-size:20px}
+body .gy-blue-panel .gyx-bd{flex:1 1 auto;min-height:0;min-width:0;width:100%;overflow-y:auto!important;overflow-x:hidden!important;padding:26px 28px 40px!important;box-sizing:border-box;overscroll-behavior:contain;background:#fff!important;color:#182630!important}
+body .gy-blue-panel .gyx-bd>div{max-width:100%;box-sizing:border-box}
+body .gy-blue-panel :is(.gyx-card,.gyx-bd>div[class]:not(.gbu-stats):not(.gbu-tabbar):not(.gbu-overview):not(.pr-stat)){background:transparent!important;box-shadow:none!important}
+body .gy-blue-panel .gyx-card{border:0!important;border-bottom:1px solid #edf1f4!important;border-radius:0!important;padding:20px 0!important;margin:0!important}
+body .gy-blue-panel .gyx-row{display:flex;align-items:center;gap:12px;margin:18px 0;min-width:0;max-width:100%;flex-wrap:wrap}
+body .gy-blue-panel :is(input,select,textarea){max-width:100%!important;box-sizing:border-box;color:#182630!important;accent-color:#169fe6;min-width:0}
+body .gy-blue-panel :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){background:#fff!important;border:1px solid #dceaf3!important;border-radius:6px!important;padding:10px 12px!important;min-height:42px;font:inherit;font-size:15px!important;line-height:1.7!important}
+body .gy-blue-panel textarea{width:100%!important;resize:vertical;min-height:100px}
+body .gy-blue-panel :is(.gyx-btn,.gbu-primary){background:#169fe6!important;color:#fff!important;border:1px solid #169fe6!important;border-radius:5px!important;box-shadow:none!important;padding:10px 18px!important;min-height:44px;font-size:14px!important;font-weight:500!important;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+body .gy-blue-panel .gyx-btn.lite{background:#fff!important;color:#168fcf!important;border-color:#cfe5f3!important}
+body .gy-blue-panel :is(button,input,select,textarea):focus-visible{outline:2px solid #169fe6;outline-offset:3px}
+body .gy-blue-panel .gyx-tip{color:#75838d!important;font-size:13px!important;line-height:1.8!important}
+body .gy-blue-panel :is(h3,h4){color:#238fc6!important;font-size:17px;font-weight:500;line-height:1.8}
+body .gy-blue-panel .gyx-chip{background:#f2faff!important;border:1px solid #e0edf5!important;border-radius:5px!important;color:#52636d!important;padding:8px 12px!important;font-size:14px!important}
+body .gy-blue-panel .gyx-chip.on{color:#168fcf!important;border-color:#169fe6!important}
+body .gy-blue-panel .gbu-icon{border:0!important;box-shadow:none!important;background:none!important;width:40px;height:44px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#182630!important;padding:7px!important;cursor:pointer}
+.gbu-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+body .gy-blue-panel .gbu-settings{width:min(440px,calc(100vw - 32px));max-height:88dvh;border:1px solid #e1edf4;border-radius:8px;padding:26px;background:#fff;color:#182630;overflow:auto;z-index:2}
+.gbu-settings::backdrop{background:#18314233}
+.gbu-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}
+.gbu-dialog-heading h2{font-size:22px!important;font-weight:500!important;margin:0!important;color:#182630!important}
+.gbu-settings .gbu-primary{width:100%;margin-top:22px}
+.gbu-field{display:flex;flex-direction:column;gap:10px;margin:20px 0;font-size:14px;color:#52636d}
+.gbu-field input{width:100%}
+.gbu-overview{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.gbu-overview p{color:#75838d;font-size:14px;line-height:1.8;margin:0}
+.gbu-overview label{display:flex;align-items:center;gap:12px;font-size:13px;color:#75838d}
+.gbu-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0;margin-bottom:24px;border-bottom:1px solid #edf1f4}
+.gbu-stats>div{display:flex;flex-direction:column;gap:12px}
+.gbu-stats span{font-size:13px;color:#75838d}
+.gbu-stats b{font-size:35px;color:#168fcf;font-weight:500;letter-spacing:-.7px}
+.gbu-stats em{font-style:normal;font-size:18px;margin-left:3px}
+.gbu-tabbar{display:flex;align-items:center;gap:22px;border-bottom:1px solid #edf1f4;min-width:0}
+.gbu-tabbar>button{padding:14px 0;border:0;border-bottom:2px solid transparent;background:none;color:#75838d;font-size:14px;min-height:44px;white-space:nowrap}
+.gbu-tabbar>button.on{color:#169fe6;border-bottom-color:#169fe6}
+.gbu-tabbar>.gbu-new{margin-left:auto;display:flex;align-items:center;gap:6px;color:#168fcf}
+.gbu-new svg{width:20px;height:20px}
+.gbu-promise{padding:26px 0;border-bottom:1px solid #edf1f4}
+.gbu-promise-top{display:flex;align-items:center;gap:12px;min-width:0}
+.gbu-avatar{display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;background:#e7f5fd;color:#268cbd;font-size:14px;flex:none}
+.gbu-promise-top small,.gbu-promise-top time{font-size:13px;color:#75838d}
+.gbu-promise-top time{margin-left:auto;white-space:nowrap}
+body .gy-blue-panel .gbu-promise h3{font-size:20px!important;font-weight:400!important;color:#182630!important;margin:16px 0 10px;overflow-wrap:anywhere;line-height:1.7}
+.gbu-reward{font-size:13px;color:#75838d;line-height:1.8;margin:0}
+.gbu-promise-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.gbu-status{color:#168fcf;font-size:13px}
+.gbu-empty{padding:30px 0;color:#75838d;font-size:14px;line-height:1.8}
+body .gy-blue-panel .gbu-text-action{border:0;background:none;color:#168fcf;padding:16px 0;margin-top:18px;font-size:15px;min-height:44px}
+.gbu-chat-promise{border-bottom:1px solid #edf1f4;padding:16px 0;font-size:14px}
+.gbu-chat-promise button{border:0;background:none;color:#168fcf;padding:10px 12px 10px 0}
+/* Existing native form/list pages keep their DOM, headings, events and data. */
+body .gy-blue-native{background:#fff!important;color:#182630!important;max-width:100vw;box-sizing:border-box}
+body .gy-blue-native>:is(.modal-box,[class$=-box],[class$=-card]){background:#fff!important;color:#182630!important;border-radius:0!important;box-shadow:none!important;width:min(800px,100%)!important;max-width:100%!important;box-sizing:border-box;max-height:100dvh!important;overflow:auto}
+body .gy-blue-native :is(button,.btn-primary,.btn-secondary){box-shadow:none!important;border-radius:5px!important;min-height:40px}
+body .gy-blue-native :is(.btn-primary,.gyx-btn){background:#169fe6!important;color:#fff!important}
+body .gy-blue-native :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,select){background:#fff!important;color:#182630!important;border-color:#dceaf3!important;border-radius:6px!important;max-width:100%;box-sizing:border-box;min-width:0}
+body .gy-blue-native :is(h2,h3){color:#238fc6!important;font-weight:500}
+/* Settings detail pages use the same form/list vocabulary. */
+body #view-settings .gy-blue-form{background:#fff!important;color:#182630!important}
+body #view-settings .gy-blue-form>:is(div,details)[style*="background"]{background:#fff!important;border:0!important;border-bottom:1px solid #edf1f4!important;border-radius:0!important;box-shadow:none!important;padding:20px 0!important}
+body #view-settings .gy-blue-form .form-hint{border-left:2px solid #b8def3;background:#f4faff;color:#75838d;padding:12px 14px;border-radius:5px}
+body #view-settings .gy-blue-form :is(h3,h4,h5){color:#238fc6!important;font-weight:500;line-height:1.8}
+body #view-settings .gy-blue-form summary{font-size:16px;color:#238fc6}
+body #view-settings .gy-blue-form .input-group{padding:8px 0;margin-bottom:16px}
+body #view-settings .gy-blue-form label{line-height:1.8}
+html body #view-settings .gy-blue-form :is(input[type=text],input[type=password],input[type=number],input[type=url],select,textarea){background:#fff!important;border-color:#dceaf3!important;color:#182630!important;max-width:100%;min-width:0;box-sizing:border-box}
+html body #view-settings .gy-blue-form .btn-secondary{background:#fff!important;color:#168fcf!important;border-color:#cfe5f3!important;box-shadow:none!important}
+html body #view-settings .gy-blue-form .btn-primary{background:#169fe6!important;color:#fff!important;border-color:#169fe6!important;box-shadow:none!important}
+html body #view-settings .gy-blue-form .input-group>label{color:#344955!important}
+html body #view-settings .gy-blue-form .form-hint{background:#fff!important;border-left-color:#b8def3!important;color:#75838d!important}
+/* Blue mini-feature index. Software launchers change icon only; software internals are untouched. */
+body #miniFeatureList.gy-blue-mini{display:block!important;background:#fff;color:#182630}
+.gbu-intro{margin:0 0 24px;font-size:14px;line-height:1.8;color:#75838d}
+.gbu-search{display:flex;align-items:center;gap:12px;background:#f5f9fc;padding:12px 14px;border-radius:6px;color:#8c9ca7}
+.gbu-search svg{width:20px;height:20px;flex:none}
+.gbu-search input{width:100%;min-width:0;border:0;background:none;font-size:15px;outline:0;color:#182630}
+.gbu-categories{display:flex;gap:24px;overflow:auto;border-bottom:1px solid #edf1f4;padding-top:14px;scrollbar-width:none}
+.gbu-categories button{padding:14px 1px 13px;border:0;border-bottom:2px solid transparent;background:none;color:#75838d;font-size:15px;white-space:nowrap}
+.gbu-categories button.on{color:#169fe6;border-bottom-color:#169fe6}
+.gbu-feature-group{margin-top:30px}
+.gbu-feature-group h2{font-size:16px!important;font-weight:600;color:#238fc6!important;margin:0 0 12px}
+.gbu-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:26px}
+.gbu-feature{display:flex;align-items:center;gap:20px;background:#fff;border:0;border-radius:0;padding:19px 8px;min-height:88px;width:100%;min-width:0;text-align:left;color:#238fc6}
+.gbu-feature:hover{background:#f3faff}
+.gbu-feature>svg{width:27px;height:27px;flex:none}
+.gbu-feature>span{display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
+.gbu-feature strong{font-size:18px;font-weight:400;color:#182630;line-height:1.5}
+.gbu-feature small{font-size:12px;color:#75838d;line-height:1.7;overflow-wrap:anywhere}
+.gbu-feature i{font-size:22px;font-style:normal;color:#a8bac6}
+/* Shared scrolling behaviour, scoped away from software. */
+html.gy-gsb :is(.gy-blue-panel,.gy-blue-native,.gy-blue-form,.gy-blue-mini) *::-webkit-scrollbar-thumb{background:transparent!important}
+html.gy-gsb :is(.gy-blue-panel,.gy-blue-native,.gy-blue-form,.gy-blue-mini) .gbu-scroll-visible::-webkit-scrollbar-thumb{background:#bdd3df!important}
+body:has(.gy-blue-panel:not(.gyx-inhub)) .mobile-drawer{display:block!important;position:fixed;top:0;bottom:0;left:-340px;width:320px;max-width:85vw;background:#fff;z-index:2147483645!important;overflow:auto}
+body:has(.gy-blue-panel:not(.gyx-inhub)) .mobile-drawer.open{left:0}
+body:has(.gy-blue-panel:not(.gyx-inhub)) .mobile-drawer-overlay.open{display:block!important;position:fixed;inset:0;background:#18314233;z-index:2147483644!important}
+@media(max-width:700px){body .gy-blue-panel .gyx-hd{padding:16px 20px!important;gap:12px;min-height:78px}body .gy-blue-panel .gyx-hd>b{font-size:23px!important}body .gy-blue-panel .gyx-bd{padding:23px 22px 36px!important}.gbu-overview p{flex-basis:100%;font-size:13px}.gbu-stats{padding:26px 0}.gbu-stats b{font-size:32px}.gbu-stats span{font-size:12px}.gbu-tabbar{gap:18px}.gbu-tabbar>button{font-size:13px}.gbu-promise-top time{font-size:12px}.gbu-feature-list{grid-template-columns:minmax(0,1fr)}.gbu-feature{gap:24px;min-height:83px;padding:18px 7px}.gbu-feature small{font-size:13px}}
+@media(max-width:350px){body .gy-blue-panel .gyx-hd{padding-inline:14px!important;gap:8px}body .gy-blue-panel .gyx-hd>b{font-size:21px!important}body .gy-blue-panel .gyx-bd{padding-inline:16px!important}.gbu-tabbar{gap:14px}.gbu-tabbar>button{font-size:12px}.gbu-promise-top{gap:8px}}
+html body .gy-blue-panel > .gyx-box > .gyx-hd{background:#fff!important}
+body #view-mini-hub,body #view-mini-hub>div:not(.header-title){background:#fff!important;box-shadow:none!important;border-radius:0!important}
+body #miniFeatureList.gy-blue-mini .gbu-search input{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;border-radius:0!important;font-size:15px!important}
+body #miniFeatureList.gy-blue-mini .gbu-text-action{background:none;border:0;color:#168fcf;padding:12px 0;font-size:14px;cursor:pointer}
+body .main-content>.gy-blue-form{background:#fff!important;color:#182630!important;min-width:0}
+body .main-content>.gy-blue-form>.header-title{background:#fff!important;color:#182630!important;box-shadow:none!important;border-bottom:1px solid #edf1f4;backdrop-filter:none;padding:20px 24px}
+body .main-content>.gy-blue-form :is(.wb-card,.preset-card,.plugin-card,.set-entry){background:#fff!important;border:0!important;border-bottom:1px solid #edf1f4!important;box-shadow:none!important;border-radius:0!important;color:#182630!important}
+body .main-content>.gy-blue-form :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),textarea,select){background:#fff!important;border-color:#dceaf3!important;border-radius:6px!important;color:#182630!important;max-width:100%;box-sizing:border-box;min-width:0}
+body .main-content>.gy-blue-form .btn-primary{background:#169fe6!important;color:#fff!important;border-radius:5px!important;box-shadow:none!important;min-height:44px}
+body .main-content>.gy-blue-form .btn-secondary{background:#fff!important;color:#168fcf!important;border-color:#cfe5f3!important;border-radius:5px!important;box-shadow:none!important;min-height:42px}
+body .main-content>.gy-blue-form :is(h3,h4){color:#238fc6!important;font-weight:500;line-height:1.8}
+body #view-settings .gy-blue-form .gypl-sw:checked{background:#169fe6!important}
+html.gy-gsb body :is(.gy-blue-panel,.gy-blue-native,.gy-blue-form,.gy-blue-mini) *::-webkit-scrollbar-thumb{background:transparent!important}
+html.gy-gsb body :is(.gy-blue-panel,.gy-blue-native,.gy-blue-form,.gy-blue-mini) .gbu-scroll-visible::-webkit-scrollbar-thumb{background:#bdd3df!important}
+/* All mini-feature page surfaces are solid white. */
+html body #view-mini-hub,html body #view-mini-hub>div,html body #view-mini-hub #miniFeatureList,html body #view-mini-hub .gbu-feature-group,html body #view-mini-hub .gbu-feature-list,html body #view-mini-hub .gbu-feature,html body #view-mini-hub .gbu-search{background:#fff!important;background-image:none!important;box-shadow:none!important}
+html body #view-mini-hub .gbu-search{border:1px solid #edf1f4!important}
+html body #view-mini-hub .gbu-feature:hover{background:#fff!important}
+#gyApiBackup{margin-top:30px;padding-top:24px;border-top:1px solid #edf1f4;background:#fff;color:#182630}
+#gyApiBackup h3{font-size:18px;font-weight:500;color:#238fc6;margin:0 0 20px}
+.gyap-save-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.gyap-save-row label{display:flex;flex-direction:column;gap:9px;flex:1;min-width:170px;font-size:14px;color:#52636d}
+.gyap-save-row select{width:100%}
+.gyap-primary{background:#169fe6!important;color:#fff!important;border:1px solid #169fe6!important;border-radius:5px!important;padding:10px 18px!important;min-height:44px;cursor:pointer;font:inherit;font-size:14px!important;box-shadow:none!important}
+.gyap-muted{font-size:13px;color:#75838d;line-height:1.8;margin:15px 0}
+.gyap-row{display:flex;align-items:center;gap:10px;padding:15px 0;border-bottom:1px solid #edf1f4;background:#fff}
+.gyap-profile{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;border:0;background:none;padding:5px 0;text-align:left;cursor:pointer;color:#182630}
+.gyap-profile strong{font-size:16px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+.gyap-profile small{font-size:12px;line-height:1.7;color:#75838d;overflow-wrap:anywhere}
+.gyap-text{flex:none;background:none!important;border:0!important;box-shadow:none!important;color:#168fcf!important;padding:10px 5px!important;min-height:44px;border-radius:0!important;font-size:13px;cursor:pointer}
+#gyApiBackupStatus,#gyApiBackupApplyStatus{font-size:13px;color:#168fcf;line-height:1.8}
+.gyap-dialog{width:min(440px,calc(100vw - 32px));max-height:88dvh;overflow:auto;border:1px solid #e1edf4;border-radius:8px;padding:26px;background:#fff;color:#182630;z-index:2147483000}
+.gyap-dialog::backdrop{background:#18314233}
+.gyap-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.gyap-heading h2{font-size:22px;font-weight:500;margin:0}
+.gyap-close{border:0;background:none;color:#75838d;width:40px;height:40px;padding:8px;cursor:pointer}
+.gyap-close svg{width:24px;height:24px}
+.gyap-field{display:flex;flex-direction:column;gap:10px;margin:22px 0;font-size:14px;color:#52636d}
+.gyap-field select{width:100%;min-width:0;max-width:100%;padding:10px 12px;min-height:44px;background:#fff;border:1px solid #dceaf3;border-radius:5px;color:#182630;font-size:15px}
+.gyap-dialog button[type=submit]{width:100%}
+#gyApiBackupChosen{font-size:14px;color:#52636d;overflow-wrap:anywhere;line-height:1.8}
+@media(max-width:450px){.gyap-save-row{align-items:stretch}.gyap-save-row .gyap-primary{width:100%}.gyap-row{gap:8px}.gyap-text{font-size:12px}}
+
+/* Feature names return to the white chooser; the 小功能 label still opens the sidebar. */
+html body .gbu-title-return{border:0!important;background:none!important;color:#182630!important;font:inherit!important;font-weight:500!important;line-height:1.6!important;text-align:left!important;padding:0!important;min-height:44px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+html body .gbu-title-return{pointer-events:auto!important;position:relative!important;z-index:1}
+html body .gbu-title-return:hover{color:#238fc6!important}
+/* Heart page: preserve colored relationship/mood indicators, flatten the surrounding surfaces. */
+html body #gyInnerOv{position:fixed!important;inset:0!important;z-index:100100!important;background:#fff!important;display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;color:#182630}
+html body #gyInnerOv .gyinr-box{display:flex;flex-direction:column;width:100%;max-width:800px;max-height:100dvh;height:100%;border-radius:0;box-shadow:none;background:#fff;color:#182630;border-inline:1px solid #edf1f4;overflow:hidden}
+html body #gyInnerOv .gyinr-hd{display:flex;flex:none;align-items:center;gap:14px;padding:18px 28px;min-height:80px;border-bottom:1px solid #edf1f4;background:#fff}
+html body #gyInnerOv .gbu-crumb{border:0;background:none;color:#75838d;padding:0;min-height:44px;font-size:15px;white-space:nowrap}
+html body #gyInnerOv .gbu-title-return{font-size:24px!important}
+html body #gyInnerOv .gyinr-bd{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:28px 28px 40px}
+html body #gyInnerOv .gyinr-person{display:flex;align-items:center;gap:16px;margin-bottom:28px}
+html body #gyInnerOv .gyinr-person-name{flex:1;min-width:0}
+html body #gyInnerOv .gyinr-person-name>strong{font-size:20px;font-weight:500}
+html body #gyInnerOv select{width:auto;max-width:44%;padding:10px 12px;border:1px solid #dceaf3;border-radius:5px;background:#fff;color:#182630;min-height:44px;font:inherit}
+html body #gyInnerOv .gyinr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-bottom:32px}
+html body #gyInnerOv .gyinr-vital{padding:0;background:#fff;border-radius:0}
+html body #gyInnerOv .gyinr-vital-h{font-size:13px;line-height:1.8;display:flex;flex-wrap:wrap;color:#75838d;gap:8px}
+html body #gyInnerOv .gyinr-vital-h b{font-weight:500;text-align:left;color:#52636d}
+html body #gyInnerOv .gyinr-prog{height:4px;margin-top:12px;background:#edf1f4}
+html body #gyInnerOv .gyinr-sec{margin-top:30px}
+html body #gyInnerOv .gyinr-sec h4{font-size:16px;font-weight:500;color:#238fc6;margin:0 0 16px;line-height:1.8;gap:14px;align-items:center}
+html body #gyInnerOv .gyinr-note{background:#fff;box-shadow:none;transform:none;padding:0;border-radius:0;color:#182630}
+html body #gyInnerOv .gyinr-note-t{font-size:16px;line-height:1.95}
+html body #gyInnerOv .gyinr-sub{font-size:12px;line-height:1.8;color:#75838d;margin:6px 0}
+html body #gyInnerOv .gyinr-words i{font-size:12px;border-radius:5px;padding:5px 12px}
+html body #gyInnerOv .gyinr-feel{font-size:14px;line-height:1.9}
+html body #gyInnerOv .gyinr-feel>div{padding:12px 0;border-bottom:1px solid #edf1f4}
+html body #gyInnerOv .gyinr-feel b{background:none;padding:0;margin-right:20px;color:#75838d;font-size:14px;font-weight:400}
+html body #gyInnerOv .gyinr-led,html body #gyInnerOv .gyinr-hist{font-size:14px;line-height:1.9;padding:15px 0;border-bottom:1px solid #edf1f4;flex-wrap:wrap;overflow-wrap:anywhere}
+html body #gyInnerOv .gyinr-hist em,html body #gyInnerOv .gyinr-led em{font-size:12px;color:#75838d}
+html body #gyInnerOv .gyinr-empty{font-size:14px;line-height:1.9;color:#75838d}
+body:has(#gyInnerOv) .mobile-drawer{display:block!important;position:fixed;top:0;bottom:0;left:-340px;width:320px;max-width:85vw;background:#fff;z-index:2147483645!important;overflow:auto}
+body:has(#gyInnerOv) .mobile-drawer.open{left:0}
+body:has(#gyInnerOv) .mobile-drawer-overlay.open{display:block!important;position:fixed;inset:0;background:#18314233;z-index:2147483644!important}
+/* Native status dialog keeps live state fields and schedule controls. */
+html body #gyBlueStatusDialog{padding:0;width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:88dvh;overflow:hidden;border:1px solid #e1edf4;border-radius:8px;background:#fff;color:#182630}
+#gyBlueStatusDialog::backdrop{background:#18314233}
+.gbs-layout{display:flex;flex-direction:column;max-height:calc(88dvh - 2px);padding:24px 26px 26px}
+.gbs-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px;flex:none}
+.gbs-heading h2{font-size:22px;font-weight:500;margin:0}
+.gbs-close,.gy-dialog-close{border:0!important;background:none!important;color:#75838d!important;width:40px;min-height:40px;padding:8px!important;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.gbs-close svg,.gy-dialog-close svg{width:24px;height:24px}
+.gbs-body{overflow-y:auto;overflow-x:hidden;min-height:0;overflow-wrap:anywhere}
+.gbs-person{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+html body #gyBlueStatusDialog .char-status-bubble-avatar{width:40px;height:40px;min-width:40px;margin:0}
+html body #gyBlueStatusDialog .char-status-bubble-name{font-size:18px;font-weight:500;color:#182630;margin:0}
+html body #gyBlueStatusDialog #charStatusBubble{display:block;position:static!important;inset:auto!important;width:100%!important;max-width:100%!important;max-height:none!important;box-sizing:border-box;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#182630!important;overflow:visible!important}
+html body #gyBlueStatusDialog .char-status-bubble-arrow{display:none}
+html body #gyBlueStatusDialog .char-status-bubble-inner{display:block;padding:0}
+html body #gyBlueStatusDialog .char-status-bubble-text{font-size:14px;line-height:1.85;color:#182630}
+.gbs-state-badge{display:inline-block;border-radius:4px;padding:3px 9px;font-size:12px;margin-bottom:8px}
+.gbs-activity p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.gbs-activity small{font-size:12px;color:#75838d}
+.gbs-affinity{font-size:13px;margin:12px 0}
+.gbs-stale{font-size:12px;line-height:1.8}
+html body #gyBlueStatusDialog .gyinr-note{margin-top:22px;padding:20px 0 0;border-top:1px solid #edf1f4;border-radius:0;background:#fff;box-shadow:none;transform:none;color:#182630}
+html body #gyBlueStatusDialog .gyinr-note-h{font-size:14px;color:#238fc6;font-weight:500;gap:10px;line-height:1.8;margin-bottom:10px}
+html body #gyBlueStatusDialog .gyinr-note-h span{font-size:12px;color:#75838d}
+html body #gyBlueStatusDialog .gyinr-note-t{font-size:14px;line-height:1.95;margin:0}
+html body #gyBlueStatusDialog .gyinr-words{margin-top:14px}
+html body #gyBlueStatusDialog .gyinr-words i{border-radius:5px;padding:4px 10px}
+html body #gyBlueStatusDialog .gyinr-feel{font-size:13px;line-height:1.9;margin-top:18px;padding-top:16px;border-top:1px solid #edf1f4}
+html body #gyBlueStatusDialog .gyinr-feel b{background:none;color:#75838d;padding:0;font-size:13px;margin-right:12px}
+html body #gyBlueStatusDialog .gyinr-rel{font-size:13px;line-height:1.9;margin-top:18px;padding-top:16px;border-top:1px solid #edf1f4}
+html body #gyBlueStatusDialog .gyinr-hint{font-size:13px;line-height:1.85;color:#75838d;margin-top:18px}
+html body #gyBlueStatusDialog #charStatusScheduleToggle{color:#238fc6;min-height:44px;padding:12px 0;margin-top:14px;font-size:14px;cursor:pointer}
+html body #gyBlueStatusDialog #charStatusScheduleText{font-size:13px;line-height:1.9;white-space:pre-wrap;background:#fff;border:0;padding:0;max-height:none;color:#52636d;overflow-wrap:anywhere}
+.gbs-footer{margin-top:24px;flex:none}.gbs-footer:empty{display:none}
+html body #gyBlueStatusDialog .gyinr-more{width:100%;min-height:44px;background:#169fe6;color:#fff;border:1px solid #169fe6;border-radius:5px;padding:11px 18px;font:inherit;font-size:14px;text-align:center;margin:0;cursor:pointer}
+/* Confirmation, input and other real modal shells share the API backup vocabulary. */
+html body .gy-blue-dialog:not(.gy-aspage){background:#18314233!important;backdrop-filter:none!important}
+html body .gy-blue-dialog:not(.gy-aspage)>:is(.modal-box,.box){background:#fff!important;color:#182630!important;border:1px solid #e1edf4!important;border-radius:8px!important;box-shadow:none!important;padding:26px!important;max-width:calc(100vw - 32px)!important;max-height:88dvh!important;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;overflow-wrap:anywhere}
+html body .gy-blue-dialog:not(.gy-aspage)>:is(.modal-box,.box) :is(h2,h3){font-size:22px;font-weight:500;color:#182630;line-height:1.6}
+html body .gy-blue-dialog:not(.gy-aspage)>:is(.modal-box,.box) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select,textarea){background:#fff!important;color:#182630!important;border:1px solid #dceaf3!important;border-radius:5px!important;max-width:100%;box-sizing:border-box;min-width:0;padding:10px 12px}
+html body .gy-blue-dialog:not(.gy-aspage) :is(.btn-primary,.btn-post,.btn-save){background:#169fe6!important;color:#fff!important;border:1px solid #169fe6!important;border-radius:5px!important;box-shadow:none!important;min-height:44px}
+html body .gy-blue-dialog:not(.gy-aspage) :is(.btn-secondary,.btn-cancel){background:#fff!important;color:#238fc6!important;border:1px solid #dceaf3!important;border-radius:5px!important;box-shadow:none!important;min-height:44px}
+html body .gy-dialog-overlay>.modal-box{width:min(440px,calc(100vw - 32px))!important;gap:20px!important}
+.gy-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none}
+.gy-dialog-heading h2{margin:0!important;font-size:22px!important;font-weight:500!important;color:#182630!important}
+html body .gy-dialog-actions{display:flex;gap:12px;margin-top:4px;flex:none}
+html body .gy-dialog-actions>button{flex:1;margin:0!important}
+/* Voice bubbles fit the available message width instead of creating horizontal scroll. */
+html body #view-chat #chatMessagesArea{overflow-x:hidden!important;min-width:0}
+html body #view-chat .chat-msg-row{box-sizing:border-box;min-width:0}
+html body #view-chat .chat-bubble-wrapper:has(.gyvc){min-width:0;max-width:calc(100% - 46px)}
+html body #view-chat .chat-bubble.gyvc{box-sizing:border-box;min-width:0!important;max-width:100%!important;overflow-x:clip!important}
+html body #view-chat .gyvc-bar{box-sizing:border-box;min-width:0!important;max-width:100%!important;width:min(240px,100%);overflow:hidden}
+html body #view-chat .gyvc-bar.s-wx{width:min(210px,100%)}
+html body #view-chat .gyvc-bars,html body #view-chat .gyvc-track{min-width:0!important;overflow:hidden;flex:1 1 0}
+html body #view-chat .gyvc-len,html body #view-chat .gyvc-play,html body #view-chat .gyvc-bar>svg{flex-shrink:0}
+html body #view-chat .gyvc-dot{right:0;top:3px;width:6px;height:6px;box-shadow:none}
+html body #view-chat .gyvc-me .gyvc-dot{left:0;right:auto}
+html body #view-chat .gyvc-tx{max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-sizing:border-box;overflow-x:clip}
+html body #view-chat audio{display:block;width:100%;max-width:100%;min-width:0}
+html.gy-gsb body :is(#gyInnerOv,#gyBlueStatusDialog,.gy-blue-dialog) *::-webkit-scrollbar-thumb{background:transparent!important}
+@media(max-width:600px){html body #gyInnerOv .gyinr-hd{padding:16px 22px;gap:12px}html body #gyInnerOv .gbu-title-return{font-size:23px!important}html body #gyInnerOv .gyinr-bd{padding:26px 24px 36px}html body #gyInnerOv .gyinr-grid{gap:24px}html body #gyInnerOv .gyinr-note-t{font-size:15px}.gbs-layout{padding:22px 24px 24px}html body .gy-blue-dialog:not(.gy-aspage)>:is(.modal-box,.box){padding:24px!important}}
+
+html.gy-gsb body :is(#gyInnerOv,#gyBlueStatusDialog,.gy-blue-dialog) .gbu-scroll-visible::-webkit-scrollbar-thumb{background:#bdd3df!important}
+
+/* Retire only the old global toolbar. Keep each page's own title and actions. */
+html body #mobileTopbar{display:none!important;visibility:hidden!important;height:0!important;overflow:hidden!important}
+@media(max-width:900px){
+ html body .main-content{padding-top:var(--app-safe-top,env(safe-area-inset-top,0px))!important}
+ html body .main-content>[id^="view-"]>.header-title{display:flex!important;top:0!important}
+ html body .main-content .top-tabs{top:0!important}
+}
+html body #view-chat .chat-bubble-wrapper{max-width:min(80%,calc(100% - 46px))!important;min-width:0}
+html body #view-chat .chat-msg-row.me .chat-bubble-wrapper{max-width:80%!important}
+html body #view-chat .gy-chat-translation{order:0;align-self:flex-start;max-width:100%;margin:9px 3px 0;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none!important;color:#647783;font-size:14px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+html body #view-chat .chat-msg-row.me .gy-chat-translation{align-self:flex-end}
+@media(max-width:380px){html body #view-chat .gy-chat-translation{font-size:13px}}
+
+/* One back-arrow drawing on both form factors, including runtime pages. */
+html body .gy-unified-back{display:inline-flex!important;align-items:center;justify-content:center;gap:8px;color:#172a36;cursor:pointer;font-weight:400;background:transparent;border:0;flex-shrink:0}
+html body .gy-unified-back svg{display:block;width:27px;height:27px;flex:none}
+html body .back-btn.gy-unified-back{width:36px;height:36px;padding:4px;box-sizing:border-box}
+html body .gbu-crumb:disabled{color:inherit;opacity:1;cursor:default}
+#gyHomeHeader{display:contents}
+#gyHomeAvatar{display:none}
+@media(max-width:900px){
+ html body #view-home{padding-top:82px}
+ html body #gyHomeHeader{display:flex;align-items:center;gap:15px;position:fixed;top:0;left:0;right:0;z-index:90;min-height:calc(82px + var(--app-safe-top,env(safe-area-inset-top,0px)));padding:calc(8px + var(--app-safe-top,env(safe-area-inset-top,0px))) 16px 8px;box-sizing:border-box;background:#fff;border-bottom:1px solid #e6eff4;transition:transform .23s ease;will-change:transform}
+ html body #gyHomeHeader .top-tabs{position:static!important;display:flex;flex:1;min-width:0;align-self:stretch;border-bottom:0;background:#fff;margin:0}
+ html body #gyHomeHeader .tab{display:flex;align-items:center;justify-content:center;flex:1;padding:12px 6px;min-width:0}
+ html body #gyHomeAvatar{display:flex;align-items:center;justify-content:center;flex:none;width:42px;height:42px;padding:0;border:1px solid #d8e9f2;border-radius:50%;background:#fff;overflow:hidden;cursor:pointer;color:#269fd6}
+ #gyHomeAvatar img{width:100%;height:100%;object-fit:cover}
+ #gyHomeAvatar.empty::before{content:'';width:25px;height:25px;background:currentColor;clip-path:path('M12.5 1a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM3 24v-3a9.5 9.5 0 0 1 19 0v3Z')}
+ html body.gy-home-active #mobileBottomNav{transition:transform .23s ease;will-change:transform}
+ html body.gy-home-active.gy-home-nav-hidden #gyHomeHeader{transform:translateY(calc(-100% - var(--app-safe-top,0px)))}
+ html body.gy-home-active.gy-home-nav-hidden #mobileBottomNav{transform:translateY(100%)}
+}
+@media(prefers-reduced-motion:reduce){html body #gyHomeHeader,html body.gy-home-active #mobileBottomNav{transition:none}}
+
+/* Functional pages occupy the content column, leaving desktop sidebars visible. */
+html body :is(.gy-blue-panel:not(.gyx-inhub),#gyInnerOv){inset:auto!important;top:0!important;bottom:0!important;left:var(--gy-feature-left,0px)!important;right:auto!important;width:var(--gy-feature-width,100%)!important;max-width:100vw!important;box-sizing:border-box}
+html body :is(.gy-blue-panel:not(.gyx-inhub)>.gyx-box,#gyInnerOv .gyinr-box){width:100%!important;max-width:none!important;height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box}
+html body #gyInnerOv .gyinr-hd{box-sizing:border-box;min-height:80px}
+html body #gyInnerOv .gyinr-bd{box-sizing:border-box;min-height:0;overscroll-behavior:contain}
+html body .gy-blue-native,html body.gy-pages .gy-aspage.gy-aspage{position:fixed!important;left:var(--gy-feature-left,0px)!important;width:var(--gy-feature-width,100%)!important;right:auto!important;top:0!important;bottom:0!important;height:auto!important;max-width:100vw!important;box-sizing:border-box}
+html body .gy-page-back{display:inline-flex;align-items:center;justify-content:center;width:36px;min-width:36px;height:44px;padding:4px;border:0;background:none;cursor:pointer;color:#182630;flex:none}
+html body .gy-page-back svg{width:27px;height:27px}
+html body #chatMessagesArea{overflow-anchor:none}
+html body #gyChatNewMessages{position:fixed;z-index:120;min-height:36px;padding:8px 14px;border:1px solid #cfe6f4;border-radius:6px;background:#fff;color:#168fcf;box-shadow:0 3px 12px #18314214;cursor:pointer;font:inherit;font-size:13px}
+html body #gyChatNewMessages[hidden]{display:none!important}
+@media(max-width:900px){
+ html body #mobileBottomNav{display:flex!important;z-index:100500}
+ html body.gy-functional-open #mobileBottomNav{transform:none!important}
+ html body.keyboard-open #mobileBottomNav{display:none!important}
+ html body.gy-blue-chat-active #view-chat{bottom:var(--app-nav-h,calc(56px + env(safe-area-inset-bottom,0px)))!important;height:calc(var(--app-vh,1vh)*100 - var(--app-nav-h,calc(56px + env(safe-area-inset-bottom,0px))))!important;max-height:calc(100dvh - var(--app-nav-h,calc(56px + env(safe-area-inset-bottom,0px))))!important}
+ html body.keyboard-open.gy-blue-chat-active #view-chat{bottom:0!important;height:calc(var(--app-vh,1vh)*100)!important;max-height:100dvh!important}
+ html body :is(.gy-blue-panel:not(.gyx-inhub),#gyInnerOv){bottom:var(--app-nav-h,calc(56px + env(safe-area-inset-bottom,0px)))!important}
+ html body .gy-blue-native,html body.gy-pages .gy-aspage.gy-aspage{bottom:var(--app-nav-h,calc(56px + env(safe-area-inset-bottom,0px)))!important}
+ html body #gyInnerOv .gyinr-hd{padding:14px 16px;gap:10px}
+ html body #gyHomeHeader{gap:8px}
+}
+
+/* Unified customization pages: live native controls in a white app column. */
+.gcu-page{background:#fff!important;z-index:4200;position:fixed;inset:0;display:flex;color:#192b36}
+.gcu-page>.gyx-box{width:100%!important;max-width:none!important;height:100%;max-height:none!important;border-radius:0!important;display:flex;flex-direction:column;background:#fff!important;overflow:hidden}
+.gcu-head{display:flex!important;align-items:center;gap:16px;flex:none;padding:20px 24px!important;min-height:76px;border-bottom:1px solid #edf2f5;background:#fff!important;font-size:22px}
+.gcu-head select{margin-left:auto;max-width:40%;font-size:15px}.gcu-back{border:0!important;background:none!important;color:#20333e!important;padding:6px!important;display:grid;place-items:center}.gcu-back svg{width:25px;height:25px}
+.gcu-tabs{display:flex;flex:none;flex-wrap:wrap;padding:0 20px;border-bottom:1px solid #edf2f5;gap:8px;background:#fff}.gcu-tabs button{flex:1;white-space:nowrap;border:0!important;border-radius:0!important;background:#fff!important;color:#6a7c89!important;padding:18px 8px!important;font-size:15px;position:relative}.gcu-tabs button[aria-selected=true]{color:#159fe0!important;font-weight:600}.gcu-tabs button[aria-selected=true]:after{content:'';position:absolute;bottom:0;height:3px;background:#159fe0;left:20%;right:20%;border-radius:3px}
+.gcu-content{overflow:auto;overflow-x:hidden;min-height:0;flex:1;padding:24px;box-sizing:border-box;scrollbar-width:none}.gcu-content:hover{scrollbar-width:thin}.gcu-content *{box-sizing:border-box;max-width:100%;min-width:0}.gcu-content input[type=checkbox],.gcu-content input[type=radio],.gcu-content input[type=range]{accent-color:#159fe0}.gcu-section{padding:0 0 24px;margin:0 0 24px;border-bottom:1px solid #edf2f5}.gcu-section h2{font-size:17px;color:#159fe0;margin:0 0 18px}
+.gcu-native,.gcu-native>.gyx-box,.gcu-adopted>.modal-box{position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:none!important;max-height:none!important;height:auto!important;background:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;margin:0!important;padding:0!important;color:#20333e}
+.gcu-native .gyx-bd{padding:0!important;max-height:none!important;overflow:visible!important}.gcu-native .gyx-hd,.gcu-native .gysp-hd,.gcu-native .gyp-hd{display:none!important}.gcu-native .gyx-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:16px 0;line-height:1.8}.gcu-native .gyx-tip{background:transparent!important;color:#758591!important;line-height:1.85;margin:16px 0}.gcu-native .gyx-card,.gcu-native .gyx-chip,.gcu-native .in-it,.gcu-native .in-cat,.gcu-native .gysk-row{background:#fff!important;border-color:#e2edf4!important;color:#344c5b!important;box-shadow:none!important}.gcu-native .gyx-chip.on,.gcu-native .in-it.on{color:#159fe0!important;border-color:#9cd3f0!important;background:#fff!important}
+.gcu-page button,.gcu-editor button,.gcu-page .gyx-btn,.gcu-page .gysk-b{cursor:pointer;font:inherit}.gcu-native button,.gcu-native .gyx-btn,.gcu-native .gysk-b,.gcu-editor .gyx-btn{border:1px solid #bedff1;border-radius:8px;background:#159fe0;color:white;padding:10px 16px;box-shadow:none}.gcu-native button.lite,.gcu-native .gyx-btn.lite{background:white;color:#159fe0}.gcu-page input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),.gcu-page select,.gcu-page textarea,.gcu-editor input,.gcu-editor select{border:1px solid #d5e6f0;border-radius:7px;padding:10px;color:#20333e;background:white;font:inherit}.gcu-page textarea{width:100%}.gcu-native .in-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:16px 0 30px}.gcu-native .in-it{display:flex;align-items:center;gap:12px;padding:17px 0;border:0!important;border-bottom:1px solid #edf2f5!important;border-radius:0!important}.gcu-native .in-it span{flex:1}.gcu-native .in-it b{color:#159fe0;cursor:pointer;display:flex;padding:6px}.gcu-native .in-it svg{width:22px;height:22px}.gcu-native .in-my{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid #edf2f5}.gcu-native .in-my b{flex:1}.gcu-model{margin-bottom:28px;text-align:center}.gcu-model canvas{width:100%;height:330px;touch-action:none;background:#fff}.gcu-hint{font-size:13px;color:#7a8c98;line-height:1.8}.gcu-editor{width:460px;max-width:92vw;border:1px solid #d5e6f0;border-radius:12px;padding:24px;color:#20333e;background:#fff}.gcu-editor::backdrop{background:#233d4a33}.gcu-editor header{display:flex;justify-content:space-between;align-items:center;font-size:21px;margin-bottom:22px}.gcu-editor header button{background:none;border:0;color:#738590;font-size:26px}.gcu-editor label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0}.gcu-editor input,.gcu-editor select{max-width:65%}
+@media(max-width:700px){.gcu-head{padding:14px 18px!important;min-height:66px;font-size:20px}.gcu-tabs{padding:0 12px;gap:0}.gcu-tabs button{font-size:13px;padding:15px 5px!important;flex:1 1 30%}.gcu-content{padding:20px 18px}.gcu-native .in-grid{grid-template-columns:1fr}.gcu-model canvas{height:300px}}
+
+html body #gyCustomizationManager #gcuContent,html body #gyCustomizationManager .gcu-section,html body #gyCustomizationManager .gcu-native,html body #gyCustomizationManager .gcu-native>.gyx-box,html body #gyCustomizationManager .gcu-native .gyx-bd{background:#fff!important;box-shadow:none!important;border-radius:0!important}
+html body #gyCustomizationManager input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-height:0!important;flex:none!important;order:0!important;transform:none!important;box-shadow:none!important;accent-color:#169fe6!important;background:transparent!important;border-radius:2px!important}
+html body #gyCustomizationManager input[type=checkbox]:before,html body #gyCustomizationManager input[type=checkbox]:after{display:none!important}
+html body #gyCustomizationManager .in-it{background:white!important;border:0!important;border-bottom:1px solid #edf2f5!important;color:#344c5b!important}
+html body #gyCustomizationManager .in-it.on{color:#168fcf!important}
+html body #gyCustomizationManager .gyx-chip{background:white!important}
+html body #gyCustomizationManager .gcu-native .gyx-box{padding:0!important}
+
+html body #gyCustomizationManager .gysk-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 0;border:0!important;border-bottom:1px solid #edf2f5!important;border-radius:0!important}.gcu-page .gysk-ops{display:flex;gap:8px}.gcu-page .gysk-nm{flex:1}.gcu-page .gysk-ops button{background:white;color:#168fcf;padding:5px 8px;font-size:12px}
+
+html body .gy-translation-retry{display:block;background:none;border:0;padding:0;text-align:left;font:inherit;font-size:13px;color:#75838d;cursor:pointer}
+
+/* Dressing uses its approved two-column composition; shopping keeps the PDD UI in the central app column. */
+html body #gyCustomizationManager.gy-dress-page{left:var(--gy-feature-left,0px)!important;right:auto!important;width:min(1030px,calc(100vw - var(--gy-feature-left,0px)))!important;max-width:none!important;top:0!important;bottom:0!important;height:100dvh!important;display:block!important;padding:0!important;overflow:hidden!important;z-index:100110!important;background:white!important;border-left:1px solid #e2edf4}
+html body #gyCustomizationManager.gy-commerce-hidden{display:none!important}body.gy-dress-open .sidebar-right{visibility:hidden!important}
+html body #gys_pdd.on{position:fixed!important;left:var(--gy-feature-left,0px)!important;right:auto!important;width:var(--gy-feature-width,600px)!important;max-width:none!important;height:100dvh!important;top:0!important;bottom:0!important;border-radius:0!important;z-index:100150!important}html body #gysbd_pdd{display:none!important}
+@media(max-width:900px){html body #gyCustomizationManager.gy-dress-page,html body #gys_pdd.on{left:0!important;width:100vw!important;bottom:var(--app-nav-h,56px)!important;height:calc(100dvh - var(--app-nav-h,56px))!important}}
+
+html body #gyCustomizationManager.gy-appearance-page{left:var(--gy-feature-left,0px)!important;right:auto!important;width:min(1000px,calc(100vw - var(--gy-feature-left,0px)))!important;max-width:none!important;height:100dvh!important;top:0!important;bottom:0!important;padding:0!important;display:block!important;overflow:hidden!important;background:#fff!important;z-index:100110!important}
+body:has(.gy-appearance-page) .sidebar-right{visibility:hidden!important}
+@media(max-width:900px){html body #gyCustomizationManager.gy-appearance-page{left:0!important;width:100vw!important;height:calc(100dvh - var(--app-nav-h,56px))!important;bottom:var(--app-nav-h,56px)!important}}
+html body #gys_pdd.on{transform:none!important;opacity:1!important;display:flex!important;right:auto!important;max-width:none!important;box-sizing:border-box}
+
+@media(max-width:900px){html body.gy-functional-open #mobileBottomNav{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}

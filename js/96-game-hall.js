@@ -32,6 +32,7 @@
     const isG = id => String(id).startsWith('g_');
     const toast = (a, b) => { try { showToast('<div class="avatar" style="width:40px;height:40px;background:#1d9bf0;color:#fff;font-size:20px;">🎮</div>', a, b || '', null, null, false); } catch (e) {} };
 
+    window.gyHallSetWho = v => { WHO = String(v || ''); try { localStorage.setItem('gyHallWho', WHO); } catch(e) {} };
     window.gyHallWho = v => { WHO = String(v || ''); try { localStorage.setItem('gyHallWho', WHO); } catch (e) {} window.gyHallOpen(); };
     window.gyHallPlay = function (gid) {
         const g = G().find(x => x.id === gid); if (!g) return;

@@ -1,0 +1,31 @@
+{
+  "version": 376,
+  "date": "2026-12-06",
+  "auditedPaths": 194,
+  "missingHandlers": [],
+  "runtimeErrors": [],
+  "fixes": [
+    "原全部开关入口跳到可见的功能控制分区并保留搜索词",
+    "TA的手机关闭时提供设置入口，阻止旧角色页面被观察器重新挂回",
+    "天气/行程/地点/联动旧链接接回可见的行程与天气面板",
+    "独立行程面板恢复返回按钮、固定标签栏和内容滚动，天气详情/约会弹窗位于正确层级"
+  ],
+  "passedTests": [
+    "redesigned-entry-deep-audit.mjs",
+    "merged-entry-regression-test.mjs",
+    "weather-entry-regression-test.mjs",
+    "confirmed-generation-actions-test.mjs",
+    "image-hub-production-test.mjs",
+    "relationship-hub-production-test.mjs",
+    "cognition-hub-production-test.mjs",
+    "hub-additions-test.mjs",
+    "settings-unified-production-test.mjs",
+    "memory-book-production-test.mjs",
+    "game-hall-production-test.mjs",
+    "morning-weather-production-test.mjs",
+    "home-world-production-test.mjs",
+    "mcp-cache-manifest-test.mjs"
+  ],
+  "cacheScripts": 176,
+  "scope": "检查其他已改版页面与分区的运行入口、可见内联处理函数，并回归验证所列原生业务操作；不代表所有外部接口或所有输入组合均已测试"
+}

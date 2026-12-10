@@ -1,0 +1,136 @@
+html body #gys_douyin{--gys-accent:#fe2c55;--bg:#161722;--panel:#1e1f2b;--line:#ffffff0d;--muted:#8b8c9d;--red:#fe2c55;background:#161722!important;color:#f5f5f7!important;display:none;inset:3vh max(22px,calc((100vw - 1420px)/2));width:auto;height:auto;border-radius:12px;overflow:hidden;font-size:14px}
+html body #gys_douyin.on{display:grid;grid-template-columns:180px minmax(0,1fr);grid-template-rows:76px auto minmax(0,1fr) auto}
+html body #gys_douyin>.sidebar{grid-column:1;grid-row:1/5}
+html body #gys_douyin>.topbar{grid-column:2;grid-row:1;padding:0 28px;height:76px}
+html body #gys_douyin>.gys-hd{grid-column:2;grid-row:2;background:#161722!important;color:#fff;border:0;min-height:52px;padding:12px 30px}
+html body #gys_douyin>.gys-hd>b{position:static;transform:none;font-size:17px;font-weight:500}
+html body #gys_douyin>.gys-body{grid-column:2;grid-row:3;min-width:0;min-height:0;overflow:auto;padding:25px 32px;background:#161722!important;animation:none!important;transform:none!important}
+html body #gys_douyin.dy-native-home>.gys-body{grid-row:2/5;padding:18px 28px;overflow:hidden}
+html body #gys_douyin>.gys-tabs,html body #gys_douyin>.gys-homebar,html body #gys_douyin>.gys-sb{display:none!important}
+html body #gys_douyin>.dy-cin,html body #gys_douyin>.dy-rin{grid-column:2;grid-row:4}
+html body #gys_douyin .gys-bk{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:#a6aabb!important;padding:0}
+html body #gys_douyin .dy-home{position:relative;height:100%;background:transparent;padding-top:44px}
+html body #gys_douyin .dy-top{background:none;padding:0;height:39px;gap:29px;justify-content:flex-start}
+html body #gys_douyin .dy-top b{font-size:15px;padding-bottom:8px;color:#9296a7;opacity:1}
+html body #gys_douyin .dy-top b.on{color:#fff;font-weight:600;border-width:3px}
+html body #gys_douyin .dy-top>span:first-child{display:none}
+html body #gys_douyin .dy-top>span:last-child{right:3px;font-size:16px}
+html body #gys_douyin .dy-stage{inset:44px 0 0;overflow:hidden;border-radius:12px}
+html body #gys_douyin .dy-v{background-size:cover!important;isolation:isolate;border-radius:12px}
+html body #gys_douyin .dy-native-ambient{position:absolute;inset:-20%;background-size:cover;background-position:center;filter:blur(45px) brightness(.3);z-index:-1}
+html body #gys_douyin .dy-native-poster{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;max-width:100%;width:auto;aspect-ratio:9/16;object-fit:cover}
+html body #gys_douyin .dy-native-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 50%,#06071340 70%,#060713c0)}
+html body #gys_douyin .dy-scene{left:15%;right:15%;top:25%;padding:0;color:#fff}
+html body #gys_douyin .dy-scene small{font-size:10px;letter-spacing:4px;color:#ffffff88}
+html body #gys_douyin .dy-scene p{font:28px/1.8 Georgia,"Songti SC",serif;letter-spacing:3px;color:#ffffffd9;opacity:1;margin-top:22px}
+html body #gys_douyin .dy-scene em{font-size:30px;font-style:normal;display:block;margin-top:28px;opacity:.7}
+html body #gys_douyin .dy-rail{right:25px;bottom:40px;gap:18px}
+html body #gys_douyin .dy-rail>span{font-size:10px;gap:3px}
+html body #gys_douyin .dy-rail i svg{width:28px;height:28px;stroke-width:1.65;fill:none}
+html body #gys_douyin .dy-rail .on{color:#fe2c55}
+html body #gys_douyin .dy-rail .on svg{fill:currentColor}
+html body #gys_douyin .dy-rail .saved{color:#ffce66}
+html body #gys_douyin .dy-rail .saved svg{fill:currentColor}
+html body #gys_douyin .dy-ra .gys-av{width:43px!important;height:43px!important;border:1px solid white!important;aspect-ratio:1;border-radius:50%;box-shadow:none!important}
+html body #gys_douyin .dy-ra b{width:17px;height:17px;line-height:17px;font-size:12px}
+html body #gys_douyin .dy-disc .gys-av{width:33px!important;height:33px!important;border:6px solid #272733!important;box-shadow:none!important}
+html body #gys_douyin .dy-info{left:26px;right:100px;bottom:32px}
+html body #gys_douyin .dy-info b{font-size:16px}
+html body #gys_douyin .dy-info small{font-size:10px}
+html body #gys_douyin .dy-info em{display:block;width:max-content;background:none;padding:0;font-size:10px;color:#ffffffa0;margin-bottom:8px}
+html body #gys_douyin .dy-info p{font-size:13px;line-height:1.85;margin:10px 0}
+html body #gys_douyin .dy-mu{font-size:11px;color:#ffffffb0}
+html body #gys_douyin .dy-nav{right:20px;top:40%;gap:10px}
+html body #gys_douyin .dy-nav span{font-size:18px;width:32px;height:32px;background:#ffffff10;border-radius:50%;display:grid;place-items:center}
+html body #gys_douyin .dy-prog{left:23px;right:23px;bottom:10px}
+html body #gys_douyin .dy-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:0}
+html body #gys_douyin .dy-cell{border-radius:8px;aspect-ratio:3/4;overflow:hidden}
+html body #gys_douyin .dy-cell i{font-size:42px}
+html body #gys_douyin .dy-cell small{font-size:11px}
+html body #gys_douyin .dy-sec{padding:22px 0;font-size:18px}
+html body #gys_douyin .dy-fr{padding:0}
+html body #gys_douyin .dy-frs{padding:0 0 20px;gap:25px}
+html body #gys_douyin .dy-frs i{font-size:11px}
+html body #gys_douyin .dy-dly{padding:4px 0 25px;gap:26px}
+html body #gys_douyin .dy-dly b .gys-av{width:52px!important;height:52px!important}
+html body #gys_douyin .dy-dly i{font-size:11px}
+html body #gys_douyin .dy-c{padding:20px 0;gap:11px;border-bottom:1px solid #ffffff05}
+html body #gys_douyin .dy-c p{font-size:12px;line-height:1.85;color:#d8d9e2}
+html body #gys_douyin .dy-c small{font-size:11px;color:#8b8c9d}
+html body #gys_douyin .dy-c em{font-size:10px}
+html body #gys_douyin .dy-c>span{font-size:10px;color:#7c8295}
+html body #gys_douyin .dy-c>div{min-width:0}
+html body #gys_douyin .dy-c.kid{padding-left:38px}
+html body #gys_douyin .dy-cin{padding:17px 25px;background:#1e1f2b!important;border-color:#ffffff0c}
+html body #gys_douyin .dy-cin input{border:0;border-radius:7px;background:#292b39!important;color:#dce0ed;font-size:12px;padding:10px 12px;height:39px}
+html body #gys_douyin .dy-cin>span{background:none!important;color:#fe2c55;font-size:12px}
+html body #gys_douyin.dy-native-comments{grid-template-columns:180px minmax(0,1fr) 345px}
+html body #gys_douyin.dy-native-comments>.topbar{grid-column:2/4}
+html body #gys_douyin .dy-native-comment-backdrop{grid-column:2;grid-row:2/5;min-width:0;min-height:0;padding:18px 20px 22px}
+html body #gys_douyin.dy-native-comments>.gys-hd{grid-column:3;grid-row:2;background:#1e1f2b!important;border-radius:12px 12px 0 0;margin:18px 20px 0 0;min-height:55px;padding:15px 20px}
+html body #gys_douyin.dy-native-comments>.gys-body{grid-column:3;grid-row:3;background:#1e1f2b!important;padding:0 20px;margin-right:20px}
+html body #gys_douyin.dy-native-comments>.dy-cin{grid-column:3;grid-row:4;margin:0 20px 22px 0;padding:15px;border-radius:0 0 12px 12px}
+html body #gys_douyin.dy-native-comments>.gys-hd>b{font-size:14px}
+html body #gys_douyin .dy-native-comment-backdrop .dy-top{display:none}
+html body #gys_douyin .dy-native-comment-backdrop .dy-stage{inset:0}
+html body #gys_douyin .dy-native-comment-backdrop .dy-home{padding-top:0}
+html body #gys_douyin .dy-pf{max-width:1120px;margin:auto}
+html body #gys_douyin .dy-pfbg{height:135px;border-radius:12px;background:linear-gradient(110deg,#2c3440,#3e4f48 50%,#626b5b) center/cover}
+html body #gys_douyin .dy-pfh{margin-top:0;padding:24px 0 10px;align-items:center}
+html body #gys_douyin .dy-pfh .gys-av{border:0!important;width:82px!important;height:82px!important;aspect-ratio:1;box-shadow:none!important}
+html body #gys_douyin .dy-pfh b{font-size:25px}
+html body #gys_douyin .dy-pfh small{font-size:11px;color:#73778c}
+html body #gys_douyin .dy-pfn{padding:8px 0 0;font-size:12px;gap:25px}
+html body #gys_douyin .dy-pfn b{font-size:16px}
+html body #gys_douyin .dy-bio{padding:10px 0;font-size:12px;color:#a6a9bb}
+html body #gys_douyin .dy-pfo{padding:12px 0;justify-content:flex-start}
+html body #gys_douyin .dy-pfo span{flex:0 1 150px;font-size:12px;padding:8px 18px;background:#ffffff09;border:1px solid #ffffff14}
+html body #gys_douyin .dy-pfo .r{background:#fe2c55}
+html body #gys_douyin .dy-pft{margin:15px 0 25px;gap:35px}
+html body #gys_douyin .dy-pft span{flex:none;font-size:13px;padding:0 5px 12px}
+html body #gys_douyin .dy-pft span.on{border-color:#fff}
+html body #gys_douyin .dy-dms{max-width:850px;padding:0;margin:auto}
+html body #gys_douyin .dy-dmr{margin:20px 0;gap:11px}
+html body #gys_douyin .dy-dmr p{font-size:13px;padding:11px 15px;background:#292d3d;border-radius:2px 10px 10px 10px}
+html body #gys_douyin .dy-dmr.me p{background:#43475d;border-radius:10px 2px 10px 10px}
+html body #gys_douyin .dy-dmv{width:165px}
+html body #gys_douyin .dy-dmv small{font-size:11px}
+html body #gys_douyin .dy-r{border-color:#ffffff08;padding:19px 0}
+html body #gys_douyin .dy-r b{font-size:14px}
+html body #gys_douyin .dy-r small{font-size:12px}
+html body #gys_douyin .gys-f{margin:14px 0;padding:0}
+html body #gys_douyin .gys-f input,html body #gys_douyin .gys-f textarea,html body #gys_douyin .gys-f select{font-size:13px;background:#262733!important;border:1px solid #ffffff14;color:inherit!important;border-radius:7px}
+html body #gys_douyin .gys-acts{padding:16px 0}
+html body #gys_douyin .gys-btn{font-size:12px;padding:8px 18px;border-radius:6px;background:#fe2c55;color:#fff}
+html body #gys_douyin .gys-btn.ghost{background:#ffffff09;border:1px solid #ffffff14;color:#b4bbcf}
+html body #gys_douyin .dy-sbox{margin:0 0 25px}
+html body #gys_douyin .dy-sbox input{font-size:13px;background:#262733!important;color:#dbe0ee}
+html body #gys_douyin .dy-native-live-chat{min-height:0;overflow:hidden;background:#1e1f2b;border-radius:12px;display:flex;flex-direction:column}
+html body #gys_douyin .dy-native-live-chat h3{padding:19px;border-bottom:1px solid #ffffff0c;font-size:14px}
+html body #gys_douyin.dy-native-room>.gys-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;padding-top:0}
+html body #gys_douyin .dy-room{height:100%;position:relative;border-radius:12px;overflow:hidden}
+html body #gys_douyin .dy-native-live-chat .dy-dm{position:static;flex:1;max-height:none;padding:18px;overflow:auto;font-size:12px}
+html body #gys_douyin .dy-native-live-chat .dy-dm p{font-size:12px;line-height:1.9}
+html body #gys_douyin .dy-rin{padding:15px 25px;background:#1e1f2b!important;font-size:12px}
+html body #gys_douyin .dy-rin input{font-size:12px;background:#292b39!important;color:#dce0ed}
+html body #gys_douyin .dy-rh b{font-size:13px}
+html body #gys_douyin .dy-rh small{font-size:10px}
+html body #gys_douyin .dy-rscene i{font-size:55px}
+html body #gys_douyin .dy-rscene p{font-size:14px}
+html body #gys_douyin #dyNativeComposer{width:min(850px,calc(100% - 28px));max-height:88dvh;background:#20222e;color:#f4f4f8;border:1px solid #ffffff16;padding:0;border-radius:14px;box-shadow:0 25px 100px #0008}
+html body #gys_douyin #dyNativeComposer::backdrop{background:#050710aa;backdrop-filter:blur(6px)}
+html body #gys_douyin #dyNativeComposer>header{display:flex;align-items:center;justify-content:space-between;padding:20px 25px;border-bottom:1px solid #ffffff0d}
+html body #gys_douyin #dyNativeComposer>header button{font-size:25px;line-height:1;color:#8b91a6}
+html body #gys_douyin .dy-native-publish{padding:23px 25px}
+html body #gys_douyin .dy-pub{display:grid;grid-template-columns:220px minmax(0,1fr);gap:5px 28px;padding:0}
+html body #gys_douyin .dy-pub .dy-pimg{grid-column:1;grid-row:1/7;height:auto;width:100%;aspect-ratio:9/16;border-radius:9px;border:1px dashed #ffffff26;background:#171923 center/cover;font-size:35px}
+html body #gys_douyin .dy-pub .dy-pimg small{font-size:11px}
+html body #gys_douyin .dy-pub .gys-f,html body #gys_douyin .dy-pub .gys-acts{grid-column:2;margin:6px 0}
+html body #gys_douyin .dy-pub .gys-f>span{font-size:12px;color:#8d93a9}
+html body #gys_douyin .dy-native-dim{display:none}
+body:has(#gys_douyin.on) #mobileBottomNav{display:none!important}
+@media(max-width:1100px) and (min-width:761px){html body #gys_douyin.on{grid-template-columns:145px minmax(0,1fr)}html body #gys_douyin.dy-native-comments{grid-template-columns:145px minmax(0,1fr) 285px}html body #gys_douyin .sidebar{padding:25px 10px}html body #gys_douyin .dy-grid{grid-template-columns:repeat(3,minmax(0,1fr))}html body #gys_douyin.dy-native-room>.gys-body{grid-template-columns:minmax(0,1fr) 250px;gap:15px}}
+@media(max-width:760px){html body #gys_douyin.on{display:flex;flex-direction:column;inset:0;width:100%;height:100%;border-radius:0;background:#08090d!important}html body #gys_douyin>.sidebar,html body #gys_douyin>.topbar{display:none}html body #gys_douyin>.gys-hd{height:61px;min-height:61px;padding:15px 18px;flex-shrink:0}html body #gys_douyin>.gys-hd>b{font-size:16px}html body #gys_douyin>.gys-body{flex:1;width:100%;padding:20px 17px}html body #gys_douyin.dy-native-home>.gys-body{padding:0;background:#08090d!important}html body #gys_douyin>.gys-tabs{display:flex!important;position:static!important;transform:none!important;border-radius:0!important;margin:0!important;width:100%!important;flex-shrink:0;height:calc(54px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#0c0d13!important;border-top:1px solid #ffffff08;box-shadow:none!important}html body #gys_douyin.dy-native-detail>.gys-tabs{display:none!important}html body #gys_douyin .gys-tb{background:none!important;border-radius:0!important;color:#797d8e!important}html body #gys_douyin .gys-tb.on{color:white!important}html body #gys_douyin .gys-tb i{font-size:13px}html body #gys_douyin .gys-tb:nth-child(3) i{width:35px;height:25px;font-size:20px;border-radius:6px;background:#fff;color:#111}html body #gys_douyin .dy-home{padding-top:0}html body #gys_douyin .dy-top{height:60px;padding:16px 42px 0 36px;gap:15px;justify-content:space-between;background:linear-gradient(#0006,transparent);text-shadow:0 1px 6px #0006}html body #gys_douyin .dy-top b{font-size:12px;white-space:nowrap;padding-bottom:6px;color:#d4d5df}html body #gys_douyin .dy-top b.on{font-size:14px}html body #gys_douyin .dy-top>span:first-child{display:block;left:12px;top:12px;font-size:24px}html body #gys_douyin .dy-top>span:last-child{right:13px;top:17px;font-size:15px}html body #gys_douyin .dy-stage{inset:0;border-radius:0}html body #gys_douyin .dy-v{border-radius:0}html body #gys_douyin .dy-native-poster{width:100%;max-width:none;aspect-ratio:auto;height:100%;object-fit:cover}html body #gys_douyin .dy-rail{right:13px;bottom:50px;gap:18px}html body #gys_douyin .dy-rail i svg{width:27px;height:27px}html body #gys_douyin .dy-rail>span{font-size:10px}html body #gys_douyin .dy-ra .gys-av{width:40px!important;height:40px!important}html body #gys_douyin .dy-info{left:17px;right:72px;bottom:31px}html body #gys_douyin .dy-info b{font-size:15px}html body #gys_douyin .dy-info p{font-size:12px;line-height:1.8}html body #gys_douyin .dy-info small{font-size:9px}html body #gys_douyin .dy-mu{font-size:10px}html body #gys_douyin .dy-scene{top:27%;left:13%;right:18%}html body #gys_douyin .dy-scene p{font-size:25px;line-height:1.8;letter-spacing:3px}html body #gys_douyin .dy-scene small{font-size:8px}html body #gys_douyin .dy-scene em{font-size:25px}html body #gys_douyin .dy-nav{display:none}html body #gys_douyin .dy-prog{left:12px;right:12px;bottom:5px}html body #gys_douyin .dy-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}html body #gys_douyin .dy-pf .dy-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}html body #gys_douyin .dy-pf .dy-cell{border-radius:0}html body #gys_douyin .dy-pfbg{height:110px;border-radius:7px}html body #gys_douyin .dy-pfh .gys-av{width:63px!important;height:63px!important}html body #gys_douyin .dy-pfh b{font-size:21px}html body #gys_douyin .dy-pfn{font-size:10px;gap:18px}html body #gys_douyin .dy-pfn b{font-size:15px}html body #gys_douyin .dy-bio{font-size:11px}html body #gys_douyin .dy-pfo span{font-size:12px;flex:1}html body #gys_douyin .dy-pft{gap:25px;margin:13px 0 20px}html body #gys_douyin .dy-pft span{font-size:13px}html body #gys_douyin .dy-sec{font-size:16px}html body #gys_douyin .dy-cin{padding:13px 17px calc(13px + env(safe-area-inset-bottom,0px));flex-shrink:0}html body #gys_douyin .dy-cin input{font-size:12px}html body #gys_douyin .dy-dmr p{font-size:12px}html body #gys_douyin .dy-native-comment-backdrop{position:absolute;inset:0;z-index:0;padding:0;pointer-events:none}html body #gys_douyin .dy-native-dim{display:block;position:absolute;inset:0;background:#0006;z-index:1}html body #gys_douyin.dy-native-comments>.gys-hd{position:absolute;left:0;right:0;top:38%;height:57px;min-height:57px;z-index:3;margin:0;padding:15px 20px;background:#1e1f2b!important;border-radius:15px 15px 0 0}html body #gys_douyin.dy-native-comments>.gys-body{position:absolute;left:0;right:0;top:calc(38% + 57px);bottom:75px;z-index:3;margin:0;padding:0 18px;background:#1e1f2b!important;flex:none;width:100%}html body #gys_douyin.dy-native-comments>.dy-cin{position:absolute;left:0;right:0;bottom:0;z-index:3;margin:0;border-radius:0;min-height:75px}html body #gys_douyin .dy-c p{font-size:12px}html body #gys_douyin .dy-c small{font-size:11px}html body #gys_douyin .dy-c.kid{padding-left:32px}html body #gys_douyin .dy-c .gys-av{width:30px!important;height:30px!important}html body #gys_douyin.dy-native-room>.gys-body{display:flex;flex-direction:column;padding:0;gap:0}html body #gys_douyin .dy-room{flex:1;min-height:220px;border-radius:0}html body #gys_douyin .dy-native-live-chat{height:32%;min-height:145px;border-radius:0;flex-shrink:0}html body #gys_douyin .dy-native-live-chat h3{display:none}html body #gys_douyin .dy-native-live-chat .dy-dm{padding:12px 17px}html body #gys_douyin .dy-native-live-chat .dy-dm p{font-size:11px}html body #gys_douyin .dy-rin{padding:11px 14px;flex-shrink:0}html body #gys_douyin #dyNativeComposer{width:calc(100% - 20px);max-height:92dvh}html body #gys_douyin .dy-native-publish{padding:18px 20px}html body #gys_douyin .dy-pub{display:block}html body #gys_douyin .dy-pub .dy-pimg{width:100px;height:125px;aspect-ratio:auto;margin:0 auto 20px;font-size:25px}html body #gys_douyin .dy-pub .gys-f{margin:12px 0}html body #gys_douyin .dy-pub .gys-f>span{font-size:11px}html body #gys_douyin .dy-pub .gys-f textarea{font-size:12px;max-height:90px}html body #gys_douyin .dy-pub .gys-f input,html body #gys_douyin .dy-pub .gys-f select{font-size:12px}html body #gys_douyin #dyNativeComposer>header{padding:17px 20px}}
+
+
+html body #gys_douyin .dy-pub .gys-acts{display:flex;gap:10px}html body #gys_douyin .dy-pub .gys-acts>*{flex:1}

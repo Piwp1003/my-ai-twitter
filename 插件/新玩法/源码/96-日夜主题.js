@@ -38,6 +38,7 @@ function tick() {
     if (D.mode !== 'off') { const n = isNight(), key = (n ? 'n' : 'd') + X.day(); if (D.last !== key) { D.last = key; saveD(); setDark(n); X.toast(n ? X.v('🌙 天黑了，换成深色', '🌙 晚上好，界面暗下来了') : X.v('☀️ 天亮了，换成浅色', '☀️ 早上好'), ''); } }
     paintFx();
 }
+window.gyxDayNightApply=async o=>{Object.assign(D,o);D.last='';await saveD();if(o.mode==='off'&&typeof o.manualDark==='boolean')setDark(o.manualDark);tick();};
 window.gyxDayNightSet = async (k, v) => { D[k] = v; if (k === 'mode') D.last = ''; await saveD(); tick(); window.gyxDayNightOpen(); };
 window.gyxDayNightOpen = function () {
     const opt = (k, v, n) => `<span class="gyx-chip ${D[k] === v ? 'on' : ''}" onclick="gyxDayNightSet('${k}',${JSON.stringify(v).replace(/"/g, '&quot;')})">${n}</span>`;

@@ -150,7 +150,7 @@ async function scanMissed() {
         const t = X.bailu() ? (X.cards(['想念', '情话', '聊天'], c, 1)[0] || '你在忙吧……没事，就是想听听你的声音。') : X.plain(await X.ask(`${X.who(c)}\n你刚给她打电话，她${why ? '挂了，说「' + why + '」' : '没接'}。你对着语音信箱留一段话（像真的留言：有停顿、口语，40~90 字）。只输出留言内容。`) || '');
         if (!t) continue;
         const v = { id: 'vm' + Date.now().toString(36), cid: String(c.id), at: Date.now(), t, sec: Math.max(6, Math.round(t.length / 4)) };
-        D.vm.unshift(v); D.vm = D.vm.slice(0, 80);
+        D.vm.unshift(v); if(+D.o.keep>0) D.vm = D.vm.slice(0, +D.o.keep);
         X.say(c, `📼 语音留言（${v.sec}″）：${t}`, { gyxVm: v.id });
         X.notify(c, `📼 ${X.esc(X.name(c))} ${X.v('给你留了一段语音', '在语音信箱里留了话', '留了言')}`, t.slice(0, 40), X.go('gyxCallPlusOpen', 'vm'));
     }
@@ -168,7 +168,7 @@ function hookEnd() {
             for (const c of X.chars()) { const H = globalChats[c.id] || []; if (H.length <= (before[c.id] || 0)) continue; const card = H.slice(before[c.id] || 0).find(m => m.viaCall && /电话里说了什么|：/.test(String(m.text || '')) && !m.callMissed); if (!card) continue;
                 const body = X.plain(card.text).slice(0, 1500);
                 const sum = X.bailu() ? body.split('\n')[0].slice(0, 30) : X.plain(await X.ask(`下面是一通电话的内容。用一句话（25 字以内）写这通电话聊了什么，像通话记录里的备注。只输出这一句。\n${body}`) || '');
-                if (sum) { D.sums.unshift({ id: 'cs' + Date.now().toString(36), cid: String(c.id), at: Date.now(), sum }); D.sums = D.sums.slice(0, 120); card.gyxSum = sum; await saveD(); try { saveAllData(); } catch (e) {} }
+                if (sum) { D.sums.unshift({ id: 'cs' + Date.now().toString(36), cid: String(c.id), at: Date.now(), sum }); if(+D.o.keep>0) D.sums = D.sums.slice(0, +D.o.keep); card.gyxSum = sum; await saveD(); try { saveAllData(); } catch (e) {} }
             }
         } catch (e) {}
         return r;
@@ -202,3 +202,6 @@ X.css('gyxCpCss', `#gyCallIncoming .cp-why{position:relative;z-index:3;display:f
 
 })();
 X.mini({ id: 'gyxCall', icon: '📞', title: '来电', desc: '来电画面和铃声、拒接理由、TA 打来问、语音留言、通话小结', cat: '生活', onOpen: () => window.gyxCallOpen() });
+
+/* Confirmed interaction page bridge. */
+window.gyxRingNativeOpen=window.gyxRingOpen; window.gyxCallPlusNativeOpen=window.gyxCallPlusOpen;

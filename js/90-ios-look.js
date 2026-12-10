@@ -250,7 +250,7 @@ void main(){
     const SEL = '#gyPmHome .pm-page .pm-ic:not(.img), #gyPmHome .pm-dock .pm-ic:not(.img), #gyPmHome .pm-w.gy-lgw, #gyPmHome > .pm-dock';
     const glass = (() => {
         let cv = null, gl = null, U = null, tx = null, MAXN = 40, ok = null, src = '', ready = false, raf = 0, dpr = 1, home = null;
-        function want() { const b = B(); return b && O.on && O.glass !== false && b.classList.contains('gyphm') && !b.classList.contains('gyphm-edit'); }
+        function want() { const b = B(); return b && !window.__gyPmCatLoaded && O.on && O.glass !== false && b.classList.contains('gyphm') && !b.classList.contains('gyphm-edit'); }
         function init() {
             if (ok === false) return false; if (gl) return true;
             cv = document.createElement('canvas'); cv.className = 'gy-lg';

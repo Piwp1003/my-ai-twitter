@@ -311,6 +311,7 @@
     let gotImgs = [];      // 这一轮抓到的图片地址（给"角色存图"用）
 
     // 一轮搜索：返回 {text, sources[], deepInfo}
+    window.gyWebSearchOnce = q => searchOnce(q);
     async function searchOnce(q) {
         if (S.src === 'none') return { text: '', sources: [] };
         const p = presetOf(S.src);

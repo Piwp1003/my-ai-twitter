@@ -56,7 +56,7 @@
             if (next < now) next = new Date(now.getFullYear() + 1, m - 1, d);
             const left = Math.round((next - now) / 86400000);
             if (left > 366) return;
-            out.push({ left, label, who, years: next.getFullYear() - y });
+            out.push({ left, label, who, date:dateStr, years: next.getFullYear() - y });
         };
         try {
             arr(currentUser && currentUser.customAnniversaries).forEach(a => push(a.date, a.label, ''));
@@ -141,9 +141,9 @@
         const pct = (r.next && r.ms) ? Math.max(0, Math.min(100, Math.round((Date.now() - r.last) / r.ms * 100))) : -1;
         return `<div class="gtm-card" role="dialog">
             <div class="gtm-head">
-              <div class="gtm-ico">${r.icon}</div>
+              <div class="gtm-ico">${icon('clock')}</div>
               <div class="gtm-ttl"><small>${esc(c.name)} 的时间表</small><b>${esc(r.label)}</b></div>
-              <button type="button" class="gtm-x" data-gtm="close" aria-label="关闭">×</button>
+              <button type="button" class="gtm-x" data-gtm="close" aria-label="关闭">${icon('close')}</button>
             </div>
             <div class="gtm-val${r.text ? '' : ' dim'}">${r.busy ? '正在想…' : r.text ? esc(r.text) : (r.act ? '想做就做' : '还没定')}</div>
             ${pct >= 0 ? `<div class="gtm-bar"><s style="width:${pct}%"></s></div><div class="gtm-barl">${pct >= 100 ? '到点了，就等 TA 想起来' : '离下一次过去了 ' + pct + '%'}</div>` : ''}
@@ -152,7 +152,7 @@
             ${meta ? `<div class="gtm-meta">${meta}</div>` : ''}
             <div class="gtm-desc">${esc(r.desc)}${r.act ? '<br>卡上的数只是 TA 上次随口说的"大概"，不是闹钟：想做随时做，一件接一件也行，马上做还是等有空再做都由 TA 定。TA 真做了这件事，才会顺便说下一次大概隔多久，不会定时重问。' : ''}</div>
             <div class="gtm-btns">
-              <button type="button" data-gtm="ask">${r.text ? '🎲 让 TA 重新想想' : '🎲 让 TA 定'}</button>
+              <button type="button" data-gtm="ask">${r.text ? '让 TA 重新想想' : '让 TA 定'}</button>
               <button type="button" data-gtm="close" class="ghost">好</button>
             </div>
           </div>`;
@@ -164,7 +164,7 @@
         MOPEN = { cid, gk };
         let m = document.getElementById('gyTileModal');
         if (!m) {
-            m = document.createElement('div'); m.id = 'gyTileModal';
+            m = document.createElement('div'); m.id = 'gyTileModal';m.dataset.gyNopage='1';
             m.addEventListener('click', async ev => {
                 const b = ev.target.closest('[data-gtm]');
                 if (ev.target === m || (b && b.dataset.gtm === 'close')) { closeTile(); return; }
@@ -185,97 +185,40 @@
 
     /* ---------- 画 ---------- */
     const WD = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-    function html() {
-        const d = new Date();
-        const dd = days(), an = annivs(), un = unread(), fr = fresh(), rh = rhythm();
-        let h = `<div class="gyt-head">
-              <div class="gyt-day">${d.getDate()}</div>
-              <div class="gyt-md"><b>${d.getFullYear()} 年 ${d.getMonth() + 1} 月</b><span>${WD[d.getDay()]}</span></div>
-            </div>`;
-
-        if (dd.today.length || dd.tomorrow.length) {
-            h += `<div class="gyt-sec"><h4>🗓️ 日程</h4>`;
-            dd.today.forEach(it => h += `<div class="gyt-row"><span class="gyt-t">${esc(it.time || '今天')}</span>
-                <span class="gyt-x">${esc(it.text)}${it.place ? `<em>在${esc(it.place)}</em>` : ''}</span></div>`);
-            dd.tomorrow.forEach(it => h += `<div class="gyt-row dim"><span class="gyt-t">明天${it.time ? ' ' + esc(it.time) : ''}</span>
-                <span class="gyt-x">${esc(it.text)}</span></div>`);
-            h += `</div>`;
-        }
-
-        // 🗓️ 角色日程停在之前某天（没开自动更新、或者刚开还没到第二天）：给个一键补齐
-        try {
-            const st = (typeof window.gyScheduleNeedFill === 'function') ? window.gyScheduleNeedFill(true) : [];
-            if (st.length) {
-                h += `<div class="gyt-sec"><h4>🗓️ TA 们的日程</h4><div class="gyt-row"><span class="gyt-x">${st.slice(0, 3).map(c => esc(c.name)).join('、')}${st.length > 3 ? ` 等 ${st.length} 人` : ''}的日程还停在之前<em>点了才补，每人一次调用</em></span>
-                    <button type="button" class="gyt-mini" style="flex:0 0 auto;border:none;border-radius:8px;padding:4px 10px;background:rgba(29,155,240,.12);color:#1d9bf0;cursor:pointer;font-size:12px;" onclick="event.stopPropagation();gyScheduleFillNow(this,true)">补齐</button></div></div>`;
-            }
-        } catch (e) {}
-
-        if (an.length) {
-            h += `<div class="gyt-sec"><h4>💗 快到的日子</h4>`;
-            an.forEach(a => h += `<div class="gyt-row"><span class="gyt-t">${a.left === 0 ? '就是今天' : '还有 ' + a.left + ' 天'}</span>
-                <span class="gyt-x">${a.who ? esc(a.who) + '的' : ''}${esc(a.label)}${a.years > 0 && a.left === 0 ? `<em>第 ${a.years} 年</em>` : ''}</span></div>`);
-            h += `</div>`;
-        }
-
-        if (un.length) {
-            h += `<div class="gyt-sec"><h4>💬 有人在等你回</h4>`;
-            un.forEach(x => h += `<div class="gyt-row click" data-chat="${esc(x.id)}">
-                <span class="gyt-dot"></span><span class="gyt-x">${esc(x.name)}</span></div>`);
-            h += `</div>`;
-        }
-
-        if (rh.length) {
-            h += `<details class="gyt-sec gyt-rhall"${S.rhOpen ? ' open' : ''}><summary><h4>⏳ 时间管理大师<span>${rh.length} 位</span></h4></summary>`;
-            rh.forEach(({ c, rows, fixed }) => {
-                const open = OPEN.has(String(c.id));
-                if (fixed) {
-                    h += `<details class="gyt-rh" data-rh="${esc(c.id)}"${open ? ' open' : ''}>
-                      <summary><b>${esc(c.name)}</b><span>默认模式</span></summary>
-                      ${window.gyLifeTodayHtml(c)}
-                    </details>`;
-                    return;
-                }
-                const miss = rows.filter(r => !r.text).length;
-                h += `<details class="gyt-rh" data-rh="${esc(c.id)}"${open ? ' open' : ''}>
-                  <summary><b>${esc(c.name)}</b><span>${c.nextAutonomyAt ? '下次停下来想想：' + esc(until(c.nextAutonomyAt)) : '还没排下一次'}</span></summary>
-                  ${(() => { const q = (typeof window.gyAutoQueueOf === 'function') ? window.gyAutoQueueOf(c) : [];
-                      return q.length ? `<div class="gyt-rh-gt">📌 打算等会儿做</div><div class="gyt-rh-q">${q.map(x => `<div><span>${esc(until(x.at))}</span><b>${esc(x.label)}</b>${x.reason ? `<em>${esc(x.reason)}</em>` : ''}</div>`).join('')}</div>` : ''; })()}
-                  ${(typeof window.gyLifeTodayHtml === 'function') ? window.gyLifeTodayHtml(c) : ''}
-                  ${[['⏰ 到点就做 · 习惯', rows.filter(r => !r.act)],
-                     ['💌 冲着你的 · 想做就做，做完再定下一次', rows.filter(r => r.act && r.cat === 'you')],
-                     ['👥 跟别人的', rows.filter(r => r.act && r.cat === 'others')],
-                     ['🙋 自己的日子', rows.filter(r => r.act && r.cat !== 'you' && r.cat !== 'others')]].filter(g => g[1].length).map(([gt, rs]) => `
-                  <div class="gyt-rh-gt">${gt}</div>
-                  <div class="gyt-rh-grid">${rs.map(r => {
-                      const pct = (r.next && r.ms) ? Math.max(0, Math.min(100, Math.round((Date.now() - r.last) / r.ms * 100))) : -1;
-                      return `<div class="gyt-rh-i${r.text ? '' : ' dim'}" data-rhi="${esc(c.id)}|${esc(r.gk)}" role="button" tabindex="0">
-                        <div class="gyt-rh-top"><i>${r.icon}</i><span>${esc(r.label)}</span></div>
-                        <b>${r.busy ? '正在想…' : r.text ? esc(r.text) : (r.act ? '想做就做' : '还没定')}</b>
-                        ${r.why ? `<em>${esc(r.why)}</em>` : (r.text ? '' : (r.act ? '<em>做过一次才会定下一次</em>' : '<em>点开让 TA 定</em>'))}
-                        ${pct >= 0 ? `<div class="gyt-rh-bar"><s style="width:${pct}%"></s></div>` : ''}
-                      </div>`; }).join('')}</div>`).join('')}
-                  <div class="gyt-rh-foot"><button type="button" data-ta-ask="${esc(c.id)}">${miss ? `🎲 让 TA 把剩下 ${miss} 件定了` : '🎲 让 TA 全部重新想想'}</button><label style="font-size:12px;margin-left:8px"><input type="checkbox" ${localStorage.getItem('gyTaDailyAsk') !== '0' ? 'checked' : ''} onchange="gyTaDailyAskSet&&gyTaDailyAskSet(this.checked)"> 每天自己重新想一遍</label></div>
-                </details>`;
-            });
-            h += `</details>`;
-        }
-
-        if (fr.length) {
-            h += `<div class="gyt-sec"><h4>📝 TA 们刚发的</h4>`;
-            fr.forEach(p => h += `<div class="gyt-row click col" data-post="${esc(p.id)}">
-                <span class="gyt-x"><b>${esc(p.name)}</b> ${esc(p.text)}</span>
-                <span class="gyt-ago">${esc(ago(p.at))}</span></div>`);
-            h += `</div>`;
-        }
-
-        if (!dd.today.length && !dd.tomorrow.length && !an.length && !un.length && !fr.length && !rh.length)
-            h += `<div class="gyt-empty">今天还没什么事。<br>记一条日程、或者去跟谁说句话。</div>`;
-        return h;
+    let selectedDay='today';
+    const icons={back:'<path d="m12 5-7 7 7 7M5 12h15"/>',calendar:'<rect x="4" y="5" width="16" height="17" rx="2"/><path d="M8 2v6m8-6v6M4 11h16"/>',heart:'<path d="M20 5c-3-3-7-1-8 2-1-3-5-5-8-2s-1 7 8 15c9-8 11-12 8-15Z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l-2 2"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>'};
+    const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>';
+    const plain=t=>String(t||'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    const strip=t=>String(t||'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').trim();
+    const avatar=(c,small=false)=>'<span class="avatar'+(small?' small':'')+'">'+(c?.avatarImg?'<img src="'+esc(c.avatarImg)+'" alt="">':esc(String(c?.name||'?')[0]))+'</span>';
+    const section=(title,body,right='')=>'<section><div class="section-title"><h2>'+title+'</h2>'+right+'</div>'+body+'</section>';
+    function rhythmHtml(rh){return rh.map(({c,rows,fixed})=>{
+        const open=OPEN.has(String(c.id));const queue=typeof gyAutoQueueOf==='function'?gyAutoQueueOf(c):[];
+        const life=typeof gyLifeTodayHtml==='function'?gyLifeTodayHtml(c):'';
+        return '<div class="rhythm"><button class="rhythm-head" data-expand="'+esc(c.id)+'" aria-expanded="'+open+'">'+avatar(c,true)+'<span><strong>'+esc(c.name)+'</strong><small>'+(c.nextAutonomyAt?'下一次想想 · '+esc(until(c.nextAutonomyAt)):'此刻的安排与生活')+'</small></span><i>'+(fixed?'默认模式':'自主安排')+'</i><span class="chevron">'+(open?'⌃':'⌄')+'</span></button><div class="rhythm-body" '+(open?'':'hidden')+'>'+
+        (queue.length?'<p>打算等会儿做</p>'+queue.map(x=>'<div class="timeline"><span>'+esc(until(x.at))+'</span><div><strong>'+esc(x.label)+'</strong><small>'+esc(x.reason||'')+'</small></div></div>').join(''):'')+
+        life+rows.map(r=>'<button class="timeline gtd-tile" data-rhi="'+esc(c.id)+'|'+esc(r.gk)+'"><span>'+icon('clock')+'</span><div><strong>'+esc(strip(r.label))+'</strong><small>'+(r.busy?'正在想…':esc(r.text||'还没定'))+'</small>'+(r.why?'<small>'+esc(r.why)+'</small>':'')+'</div><span class="chevron">›</span></button>').join('')+
+        (!fixed?'<button class="text" data-ta-ask="'+esc(c.id)+'">'+(rows.some(r=>!r.text)?'让 TA 把剩下的安排好':'让 TA 重新想想')+'</button><label class="gtd-daily"><input type="checkbox" data-daily '+(localStorage.getItem('gyTaDailyAsk')!=='0'?'checked':'')+'> 每天自己重新想一遍</label>':'')+'</div></div>';
+    }).join('');}
+    function html(full=false){
+        const d=new Date(),dd=days(),an=annivs(),un=unread(),fr=fresh(),rh=rhythm();
+        let h='<div class="gtd '+(full?'gtd-full':'gtd-compact')+'"><header class="gtd-header">'+(full?'<button class="icon gy-unified-back" data-gy-page-back="1" aria-label="返回">'+icon('back')+'</button>':'')+'<h1>今日</h1>'+(!full?'<button class="text" data-today-open>查看完整页面</button>':'')+'</header><div class="body"><section class="date"><div><p>'+d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月 · '+WD[d.getDay()]+'</p><div class="day">'+pad(d.getDate())+'<span>今天，也慢慢来。</span></div></div><span class="date-icon">'+icon('sun')+'</span></section>';
+        h+=section('今天的安排','<div class="seg">'+[['today','今天'],['tomorrow','明天']].map(([k,n])=>'<button data-day="'+k+'" class="'+(selectedDay===k?'active':'')+'">'+n+' <span>'+dd[k].length+'</span></button>').join('')+'</div>'+(dd[selectedDay].length?dd[selectedDay].map(it=>'<div class="plan"><span>'+esc(it.time||'全天')+'</span><div><strong>'+esc(it.text)+'</strong>'+(it.place?'<small>'+esc(it.place)+'</small>':'')+'</div>'+(it.done?'<span class="status">已完成</span>':'')+'</div>').join(''):'<p class="gtd-empty">'+(selectedDay==='today'?'今天':'明天')+'还没有安排，记下一件想做的小事。</p>'),'<button class="text" data-add-day>添加日程</button>');
+        h+=section('快到的日子',an.length?an.map(a=>'<div class="anniversary"><span class="symbol">'+icon(a.label==='生日'?'calendar':'heart')+'</span><div><strong>'+esc((a.who?a.who+'的':'')+a.label)+'</strong><small>'+esc(a.date.slice(5).replace('-',' 月 '))+' 日'+(a.left===0&&a.years>0?' · 第 '+a.years+' 年':'')+'</small></div><span class="countdown">'+a.left+'<small>'+(a.left===0?'就是今天':'天后')+'</small></span></div>').join(''):'<p class="gtd-empty">把重要的日子记在日历里。</p>','<span class="sub">好好记得</span>');
+        h+=section('有人在等你回',un.length?un.map(x=>{const c=[...arr(typeof groupChats!=='undefined'?groupChats:[]),...arr(typeof myCharacters!=='undefined'?myCharacters:[])].find(c=>String(c.id)===String(x.id));const messages=arr(typeof globalChats!=='undefined'?globalChats[x.id]:[]),count=messages.filter(m=>m.sender!=='me'&&m.sender!=='system'&&!arr(m.readBy).includes('me')).length;return '<button class="unread" data-chat="'+esc(x.id)+'">'+avatar(c)+'<span><strong>'+esc(x.name)+'</strong><small>'+esc(plain(messages.at(-1)?.text)||'有新消息，点开看看。')+'</small></span><i>'+count+'</i></button>'}).join(''):'<p class="gtd-empty">消息都看过了，慢慢享受今天。</p>','<span class="sub">'+un.length+' 个对话</span>');
+        if(rh.length)h+=section('时间管理大师',rhythmHtml(rh),'<span class="sub">'+rh.length+' 位</span>');
+        h+=section('TA 们刚发的',fr.length?fr.map(p=>'<button class="post" data-post="'+esc(p.id)+'">'+avatar({name:p.name},true)+'<span><strong>'+esc(p.name)+'<time>'+esc(ago(p.at))+'</time></strong><p>'+esc(p.text)+'</p></span><span class="post-arrow">›</span></button>').join(''):'<p class="gtd-empty">还没有新的动态。</p>');
+        try{const missing=typeof gyScheduleNeedFill==='function'?gyScheduleNeedFill(true):[];if(missing.length)h+=section('TA 的日程待更新','<p class="gtd-empty">'+missing.slice(0,3).map(c=>esc(c.name)).join('、')+'的日程还停在之前。</p><button class="text" onclick="gyScheduleFillNow(this,true)">补齐日程（每人一次调用）</button>');}catch(e){}
+        return h+'</div></div>';
     }
+    function cleanToday(box){const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(!n.parentElement.closest('.gyt-rh-gt,.gyt-rh-q,.gyt-rh-dice,.gyt-rh-pace')||n.parentElement.closest('script,style,textarea,input,option'))continue;n.textContent=strip(n.textContent);}box.querySelectorAll('.gyt-rh-dice button').forEach(b=>b.textContent='现在触发一个');}
+    function paintToday(box,full=false){const y=box.querySelector('.body')?.scrollTop||0;box.innerHTML=html(full);cleanToday(box);const content=box.querySelector('.body');if(content)content.scrollTop=y;}
+    window.gyTodayOpen=function(){let root=document.getElementById('gyTodayPage');if(!root){root=document.createElement('div');root.id='gyTodayPage';root.className='gy-blue-panel gy-today-page';root.dataset.gyNopage='1';document.body.append(root);bindBox(root);}paintToday(root,true);return root;};
+    function addDay(){document.getElementById('gyTodayAdd')?.remove();const d=document.createElement('dialog');d.id='gyTodayAdd';d.className='gtd-add';const date=new Date();if(selectedDay==='tomorrow')date.setDate(date.getDate()+1);d.innerHTML='<form><header><h2>添加日程</h2><button type="button" class="icon" aria-label="关闭">'+icon('close')+'</button></header><label>日期<input name="date" type="date" value="'+keyOf(date)+'" required></label><label>时间<input name="time" type="time"></label><label>想做什么<input name="text" required></label><label>地点（可选）<input name="place"></label><label>谁能知道<select name="who"><option value="none">只给自己看</option><option value="all">所有角色</option><option value="rel">由关系和人设决定</option><option value="some">指定角色</option><option value="fac">指定势力</option></select></label><div class="gtd-picks" hidden></div><p class="gtd-form-error" role="alert"></p><footer><button type="button" data-cancel>取消</button><button class="primary">保存日程</button></footer></form>';document.body.append(d);d.querySelectorAll('[aria-label=关闭],[data-cancel]').forEach(b=>b.onclick=()=>d.close());d.querySelector('select').onchange=e=>{const box=d.querySelector('.gtd-picks');box.hidden=!['some','fac'].includes(e.target.value);box.innerHTML=e.target.value==='some'?arr(typeof myCharacters!=='undefined'?myCharacters:[]).map(c=>'<label><input name="chars" type="checkbox" value="'+esc(c.id)+'">'+esc(c.name)+'</label>').join(''):'<label>势力名称<input name="fac" required></label>';};d.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),v=Object.fromEntries(f);v.chars=f.getAll('chars');const b=e.target.querySelector('.primary');b.disabled=true;try{await gyMyDayCreate(v);d.close();render();}catch(err){d.querySelector('.gtd-form-error').textContent=err.message;}finally{b.disabled=false;}};d.showModal();}
 
     // 事件：桌面右栏那块和手机上那块共用
     function bindBox(box) {
+        let idle;box.addEventListener('pointermove',()=>{const root=box.querySelector('.gtd');root?.classList.remove('gtd-idle');clearTimeout(idle);idle=setTimeout(()=>root?.classList.add('gtd-idle'),1300)},{passive:true});
         box.addEventListener('toggle', ev => {
             const d = ev.target; if (!d || !d.dataset) return;
             if (d.classList && d.classList.contains('gyt-rhall')) { S.rhOpen = d.open; saveCfg(); return; }
@@ -283,12 +226,19 @@
             if (d.open) OPEN.add(d.dataset.rh); else OPEN.delete(d.dataset.rh);
         }, true);
         box.addEventListener('click', ev => {
+            if(ev.target.closest('[data-today-open]'))return window.gyTodayOpen();
+            if(ev.target.closest('[data-add-day]'))return addDay();
+            if(ev.target.closest('[data-calendar]')){document.getElementById('gyTodayPage')?.remove();return window.openUserPanel?.('mycal');}
+            const day=ev.target.closest('[data-day]');if(day){selectedDay=day.dataset.day;render();return;}
+            const expand=ev.target.closest('[data-expand]');if(expand){const id=expand.dataset.expand;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);render();return;}
+            const daily=ev.target.closest('[data-daily]');if(daily){window.gyTaDailyAskSet?.(daily.checked);return;}
             const tile = ev.target.closest('[data-rhi]');
             if (tile) { ev.preventDefault(); const [cid, gk] = tile.dataset.rhi.split('|'); openTile(cid, gk); return; }
             const ask = ev.target.closest('[data-ta-ask]');
             if (ask) { ev.preventDefault(); ask.disabled = true; ask.textContent = '正在问…'; if (typeof gyTaAskMissing === 'function') gyTaAskMissing(ask.dataset.taAsk); return; }
-            const row = ev.target.closest('.gyt-row.click'); if (!row) return;
+            const row = ev.target.closest('[data-chat],[data-post]'); if (!row) return;
             try {
+                document.getElementById('gyTodayPage')?.remove();
                 if (row.dataset.chat) {
                     switchMainView('chat');
                     setTimeout(() => { try { switchChatSession(row.dataset.chat); } catch (e) {} }, 60);
@@ -346,6 +296,7 @@
     function render() {
         // ⚠️ 关着的时候**一个节点都不建**——先判开关再 ensure，
         //    不然刷新之后页面上还是会多出一块空的 #gyToday。
+        const full=document.getElementById('gyTodayPage');if(full)paintToday(full,true);
         if (!S.on) {
             const old = document.getElementById(ID); if (old) old.remove();
             const oldM = document.getElementById(MID); if (oldM) oldM.remove();
@@ -354,7 +305,7 @@
             return;
         }
         const mbox = ensureMobile();
-        if (mbox) { mbox.innerHTML = html(); mobileChrome(true); }
+        if (mbox) { paintToday(mbox,true); mobileChrome(true); }
         const box = ensure(); if (!box) return;
         box.style.display = '';
         document.body.classList.add('gytoday-on');
@@ -370,7 +321,7 @@
                 + 'body.gytoday-on #view-mobile-trends #mobileTrendsListContainer, body.gytoday-on #view-mobile-trends #mobileTrendManageBar, body.gytoday-on #view-mobile-trends .header-title .mtb-icon-btn, body.gytoday-on #view-mobile-trends > .header-title { display:none !important; }';
             document.head.appendChild(st);
         }
-        box.innerHTML = html();
+        paintToday(box);
     }
     window.gyTodayRender = render;
     window.gyTodaySet = function (on) {
@@ -387,6 +338,7 @@
         if (typeof o0 === 'function') {
             if (!o0.__gyToday) {
                 window.openMobileTrendsView = function () {
+                    if(S.on)return window.gyTodayOpen();
                     const r = o0.apply(this, arguments);
                     try { render(); if (S.on) { const t = document.getElementById('mtbCenterTitle'); if (t) t.innerText = '今天'; } } catch (e) {}
                     return r;
@@ -403,16 +355,16 @@
         window.switchMainView = function () { const r = sw0.apply(this, arguments); try { setTimeout(render, 0); } catch (e) {} return r; };
         window.switchMainView.__gyToday = true;
     }
-    setInterval(() => { try { if (S.on) render(); } catch (e) {} }, 300000);
+    setInterval(() => { try { if (S.on||document.getElementById('gyTodayPage')) render(); } catch (e) {} }, 300000);
 
     // 🔄 数据变了（写了信、发了帖、自主模式排了下一次…）：开着的「今天」马上重画，不用等切页 / 5 分钟
     const shown = el => !!(el && el.isConnected && (el.offsetParent !== null || el.getClientRects().length));
     function refreshIfShown() {
         try {
-            if (!S.on) return;
+            if (!S.on&&!document.getElementById('gyTodayPage')) return;
             const box = document.getElementById(ID), mbox = document.getElementById(MID);
             // 还没建过（开着但从没画过）也画一次；建过的只在看得见时画，省得后台白白重排
-            if ((box || mbox) && !shown(box) && !shown(mbox) && !MOPEN) return;
+            if ((box || mbox) && !shown(box) && !shown(mbox) && !shown(document.getElementById('gyTodayPage')) && !MOPEN) return;
             render();
             if (MOPEN && document.getElementById('gyTileModal')) openTile(MOPEN.cid, MOPEN.gk);   // 点开的那张时间卡也跟着更新
         } catch (e) {}
@@ -430,7 +382,7 @@
         const s0 = window.saveAllData;
         if (typeof s0 === 'function') {
             if (!s0.__gyToday) {
-                window.saveAllData = function () { const r = s0.apply(this, arguments); try { if (S.on) soon(700); } catch (e) {} return r; };
+                window.saveAllData = function () { const r = s0.apply(this, arguments); try { if (S.on||document.getElementById('gyTodayPage')) soon(700); } catch (e) {} return r; };
                 window.saveAllData.__gyToday = true;
             }
             return;

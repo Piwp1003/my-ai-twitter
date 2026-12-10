@@ -77,7 +77,8 @@ class BuildChecks(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
         text = (sdk / 'build.gradle').read_text(encoding='utf-8')
         self.assertEqual(text.count('net.lingala.zip4j:zip4j:2.11.5'), 1)
-        self.assertIn('versionCode 163', text)
+        manifest = json.loads((ROOT / 'android-build/www-manifest.json').read_text(encoding='utf-8'))
+        self.assertIn(f"versionCode {manifest['version']['code']}", text)
 
     def test_old_delivered_apk_exposes_the_missing_dependency(self):
         old = ROOT / '_tmp/delivery/guyu-1.62.apk'

@@ -1,0 +1,141 @@
+[
+  {
+    "name": "desktop:只有前两套主题",
+    "ok": true
+  },
+  {
+    "name": "desktop:选择仅预览",
+    "ok": true
+  },
+  {
+    "name": "desktop:应用bakery",
+    "ok": true
+  },
+  {
+    "name": "desktop:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "desktop:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "desktop:反复应用不重复存皮肤",
+    "ok": true
+  },
+  {
+    "name": "desktop:取消恢复原CSS",
+    "ok": true
+  },
+  {
+    "name": "desktop:重载保留主题",
+    "ok": true
+  },
+  {
+    "name": "desktop:重开商城识别当前主题",
+    "ok": true
+  },
+  {
+    "name": "desktop:可以恢复原样",
+    "ok": true
+  },
+  {
+    "name": "desktop:没有脚本错误",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "mobile:只有前两套主题",
+    "ok": true
+  },
+  {
+    "name": "mobile:选择仅预览",
+    "ok": true
+  },
+  {
+    "name": "mobile:应用bakery",
+    "ok": true
+  },
+  {
+    "name": "mobile:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "mobile:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "mobile:反复应用不重复存皮肤",
+    "ok": true
+  },
+  {
+    "name": "mobile:取消恢复原CSS",
+    "ok": true
+  },
+  {
+    "name": "mobile:重载保留主题",
+    "ok": true
+  },
+  {
+    "name": "mobile:重开商城识别当前主题",
+    "ok": true
+  },
+  {
+    "name": "mobile:可以恢复原样",
+    "ok": true
+  },
+  {
+    "name": "mobile:没有脚本错误",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "phone:只有前两套主题",
+    "ok": true
+  },
+  {
+    "name": "phone:选择仅预览",
+    "ok": true
+  },
+  {
+    "name": "phone:应用bakery",
+    "ok": true
+  },
+  {
+    "name": "phone:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "phone:应用cat-letter",
+    "ok": true
+  },
+  {
+    "name": "phone:反复应用不重复存皮肤",
+    "ok": true
+  },
+  {
+    "name": "phone:取消恢复原CSS",
+    "ok": true
+  },
+  {
+    "name": "小手机实际图标已切甜品素材",
+    "ok": true
+  },
+  {
+    "name": "phone:重载保留主题",
+    "ok": true
+  },
+  {
+    "name": "phone:重开商城识别当前主题",
+    "ok": true
+  },
+  {
+    "name": "phone:可以恢复原样",
+    "ok": true
+  },
+  {
+    "name": "phone:没有脚本错误",
+    "ok": true,
+    "data": []
+  }
+]

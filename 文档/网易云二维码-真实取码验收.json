@@ -1,0 +1,10 @@
+{
+  "version": 391,
+  "passed": true,
+  "isolatedDatabase": true,
+  "realNeteaseUpstream": true,
+  "elapsedMs": 193,
+  "visibleImage": true,
+  "loginAuthorizationNotPerformed": true,
+  "errors": []
+}

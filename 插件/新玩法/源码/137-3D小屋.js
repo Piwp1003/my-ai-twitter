@@ -6,7 +6,7 @@ X.feat('gyx3dRoom', { n: '🧊 3D 小屋', desc: '你们的 3D 房子：层数�
 const S = X.store('room3d');
 let R3 = { log: [], st: {}, house: {}, bak: {}, cfg: { chat: false, talkChat: true, spin: false } };
 const save = () => S.set('d', R3);
-let ROOM = null, CID = null, OPEN = 0, BUSY = false, AWAY = '', HL = null;   // HL = window.GyHouse3D
+let ROOM = null, CID = null, HOMEKEY = null, HOMEOPT = {}, OPEN = 0, BUSY = false, AWAY = '', HL = null;   // HL = window.GyHouse3D
 const UI = { edit: false, tab: 'shape', fl: 0, sel: null, wx: null, t: null };   // wx / t：天气页里「试看」的，关掉小屋就回到跟着现实
 // 去哪（按家具大类）
 const KIND_CN = { bed: '床上', sofa: '沙发上', dining: '餐桌', window: '窗边', shelf: '书架前', rug: '地毯上', desk: '书桌前', kitchen: '厨房', tv: '电视前', piano: '钢琴前', bath: '浴缸里', fire: '壁炉前', sport: '跑步机上', pet: '小动物那儿', floor: '屋里', door: '门口', seat: '椅子上', plant: '花草旁', dresser: '梳妆台前' };
@@ -32,8 +32,8 @@ function loadLib() {
     return libP;
 }
 const planOf = cid => { const p = R3.house[String(cid)]; if (p && HL) return HL.clean(p); return p || null; };
-function ensurePlan(cid) { let p = R3.house[String(cid)]; if (!p || !Array.isArray(p.floors)) { p = HL.defaultPlan('modern'); R3.house[String(cid)] = p; save(); } else R3.house[String(cid)] = p = HL.clean(p); return p; }
-const PLAN = () => R3.house[String(CID)];
+function ensurePlan(cid) { let p = R3.house[String(cid)]; if (!p || !Array.isArray(p.floors)) { p = HOMEOPT.miniature?HL.miniaturePlan():HL.defaultPlan('modern'); R3.house[String(cid)] = p; save(); } else R3.house[String(cid)] = p = HL.clean(p); return p; }
+const PLAN = () => R3.house[HOMEKEY||String(CID)];
 function savePlan() { save(); if (ROOM) { ROOM.setPlan(PLAN()); ROOM.setSel(UI.sel); fixAvatars(); } paintLayers(); }
 
 /* ---------------- 天气、时间：跟着现实 ---------------- */
@@ -179,10 +179,11 @@ window.gyx3dRoomDo = async function (kind) {
 function setBtns(on) { document.querySelectorAll('#g3rBar button').forEach(b => b.disabled = !on); }
 // 点了屋里的东西
 function onTap(ev) {
+    if(window.gyWorldRoomTap?.(ev,ROOM,CID))return;
     if (!ROOM) return; const A = ROOM.avs; if (!A.me) return;
     if (ev.type === 'floor') { A.me.spotId = null; ROOM.go('me', { x: ev.x, z: ev.z, fl: ev.fl }); return; }
     if (ev.type === 'avatar') { if (ev.key === 'ta') window.gyx3dRoomDo('poke'); else A.me.av.play(X.pick(['wave', 'tilt', 'jump'])); return; }
-    if (ev.type === 'item') { const it = (window.gyxHomeItems ? window.gyxHomeItems(CID) : []).find(x => x.id === ev.id); const b = document.getElementById('g3rInfo'); if (it && b) b.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">${it.img ? `<img src="${it.img}" style="width:44px;height:44px;object-fit:cover;border-radius:6px">` : X.esc(it.ico)}</span><div><b>${X.esc(it.name)}</b><div class="gyx-tip">${new Date(it.at).toLocaleDateString()} · ${it.by === 'ta' ? 'TA 放的' : it.by === 'me' ? '你放的' : '一起做过的事'}</div></div></div><div style="line-height:1.7;margin-top:4px">${X.esc(it.story || '')}</div>`; return; }
+    if (ev.type === 'item') { const it = (window.gyxHomeItems ? window.gyxHomeItems(HOMEKEY||CID) : []).find(x => x.id === ev.id); const b = document.getElementById('g3rInfo'); if (it && b) b.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span style="font-size:30px">${it.img ? `<img src="${it.img}" style="width:44px;height:44px;object-fit:cover;border-radius:6px">` : X.esc(it.ico)}</span><div><b>${X.esc(it.name)}</b><div class="gyx-tip">${new Date(it.at).toLocaleDateString()} · ${it.by === 'ta' ? 'TA 放的' : it.by === 'me' ? '你放的' : '一起做过的事'}</div></div></div><div style="line-height:1.7;margin-top:4px">${X.esc(it.story || '')}</div>`; return; }
     if (ev.type === 'furn') {
         const sp = pickSpot(null, 'me', ev.id), F = PLAN().floors.find(F => F.items.some(x => x.id === ev.id)), it = F && F.items.find(x => x.id === ev.id);
         if (!sp) { const b = document.getElementById('g3rInfo'); if (b && it) b.innerHTML = `${HL.FURN[it.t][0]} ${HL.FURN[it.t][1]}`; return; }
@@ -195,6 +196,7 @@ function onTap(ev) {
     }
 }
 function paintLog() {
+    if(HOMEOPT.self){const st=document.getElementById('g3rSt');if(st)st.textContent='我的家';return;}
     const b = document.getElementById('g3rLog'); if (!b) return;
     const L = R3.log.filter(x => x.cid === String(CID)).slice(-6).reverse();
     b.innerHTML = L.map(x => `<div class="g3r-l"><i>${new Date(x.at).toTimeString().slice(0, 5)}</i>${X.esc(x.t)}</div>`).join('') || '<div class="gyx-tip">点地板你就走过去；点家具你就去用它（坐沙发、躺床、吃饭……）；点 TA 是戳 TA。走到 TA 旁边用下面的按钮跟 TA 玩。右上角选看哪一层。</div>';
@@ -229,7 +231,7 @@ function paintEd() {
           <div>${HL.ROOFS.map(([k, n]) => chip(P.roof === k, n, `gyx3dEd('roof','${k}')`)).join('')}</div>
           <b>窗户</b><div>${chip(P.win === 'glass', '整面落地玻璃', `gyx3dEd('win','glass')`)}${chip(P.win === 'small', '一扇扇小窗', `gyx3dEd('win','small')`)}</div>
           <b>大小</b><div class="g3e-row"><label>宽</label><input type="range" min="5" max="14" step="0.5" value="${P.w}" oninput="gyx3dEd('w',+this.value,this)"><output>${P.w} 米</output></div><div class="g3e-row"><label>深</label><input type="range" min="4" max="11" step="0.5" value="${P.d}" oninput="gyx3dEd('d',+this.value,this)"><output>${P.d} 米</output></div>
-          <div class="g3e-gen"><b>✨ 让 TA 按你们的人设和记忆设计</b><div class="gyx-tip">TA 会看自己的人设、你的人设、你们聊过的事和记得的事，定风格、层数、每层干嘛用、摆什么。设计完照样能改。</div><div class="g3e-row"><button class="gyx-btn" onclick="gyx3dRoomGen(this)">让 TA 设计</button>${R3.bak[String(CID)] ? `<button class="gyx-btn lite" onclick="gyx3dEd('undo')">↩ 换回上一栋</button>` : ''}<button class="gyx-btn lite" onclick="gyx3dEd('reset')">恢复默认</button></div></div>`;
+          <div class="g3e-gen"><b>✨ 让 TA 按你们的人设和记忆设计</b><div class="gyx-tip">TA 会看自己的人设、你的人设、你们聊过的事和记得的事，定风格、层数、每层干嘛用、摆什么。设计完照样能改。</div><div class="g3e-row"><button class="gyx-btn" onclick="gyx3dRoomGen(this)">让 TA 设计</button>${R3.bak[HOMEKEY||String(CID)] ? `<button class="gyx-btn lite" onclick="gyx3dEd('undo')">↩ 换回上一栋</button>` : ''}<button class="gyx-btn lite" onclick="gyx3dEd('reset')">恢复默认</button></div></div>`;
     } else if (UI.tab === 'floors') {
         h += `<b>一共几层（最多 8 层；减层不会删掉那层的家具，加回来还在）</b><div class="g3e-row"><input type="range" min="1" max="8" step="1" value="${P.floors.length}" onchange="gyx3dEd('n',+this.value)" oninput="this.nextElementSibling.textContent=this.value+' 层'"><output>${P.floors.length} 层</output></div>
           <b>每层叫什么、地板颜色</b>${P.floors.map((F, i) => `<div class="g3e-row"><label>${i + 1} 楼</label><input class="gyx-who" style="flex:1;min-width:0" value="${E(F.name)}" onchange="gyx3dEd('fname',this.value,${i})"><input type="color" value="${F.c}" oninput="gyx3dEd('fcol',this.value,${i})"><button class="gyx-btn lite" onclick="gyx3dRoomView(${i})">看这层</button></div>`).join('')}`;
@@ -259,8 +261,8 @@ window.gyx3dEd = function (k, v, x) {
         case 'wall': case 'roofC': P[k] = v; save(); ROOM.buildHouse(); return;
         case 'roof': case 'win': P[k] = v; break;
         case 'w': case 'd': P[k] = v; out(v + ' 米'); P.floors.forEach(f => f.items.forEach(i => HL.clampItem(P, i))); save(); ROOM.setPlan(P); fixAvatars(); return;
-        case 'reset': R3.bak[String(CID)] = JSON.parse(JSON.stringify(P)); R3.house[String(CID)] = HL.defaultPlan(P.style); UI.sel = null; savePlan(); return paintEd();
-        case 'undo': { const b = R3.bak[String(CID)]; if (!b) return; R3.bak[String(CID)] = JSON.parse(JSON.stringify(P)); R3.house[String(CID)] = HL.clean(b); UI.sel = null; savePlan(); return paintEd(); }
+        case 'reset': R3.bak[HOMEKEY||String(CID)] = JSON.parse(JSON.stringify(P)); R3.house[HOMEKEY||String(CID)] = HL.defaultPlan(P.style); UI.sel = null; savePlan(); return paintEd();
+        case 'undo': { const b = R3.bak[HOMEKEY||String(CID)]; if (!b) return; R3.bak[HOMEKEY||String(CID)] = JSON.parse(JSON.stringify(P)); R3.house[HOMEKEY||String(CID)] = HL.clean(b); UI.sel = null; savePlan(); return paintEd(); }
         case 'n': { P.spare = P.spare || []; while (P.floors.length < v) P.floors.push(P.spare.shift() || { name: (P.floors.length + 1) + ' 楼', c: P.floors[P.floors.length - 1].c, items: [] }); while (P.floors.length > v) P.spare.unshift(P.floors.pop()); P.spare = P.spare.slice(0, 8); if (UI.fl >= v) UI.fl = v - 1; break; }
         case 'fname': P.floors[x].name = String(v || '').slice(0, 24) || (x + 1) + ' 楼'; save(); ROOM.spots = HL.spotsOf(P); return paintLayers();
         case 'fcol': P.floors[x].c = v; save(); ROOM.buildHouse(); return;
@@ -295,14 +297,14 @@ window.gyx3dRoomGen = async function (btn) {
         if (X.bailu()) { const ks = Object.keys(HL.STYLES); j = HL.defaultPlan(X.pick(ks)); j.why = X.cards(['小屋', '聊天'], c, 1)[0] || '照着我们的样子搭的。'; }
         else {
             const her = (() => { try { return String((typeof currentUser !== 'undefined' && currentUser && (currentUser.persona || currentUser.bio || currentUser.description)) || '').slice(0, 600); } catch (e) { return ''; } })();
-            const mem = [String(c.chatSummary || '').slice(-900), (() => { try { return window.gyxHomeItems ? window.gyxHomeItems(CID).slice(-8).map(x => '小屋里有「' + x.name + '」' + (x.story ? '：' + String(x.story).slice(0, 40) : '')).join('\n') : ''; } catch (e) { return ''; } })()].filter(Boolean).join('\n');
+            const mem = [String(c.chatSummary || '').slice(-900), (() => { try { return window.gyxHomeItems ? window.gyxHomeItems(HOMEKEY||CID).slice(-8).map(x => '小屋里有「' + x.name + '」' + (x.story ? '：' + String(x.story).slice(0, 40) : '')).join('\n') : ''; } catch (e) { return ''; } })()].filter(Boolean).join('\n');
             j = X.json(await X.ask(X.pl('3d.house', '', { who: X.who(c) + (window.gyx3dStyleHint ? window.gyx3dStyleHint(c) : ''), her: X.me(c) + (her ? '。' + her : ''), recent: X.recent(c, 20) || '（还没聊）', mem: mem || '（还没有）', styles: Object.entries(HL.STYLES).map(([k, v]) => k + '(' + v.n + ')').join(' / '), roofs: HL.ROOFS.map(([k, n]) => k + '(' + n + ')').join(' / '), furn: Object.entries(HL.FURN).map(([k, f]) => k + '(' + f[1] + ')').join(' / ') })));
         }
         if (!j || !Array.isArray(j.floors) || !j.floors.length) { X.toast(X.v('TA 没画出来', '图纸没画好'), '看看接口通不通，再试一次'); return; }
         // AI 给的家具只要种类和颜色：位置交给「找空地方」，靠墙摆好
         j.floors.forEach(f => (f.items || []).forEach(i => { delete i.x; delete i.z; }));
         const P = HL.clean(j); P.rot = PLAN().rot;
-        R3.bak[String(CID)] = JSON.parse(JSON.stringify(PLAN())); R3.house[String(CID)] = P; UI.sel = null; UI.fl = 0;
+        R3.bak[HOMEKEY||String(CID)] = JSON.parse(JSON.stringify(PLAN())); R3.house[HOMEKEY||String(CID)] = P; UI.sel = null; UI.fl = 0;
         savePlan(); ROOM.setView('all'); paintLayers(); paintEd();
         const why = X.plain(String(j.why || '')).slice(0, 60);
         log(CID, `${X.name(c)} 设计了你们的房子：${P.floors.length} 层，${HL.STYLES[P.style].n}${why ? '。「' + why + '」' : ''}`);
@@ -315,12 +317,12 @@ window.gyx3dRoomGen = async function (btn) {
 let keyH = null, tickT = null;
 window.gyx3dRoomState = cid => { const s = nowSt(cid); return s ? (s.kind === 'her' ? '在你身边' : '在' + where(s)) + (STATE_CN[s.state] || '') : ''; };
 window.gyx3dRoomCallHome = async () => { if (!CID || !window.gysMap3dGoHome) return; await window.gysMap3dGoHome(CID); const c = X.char(CID); X.toast(`${X.name(c)} 回家了`, ''); window.gyx3dRoomOpen(CID); };
-window.gyx3dRoomOpen = async function (who) {
-    const c = X.char(who) || X.cur(); if (!c) return X.toast('先选一个角色', '');
+window.gyx3dRoomOpen = async function (who,options={}) {
+    const c = X.char(who)||X.cur()||(options.self?{id:'__gyworld_user',name:typeof currentUser!=='undefined'?currentUser.name:'我'}:null); if (!c) return X.toast('先选一个角色', '');
     if (typeof window.gyx3dLib !== 'function') return X.toast('还差「🧊 3D 小人」', '在「📱 小手机」合集里，装上才能进 3D 小屋');
     try { HL = await loadLib(); } catch (e) { return X.toast('3D 小屋没加载出来', e.message); }
-    closeRoom(); CID = String(c.id); AWAY = window.gysMap3dAway ? window.gysMap3dAway(CID) : ''; UI.edit = false; UI.sel = null; UI.wx = null; UI.t = null;
-    const P = ensurePlan(CID);
+    closeRoom(); CID=String(c.id);HOMEOPT=options;HOMEKEY=options.storageKey||CID;AWAY = window.gysMap3dAway ? window.gysMap3dAway(CID) : ''; UI.edit = false; UI.sel = null; UI.wx = null; UI.t = null;
+    const P = ensurePlan(HOMEKEY);
     X.panel('gyx3dRoomOv', '🏠 我们的家 · 3D', `<div class="gyx-row">${X.whoSel(CID, 'gyx3dRoomOpen')}<button id="g3rEdBtn" class="gyx-btn" onclick="gyx3dRoomEdit()">🛠️ 改房子</button>${window.gysMap3dOpen ? `<span class="gyx-chip" onclick="document.getElementById('gyx3dRoomOv').remove();gysMap3dOpen()">🗺️ 出门</span>` : ''}${window.gyxHomeOpen ? `<span class="gyx-chip" onclick="document.getElementById('gyx3dRoomOv').remove();gyxHomeOpen('${CID}',true)">回平面小屋</span>` : ''}<label class="gyx-tip" style="margin:0"><input type="checkbox" ${window.gyxHomeCfg && window.gyxHomeCfg('open3d') ? 'checked' : ''} onchange="gyxHomeCfg&&gyxHomeCfg('open3d',this.checked)"> 每次直接进 3D</label></div>
         <div class="g3r-st" id="g3rStage"><canvas id="g3rC"></canvas><div id="g3rOv" class="g3r-ov"></div><div id="g3rSt" class="g3r-top"></div><div id="g3rLay" class="g3r-lay"></div><div id="g3rLoad" class="g3r-load">小人们在进门…</div></div>
         <div id="g3rEd" class="g3r-ed" hidden></div>
@@ -332,15 +334,15 @@ window.gyx3dRoomOpen = async function (who) {
         <div class="gyx-tip">点哪走哪，拖动转着看，两指捏合 / 滚轮缩放；右上角选看哪一层（换层你的小人会走楼梯）。电脑上 WASD / 方向键也能走。${window.gyx3dModelOf && !window.gyx3dModelOf(c) ? '现在的小人是随便捏的，去「🧊 3D 小人」给 TA 和你自己捏一个就会换成你们的样子。' : ''}</div></div>`, 'g3r');
     OPEN = 1;
     const ob = new MutationObserver(() => { if (!document.getElementById('gyx3dRoomOv')) { closeRoom(); ob.disconnect(); } }); ob.observe(document.body, { childList: true });
-    ROOM = new HL.House(document.getElementById('g3rC'), document.getElementById('g3rOv'), P, { spin: !!R3.cfg.spin, onView: v => { UI.fl = v; paintLayers(); if (UI.edit) paintEd(); }, onSky: col => { const s = document.getElementById('g3rStage'); if (s) s.style.background = col; } });
+    ROOM = new HL.House(document.getElementById('g3rC'), document.getElementById('g3rOv'), P, { miniature:!!HOMEOPT.miniature, spin: !!R3.cfg.spin, onView: v => { UI.fl = v; paintLayers(); if (UI.edit) paintEd(); }, onSky: col => { const s = document.getElementById('g3rStage'); if (s) s.style.background = col; } });
     ROOM.tap = onTap; ROOM.onEdit = onEdit;
     ROOM.setEnv(envNow());
-    ROOM.setItems((window.gyxHomeItems ? window.gyxHomeItems(CID) : []).map(x => ({ id: x.id, ico: x.ico, img: x.img, x: x.x, y: x.y })));
+    ROOM.setItems((window.gyxHomeItems ? window.gyxHomeItems(HOMEKEY||CID) : []).map(x => ({ id: x.id, ico: x.ico, img: x.img, x: x.x, y: x.y })));
     ROOM.setView(0); paintLayers();
     try {
         const [ta, me] = await Promise.all([window.gyx3dAvFor(c), window.gyx3dAvFor('me')]);
         if (!ROOM) { ta.dispose(); me.dispose(); return; }
-        if (AWAY) ta.dispose(); else ROOM.add('ta', ta); ROOM.add('me', me);
+        if (AWAY||HOMEOPT.self) ta.dispose(); else ROOM.add('ta', ta); ROOM.add('me', me);
     } catch (e) { const l = document.getElementById('g3rLoad'); if (l) l.textContent = '小人没做出来：' + e.message; return; }
     const l = document.getElementById('g3rLoad'); if (l) l.remove();
     let s = nowSt(CID); if (!s || (s.by !== 'auto' && s.by !== 'you') || Date.now() - s.at > 30 * 60000) { s = Object.assign(routine(CID), { by: 'routine' }); setSt(CID, s); }
@@ -348,7 +350,7 @@ window.gyx3dRoomOpen = async function (who) {
     const door = ROOM.spots.find(p => p.id === 'door');
     ROOM.place('me', Object.assign({}, door, { state: 'idle' }));
     ROOM.go('me', { x: 1.2, z: PLAN().d / 2 - 1.8, fl: 0 }, { fn: () => { if (ROOM && ROOM.avs.ta && ROOM.avs.ta.av.state !== 'sleep' && ROOM.avs.ta.fl === 0) { ROOM.face('ta', 'me'); ROOM.avs.ta.av.play('wave'); roomSay(X.v('你回来啦', '回来啦？', '嗨～', '等你好久了')); } } });
-    paintLog();
+    paintLog();window.gyWorldRoomReady?.(ROOM,CID,HOMEOPT);
     keyH = e => { if (!ROOM || UI.edit || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return; const K = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0], ArrowRight: [1, 0], d: [1, 0], D: [1, 0] }[e.key]; if (!K || !ROOM.avs.me) return; e.preventDefault(); const yaw = ROOM.C.th - ROOM.root.rotation.y, a = ROOM.avs.me, p = a.av.holder.position; const x = K[0] * Math.cos(yaw) + K[1] * Math.sin(yaw), z = -K[0] * Math.sin(yaw) + K[1] * Math.cos(yaw); a.spotId = null; ROOM.go('me', { x: p.x + x * 0.9, z: p.z + z * 0.9, fl: a.fl }); };
     addEventListener('keydown', keyH);
     tickT = setInterval(() => { if (!OPEN || document.hidden) return; refreshTA(false).then(paintLog); if (!UI.wx && !UI.t && ROOM) { const e = envNow(); if (e.wx !== ROOM.env.wx || e.t !== ROOM.env.t) { ROOM.setEnv(e); paintLog(); } } }, 20000);
@@ -359,9 +361,9 @@ function closeRoom() { OPEN = 0; UI.edit = false; UI.wx = null; UI.t = null; if 
 window.gyx3dRoomWall = () => { UI.tab = 'shape'; setEdit(true); };   // 老入口（换墙色）→ 改房子
 window.gyx3dRoomNight = () => { if (!ROOM) return; const L = ['day', 'dusk', 'night']; UI.t = L[(L.indexOf(ROOM.env.t) + 1) % 3]; ROOM.setEnv(envNow()); paintLog(); };
 window.gyx3dRoomCfg = (k, v) => { R3.cfg[k] = v; save(); };
-window.gyx3dRoomGift = async btn => { if (!window.gyxHomeGift3d) return X.toast('要装「🏠 我们的小屋」', ''); btn.disabled = true; const it = await window.gyxHomeGift3d(CID); btn.disabled = false; if (!it || !ROOM) return; ROOM.setItems(window.gyxHomeItems(CID).map(x => ({ id: x.id, ico: x.ico, img: x.img, x: x.x, y: x.y }))); ROOM.avs.ta && ROOM.avs.ta.av.play('cheer'); roomSay(String(it.story || it.name).slice(0, 50)); onTap({ type: 'item', id: it.id }); log(CID, `${X.name(X.char(CID))} 给小屋添了「${it.name}」`); };
+window.gyx3dRoomGift = async btn => { if (!window.gyxHomeGift3d) return X.toast('要装「🏠 我们的小屋」', ''); btn.disabled = true; const it = await window.gyxHomeGift3d(CID); btn.disabled = false; if (!it || !ROOM) return; ROOM.setItems(window.gyxHomeItems(HOMEKEY||CID).map(x => ({ id: x.id, ico: x.ico, img: x.img, x: x.x, y: x.y }))); ROOM.avs.ta && ROOM.avs.ta.av.play('cheer'); roomSay(String(it.story || it.name).slice(0, 50)); onTap({ type: 'item', id: it.id }); log(CID, `${X.name(X.char(CID))} 给小屋添了「${it.name}」`); };
 window.gyx3dRoomThink = async btn => { btn.disabled = true; try { await refreshTA(true); } finally { btn.disabled = false; paintLog(); } };
-window.gyx3dRoomData = () => R3;
+window.gyx3dRoomData = () => R3;window.gyx3dRoomView=()=>ROOM;
 
 // 让角色知道小屋里刚发生了什么
 X.ctx(id => { const s = nowSt(id); const L = R3.log.filter(x => x.cid === String(id) && Date.now() - x.at < 6 * 3600000).slice(-4); const P = R3.house[String(id)]; if (!s && !L.length) return ''; return `【小屋里】${P && P.floors ? `你们的房子 ${P.floors.length} 层（${P.floors.map(f => f.name).join('、')}）。` : ''}${s ? `你现在在${where(s)}${STATE_CN[s.state] ? STATE_CN[s.state] : ''}。` : ''}${L.length ? '刚才：' + L.map(x => x.t).join('；') : ''}`; }, 'gyx3dRoom');

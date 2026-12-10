@@ -10,12 +10,12 @@ async function plan(c) {
     let steps = null;
     if (!X.bailu()) {
         const notes = window.gyxNotesData ? ((window.gyxNotesData().notes || {})[String(c.id)] || []).filter(x => x.tier !== 'old').map(x => x.text).slice(0, 10).join('；') : '';
-        const j = X.json(await X.ask(`${X.who(c)}\n你偷偷给她布置一场寻宝，一共 4 关，每关一条线索（谜语 / 只有你们懂的问题 / 小脑筋急转弯），答案要短（1~4 个字），最好和你们之间的事有关。\n${notes ? '你记得的事：' + notes + '\n' : ''}最近的聊天：\n${X.recent(c, 16)}\n只输出 JSON：{"steps":[{"q":"线索（你的口吻）","a":["答案","可以接受的别的说法"],"hint":"提示"}],"prize":"最后的礼物是什么（一句话）"}`));
+        const j = X.json(await X.ask(`${X.who(c)}\n你偷偷给她布置一场寻宝，先准备一批 4 条可继续追加的线索，不是整局的固定关数，每关一条线索（谜语 / 只有你们懂的问题 / 小脑筋急转弯），答案要短（1~4 个字），最好和你们之间的事有关。\n${notes ? '你记得的事：' + notes + '\n' : ''}最近的聊天：\n${X.recent(c, 16)}\n只输出 JSON：{"steps":[{"q":"线索（你的口吻）","a":["答案","可以接受的别的说法"],"hint":"提示"}],"prize":"最后的礼物是什么（一句话）"}`));
         if (j && Array.isArray(j.steps) && j.steps.length >= 3 && j.steps.every(s => s.q && s.a)) steps = j.steps.slice(0, 5).map(s => ({ q: X.plain(s.q), a: [].concat(s.a).map(String).filter(Boolean), hint: X.plain(s.hint || '') })), steps.prize = j.prize;
     }
     if (!steps) {
         const P = BANK.slice().sort(() => Math.random() - .5).slice(0, 3).map(([q, a, hint]) => ({ q, a, hint }));
-        const codes = window.gyxCodeData ? ((window.gyxCodeData().codes || {})[String(c.id)] || []) : []; if (codes.length) { const k = X.pick(codes); P.push({ q: `最后一关：我们的暗号里，代表「${k.mean}」的是什么？`, a: [k.w], hint: '只有我们知道' }); } else P.push(X.pick(BANK.filter(b => !P.some(p => p.q === b[0]))).reduce((o, v, i) => (o[['q', 'a', 'hint'][i]] = v, o), {}));
+        const codes = window.gyxCodeData ? ((window.gyxCodeData().codes || {})[String(c.id)] || []) : []; if (codes.length) { const k = X.pick(codes); P.push({ q: `下一关：我们的暗号里，代表「${k.mean}」的是什么？`, a: [k.w], hint: '只有我们知道' }); } else P.push(X.pick(BANK.filter(b => !P.some(p => p.q === b[0]))).reduce((o, v, i) => (o[['q', 'a', 'hint'][i]] = v, o), {}));
         steps = P;
     }
     const prize = steps.prize || X.pick(['一个很久很久的抱抱', '一张「任性一次券」', '一封只写给你的信', '周末陪你做你想做的任何事']);
@@ -35,19 +35,20 @@ window.gyxHuntTry = async () => {
     const ok = s.a.some(a => norm(a) === norm(v) || (norm(a).length >= 2 && norm(v).includes(norm(a))));
     if (!ok) { await S.set('d', D); const b = document.getElementById('gyxHtMsg'); if (b) b.innerHTML = X.v('不对哦，再想想～', '差一点点！', '嗯……不是这个。') + (s.tries >= 2 && s.hint ? `<br>💡 提示：${X.esc(s.hint)}` : ''); return false; }
     s.ok = true; h.i++;
-    if (h.i >= h.steps.length) { await finish(h); return true; }
+    if (window.gyGameRules?.reached('gyxHunt', h.i)) { await finish(h); return true; }
+    if (h.i >= h.steps.length) { const extra = await plan(X.char(h.cid)); h.steps.push(...extra.steps); }
     await S.set('d', D); drop(h); window.gyxHuntOpen(); return true;
 };
 async function finish(h) {
     const c = X.char(h.cid); D.on = null;
-    let letter = X.bailu() ? null : await X.ask(`${X.who(c)}\n你给她布置的寻宝，她全部解开了（${h.steps.length} 关，一共猜了 ${h.steps.reduce((a, s) => a + s.tries, 0)} 次）。最后的礼物是：${h.prize}。写一封短短的信放在终点（80~160 字）。`);
+    let letter = X.bailu() ? null : await X.ask(`${X.who(c)}\n你给她布置的寻宝，她全部解开了（${h.i} 关，一共猜了 ${h.steps.reduce((a, s) => a + s.tries, 0)} 次）。最后的礼物是：${h.prize}。写一封短短的信放在终点（80~160 字）。`);
     letter = X.plain(letter || (X.cards(['信', '情话'], c, 2).join('') || `你找到这里啦。礼物是：${h.prize}。其实最好的礼物是，你愿意陪我玩这么无聊的游戏。`));
     try { if (window.gyxCouponData && /券/.test(h.prize)) window.gyxCouponData().list.unshift({ id: 'cp' + Date.now().toString(36), cid: h.cid, from: 'ta', name: (h.prize.match(/「(.+?)」/) || [, h.prize])[1].slice(0, 10), desc: '寻宝的奖品', at: Date.now(), used: null }); } catch (e) {}
-    D.log.unshift({ id: h.id, cid: h.cid, at: h.at, end: Date.now(), n: h.steps.length, tries: h.steps.reduce((a, s) => a + s.tries, 0), prize: h.prize, letter, qs: h.steps.map(s => s.q + '→' + s.a[0]) }); await S.set('d', D);
+    D.log.unshift({ id: h.id, cid: h.cid, at: h.at, end: Date.now(), n: h.i, tries: h.steps.reduce((a, s) => a + s.tries, 0), prize: h.prize, letter, qs: h.steps.map(s => s.q + '→' + s.a[0]) }); await S.set('d', D);
     X.panel('gyxHtOv', '🎁 找到宝藏了', `<div class="ht-end"><div class="ht-chest">🎁</div><b>${X.esc(h.prize)}</b><div class="gyx-card gyx-hand" style="font-size:17px;text-align:left">${X.esc(letter)}</div></div>`);
     X.say(c, X.v('🎁 你找到了！', '🎁 宝藏是你的了。', '🎁 恭喜通关～')); X.repaint();
 }
-window.gyxHuntGiveUp = async () => { if (!D.on) return; D.on = null; await S.set('d', D); X.repaint(); window.gyxHuntOpen(); };
+window.gyxHuntGiveUp = async () => { if (!D.on) return; D.on.stopped = true; await finish(D.on); };
 window.gyxHuntData = () => D;
 window.gyxHuntOpen = function (who) {
     const h = D.on, c = h ? X.char(h.cid) : (X.char(who) || X.cur()); if (!c) return; const cid = String(c.id);
@@ -58,7 +59,7 @@ window.gyxHuntOpen = function (who) {
         : `<div class="gyx-row">${X.whoSel(cid, 'gyxHuntOpen')}</div><div class="gyx-tip">${X.v('让 TA 偷偷给你布置一场寻宝吧。', 'TA 会把线索藏在各个地方。', '准备好了吗？')}</div><button class="gyx-btn" onclick="this.disabled=true;this.textContent='TA 在藏线索…';gyxHuntStart('${cid}')">开始寻宝</button>
         <div style="font-weight:700;margin:12px 0 4px">找到过的宝藏</div>${D.log.filter(x => x.cid === cid).map(x => `<div class="gyx-card"><b>🎁 ${X.esc(x.prize)}</b><div class="gyx-tip">${new Date(x.end).toLocaleDateString()} · ${x.n} 关 · 猜了 ${x.tries} 次</div><div class="gyx-hand">${X.esc(x.letter)}</div></div>`).join('') || '<div class="gyx-tip">还没有</div>'}`);
 };
-X.ctx(id => { const h = D.on; if (h && h.cid === String(id)) return `【你给她布置的寻宝正在进行】她到了第 ${h.i + 1}/${h.steps.length} 关，这关线索是「${h.steps[h.i].q}」（答案：${h.steps[h.i].a[0]}，别直接告诉她，可以逗她、给一点点提示）。`; return ''; }, 'gyxHunt');
+X.ctx(id => { const h = D.on; if (h && h.cid === String(id)) return `【你给她布置的寻宝正在进行】她到了第 ${h.i + 1}/${h.i} 关，这关线索是「${h.steps[h.i].q}」（答案：${h.steps[h.i].a[0]}，别直接告诉她，可以逗她、给一点点提示）。`; return ''; }, 'gyxHunt');
 X.action({ key: 'gyx_hunt', label: '偷偷给她布置一场寻宝', hint: '线索藏在各处', need: c => !D.on && !D.log.some(x => x.cid === String(c.id) && Date.now() - x.end < 7 * 864e5),
     run: async c => { D.on = await plan(c); await S.set('d', D); drop(D.on); X.notify(c, `🗺️ ${X.esc(X.name(c))} ${X.v('给你布置了一场寻宝', '偷偷藏了些线索', '在各处藏了线索')}`, '去「寻宝」看看第一条线索在哪', X.go('gyxHuntOpen')); return '布置了一场寻宝'; } }, 'gyxHunt');
 X.today(() => { const h = D.on; if (!h) return null; const s = h.steps[h.i]; return { title: '🗺️ 寻宝', rows: [s.place === 'today' ? { t: `线索 ${h.i + 1}`, x: X.esc(s.q), go: 'gyxHuntOpen()' } : { t: `第 ${h.i + 1} 关`, x: '线索在' + placeOf(s.place), go: 'gyxHuntOpen()' }] }; }, 'gyxHunt');

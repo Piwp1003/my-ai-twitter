@@ -1,0 +1,441 @@
+/* Generated: python tools/build-community-skin.py */
+html body #gys_community *{box-sizing:border-box}
+html body #gys_community html,html body #gys_community{height:100%;margin:0}
+html body #gys_community{--ink:#334155;--muted:#99a4b2;--line:#eaf0f4;--blue:#5a86aa;--soft:#eef5f8;background:#fff;color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+html body #gys_community button,html body #gys_community input,html body #gys_community textarea,html body #gys_community select{font:inherit}
+html body #gys_community button{border:0;background:none;color:inherit;cursor:pointer}
+html body #gys_community button:hover{color:#477b9f}
+html body #gys_community input,html body #gys_community textarea,html body #gys_community select{border:1px solid #e2eaf0;background:#fff;border-radius:7px;color:inherit;padding:10px 12px;outline-color:#9dbbcb;min-width:0}
+html body #gys_community button:focus-visible{outline:2px solid #7ca5bb;outline-offset:3px}
+html body #gys_community textarea{resize:vertical}
+html body #gys_community h1,html body #gys_community h2,html body #gys_community h3,html body #gys_community p{margin:0}
+html body #gys_community h1{font-size:25px}
+html body #gys_community h2{font-size:19px}
+html body #gys_community h3{font-size:15px}
+html body #gys_community small,html body #gys_community .muted{font-size:12px;color:var(--muted)}
+html body #gys_community .preview-banner{height:27px;background:#eef3f6;color:#9aa9b4;padding:4px 23px;font-size:10px;display:flex;justify-content:space-between}
+html body #gys_community .shell{height:calc(100dvh - 27px);display:grid;grid-template-columns:77px 246px minmax(0,1fr) 234px;grid-template-rows:1fr;overflow:hidden}
+html body #gys_community .rail{background:#f1f5f7;border-right:1px solid #e6edf1;display:flex;align-items:center;flex-direction:column;padding:24px 12px;gap:12px}
+html body #gys_community .brand{display:grid;place-items:center;font:27px/1 Georgia,serif;color:#6c95a6;background:#dce9ed;border-radius:14px;width:43px;height:43px;box-shadow:inset 0 0 0 1px #ffffff90;margin-bottom:28px}
+html body #gys_community .rail nav{display:flex;flex-direction:column;gap:14px}
+html body #gys_community .rail-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#9ba9b4;font-size:9px;width:52px;height:54px;border-radius:10px}
+html body #gys_community .rail-button.active{color:#5e8aa5;background:#e0eaf0}
+html body #gys_community .rail-button svg{width:22px;height:22px}
+html body #gys_community .rail-bottom{margin-top:auto;display:flex;flex-direction:column;gap:14px;align-items:center}
+html body #gys_community .avatar{width:36px;height:36px;flex-shrink:0;background:var(--av,#dfe8e5);color:#71897f;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden;font:17px Georgia,"Songti SC",serif;position:relative}
+html body #gys_community .avatar img{height:100%;width:100%;object-fit:cover;object-position:center 23%}
+html body #gys_community .online-dot{position:absolute;bottom:0;right:0;width:9px;height:9px;border-radius:50%;background:#84b29c;border:2px solid #fff}
+html body #gys_community .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}
+html body #gys_community .rooms{background:#f9fbfc;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+html body #gys_community .community-head{padding:24px 20px 19px;display:flex;gap:10px;align-items:center}
+html body #gys_community .community-head h2{font-size:16px;font-weight:650}
+html body #gys_community .community-head small{font-size:10px;display:block}
+html body #gys_community .community-head>button{margin-left:auto;padding:0;color:#94a6b4}
+html body #gys_community .room-search{margin:0 17px 22px;display:flex;align-items:center;gap:8px;padding:8px 10px;background:#edf2f5;border-radius:6px}
+html body #gys_community .room-search input{border:0;background:none;padding:0;font-size:11px;width:100%}
+html body #gys_community .room-search svg{width:15px;color:#9babb8}
+html body #gys_community .room-list{flex:1;min-height:0;overflow:auto;padding:0 12px}
+html body #gys_community .section-label{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;font-size:10px;letter-spacing:1px;color:#a4b0bb;margin:5px 9px 9px}
+html body #gys_community .section-label button{padding:0;color:#93a5b2}
+html body #gys_community .channel{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 12px;border-radius:8px;margin:4px 0;color:#8c9aa9}
+html body #gys_community .channel .channel-ico{width:21px;display:grid;place-items:center;font-size:22px;color:#9cacb9}
+html body #gys_community .channel b{font-size:13px;font-weight:500;color:#758597}
+html body #gys_community .channel small{font-size:10px;display:block;color:#aab6c1;max-width:153px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #gys_community .channel.active{background:#eaf2f7}
+html body #gys_community .channel.active b,html body #gys_community .channel.active .channel-ico{color:#5885a4}
+html body #gys_community .count{margin-left:auto;background:#dce9f2;color:#6c8ca5;font-size:10px;min-width:19px;padding:0 5px;line-height:19px;border-radius:6px;text-align:center}
+html body #gys_community .room-banner{margin:24px 8px;background:#eef3f0;border:1px solid #e5ece7;border-radius:9px;padding:17px 15px;position:relative;overflow:hidden}
+html body #gys_community .room-banner:after{content:"◯";font-size:90px;line-height:1;position:absolute;right:-10px;bottom:-25px;color:#d8e4dc}
+html body #gys_community .room-banner b{font:17px/1.5 Georgia,"Songti SC",serif;color:#708778}
+html body #gys_community .room-banner p{font-size:10px;color:#a0b0a4;margin-top:6px}
+html body #gys_community .me-strip{margin-top:auto;border-top:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;gap:9px;background:#f3f7f9}
+html body #gys_community .me-strip .avatar{width:30px;height:30px;border-radius:9px;font-size:14px}
+html body #gys_community .me-strip b{font-size:12px}
+html body #gys_community .me-strip small{display:block;font-size:9px}
+html body #gys_community .me-strip button{margin-left:auto;padding:0;color:#8fa2b2}
+html body #gys_community .workspace{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff}
+html body #gys_community .workspace-head{height:82px;flex-shrink:0;padding:0 29px;display:flex;align-items:center;gap:13px;border-bottom:1px solid var(--line)}
+html body #gys_community .workspace-head .room-symbol{font-size:27px;font-weight:300;color:#9eb2bf}
+html body #gys_community .workspace-head h1{font-size:17px;font-weight:600}
+html body #gys_community .workspace-head small{font-size:10px;display:block;margin-top:2px}
+html body #gys_community .head-tools{margin-left:auto;display:flex;gap:17px;align-items:center;color:#94a4b2}
+html body #gys_community .head-tools button{padding:0}
+html body #gys_community .head-tools svg{width:18px;height:18px}
+html body #gys_community .mobile-back{display:none}
+html body #gys_community .pin{padding:10px 29px;display:flex;align-items:center;gap:9px;background:#fbfcf9;color:#96a18c;border-bottom:1px solid #eef2e9;font-size:11px;cursor:pointer}
+html body #gys_community .pin svg{width:14px;height:14px}
+html body #gys_community .pin span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+html body #gys_community .pin b{font-weight:400;font-size:10px;color:#b0b9a7}
+html body #gys_community .messages{padding:10px 29px 25px;overflow:auto;flex:1;min-height:0;scroll-behavior:smooth}
+html body #gys_community .date-divider{display:flex;align-items:center;gap:13px;color:#b8c2cb;font-size:10px;margin:20px 0 26px}
+html body #gys_community .date-divider:before,html body #gys_community .date-divider:after{content:"";flex:1;height:1px;background:#edf1f4}
+html body #gys_community .message{display:flex;align-items:flex-start;gap:12px;margin:24px 0;position:relative}
+html body #gys_community .message>.avatar,html body #gys_community .message>button>.avatar{width:36px;height:36px;border-radius:11px}
+html body #gys_community .message>button{padding:0}
+html body #gys_community .message-body{flex:1;min-width:0}
+html body #gys_community .message-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+html body #gys_community .message-meta b{font-size:12px;font-weight:600;color:#6f8595}
+html body #gys_community .message-meta time{font-size:9px;color:#b5c1cb}
+html body #gys_community .role-tag{font-size:8px;line-height:16px;border-radius:4px;padding:0 5px;background:#eef3f9;color:#91a5ba;font-weight:400}
+html body #gys_community .role-tag.character{background:#f2edf6;color:#ab94bb}
+html body #gys_community .message p{font-size:13px;line-height:1.9;color:#627487;white-space:pre-wrap;word-break:break-word}
+html body #gys_community .message-more{opacity:0;align-self:flex-start;color:#9babb9;padding:0}
+html body #gys_community .message:hover .message-more,html body #gys_community .message:focus-within .message-more{opacity:1}
+html body #gys_community .message-more .ico{width:17px}
+html body #gys_community .quote{font-size:11px;border-left:2px solid #cbdde9;background:#f6f9fb;padding:6px 10px;color:#97a9b7;margin:4px 0 9px;border-radius:0 5px 5px 0}
+html body #gys_community .role-card{display:flex;border:1px solid #e5edf1;border-radius:10px;overflow:hidden;width:min(390px,100%);margin-top:13px;background:#fafcfd;text-align:left}
+html body #gys_community .card-portrait{width:105px;flex-shrink:0;background:#cfd9d7 center/cover;min-height:150px;position:relative}
+html body #gys_community .card-portrait>span{position:absolute;bottom:12px;left:12px;right:7px;font-family:serif;font-size:17px;color:white;text-shadow:0 1px 7px #0009}
+html body #gys_community .card-copy{padding:18px 17px;flex:1;min-width:0}
+html body #gys_community .card-copy small{font-size:9px;letter-spacing:1px;color:#a8b8c1}
+html body #gys_community .card-copy h3{font-size:16px;margin:3px 0 8px}
+html body #gys_community .card-copy p{font-size:11px;line-height:1.8;color:#99a9b4;white-space:normal}
+html body #gys_community .card-copy button{font-size:10px;padding:4px 11px;border:1px solid #d3e1e8;border-radius:5px;color:#7c9baa;margin-top:12px;background:white}
+html body #gys_community .chat-attachment{display:block;max-width:230px;max-height:220px;object-fit:cover;border-radius:8px;border:1px solid #e5edf1;margin-top:11px;cursor:pointer}
+html body #gys_community .sys{font-size:10px;color:#a8b8c3;text-align:center;margin:25px 0}
+html body #gys_community .composer{padding:13px 24px 21px;flex-shrink:0}
+html body #gys_community .compose-box{border:1px solid #e5edf2;border-radius:10px;background:#fbfcfd;overflow:hidden}
+html body #gys_community .compose-box textarea{display:block;border:0;border-radius:0;background:none;resize:none;width:100%;height:61px;min-height:0;padding:13px 15px;font-size:12px}
+html body #gys_community .compose-tools{display:flex;align-items:center;gap:15px;padding:0 14px 11px;color:#9aacba}
+html body #gys_community .compose-tools button{padding:0}
+html body #gys_community .compose-tools svg{width:17px;height:17px}
+html body #gys_community .compose-tools .send{margin-left:auto;display:flex;gap:6px;align-items:center;background:#7d9fb5;color:#fff;border-radius:5px;padding:6px 13px;font-size:11px}
+html body #gys_community .compose-tools .send svg{width:13px}
+html body #gys_community .compose-hint{font-size:9px;color:#bcc7cf;text-align:right;padding-top:7px}
+html body #gys_community .identity{font-size:10px;padding:3px 8px!important;background:#eee8f4;border-radius:5px;color:#9e8bb2}
+html body #gys_community .reply-banner{display:flex;justify-content:space-between;padding:8px 12px;font-size:10px;color:#8fa5b5;background:#eff5f8}
+html body #gys_community .members{border-left:1px solid var(--line);padding:27px 22px;background:#fcfdfe;overflow:auto}
+html body #gys_community .members-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:23px}
+html body #gys_community .members-head h3{font-size:12px;font-weight:500}
+html body #gys_community .members-head span{font-size:10px;color:#b2bdc8}
+html body #gys_community .member-label{font-size:10px;color:#b2bfca;letter-spacing:1px;margin:24px 0 15px}
+html body #gys_community .member{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:17px 0;padding:0}
+html body #gys_community .member .avatar{width:31px;height:31px;border-radius:10px;font-size:13px}
+html body #gys_community .member b{font-size:11px;font-weight:500}
+html body #gys_community .member small{display:block;font-size:9px;margin-top:2px}
+html body #gys_community .community-note{border-top:1px solid var(--line);margin-top:32px;padding-top:23px}
+html body #gys_community .community-note h3{font-size:11px;font-weight:500;margin-bottom:10px}
+html body #gys_community .community-note p{font-size:10px;line-height:2;color:#abb9c5}
+html body #gys_community .community-note button{font-size:10px;color:#839fb0;padding:8px 0}
+html body #gys_community .table-seats{display:flex;align-items:center;gap:20px;padding:20px 29px;background:#fbfafc;border-bottom:1px solid #f0edf3;overflow:auto;flex-shrink:0}
+html body #gys_community .seat{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:54px;padding:0}
+html body #gys_community .seat .avatar{width:43px;height:43px;border-radius:14px}
+html body #gys_community .seat b{font-size:10px;font-weight:500;color:#9b89aa}
+html body #gys_community .seat small{font-size:8px;color:#c4b7cf}
+html body #gys_community .seat-add .avatar{border:1px dashed #d8cde1;background:none;color:#baaaca}
+html body #gys_community .table-tip{margin-left:auto;min-width:120px;max-width:170px;color:#b7a8c2;font-size:9px;line-height:1.8}
+html body #gys_community .primary{background:#7b9fb6;color:white!important;border-radius:6px;padding:8px 17px;font-size:12px}
+html body #gys_community .outline{border:1px solid #dce6ed;border-radius:6px;padding:7px 15px;color:#8ea5b4;font-size:12px}
+html body #gys_community .danger{color:#c08a91!important}
+html body #gys_community .page-content{padding:29px;overflow:auto;flex:1;min-height:0}
+html body #gys_community .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px;gap:15px}
+html body #gys_community .page-head h1{font-size:23px}
+html body #gys_community .page-head p{font-size:11px;color:#a5b3bf;margin-top:6px}
+html body #gys_community .list-row{display:flex;gap:13px;align-items:center;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line)}
+html body #gys_community .list-row>div{flex:1;min-width:0}
+html body #gys_community .list-row h3{font-size:13px;font-weight:500}
+html body #gys_community .list-row p{font-size:11px;color:#a5b3bf;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #gys_community .list-row time{align-self:start;font-size:9px;color:#b1bfca}
+html body #gys_community .list-row .avatar{width:42px;height:42px}
+html body #gys_community .friend-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+html body #gys_community .friend-card{border:1px solid var(--line);border-radius:10px;padding:18px}
+html body #gys_community .friend-card .member{margin:0 0 17px}
+html body #gys_community .friend-card .member .avatar{width:38px;height:38px}
+html body #gys_community .friend-card .primary,html body #gys_community .friend-card .outline{padding:5px 11px;font-size:10px}
+html body #gys_community .filter-tabs{display:flex;gap:26px;border-bottom:1px solid var(--line);margin:6px 0 23px;overflow:auto;white-space:nowrap}
+html body #gys_community .filter-tabs button{font-size:12px;color:#a8b6c2;padding:0 0 12px}
+html body #gys_community .filter-tabs .on{color:#7196ae;border-bottom:2px solid #8ba9bd}
+html body #gys_community .profile-banner{height:115px;border-radius:10px;background:linear-gradient(125deg,#dce7e4,#e2ebee,#f0ece2);position:relative;overflow:hidden}
+html body #gys_community .profile-banner:after{content:"";width:220px;height:220px;border:1px solid #ffffffaa;position:absolute;right:-30px;top:-100px;border-radius:50%;box-shadow:0 0 0 45px #ffffff25,0 0 0 90px #ffffff15}
+html body #gys_community .profile-heading{display:flex;gap:18px;align-items:center;padding:24px 3px}
+html body #gys_community .profile-heading .avatar{width:66px;height:66px;border-radius:20px;font-size:28px}
+html body #gys_community .profile-heading>div{flex:1}
+html body #gys_community .profile-heading h1{font-size:23px}
+html body #gys_community .profile-heading small{font-size:10px}
+html body #gys_community .profile-bio{font-size:12px;color:#99aab7;line-height:1.9;margin:0 0 23px}
+html body #gys_community .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+html body #gys_community .settings-tile{text-align:left;border:1px solid var(--line);border-radius:8px;padding:17px;display:flex;gap:12px;align-items:center}
+html body #gys_community .settings-tile svg{color:#9ab0c0;width:21px;height:21px}
+html body #gys_community .settings-tile b{font-size:12px;font-weight:500}
+html body #gys_community .settings-tile small{display:block;font-size:9px;margin-top:4px}
+html body #gys_community .review-card{border:1px solid var(--line);border-radius:10px;padding:21px;margin:15px 0}
+html body #gys_community .review-card .member{margin-top:0}
+html body #gys_community .review-card p{font-size:12px;color:#91a4b3;line-height:1.9;margin:13px 0}
+html body #gys_community .review-actions{display:flex;gap:9px;flex-wrap:wrap}
+html body #gys_community .review-actions button{font-size:10px;padding:6px 12px}
+html body #gys_community .empty{padding:55px 15px;text-align:center;color:#abbac5;font-size:12px}
+html body #gys_community .dm-messages .message.mine{flex-direction:row-reverse}
+html body #gys_community .dm-messages .message-body{flex:0 1 auto;max-width:77%}
+html body #gys_community .dm-messages .message p{padding:10px 13px;background:#f2f6f8;border-radius:0 10px 10px 10px}
+html body #gys_community .dm-messages .mine p{background:#eaf2f7;border-radius:10px 0 10px 10px}
+html body #gys_community .dm-messages .mine .message-meta{justify-content:flex-end}
+html body #gys_community .mobile-nav{display:none}
+html body #gys_community .mobile-top{display:none}
+html body #gys_community .join{max-width:480px;width:100%;margin:auto;padding:25px}
+html body #gys_community .join-art{height:145px;background:linear-gradient(135deg,#e0eae7,#eaf0f1);border-radius:12px;display:flex;align-items:center;justify-content:center;color:#9ab5b4;font:42px Georgia,serif;margin-bottom:28px}
+html body #gys_community .join h1{font-size:25px;margin-bottom:8px}
+html body #gys_community .join p{font-size:12px;color:#a0b1bd;line-height:2;margin-bottom:25px}
+html body #gys_community .join .primary{width:100%;margin-top:9px}
+html body #gys_community .join .outline{width:100%;margin-top:13px}
+html body #gys_community .join label{font-size:11px;color:#a5b4c0;margin-bottom:14px}
+html body #gys_community .join input,html body #gys_community .join textarea{display:block;width:100%;margin-top:6px;font-size:12px}
+html body #gys_community .card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+html body #gys_community .card-grid .role-card{width:100%;margin:0}
+html body #gys_community .card-grid .card-portrait{width:90px}
+html body #gys_community .card-grid .card-copy{padding:17px 13px}
+html body #gys_community dialog{width:min(530px,calc(100% - 28px));max-height:86dvh;border:1px solid #e1eaf0;border-radius:13px;background:#fff;color:var(--ink);padding:0;box-shadow:0 25px 100px #2f4d6623}
+html body #gys_community dialog::backdrop{background:#293f4e40;backdrop-filter:blur(4px)}
+html body #gys_community dialog header{display:flex;align-items:center;justify-content:space-between;padding:18px 23px;border-bottom:1px solid var(--line)}
+html body #gys_community dialog header h3{font-size:15px;font-weight:500}
+html body #gys_community dialog header button{font-size:24px;color:#aab9c5;line-height:1}
+html body #gys_community #sheetBody{padding:22px 23px}
+html body #gys_community .modal-profile{text-align:center;padding:5px 0}
+html body #gys_community .modal-profile>.avatar{width:72px;height:72px;border-radius:22px;font-size:30px}
+html body #gys_community .modal-profile h2{margin-top:14px;font-size:22px}
+html body #gys_community .modal-profile p{font-size:12px;color:#a3b3c0;margin:13px 0 22px}
+html body #gys_community .modal-actions{display:flex;justify-content:center;gap:12px}
+html body #gys_community .modal-links{border-top:1px solid var(--line);margin-top:25px;padding-top:8px}
+html body #gys_community .modal-links .list-row{font-size:12px;padding:14px 0}
+html body #gys_community .form-field{display:block;font-size:11px;color:#95a9b8;margin:0 0 17px}
+html body #gys_community .form-field input,html body #gys_community .form-field textarea,html body #gys_community .form-field select{display:block;width:100%;font-size:12px;margin-top:7px}
+html body #gys_community .form-field textarea{min-height:90px}
+html body #gys_community .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+html body #gys_community .attachment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+html body #gys_community .attachment-options button{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 6px;background:#f5f8fa;border-radius:9px;font-size:11px;color:#9ab0c0}
+html body #gys_community .attachment-options svg{width:25px;height:25px}
+html body #gys_community .switch-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;font-size:12px;border-bottom:1px solid var(--line)}
+html body #gys_community .switch-row input{accent-color:#8ba9bc}
+html body #gys_community .permissions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
+html body #gys_community .permissions label{font-size:11px;color:#96aab8;display:flex;align-items:center;gap:8px}
+html body #gys_community .role-dot{width:10px;height:10px;border-radius:4px;background:#a6bbca}
+html body #gys_community .image-view{max-width:100%;max-height:65dvh;border-radius:7px;display:block;margin:auto}
+html body #gys_community .search-results{max-height:55dvh;overflow:auto}
+html body #gys_community .attachment-preview{padding:8px 15px;font-size:10px;color:#91a7b8;display:flex;gap:10px;align-items:center}
+html body #gys_community .attachment-preview img{width:43px;height:43px;object-fit:cover;border-radius:5px}
+html body #gys_community .read-only{padding:22px;text-align:center;color:#b4c0ca;font-size:11px;border-top:1px solid var(--line);background:#fbfcfd}
+html body #gys_community #toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#6d879b;color:white;border-radius:7px;padding:10px 21px;font-size:12px;opacity:0;pointer-events:none;z-index:999999;transition:opacity .15s;white-space:nowrap}
+html body #gys_community #toast.show{opacity:1}
+@media(max-width:1250px) and (min-width:761px){html body #gys_community .shell{grid-template-columns:67px 215px minmax(0,1fr)}
+html body #gys_community .members{display:none}
+html body #gys_community .workspace-head{padding:0 24px}
+html body #gys_community .messages{padding:10px 24px 25px}
+html body #gys_community .room-list{padding:0 9px}
+html body #gys_community .community-head{padding:23px 17px}
+html body #gys_community .card-grid{grid-template-columns:1fr}
+html body #gys_community .composer{padding:13px 20px 20px}
+html body #gys_community .table-tip{display:none}
+html body #gys_community .page-content{padding:25px}
+html body #gys_community .settings-grid{grid-template-columns:1fr}}
+@media(max-width:760px){html body #gys_community{font-size:13px}
+html body #gys_community .preview-banner{padding:4px 12px;font-size:9px}
+html body #gys_community .shell{height:calc(100dvh - 27px);display:flex;flex-direction:column}
+html body #gys_community .rail,html body #gys_community .members{display:none}
+html body #gys_community .rooms{border:0;flex:1;min-height:0;background:#fff}
+html body #gys_community .community-head{padding:24px 20px 22px;align-items:center}
+html body #gys_community .community-head h2{font-size:24px}
+html body #gys_community .community-head small{font-size:10px;margin-top:4px}
+html body #gys_community .community-head>button .ico{width:21px;height:21px}
+html body #gys_community .room-search{margin:0 18px 23px;padding:9px 12px}
+html body #gys_community .room-search input{font-size:12px}
+html body #gys_community .room-list{padding:0 13px}
+html body #gys_community .section-label{font-size:10px;margin:4px 9px 11px}
+html body #gys_community .channel{padding:15px 13px;gap:15px;border-radius:9px;margin:6px 0}
+html body #gys_community .channel b{font-size:14px}
+html body #gys_community .channel small{font-size:11px;max-width:220px;margin-top:3px}
+html body #gys_community .channel .channel-ico{width:27px;font-size:27px}
+html body #gys_community .channel .ico{width:22px;height:22px}
+html body #gys_community .channel.active{background:#eff5f8}
+html body #gys_community .room-banner{margin:28px 7px;padding:23px 20px}
+html body #gys_community .room-banner b{font-size:20px}
+html body #gys_community .room-banner p{font-size:11px;margin-top:8px}
+html body #gys_community .me-strip{display:none}
+html body #gys_community .workspace{display:none;flex:1;min-height:0;width:100%}
+html body #gys_community .mobile-chat .rooms{display:none}
+html body #gys_community .mobile-chat .workspace{display:flex}
+html body #gys_community .mobile-page .rooms{display:none}
+html body #gys_community .mobile-page .workspace{display:flex}
+html body #gys_community .workspace-head{height:64px;padding:0 17px;gap:10px}
+html body #gys_community .workspace-head .room-symbol{font-size:22px}
+html body #gys_community .workspace-head h1{font-size:15px}
+html body #gys_community .workspace-head small{font-size:9px}
+html body #gys_community .mobile-back{display:block;padding:0;color:#9cabb8}
+html body #gys_community .mobile-back svg{width:18px;height:18px}
+html body #gys_community .head-tools{gap:13px}
+html body #gys_community .head-tools svg{width:17px;height:17px}
+html body #gys_community .head-tools .desktop-only{display:none}
+html body #gys_community .pin{padding:10px 18px;gap:8px;font-size:10px}
+html body #gys_community .pin b{display:none}
+html body #gys_community .pin svg{width:13px;height:13px}
+html body #gys_community .messages{padding:7px 17px 20px}
+html body #gys_community .date-divider{font-size:9px;margin:18px 0 24px}
+html body #gys_community .message{gap:10px;margin:24px 0}
+html body #gys_community .message>.avatar,html body #gys_community .message>button>.avatar{width:32px;height:32px;border-radius:10px;font-size:14px}
+html body #gys_community .message-meta{gap:6px;margin-bottom:5px}
+html body #gys_community .message-meta b{font-size:11px}
+html body #gys_community .message-meta time{font-size:9px}
+html body #gys_community .message p{font-size:12px;line-height:1.9}
+html body #gys_community .role-tag{font-size:8px;line-height:14px;padding:0 4px}
+html body #gys_community .message-more{opacity:1}
+html body #gys_community .message-more svg{width:14px}
+html body #gys_community .quote{font-size:10px;margin-bottom:8px}
+html body #gys_community .role-card{margin-top:12px;border-radius:8px}
+html body #gys_community .card-portrait{width:80px;min-height:140px}
+html body #gys_community .card-portrait>span{font-size:14px;left:10px;bottom:12px}
+html body #gys_community .card-copy{padding:14px 12px}
+html body #gys_community .card-copy h3{font-size:14px}
+html body #gys_community .card-copy p{font-size:10px;line-height:1.8}
+html body #gys_community .card-copy small{font-size:8px;letter-spacing:0}
+html body #gys_community .card-copy button{font-size:10px;margin-top:9px;padding:3px 9px}
+html body #gys_community .composer{padding:11px 13px calc(12px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #f1f4f6}
+html body #gys_community .compose-box textarea{height:51px;font-size:12px;padding:12px}
+html body #gys_community .compose-tools{padding:0 11px 10px;gap:14px}
+html body #gys_community .compose-tools svg{width:17px;height:17px}
+html body #gys_community .compose-tools .send{font-size:10px;padding:5px 10px}
+html body #gys_community .compose-hint{display:none}
+html body #gys_community .compose-tools .identity{font-size:9px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #gys_community .reply-banner{font-size:9px}
+html body #gys_community .mobile-nav{display:flex;justify-content:space-around;align-items:center;height:calc(61px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);flex-shrink:0;border-top:1px solid var(--line);background:#fff}
+html body #gys_community .mobile-nav button{display:flex;flex-direction:column;gap:3px;align-items:center;color:#b0bfca;font-size:10px;padding:6px 10px;min-width:57px}
+html body #gys_community .mobile-nav svg{width:21px;height:21px}
+html body #gys_community .mobile-nav .on{color:#7e9db2}
+html body #gys_community .mobile-chat .mobile-nav{display:none}
+html body #gys_community .page-content{padding:24px 18px}
+html body #gys_community .page-head h1{font-size:22px}
+html body #gys_community .page-head p{font-size:10px}
+html body #gys_community .page-head .outline{font-size:10px;padding:6px 10px}
+html body #gys_community .friend-cards,html body #gys_community .settings-grid{grid-template-columns:1fr;gap:12px}
+html body #gys_community .friend-card{padding:16px}
+html body #gys_community .filter-tabs{gap:26px;margin-bottom:22px;font-size:12px}
+html body #gys_community .table-seats{padding:17px 18px;gap:19px}
+html body #gys_community .seat .avatar{width:38px;height:38px;border-radius:12px}
+html body #gys_community .seat b{font-size:9px}
+html body #gys_community .seat small{font-size:8px}
+html body #gys_community .table-tip{display:none}
+html body #gys_community .seat{min-width:47px}
+html body #gys_community .profile-banner{height:100px;border-radius:8px}
+html body #gys_community .profile-heading{gap:14px;padding:21px 0}
+html body #gys_community .profile-heading .avatar{width:56px;height:56px;border-radius:18px;font-size:25px}
+html body #gys_community .profile-heading h1{font-size:21px}
+html body #gys_community .profile-heading .outline{font-size:10px;padding:6px 11px}
+html body #gys_community .profile-bio{font-size:11px}
+html body #gys_community .settings-tile{padding:17px}
+html body #gys_community .settings-tile small{font-size:10px}
+html body #gys_community .card-grid{grid-template-columns:1fr}
+html body #gys_community .card-grid .card-portrait{width:97px}
+html body #gys_community .review-card{padding:17px}
+html body #gys_community .review-card p{font-size:11px}
+html body #gys_community .review-actions{gap:8px}
+html body #gys_community .review-actions button{font-size:10px}
+html body #gys_community .dm-messages .message-body{max-width:76%}
+html body #gys_community .dm-messages .message p{font-size:12px}
+html body #gys_community .join{padding:24px}
+html body #gys_community .join-art{height:130px}
+html body #gys_community .join h1{font-size:23px}
+html body #gys_community .join p{font-size:11px}
+html body #gys_community .modal-profile h2{font-size:21px}
+html body #gys_community #sheetBody{padding:20px}
+html body #gys_community dialog header{padding:17px 20px}
+html body #gys_community dialog header h3{font-size:14px}
+html body #gys_community dialog{max-height:85dvh}
+html body #gys_community .form-field{font-size:11px}
+html body #gys_community .form-field input,html body #gys_community .form-field textarea,html body #gys_community .form-field select{font-size:12px}
+html body #gys_community .attachment-options{gap:9px}
+html body #gys_community .attachment-options button{font-size:10px;padding:17px 5px}
+html body #gys_community .chat-attachment{max-width:190px;max-height:190px}
+html body #gys_community .community-note{margin-top:20px}
+html body #gys_community #toast{bottom:82px;font-size:11px;max-width:90%;white-space:normal;text-align:center}
+html body #gys_community .read-only{font-size:10px;padding:18px}
+html body #gys_community .mobile-top{display:flex;align-items:center;justify-content:space-between;padding:17px 18px;border-bottom:1px solid var(--line)}
+html body #gys_community .mobile-top h1{font-size:18px}}
+@media(prefers-reduced-motion:reduce){html body #gys_community *{scroll-behavior:auto!important;transition:none!important}}
+html body #gys_community{--cb:#fff;--cc:#fff;--ct:#627487;--cs:#a5b4c0;--cl:#eaf0f4;--cf:#f2f6f8;--ck:#7d9fb5;--gys-accent:#7d9fb5;background:#fff!important;color:#334155!important;display:none;inset:3vh max(20px,calc((100vw - 1440px)/2));width:auto;height:auto;border-radius:12px;overflow:hidden;font-size:13px}
+html body #gys_community.on{display:grid;grid-template-columns:70px 235px minmax(0,1fr) 210px;grid-template-rows:76px minmax(0,1fr) auto auto}
+html body #gys_community>.rail{grid-column:1;grid-row:1/5}
+html body #gys_community>.cm-native-rooms{grid-column:2;grid-row:1/5;border-right:1px solid #eaf0f4;display:flex;flex-direction:column;background:#f9fbfc;min-height:0;overflow:hidden}
+html body #gys_community>.members{grid-column:4;grid-row:1/5}
+html body #gys_community>.gys-hd{grid-column:3;grid-row:1;min-width:0;background:#fff!important;padding:0 25px;border-bottom:1px solid #eaf0f4;gap:12px;color:#8196a7}
+html body #gys_community>.gys-hd>b{position:static;transform:none;max-width:75%;font-size:16px;white-space:normal;line-height:1.6;overflow:hidden}
+html body #gys_community>.gys-hd>b small{display:block;font-size:10px;font-weight:400;color:#a7b7c2}
+html body #gys_community .gys-bk{border:0!important;background:none!important;box-shadow:none!important;color:#9cadb9!important;border-radius:0!important;padding:0}
+html body #gys_community .gys-hr{display:flex;gap:15px;align-items:center;font-size:18px;margin-left:auto;color:#9aafbc}
+html body #gys_community .gys-hr button{padding:0}
+html body #gys_community>.gys-body{grid-column:3;grid-row:2;min-width:0;min-height:0;padding:24px;overflow:auto;background:#fff!important;animation:none!important;transform:none!important}
+html body #gys_community.cm-native-chat>.gys-body{padding:12px 24px 22px}
+html body #gys_community>.cm-native-composer{grid-column:3;grid-row:4;min-width:0}
+html body #gys_community>.cm-rpbar{grid-column:3;grid-row:3;background:#eff5f8;font-size:11px;color:#8fa5b5;padding:9px 24px}
+html body #gys_community>.gys-tabs,html body #gys_community>.gys-homebar,html body #gys_community>.gys-sb{display:none!important}
+html body #gys_community .brand{overflow:hidden}
+html body #gys_community .brand img{width:100%;height:100%;object-fit:cover}
+html body #gys_community .cm-native-mobile-list{display:none}
+html body #gys_community .cm-native-welcome{text-align:center;padding:12vh 20px;color:#92a9b8}
+html body #gys_community .cm-native-welcome h1{font-size:25px}
+html body #gys_community .cm-native-welcome p{font-size:12px;margin-top:15px}
+html body #gys_community .cm-native-rules{padding:20px}
+html body #gys_community .cm-native-rules p{white-space:pre-wrap;font-size:13px;line-height:2;color:#91a7b6;margin-top:20px}
+html body #gys_community .cm-av{border-radius:11px!important;box-shadow:none!important;flex-shrink:0;background-size:cover;background-position:center}
+html body #gys_community .member .cm-av{width:31px!important;height:31px!important;font-size:13px!important}
+html body #gys_community .cm-m{padding:0;gap:12px;margin:24px 0}
+html body #gys_community .cm-m .n{font-size:12px;color:#718797;gap:5px}
+html body #gys_community .cm-m .n small{font-size:9px;color:#b5c1cb}
+html body #gys_community .cm-m .t{font-size:13px;line-height:1.9;color:#627487;margin-top:6px}
+html body #gys_community .cm-m.pin .b{border:0;padding:0}
+html body #gys_community .cm-tag{font-size:8px;padding:1px 5px;border-radius:4px;line-height:15px;opacity:.8}
+html body #gys_community .cm-rp{font-size:11px;line-height:1.8;border-left:2px solid #cbdde9;background:#f6f9fb;padding:6px 10px;color:#97a9b7;margin:6px 0 9px;border-radius:0 5px 5px 0}
+html body #gys_community .cm-pinb{margin:0 -24px 23px;padding:11px 24px;background:#fbfcf9;border-bottom:1px solid #eef2e9;color:#96a18c;border-radius:0;font-size:11px}
+html body #gys_community .cm-card{display:flex;flex-direction:row;width:min(390px,100%);border:1px solid #e5edf1;border-radius:10px;background:#fafcfd;margin-top:13px}
+html body #gys_community .cm-cardcv{width:105px;flex-shrink:0;min-height:155px;height:auto;background-position:center 25%}
+html body #gys_community .cm-cardi{flex:1;min-width:0;padding:17px}
+html body #gys_community .cm-cardi b{font-size:16px}
+html body #gys_community .cm-cardi small{font-size:9px;letter-spacing:1px;color:#a8b8c1}
+html body #gys_community .cm-cardi p{font-size:11px;line-height:1.8;color:#99a9b4}
+html body #gys_community .cm-cardi span{display:inline-block;text-align:left;font-size:10px;font-weight:400;padding:4px 11px;border:1px solid #d3e1e8;border-radius:5px;background:#fff;color:#7c9baa;margin-top:12px}
+html body #gys_community .cm-img{max-width:min(240px,100%);max-height:230px;border-radius:8px}
+html body #gys_community .cm-seats{margin:0 -24px 20px;padding:17px 24px;border-bottom:1px solid #f0edf3;background:#fbfafc;gap:22px}
+html body #gys_community .cm-seats b{font-size:10px;color:#9b89aa}
+html body #gys_community .cm-seats small{font-size:8px;color:#baaaca}
+html body #gys_community .cm-sys{font-size:10px;color:#a8b8c3;padding:12px}
+html body #gys_community .cm-bar{background:#fff!important;border-top:1px solid #f0f4f7;padding:13px 22px 18px;gap:10px;flex-wrap:wrap}
+html body #gys_community .cm-bar textarea{width:100%;resize:none;height:57px;min-height:0;padding:12px 14px;border:1px solid #e5edf2;border-radius:9px;background:#fbfcfd!important;color:#627487;font-size:12px;order:-1}
+html body #gys_community .cm-bar .rb{width:auto;height:28px;padding:3px 7px;color:#9aacba;background:none;border-radius:5px;font-size:17px}
+html body #gys_community .cm-bar .cm-native-send{display:flex;gap:5px;align-items:center;color:white!important;background:#7d9fb5!important;margin-left:auto;padding:5px 12px;font-size:11px;border-radius:5px;white-space:nowrap}
+html body #gys_community .cm-native-send svg{width:13px;height:13px}
+html body #gys_community .cm-bar.ro{font-size:11px;justify-content:center;padding:20px}
+html body #gys_community .cm-dm{padding:5px 0;margin:8px 0}
+html body #gys_community .cm-dm>span{max-width:80%;padding:10px 14px;background:#f2f6f8;color:#627487;font-size:13px;line-height:1.9;border-radius:0 10px 10px 10px}
+html body #gys_community .cm-dm.me>span{background:#eaf2f7;border-radius:10px 0 10px 10px;color:#627487}
+html body #gys_community .cm-lt{font-size:24px;padding:0 0 24px}
+html body #gys_community .cm-grp{background:#fff;border:1px solid #eaf0f4;border-radius:9px;margin:0 0 18px}
+html body #gys_community .cm-r{font-size:12px;padding:16px;border-color:#eaf0f4;gap:12px}
+html body #gys_community .cm-r .t b{font-size:13px;font-weight:500}
+html body #gys_community .cm-r .t small{font-size:11px;color:#a5b3bf}
+html body #gys_community .cm-grp.cm-pad p{font-size:12px;line-height:1.9;color:#91a4b3}
+html body #gys_community .cm-gh{font-size:10px;padding:12px 5px}
+html body #gys_community .cm-row{padding:15px;font-size:12px;border-color:#edf2f5}
+html body #gys_community .cm-row input,html body #gys_community .cm-row textarea{font-size:12px;color:#627487}
+html body #gys_community .cm-row.col input,html body #gys_community .cm-row.col textarea{background:#f5f8fa!important;border:1px solid #e6edf2}
+html body #gys_community .cm-btn{font-size:12px;border-radius:6px;background:#7d9fb5;color:white;padding:10px 17px}
+html body #gys_community .cm-btn.ghost{background:#f1f6f9;color:#8aa5b6}
+html body #gys_community .cm-seg{background:#f3f7fa;margin:0 0 22px;gap:5px}
+html body #gys_community .cm-seg span{font-size:11px;font-weight:400;padding:9px 3px;color:#9aadb9}
+html body #gys_community .cm-seg span.on{color:#7196ae;background:white;box-shadow:0 1px 4px #2f4d6610}
+html body #gys_community .cm-pill,html body #gys_community .cm-2b span{font-size:11px;padding:7px 12px;background:#eef4f8;color:#8aa5b8;font-weight:400}
+html body #gys_community .cm-link,html body #gys_community .cm-foot{font-size:11px;color:#9eb1be;padding:15px;line-height:1.9}
+html body #gys_community .cm-mh{height:125px;border-radius:10px;margin-bottom:0}
+html body #gys_community .cm-mi{margin-top:-30px;padding-bottom:25px}
+html body #gys_community .cm-mi .cm-av{border:0!important;aspect-ratio:1}
+html body #gys_community .cm-mi b{font-size:22px;margin-top:15px}
+html body #gys_community .cm-mi small,html body #gys_community .cm-mi p{font-size:12px}
+html body #gys_community .cm-acts{margin:0 0 20px}
+html body #gys_community .cm-acts span{background:#f4f8fb;border:1px solid #e7eef3;font-size:11px;color:#8ba7ba}
+html body #gys_community .cm-join{padding:20px}
+html body #gys_community .cm-jlogo{background:linear-gradient(135deg,#dce9e5,#b6cdd6);color:#fff;border-radius:20px}
+html body #gys_community .cm-join b{font-size:24px}
+html body #gys_community .cm-join small,html body #gys_community .cm-join p{font-size:12px;line-height:1.9}
+html body #gys_community.cm-nojoin{grid-template-columns:minmax(0,1fr);grid-template-rows:64px minmax(0,1fr)}
+html body #gys_community.cm-nojoin>.gys-hd,html body #gys_community.cm-nojoin>.gys-body{grid-column:1}
+html body #gys_community.cm-nojoin>.gys-body{max-width:650px;width:100%;margin:auto}
+body:has(#gys_community.on) #mobileBottomNav{display:none!important}
+@media(max-width:1250px) and (min-width:761px){html body #gys_community.on{grid-template-columns:65px 215px minmax(0,1fr)}html body #gys_community>.members{display:none}}
+@media(max-width:760px){html body #gys_community.on{display:flex;inset:0;width:100%;height:100%;border-radius:0}html body #gys_community>.rail,html body #gys_community>.cm-native-rooms,html body #gys_community>.members{display:none}html body #gys_community>.gys-hd{height:62px;min-height:62px;padding:0 17px;flex-shrink:0}html body #gys_community>.gys-hd>b{font-size:15px}html body #gys_community>.gys-body{padding:21px 18px;flex:1;width:100%;min-height:0}html body #gys_community .cm-native-welcome{display:none}html body #gys_community .cm-native-mobile-list{display:block;height:100%}html body #gys_community .cm-native-mobile-list>.cm-native-rooms{display:flex;flex-direction:column;min-height:100%;background:white}html body #gys_community .cm-native-mobile-list .me-strip{display:none}html body #gys_community .cm-native-mobile-list .community-head{padding:0 3px 24px}html body #gys_community .cm-native-mobile-list .room-list{padding:0}html body #gys_community .cm-native-mobile-list .room-search{margin:0 0 20px}html body #gys_community .cm-native-mobile-list .community-head h2{font-size:24px}html body #gys_community>.gys-tabs{display:flex!important;position:static!important;transform:none!important;border-radius:0!important;margin:0!important;width:100%!important;flex-shrink:0;height:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff!important;border-top:1px solid #eaf0f4;box-shadow:none!important}html body #gys_community.cm-native-subpage>.gys-tabs,html body #gys_community.cm-nojoin>.gys-tabs{display:none!important}html body #gys_community .gys-tb{color:#b0bfca!important;background:none!important;border-radius:0!important}html body #gys_community .gys-tb.on{color:#7e9db2!important}html body #gys_community .gys-tb svg{width:21px;height:21px}html body #gys_community .gys-tb em{font-size:10px}html body #gys_community.cm-native-chat>.gys-body{padding:10px 17px 20px}html body #gys_community .cm-m{gap:10px;margin:23px 0}html body #gys_community .cm-m>.cm-av,html body #gys_community .cm-m>span>.cm-av{width:32px!important;height:32px!important;font-size:14px!important}html body #gys_community .cm-m .t{font-size:12px;line-height:1.9}html body #gys_community .cm-m .n{font-size:11px}html body #gys_community .cm-pinb{margin:0 -17px 20px;padding:10px 18px;font-size:10px}html body #gys_community .cm-seats{margin:0 -17px 20px;padding:17px 18px;gap:19px}html body #gys_community .cm-cardcv{width:80px;min-height:140px}html body #gys_community .cm-cardi{padding:13px}html body #gys_community .cm-cardi b{font-size:14px}html body #gys_community .cm-cardi p{font-size:10px}html body #gys_community .cm-rp{font-size:10px}html body #gys_community .cm-bar{padding:10px 13px calc(12px + env(safe-area-inset-bottom,0px));gap:7px;flex-shrink:0}html body #gys_community .cm-bar textarea{height:51px;font-size:12px}html body #gys_community .cm-dm>span{font-size:12px}html body #gys_community.cm-nojoin>.gys-body{margin:0;max-width:none}html body #gys_community .cm-native-rules{padding:0}html body #gys_community .cm-rpbar{padding:8px 15px;flex-shrink:0}html body #gys_community .cm-row{flex-wrap:wrap}html body #gys_community .cm-row input{min-width:0;max-width:100%}}
+body.dark-theme #gys_community{--cb:#1b252b;--cc:#202e36;--ct:#c7d4dc;--cs:#8199a8;--cl:#2b3b45;--cf:#25343d;background:#1b252b!important;color:#c7d4dc!important}body.dark-theme #gys_community>.gys-body,body.dark-theme #gys_community>.gys-hd,body.dark-theme #gys_community .cm-grp,body.dark-theme #gys_community .cm-bar{background:#1b252b!important;color:#c7d4dc}body.dark-theme #gys_community>.cm-native-rooms,body.dark-theme #gys_community .members,body.dark-theme #gys_community .rail{background:#172128}body.dark-theme #gys_community .cm-m .t{color:#b1c2cc}body.dark-theme #gys_community input,body.dark-theme #gys_community textarea{background:#25343d!important;color:#c7d4dc!important}body.dark-theme #gys_community .cm-card{background:#202e36;border-color:#2b3b45}
+

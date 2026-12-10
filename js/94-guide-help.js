@@ -839,6 +839,7 @@ ${diag()}`;
         const open = D.issues.filter(i => !i.done).length;
         const t2 = ov.querySelector('.gyh-tabs span[data-t="issues"]'); if (t2) t2.textContent = '🧰 发现的问题' + (open ? `（${open}）` : '');
         const b = document.getElementById('gyhBody'), f = document.getElementById('gyhFoot');
+        const oldTop = b.scrollTop, followBottom = b.scrollHeight - b.clientHeight - oldTop <= 64;
         if (TAB === 'dict') {
             b.innerHTML = `<div class="gyh-off" style="background:rgba(29,155,240,.08)">谷雨认得出的所有报错都在这儿。出错的那一刻客服会把对应的这一条发给你；没出错的时候也可以先看看。</div>` + ERRS.map(e => `<div class="gyh-iss"><div class="gyh-iss-hd"><b>${e.ico} ${esc(e.n)}</b></div><div class="gyh-iss-tip">${esc(e.what)}</div><ol class="gyh-how">${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol><div class="gyh-acts">${actBtns([['👉 去处理', ...(e.go || ['settings', 'api'])]])}</div></div>`).join('');
             f.innerHTML = ''; return;
@@ -856,7 +857,7 @@ ${diag()}`;
         const sel = `<select onchange="gyHelpPersonaSel(this.value)"><option value="cs"${W.mode === 'cs' && !CUST ? ' selected' : ''}>🛟 客服（默认）</option>${chars_().map(c => `<option value="${esc(c.id)}"${W.mode === 'char' && String(W.char.id) === String(c.id) && !CUST ? ' selected' : ''}>${esc(c.remark || c.name)}</option>`).join('')}<option value="custom"${W.mode === 'custom' || CUST ? ' selected' : ''}>✏️ 自己写一个…</option></select>`;
         const p = D.persona || {};
         f.innerHTML = `<div class="gyh-cfg">🎭 谁来回答 ${sel}<button type="button" class="gyh-pop${popOn() ? '' : ' off'}" onclick="gyHelpPop()" title="有新问题时要不要弹窗提醒">${popOn() ? '🔔 弹窗提醒：开' : '🔕 弹窗提醒：关'}</button>${CUST || W.mode === 'custom' ? `<div class="gyh-cust"><input id="gyhPE" value="${esc(p.emo || '🙂')}" maxlength="4" style="width:44px" placeholder="头像"><input id="gyhPN" value="${esc(p.name || '')}" maxlength="12" placeholder="名字"><input id="gyhPD" value="${esc(p.desc || '')}" placeholder="性格 / 说话方式，比如：毒舌但很靠谱的学姐" style="flex:1;min-width:160px"><button type="button" onclick="gyHelpCustomSave()">好了</button></div>` : ''}</div><div class="gyh-sugg">${SUGG.map(s => `<span onclick="gyHelpAsk('${s}')">${s}</span>`).join('')}</div><div class="gyh-in"><input id="gyhIn" placeholder="问点什么……" onkeydown="if(event.key==='Enter'&&!event.isComposing)gyHelpAsk()"><button type="button" onclick="gyHelpAsk()">发送</button></div>`;
-        b.scrollTop = b.scrollHeight;
+        b.scrollTop = followBottom ? b.scrollHeight : oldTop;
     }
     window.gyHelpDone = async (id, undo) => { const i = D.issues.find(x => x.id === id); if (!i) return; i.done = !undo; if (!undo) i.told = 0; await saveD(); paintHelp(); toast(undo ? '好，继续盯着' : pick(['好嘞，标成解决了', '解决了就好', '✓ 记下了'])); };
     window.gyHelpDel = async id => { D.issues = D.issues.filter(x => x.id !== id); D.msgs = D.msgs.filter(m => m.iss !== id); delete D.notes[id]; await saveD(); paintHelp(); };
@@ -893,7 +894,7 @@ ${diag()}`;
     function regMini() {
         try {
             if (typeof registerMiniFeature !== 'function' || (typeof GY_MINI_FEATURES !== 'undefined' && GY_MINI_FEATURES.some(f => f.id === 'gyHelp'))) return;
-            registerMiniFeature({ id: 'gyHelp', icon: '🛟', title: '客服 · 使用指南', desc: '功能在哪、开关怎么开，问它；出了报错、插件冲突它会来提醒你', onOpen: () => window.gyHelpOpen() });
+            registerMiniFeature({ id: 'gyHelp', icon: '🛟', title: '客服', desc: '询问功能用法，查看报错与插件冲突提醒', onOpen: () => window.gyHelpOpen() });
         } catch (e) {}
     }
     function todayHtml() {

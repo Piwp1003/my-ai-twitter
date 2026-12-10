@@ -1,0 +1,377 @@
+{
+  "version": 374,
+  "fixes": {
+    "media": {
+      "settings": true,
+      "watchers": true,
+      "library": true,
+      "chat": true,
+      "smallDialog": true,
+      "listenNavigation": true
+    },
+    "interaction": {
+      "restored": [
+        "charInteractMaxInput",
+        "npcProbInput",
+        "npcMaxCountInput",
+        "gyCpOne",
+        "gyCpAt",
+        "gyCpGroupTalk",
+        "allowActionTags",
+        "humanFeelEnabled",
+        "quietHoursEnabled"
+      ],
+      "splitTabs": true,
+      "savedOnReopen": true,
+      "savedOnReload": true
+    },
+    "anonymous": {
+      "nestedContrast": [
+        {
+          "text": "一级昵称",
+          "color": "rgb(36, 62, 77)"
+        },
+        {
+          "text": "一级正文",
+          "color": "rgb(53, 85, 104)"
+        },
+        {
+          "text": "嵌套昵称",
+          "color": "rgb(36, 62, 77)"
+        },
+        {
+          "text": "嵌套正文",
+          "color": "rgb(53, 85, 104)"
+        }
+      ],
+      "anonymousNamesPreserved": true
+    }
+  },
+  "previews": [
+    {
+      "page": "progress",
+      "width": 1440,
+      "tabs": []
+    },
+    {
+      "page": "post",
+      "width": 1440,
+      "tabs": []
+    },
+    {
+      "page": "profile",
+      "width": 1440,
+      "tabs": [
+        "帖子",
+        "回复",
+        "收藏",
+        "赞过"
+      ]
+    },
+    {
+      "page": "notifications",
+      "width": 1440,
+      "tabs": [
+        "全部",
+        "未读",
+        "信件与日记",
+        "互动"
+      ]
+    },
+    {
+      "page": "characters",
+      "width": 1440,
+      "tabs": []
+    },
+    {
+      "page": "more",
+      "width": 1440,
+      "tabs": []
+    },
+    {
+      "page": "inject",
+      "width": 1440,
+      "tabs": [
+        "按功能看",
+        "按数据看",
+        "内置提示词与世界书"
+      ]
+    },
+    {
+      "page": "appearance",
+      "width": 1440,
+      "tabs": [
+        "配色与布局",
+        "字体",
+        "背景与媒体",
+        "自定义样式"
+      ]
+    },
+    {
+      "page": "cloud",
+      "width": 1440,
+      "tabs": [
+        "本机通知",
+        "云端提醒",
+        "连接检查"
+      ]
+    },
+    {
+      "page": "movie",
+      "width": 1440,
+      "tabs": [
+        "正在观看",
+        "片库",
+        "观影记录"
+      ]
+    },
+    {
+      "page": "coach",
+      "width": 1440,
+      "tabs": [
+        "今日练习",
+        "打卡记录",
+        "陪练设置"
+      ]
+    },
+    {
+      "page": "conversation",
+      "width": 1440,
+      "tabs": [
+        "回复与长度",
+        "互动与描写",
+        "通话与配图",
+        "高级参数"
+      ]
+    },
+    {
+      "page": "forum",
+      "width": 1440,
+      "tabs": [
+        "讨论详情",
+        "广场",
+        "我的帖子",
+        "正在关注"
+      ]
+    },
+    {
+      "page": "progress",
+      "width": 390,
+      "tabs": []
+    },
+    {
+      "page": "post",
+      "width": 390,
+      "tabs": []
+    },
+    {
+      "page": "profile",
+      "width": 390,
+      "tabs": [
+        "帖子",
+        "回复",
+        "收藏",
+        "赞过"
+      ]
+    },
+    {
+      "page": "notifications",
+      "width": 390,
+      "tabs": [
+        "全部",
+        "未读",
+        "信件与日记",
+        "互动"
+      ]
+    },
+    {
+      "page": "characters",
+      "width": 390,
+      "tabs": []
+    },
+    {
+      "page": "more",
+      "width": 390,
+      "tabs": []
+    },
+    {
+      "page": "inject",
+      "width": 390,
+      "tabs": [
+        "按功能看",
+        "按数据看",
+        "内置提示词与世界书"
+      ]
+    },
+    {
+      "page": "appearance",
+      "width": 390,
+      "tabs": [
+        "配色与布局",
+        "字体",
+        "背景与媒体",
+        "自定义样式"
+      ]
+    },
+    {
+      "page": "cloud",
+      "width": 390,
+      "tabs": [
+        "本机通知",
+        "云端提醒",
+        "连接检查"
+      ]
+    },
+    {
+      "page": "movie",
+      "width": 390,
+      "tabs": [
+        "正在观看",
+        "片库",
+        "观影记录"
+      ]
+    },
+    {
+      "page": "coach",
+      "width": 390,
+      "tabs": [
+        "今日练习",
+        "打卡记录",
+        "陪练设置"
+      ]
+    },
+    {
+      "page": "conversation",
+      "width": 390,
+      "tabs": [
+        "回复与长度",
+        "互动与描写",
+        "通话与配图",
+        "高级参数"
+      ]
+    },
+    {
+      "page": "forum",
+      "width": 390,
+      "tabs": [
+        "讨论详情",
+        "广场",
+        "我的帖子",
+        "正在关注"
+      ]
+    },
+    {
+      "page": "progress",
+      "width": 320,
+      "tabs": []
+    },
+    {
+      "page": "post",
+      "width": 320,
+      "tabs": []
+    },
+    {
+      "page": "profile",
+      "width": 320,
+      "tabs": [
+        "帖子",
+        "回复",
+        "收藏",
+        "赞过"
+      ]
+    },
+    {
+      "page": "notifications",
+      "width": 320,
+      "tabs": [
+        "全部",
+        "未读",
+        "信件与日记",
+        "互动"
+      ]
+    },
+    {
+      "page": "characters",
+      "width": 320,
+      "tabs": []
+    },
+    {
+      "page": "more",
+      "width": 320,
+      "tabs": []
+    },
+    {
+      "page": "inject",
+      "width": 320,
+      "tabs": [
+        "按功能看",
+        "按数据看",
+        "内置提示词与世界书"
+      ]
+    },
+    {
+      "page": "appearance",
+      "width": 320,
+      "tabs": [
+        "配色与布局",
+        "字体",
+        "背景与媒体",
+        "自定义样式"
+      ]
+    },
+    {
+      "page": "cloud",
+      "width": 320,
+      "tabs": [
+        "本机通知",
+        "云端提醒",
+        "连接检查"
+      ]
+    },
+    {
+      "page": "movie",
+      "width": 320,
+      "tabs": [
+        "正在观看",
+        "片库",
+        "观影记录"
+      ]
+    },
+    {
+      "page": "coach",
+      "width": 320,
+      "tabs": [
+        "今日练习",
+        "打卡记录",
+        "陪练设置"
+      ]
+    },
+    {
+      "page": "conversation",
+      "width": 320,
+      "tabs": [
+        "回复与长度",
+        "互动与描写",
+        "通话与配图",
+        "高级参数"
+      ]
+    },
+    {
+      "page": "forum",
+      "width": 320,
+      "tabs": [
+        "讨论详情",
+        "广场",
+        "我的帖子",
+        "正在关注"
+      ]
+    }
+  ],
+  "errors": [],
+  "interactions": {
+    "backgroundClickable": true,
+    "collapseExpandStop": true,
+    "movieDialogAndChat": true,
+    "anonymousReply": true
+  }
+}

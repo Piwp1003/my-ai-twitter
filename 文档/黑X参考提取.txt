@@ -1,0 +1,436 @@
+<plot>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;overflow-x:hidden}
+.x-profile{position:relative;width:calc(100% - 36px);max-width:560px;margin:12px auto;background:rgba(255,255,255,.08);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);border-radius:13px;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;font-weight:400;overflow:hidden}
+.x-profile input{display:none}
+.x-banner{width:100%;height:150px;background:linear-gradient(125deg,#c7ccd2 0%,#e7e9eb 45%,#afb6bd 100%);position:relative;overflow:hidden;border-radius:11px 11px 0 0}
+.x-banner:before{content:"";position:absolute;width:155px;height:155px;border-radius:50%;right:-38px;top:-68px;background:rgba(255,255,255,.24)}
+.x-banner:after{content:"";position:absolute;width:240px;height:105px;left:-65px;bottom:-72px;transform:rotate(-12deg);background:rgba(0,0,0,.06)}
+.x-main{position:relative;background:transparent}
+.x-avatar{position:absolute;left:13px;top:-55px;width:110px;height:110px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:#d8dce0;overflow:hidden;z-index:3}
+.x-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.x-name-area{padding:63px 13px 14px}
+.x-name{font-size:20px;font-weight:800;line-height:25px;display:flex;align-items:center;gap:5px;color:#fff}
+.x-handle{font-size:13px;color:#aab2b9;margin-top:1px}
+.x-bio{font-size:14px;line-height:20px;margin-top:11px;max-width:520px;color:#f0f0f0}
+.x-info{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:9px;color:#aab2b9;font-size:12px}
+.x-info-item{display:flex;align-items:center;gap:5px}
+.x-location-icon{width:13px;height:16px;display:block;flex:none}
+.x-location-icon svg{width:13px;height:16px;display:block}
+.x-link-icon{width:13px;height:13px;display:block;flex:none}
+.x-link-icon svg{width:13px;height:13px;display:block}
+.x-link{color:#1d9bf0}
+.x-following{display:flex;gap:16px;margin-top:10px;font-size:13px}
+.x-following span{color:#aab2b9}
+.x-following b{color:#fff;font-weight:700}
+.x-buttons{display:flex;gap:8px;margin-top:12px}
+.x-button{height:34px;border:1px solid rgba(255,255,255,.35);border-radius:18px;background:rgba(255,255,255,.05);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.x-message{flex:1;background:transparent}
+.x-follow{flex:1;background:rgba(255,255,255,.92);border-color:rgba(255,255,255,.92);color:#0f1419}
+#follow:checked~.x-main .x-follow{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+.x-follow .following{display:none}
+#follow:checked~.x-main .x-follow .follow{display:none}
+#follow:checked~.x-main .x-follow .following{display:inline}
+.x-tabs{height:50px;border-bottom:1px solid rgba(255,255,255,.18);display:flex;position:relative;background:transparent}
+.x-tab{height:50px;flex:1;display:flex;align-items:center;justify-content:center;color:#aab2b9;font-size:13px;font-weight:500;position:relative;white-space:nowrap;cursor:pointer;border-bottom:0 solid #fff}
+.x-tab.active{color:#fff;font-weight:750}
+.x-tab.about{cursor:default}
+.x-post{position:relative;display:flex;padding:11px 13px 13px;border-bottom:0;gap:10px}
+.x-post:after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.18);pointer-events:none}
+.x-post-avatar{width:39px;height:39px;border-radius:50%;overflow:hidden;background:#d8dce0;flex:none}
+.x-post-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.x-post-body{flex:1;min-width:0}
+.x-post-top{display:flex;align-items:center;min-width:0;line-height:18px}
+.x-post-user{font-size:13px;font-weight:750;color:#fff;white-space:nowrap}
+.x-post-handle{font-size:13px;color:#aab2b9;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x-more{margin-left:auto;color:#aab2b9;font-size:16px;line-height:15px;padding-left:6px}
+.x-text{font-size:14px;line-height:21px;margin-top:3px;word-break:break-word;color:#f0f0f0}
+.x-post-media{margin-top:10px;border:1px solid rgba(255,255,255,.3);border-radius:12px;overflow:hidden;height:165px;background:linear-gradient(135deg,#dce0e3,#aeb5bc);position:relative}
+.x-post-media:after{content:"";position:absolute;width:115px;height:205px;right:33px;top:-34px;background:rgba(255,255,255,.2);transform:rotate(28deg)}
+.x-actions{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;align-items:center;width:100%;margin-top:10px;color:#aab2b9}
+.x-action-item{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-width:0;font-size:11px;height:21px;font-weight:400;cursor:pointer}
+.x-action-icon{width:17px;height:17px;display:flex;align-items:center;justify-content:center;flex:none}
+.x-action-icon svg{width:17px;height:17px;display:block}
+.x-repost svg{overflow:visible}
+.x-like{position:relative}
+.x-like .heart-outline{display:block}
+.x-like .heart-fill{display:none}
+.like-label{display:flex;align-items:center;gap:4px;color:#aab2b9}
+#like1:checked~.x-like .heart-outline,#like2:checked~.x-like .heart-outline,#like3:checked~.x-like .heart-outline{display:none}
+#like1:checked~.x-like .heart-fill,#like2:checked~.x-like .heart-fill,#like3:checked~.x-like .heart-fill{display:block}
+#like1:checked~.x-like,#like1:checked~.x-like .like-label,#like2:checked~.x-like,#like2:checked~.x-like .like-label,#like3:checked~.x-like,#like3:checked~.x-like .like-label{color:#f91880}
+.x-comments{display:none;border-top:1px solid rgba(255,255,255,.18);margin-top:9px;padding-top:10px}
+#comment1:checked~.x-comments,#comment2:checked~.x-comments,#comment3:checked~.x-comments{display:block}
+.x-comment{display:flex;gap:8px;padding:6px 0}
+.x-comment-avatar{width:31px;height:31px;border-radius:50%;overflow:hidden;flex:none;background:#d8dce0}
+.x-comment-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.x-comment-content{min-width:0;flex:1}
+.x-comment-head{display:flex;align-items:center;line-height:17px}
+.x-comment-user{font-size:12px;font-weight:700;color:#fff}
+.x-comment-handle{font-size:11px;color:#aab2b9;font-weight:400;margin-left:3px}
+.x-comment-time{font-size:11px;color:#aab2b9;margin-left:5px;font-weight:400}
+.x-comment-text{font-size:12px;line-height:18px;margin-top:2px;color:#f0f0f0}
+.x-comment-reply{display:flex;gap:7px;margin:7px 0 2px 7px;padding-left:11px;border-left:2px solid rgba(255,255,255,.18)}
+.x-comment-reply .x-comment-avatar{width:26px;height:26px}
+.x-comment-reply .x-comment-user{font-size:11px}
+.x-comment-reply .x-comment-handle{font-size:10px}
+.x-comment-reply .x-comment-time{font-size:10px}
+.x-comment-reply .x-comment-text{font-size:11px;line-height:17px}
+.x-section{display:none}
+.x-qa{padding:0 13px 25px}
+.x-question{padding:16px 3px 15px;border-bottom:1px solid rgba(255,255,255,.18)}
+.x-q-label{font-size:10px;font-weight:800;letter-spacing:.5px;color:#aab2b9;margin-bottom:6px}
+.x-q-text{font-size:14px;line-height:21px;font-weight:600;color:#fff}
+.x-answer{margin-top:10px;padding:11px 12px;background:rgba(255,255,255,.045);border-radius:11px}
+.x-a-label{font-size:10px;font-weight:800;letter-spacing:.5px;color:#1d9bf0;margin-bottom:5px}
+.x-a-text{font-size:13px;line-height:21px;color:#f0f0f0}
+.x-diary{padding:3px 13px 27px}
+.x-diary-item{padding:19px 4px 21px;border-bottom:1px solid rgba(255,255,255,.18)}
+.x-diary-chapter{font-size:9px;color:#858f98;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:7px}
+.x-diary-title{font-size:18px;font-weight:750;line-height:25px;margin-bottom:9px;color:#fff}
+.x-diary-text{font-size:13px;line-height:23px;color:#aab2b9;height:120px;overflow-y:auto;padding-right:6px}
+.x-diary-text::-webkit-scrollbar{width:3px}
+.x-diary-text::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:3px}
+.x-diary-text::-webkit-scrollbar-track{background:transparent}
+.x-diary-text strong{color:#f0f0f0;font-weight:600}
+.x-pinned{display:flex;padding:8px 13px 3px 13px;color:#aab2b9;font-size:11px;font-weight:600;line-height:17px}
+.x-pinned-icon{width:17px;height:17px;margin-left:47px;margin-right:4px;display:flex;align-items:center;justify-content:center}
+.x-pinned-icon svg{width:13px;height:13px;display:block}
+.x-pinned .x-pinned-text{letter-spacing:.1px}
+.x-pinned-post{padding-top:4px}
+#tab-posts:checked~.x-main .x-tab-posts,#tab-replies:checked~.x-main .x-tab-replies,#tab-about:checked~.x-main .x-tab-about{color:#fff;font-weight:750}
+#tab-posts:checked~.x-main .x-tab-posts,#tab-replies:checked~.x-main .x-tab-replies,#tab-about:checked~.x-main .x-tab-about{border-bottom:4px solid #fff}
+#tab-posts:checked~.x-main .section-posts{display:block}
+#tab-replies:checked~.x-main .section-replies{display:block}
+#tab-about:checked~.x-main .section-about{display:block}
+</style>
+<div class="x-profile">
+<input type="checkbox" id="follow">
+<input type="radio" name="tabs" id="tab-posts" checked>
+<input type="radio" name="tabs" id="tab-replies">
+<input type="radio" name="tabs" id="tab-about">
+<div class="x-banner"><!-- 
+这里放背景图链接 
+--></div>
+<div class="x-main">
+<div class="x-avatar"><!-- 
+这里放头像链接 
+--></div>
+<div class="x-name-area">
+<div class="x-name">
+名字
+</div>
+<div class="x-handle">@name ID</div>
+<div class="x-bio">
+这里可以写个人简介、性格描述、兴趣爱好或者其他想展示的内容。
+</div>
+<div class="x-info">
+<div class="x-info-item"><span class="x-location-icon"><svg viewBox="0 0 24 28" fill="none"><path d="M12 26C12 26 21 17.8 21 10.5C21 5.25 17 2 12 2C7 2 3 5.25 3 10.5C3 17.8 12 26 12 26Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10.5" r="3" stroke="currentColor" stroke-width="2"/></svg></span>
+江城
+</div>
+<div class="x-info-item"><span class="x-link-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M4 8H20M8 3V6M16 3V6M8 12H8.01M12 12H12.01M16 12H16.01M8 16H8.01M12 16H12.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>2022
+年
+3
+月加入
+</div>
+</div>
+<div class="x-following"><div><b>218</b> <span>
+正在关注
+</span></div><div><b>12.6
+万
+</b> <span>
+粉丝
+</span></div></div>
+<div class="x-buttons"><div class="x-button x-message">
+私信
+</div><label class="x-button x-follow" for="follow"><span class="follow">
+关注
+</span><span class="following">
+正在关注
+</span></label></div>
+</div>
+<div class="x-tabs">
+<label class="x-tab x-tab-posts" for="tab-posts">
+帖子
+</label>
+<label class="x-tab x-tab-replies" for="tab-replies">
+回复
+</label>
+<label class="x-tab x-tab-about" for="tab-about">
+关于
+</label>
+</div>
+<div class="x-section section-posts">
+<div class="x-pinned">
+<span class="x-pinned-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4H16L15 10L18.5 14H13V20L11 22L10 20V14H5.5L9 10L8 4Z" fill="currentColor"/></svg></span>
+<span class="x-pinned-text">
+已置顶
+</span>
+</div>
+<div class="x-post x-pinned-post">
+<div class="x-post-avatar"><!-- 
+这里放头像链接 
+--></div>
+<div class="x-post-body">
+<div class="x-post-top"><div class="x-post-user">
+名字
+</div><div class="x-post-handle">@name ID 
+· 
+9
+月
+1
+日
+</div><div class="x-more">
+···
+</div></div>
+<div class="x-text">
+这里可以写置顶帖子的内容，例如个人介绍、置顶说明、角色文案或者其他想展示的内容。
+<br>
+这里可以继续补充第二行内容。
+<br>
+这里可以继续补充第三行内容。
+</div>
+<div class="x-actions">
+<label class="x-action-item" for="comment3"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20.5 11.5C20.5 15.9 16.7 19.5 12 19.5C10.7 19.2 9.5 19.2 8.4 18.7L4 20L5.3 15.9C4.1 14.7 3.5 13.2 3.5 11.5C3.5 7.1 7.3 3.5 12 3.5C16.7 3.5 20.5 7.1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>56</label>
+<div class="x-action-item"><span class="x-action-icon x-repost"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5C4 6.57 5.57 5 7.5 5H17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 2.5L17 5L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5C20 17.43 18.43 19 16.5 19H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 21.5L7 19L9.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>83</div>
+<input type="checkbox" id="like3">
+<label class="x-action-item x-like" for="like3"><span class="x-action-icon"><svg class="heart-outline" viewBox="0 0 24 24" fill="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="heart-fill" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5c0-3.08 2.42-5.5 5.5-5.5 1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3c3.08 0 5.5 2.42 5.5 5.5 0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" fill="currentColor"/></svg></span><span class="like-label">427</span></label>
+<div class="x-action-item"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 19V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15 19V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 19V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>4,821</div>
+</div>
+<input type="checkbox" id="comment3">
+<div class="x-comments">
+<div class="x-comment"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+评论者名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">3
+天前
+</span></div><div class="x-comment-text">
+这里可以写评论内容。
+</div><div class="x-comment-reply"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">3
+天前
+</span></div><div class="x-comment-text">
+这里可以写回复内容。
+</div></div></div></div></div>
+</div>
+</div>
+</div>
+<div class="x-post">
+<div class="x-post-avatar"><!-- 
+这里放头像链接 
+--></div>
+<div class="x-post-body">
+<div class="x-post-top"><div class="x-post-user">
+名字
+</div><div class="x-post-handle">@name ID 
+· 
+2
+小时
+</div><div class="x-more">
+···
+</div></div>
+<div class="x-text">
+这里可以写日常动态、随手记录、生活碎片或者其他想发布的内容。
+<br>
+这里可以继续写第二行内容。
+</div>
+<div class="x-actions">
+<label class="x-action-item" for="comment1"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20.5 11.5C20.5 15.9 16.7 19.5 12 19.5C10.7 19.2 9.5 19.2 8.4 18.7L4 20L5.3 15.9C4.1 14.7 3.5 13.2 3.5 11.5C3.5 7.1 7.3 3.5 12 3.5C16.7 3.5 20.5 7.1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>24</label>
+<div class="x-action-item"><span class="x-action-icon x-repost"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5C4 6.57 5.57 5 7.5 5H17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 2.5L17 5L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5C20 17.43 18.43 19 16.5 19H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 21.5L7 19L9.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>18</div>
+<input type="checkbox" id="like1">
+<label class="x-action-item x-like" for="like1"><span class="x-action-icon"><svg class="heart-outline" viewBox="0 0 24 24" fill="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="heart-fill" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5c0-3.08 2.42-5.5 5.5-5.5 1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3c3.08 0 5.5 2.42 5.5 5.5 0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" fill="currentColor"/></svg></span><span class="like-label">128</span></label>
+<div class="x-action-item"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 19V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15 19V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 19V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>1,284</div>
+</div>
+<input type="checkbox" id="comment1">
+<div class="x-comments">
+<div class="x-comment"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+评论者名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">1
+小时前
+</span></div><div class="x-comment-text">
+这里可以写评论内容。
+</div><div class="x-comment-reply"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">56
+分钟前
+</span></div><div class="x-comment-text">
+这里可以写回复内容。
+</div></div></div></div></div>
+<div class="x-comment"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+评论者名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">42
+分钟前
+</span></div><div class="x-comment-text">
+这里可以写第二条评论内容。
+</div><div class="x-comment-reply"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">31
+分钟前
+</span></div><div class="x-comment-text">
+这里可以写第二条回复内容。
+</div></div></div></div></div>
+</div>
+</div>
+</div>
+<div class="x-post">
+<div class="x-post-avatar"><!-- 
+这里放头像链接 
+--></div>
+<div class="x-post-body">
+<div class="x-post-top"><div class="x-post-user">
+名字
+</div><div class="x-post-handle">@name ID 
+· 
+昨天
+</div><div class="x-more">
+···
+</div></div>
+<div class="x-text">
+这里可以写带图片的帖子文案、照片说明或者其他内容。
+<br>
+这里可以继续补充文字。
+</div>
+<div class="x-post-media"><!-- 
+这里放帖子图片链接 
+--></div>
+<div class="x-actions">
+<label class="x-action-item" for="comment2"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M20.5 11.5C20.5 15.9 16.7 19.5 12 19.5C10.7 19.2 9.5 19.2 8.4 18.7L4 20L5.3 15.9C4.1 14.7 3.5 13.2 3.5 11.5C3.5 7.1 7.3 3.5 12 3.5C16.7 3.5 20.5 7.1 20.5 11.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>31</label>
+<div class="x-action-item"><span class="x-action-icon x-repost"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.5C4 6.57 5.57 5 7.5 5H17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 2.5L17 5L14.5 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 15.5C20 17.43 18.43 19 16.5 19H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 21.5L7 19L9.5 16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>42</div>
+<input type="checkbox" id="like2">
+<label class="x-action-item x-like" for="like2"><span class="x-action-icon"><svg class="heart-outline" viewBox="0 0 24 24" fill="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5C2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><svg class="heart-fill" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5c0-3.08 2.42-5.5 5.5-5.5 1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3c3.08 0 5.5 2.42 5.5 5.5 0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" fill="currentColor"/></svg></span><span class="like-label">306</span></label>
+<div class="x-action-item"><span class="x-action-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M5 19V15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 19V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M15 19V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 19V4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>2,906</div>
+</div>
+<input type="checkbox" id="comment2">
+<div class="x-comments">
+<div class="x-comment"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+评论者名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">
+昨天
+</span></div><div class="x-comment-text">
+这里可以写评论内容。
+</div><div class="x-comment-reply"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">
+昨天
+</span></div><div class="x-comment-text">
+这里可以写回复内容。
+</div></div></div></div></div>
+<div class="x-comment"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+评论者名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">
+昨天
+</span></div><div class="x-comment-text">
+这里可以写第二条评论内容。
+</div><div class="x-comment-reply"><div class="x-comment-avatar"><!-- 
+这里放头像链接 
+--></div><div class="x-comment-content"><div class="x-comment-head"><span class="x-comment-user">
+名字
+</span><span class="x-comment-handle">@name ID</span><span class="x-comment-time">
+昨天
+</span></div><div class="x-comment-text">
+这里可以写第二条回复内容。
+</div></div></div></div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="x-section section-replies">
+<div class="x-qa">
+<div class="x-question">
+<div class="x-q-label">Q</div>
+<div class="x-q-text">
+这里可以写一个问题或互动话题。
+</div>
+<div class="x-answer">
+<div class="x-a-label">A</div>
+<div class="x-a-text">
+这里可以写对应的回答、角色设定或者想展示的文字。
+</div>
+</div>
+</div>
+<div class="x-question">
+<div class="x-q-label">Q</div>
+<div class="x-q-text">
+这里可以写第二个问题。
+</div>
+<div class="x-answer">
+<div class="x-a-label">A</div>
+<div class="x-a-text">
+这里可以写第二个问题对应的回答内容。
+</div>
+</div>
+</div>
+<div class="x-question">
+<div class="x-q-label">Q</div>
+<div class="x-q-text">
+这里可以写第三个问题。
+</div>
+<div class="x-answer">
+<div class="x-a-label">A</div>
+<div class="x-a-text">
+这里可以写第三个问题对应的回答内容。
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="x-section section-about">
+<div class="x-diary">
+<div class="x-diary-item">
+<div class="x-diary-chapter">CHAPTER 01</div>
+<div class="x-diary-title">
+这里可以写第一部分标题
+</div>
+<div class="x-diary-text">
+这里可以写人物经历、成长背景、性格特点、生活状态或者其他详细介绍。
+<br><br>
+这里可以继续补充这一部分的正文内容，文字超过固定高度后可以上下滑动查看。
+</div>
+</div>
+<div class="x-diary-item">
+<div class="x-diary-chapter">CHAPTER 02</div>
+<div class="x-diary-title">
+这里可以写第二部分标题
+</div>
+<div class="x-diary-text">
+这里可以写第二部分的正文，例如兴趣爱好、人际关系、个人习惯、重要经历或者其他想展示的内容。
+<br><br>
+这里可以继续补充更多正文内容。
+</div>
+</div>
+<div class="x-diary-item">
+<div class="x-diary-chapter">CHAPTER 03</div>
+<div class="x-diary-title">
+这里可以写第三部分标题
+</div>
+<div class="x-diary-text">
+这里可以写第三部分的正文，例如现在的生活、未来计划、隐藏设定或者其他角色信息。
+<br><br>
+这里可以继续补充更多正文内容。
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</plot>

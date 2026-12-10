@@ -13,9 +13,13 @@ const nightKey = d => { const x = new Date(d); if (x.getHours() < 12) x.setDate(
 function who() { return X.char(D.cfg.who) || X.cur(); }
 async function nag(c, level, late) {
     const lines = [['还不睡呀？', '已经很晚啦，放下手机好不好', '乖，该睡觉了'], ['我数到三，你放下手机', '再不睡我要生气了', '说好早睡的呢'], ['我陪你一起躺下，闭眼，不许偷看手机了', '好了，我把灯关了，晚安', '你不睡我也不睡了，陪你耗着']];
-    if (X.bailu()) { X.say(c, X.cards(['熬夜', '晚安'], c, 1)[0] || X.pick(lines[Math.min(2, level)])); return; }
+    if (X.bailu()) { const text=X.cards(['熬夜', '晚安'], c, 1)[0] || X.pick(lines[Math.min(2, level)]); X.say(c,text); window.gyMorningNightPopup?.(c,text,late,level); return; }
     const tone = ['温柔地提醒', '认真一点地催（有点生气但心疼）', '软下来，说要陪她一起躺下、哄她睡'][Math.min(2, level)];
-    await X.reach(c, `现在已经 ${new Date().toTimeString().slice(0, 5)} 了，比她说好的睡觉时间（${D.cfg.bed}）晚了 ${late} 分钟，她还在玩手机。这是今晚你第 ${level + 1} 次催她，${tone}`);
+    const before=(typeof globalChats!=='undefined'?globalChats[c.id]?.length:0)||0;
+    const sent=await X.reach(c, `现在已经 ${new Date().toTimeString().slice(0, 5)} 了，比她说好的睡觉时间（${D.cfg.bed}）晚了 ${late} 分钟，她还在玩手机。这是今晚你第 ${level + 1} 次催她，${tone}`);
+    const added=(typeof globalChats!=='undefined'?globalChats[c.id]:[])?.slice(before)||[];
+    const last=added.filter(m=>m.sender!=='me'&&m.sender!=='system').at(-1);
+    if(sent&&last?.text)window.gyMorningNightPopup?.(c,X.plain(last.text),late,level);
 }
 async function tick() {
     if (!X.on('gyxNight')) return;

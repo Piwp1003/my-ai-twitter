@@ -135,7 +135,7 @@
             const css = String(fr.result || '');
             if (!css.trim()) return alert('这个文件是空的。');
             const nm = String(f.name || '').replace(/\.css$/i, '') || '导入的皮肤';
-            window.gySkinSaveNew(css, nm);
+            if(window.gySkinReviewImport)window.gySkinReviewImport(css,nm);else window.gySkinSaveNew(css, nm);
         };
         fr.onerror = () => alert('这个文件读不出来。');
         fr.readAsText(f, 'utf-8');
@@ -186,6 +186,8 @@
     }
 
     function render() {
+        const quickList = document.querySelector('#gyCustomizationManager #gySkinModal .gysk-list');
+        if (quickList) quickList.innerHTML = rowsHtml(false);
         const host = document.getElementById('gySkinBox');
         if (!host) return;
         if (!S.on) { host.innerHTML = ''; host.style.display = 'none'; return; }
@@ -218,7 +220,7 @@
         m.innerHTML = `
             <div class="modal-box" style="width:380px; max-width:92vw;">
                 <h2 style="margin-top:0;">🎨 换个皮肤</h2>
-                <div class="gysk-list">${rowsHtml(true)}</div>
+                <div class="gysk-list">${rowsHtml(!document.getElementById('gyCustomizationManager'))}</div>
                 <div style="font-size:12px; opacity:.6; margin-top:10px; line-height:1.7;">
                     点一下就换，换完立刻生效。存皮肤、改名、删除在
                     设置 → 外观与主题 →「🎨 皮肤盒子」。
@@ -238,7 +240,7 @@
         const r = use0.apply(this, arguments);
         try {
             const m = document.getElementById(MID);
-            if (m) m.querySelector('.gysk-list').innerHTML = rowsHtml(true);
+            if (m) m.querySelector('.gysk-list').innerHTML = rowsHtml(!document.getElementById('gyCustomizationManager'));
         } catch (e) {}
         return r;
     };

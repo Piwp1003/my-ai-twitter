@@ -1,0 +1,75 @@
+
+/* Calm cat-themed system pages. */
+.cat-theme .view:not(.iframe-view){background:#978157e8}
+.cat-theme .view-header{height:49px;background:#ffffffbd;border-color:#52462f60}
+.cat-theme .view-header h2{font-size:13px;color:#251f15;font-weight:500}
+.cat-theme .view-header button{color:#30291c}
+.cat-inbox .view-content{padding:23px 19px}
+.cat-page-title{display:flex;align-items:center;justify-content:space-between;margin:3px 3px 22px}
+.cat-page-title span{font-size:8px;letter-spacing:2px;color:#393121}.cat-page-title h1{font-size:27px;font-weight:400;color:#241f15;letter-spacing:1px;margin:10px 0}
+.cat-page-title p{font-size:9px;color:#383020;letter-spacing:1px}
+.cat-page-title>img{height:66px;width:66px;object-fit:contain;transform:rotate(7deg);margin-right:5px;opacity:.8}
+.cat-message-search{height:40px;display:flex;align-items:center;gap:10px;background:#ffffffa8;border:1px solid #fff;border-radius:13px;padding:0 13px;color:#312a1c;margin-bottom:21px}
+.cat-message-search .svg{width:16px;height:16px}.cat-message-search input{width:100%;background:transparent!important;border:0!important;font-size:11px;color:#221d14;outline:0}
+.cat-message-search input::placeholder{color:#2d261a}
+.cat-message-list{background:#ffffff80;border:1px solid #ffffffbf;border-radius:21px;overflow:hidden}
+.cat-message-list .list-row{padding:19px 14px!important;border-bottom:1px solid #51452f60!important;gap:11px;background:transparent!important}
+.cat-message-list .list-row:last-of-type{border:0!important}
+.cat-message-list .list-row h3{color:#231e14;font-size:12px;font-weight:500;margin-bottom:7px}
+.cat-message-list .list-row p{font-size:10px;color:#2b2418;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
+.cat-message-list .list-row>div{min-width:0;flex:1}.cat-message-list .list-row time{font-size:8px;color:#31291c;align-self:flex-start;margin-top:4px}
+.cat-message-list .avatar{width:40px;height:40px;background:#716041;color:#413725;border:2px solid white;border-radius:13px}
+.cat-message-list [hidden]{display:none!important}
+.cat-message-empty{text-align:center;padding:25px 10px;color:#1f1a12;font-size:11px}
+.cat-list-end{margin-top:29px;text-align:center;color:#282217;font-size:9px;letter-spacing:1px}
+.cat-list-end span{display:block;margin-top:12px;color:#393121;font-size:10px}
+.cat-conversation .chat-area{background-color:#a28a5d;background-image:url("甜品面包素材/cat-wall-cat.png"),url("甜品面包素材/cat-wall-paws.png"),linear-gradient(#7c694726 1px,transparent 1px),linear-gradient(90deg,#7c694726 1px,transparent 1px);background-repeat:no-repeat,no-repeat,repeat,repeat;background-size:68px,31px,23px 23px,23px 23px;background-position:right 19px bottom 35px,left 18px top 47%,0 0,0 0;padding:18px 18px 105px;scroll-padding-bottom:100px}
+.cat-conversation .chat-time{font-size:9px;color:#2c2619;margin:4px 0 29px}
+.cat-conversation .bubble-row{margin:23px 0;gap:10px}
+.cat-conversation .bubble-row p{background:#ffffffef;border:1px solid #fff;box-shadow:0 2px 10px #221d1309;border-radius:4px 17px 17px 17px;color:#251f15;font-size:12px;line-height:1.85;padding:10px 13px;max-width:74%}
+.cat-conversation .bubble-row.me p{background:#6c5c3ed9;border:1px solid #ffffffb3;color:#2b2519;border-radius:17px 4px 17px 17px}
+.cat-conversation .bubble-row .avatar{width:32px;height:32px;border-radius:11px;border:1px solid white;background:#a68f65;color:#51452f;font-size:11px}
+.cat-conversation .chat-compose{background:#ffffffeb;border-top:1px solid #53462f70;gap:10px;padding:12px 14px 6px}
+.cat-conversation .chat-compose input{border:1px solid #fff;background:#645539b0;border-radius:13px;color:#2f281b;padding:11px 12px;font-size:11px}
+.cat-conversation .chat-compose input::placeholder{color:#2e271b}
+.cat-conversation .chat-compose button{color:#2e271a}
+.cat-conversation .chat-compose button:last-child{background:#3a3121;color:white;font-size:10px;padding:9px 12px;border-radius:11px}
+.cat-chat-tools{display:flex;justify-content:space-around;padding:9px 22px 15px;background:#ffffffeb}
+.cat-chat-tools button{padding:3px;color:#30291c}.cat-chat-tools .svg{height:18px;width:18px}
+.cat-settings .view-content{padding:21px 18px}
+.cat-settings-profile{display:flex;align-items:center;gap:16px;padding:6px 9px 23px}
+.cat-settings-profile>img{width:59px;height:59px;object-fit:contain}
+.cat-settings-profile h1{font-size:20px;color:#231e14;font-weight:400;letter-spacing:.5px;margin:0 0 10px}
+.cat-settings-profile p{font-size:9px;color:#2c2619}
+.cat-settings-group{margin:3px 0 23px}.cat-settings-group>h3{font-size:9px;color:#2e271a;letter-spacing:1px;margin:0 10px 11px;font-weight:400}
+.cat-settings-group>div{background:#ffffffb5;border:1px solid white;border-radius:20px;overflow:hidden}
+.cat-settings-group .list-row{background:transparent;border-bottom:1px solid #4d412c66;padding:15px 13px;gap:12px}
+.cat-settings-group .list-row:last-child{border:0}
+.cat-settings-group .list-row>div{flex:1;min-width:0}
+.cat-settings-group .list-row h3{font-size:12px;color:#201b13;margin:0 0 6px;font-weight:400}
+.cat-settings-group .list-row p{font-size:9px;color:#2c2519;line-height:1.7}
+.settings-art{width:32px;height:32px;display:grid;place-items:center;background:#5d4f3580;border-radius:10px;flex-shrink:0}
+.settings-art img{width:27px;height:27px;object-fit:contain}
+.cat-settings-group .settings-chevron{width:11px;height:11px;transform:rotate(180deg);color:#332c1e}
+.cat-theme .cat-notifications{background:#6c5c3edc;background-image:url("甜品面包素材/cat-wall-pair.png");background-repeat:no-repeat;background-size:83px;background-position:right 25px bottom 90px}
+.cat-notifications .notification-head{margin-top:7px;margin-bottom:21px}
+.cat-notifications .notification-head h2{font-size:23px;font-weight:400;color:#252015}
+.cat-notifications .notification-head button{font-size:9px;color:#342c1e}
+.cat-notice-caption{display:flex;align-items:center;justify-content:space-between;margin:0 5px 16px;color:#2c2619;font-size:9px}
+.cat-notifications .notice,.cat-theme .lock-screen .notice{background:#ffffffbf;border:1px solid #ffffffef;border-radius:20px;box-shadow:0 3px 12px #2c251906;padding:15px 13px;gap:11px}
+.cat-theme .notice b{font-size:11px;color:#231e14}.cat-theme .notice p{font-size:10px;color:#30291c;line-height:1.7}
+.cat-theme .notice time{font-size:8px;color:#2f281b}
+.cat-theme .notice .avatar{background:#907b53;border:1px solid white;color:#393021}
+.cat-theme .notification-close{background:#ffffffa6;border:1px solid white;border-radius:20px;padding:12px 24px;align-self:center;color:#2f281b;font-size:10px}
+.cat-theme .lock-screen{background-image:url("甜品面包素材/cat-widget-clock.png"),linear-gradient(#ffffff4a,#907b534a);background-repeat:no-repeat;background-size:102px,100% 100%;background-position:center 46%,0 0}
+.cat-theme .lock-time{color:#2e271b}.cat-theme .lock-date,.cat-theme .lock-caption,.cat-theme .unlock{color:#342c1e}
+.cat-theme .lock-buttons button{background:#ffffff99;border-color:#ffffffc9;color:#372f20}
+.cat-control-note{display:flex;align-items:center;gap:13px;padding:0 3px 20px}
+.cat-control-note>img{width:45px;height:45px;object-fit:contain}
+.cat-control-note b{font-size:11px;color:#262016;font-weight:400}
+.cat-control-note p{font-size:9px;color:#30291b;margin-top:7px}
+.cat-theme .control-tile{background:#ffffffae;border-color:#fff;color:#30291c}
+.cat-theme .control-tile.on{background:#4b402bcc;border-color:#574a32;color:#ffffff}
+.cat-theme .sheet .list-row{background:#ffffffae;border-color:#fff;color:#2b2519}
+@media(max-width:350px){.cat-inbox .view-content{padding:19px 15px}.cat-page-title{margin-bottom:18px}.cat-page-title>img{width:55px;height:55px}.cat-message-list .list-row{padding:17px 11px!important}.cat-message-list .list-row p{max-width:137px}.cat-message-list .list-row h3{font-size:11px}.cat-conversation .bubble-row p{font-size:11px}.cat-settings .view-content{padding:18px 14px}.cat-settings-group .list-row{padding:13px 11px}.cat-settings-profile h1{font-size:18px}}
+

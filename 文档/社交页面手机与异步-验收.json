@@ -1,0 +1,104 @@
+{
+  "version": 375,
+  "checks": [
+    {
+      "width": 390,
+      "route": "home"
+    },
+    {
+      "width": 390,
+      "route": "profile"
+    },
+    {
+      "width": 390,
+      "route": "characterCenter"
+    },
+    {
+      "width": 390,
+      "route": "notifications"
+    },
+    {
+      "width": 390,
+      "route": "postDetail"
+    },
+    {
+      "width": 390,
+      "route": "gen"
+    },
+    {
+      "width": 390,
+      "route": "appearance"
+    },
+    {
+      "width": 390,
+      "route": "notify"
+    },
+    {
+      "width": 390,
+      "route": "inject"
+    },
+    {
+      "width": 390,
+      "route": "movie"
+    },
+    {
+      "width": 390,
+      "route": "coach"
+    },
+    {
+      "width": 390,
+      "route": "anonForum"
+    },
+    {
+      "width": 320,
+      "route": "home"
+    },
+    {
+      "width": 320,
+      "route": "profile"
+    },
+    {
+      "width": 320,
+      "route": "characterCenter"
+    },
+    {
+      "width": 320,
+      "route": "notifications"
+    },
+    {
+      "width": 320,
+      "route": "postDetail"
+    },
+    {
+      "width": 320,
+      "route": "gen"
+    },
+    {
+      "width": 320,
+      "route": "appearance"
+    },
+    {
+      "width": 320,
+      "route": "notify"
+    },
+    {
+      "width": 320,
+      "route": "inject"
+    },
+    {
+      "width": 320,
+      "route": "movie"
+    },
+    {
+      "width": 320,
+      "route": "coach"
+    },
+    {
+      "width": 320,
+      "route": "anonForum"
+    }
+  ],
+  "coachClosedCallbackIgnored": true,
+  "inlineIdentityIsolation": true,
+  "errors": []
+}

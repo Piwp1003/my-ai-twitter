@@ -1,0 +1,3625 @@
+{
+  "tree": [
+    {
+      "id": "hub_us",
+      "set": false,
+      "pages": [
+        {
+          "t": "关系",
+          "items": [
+            {
+              "id": "relations",
+              "icon": "💞",
+              "title": "关系账本",
+              "desc": "你和 TA 之间发生过什么，一笔一笔记着，好感不是凭空来的",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxDual",
+              "icon": "💞",
+              "title": "好感两层",
+              "desc": "心里怎么想、面上怎么表现，分开记",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxAxes",
+              "icon": "📊",
+              "title": "关系四条线",
+              "desc": "信任 / 亲密 / 安心 / 尊重，每次变化都有原因",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxLevel",
+              "icon": "📈",
+              "title": "我们的等级",
+              "desc": "一起做的事都涨经验，升级解锁称号；称号、经验、礼物都能自己改，也能让 TA 来起",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxBadge",
+              "icon": "🏅",
+              "title": "我们的成就",
+              "desc": "里程碑自动解锁徽章；能自己加、能让 TA 来设",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxWoo",
+              "icon": "🎯",
+              "title": "反向攻略",
+              "desc": "TA 来攻略你：每天出一招，你决定接不接",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxRitual",
+              "icon": "🔁",
+              "title": "我们的小习惯",
+              "desc": "你们自己长出来的小仪式",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "约定和愿望",
+          "items": [
+            {
+              "id": "gyxPromise",
+              "icon": "🤙",
+              "title": "小约定",
+              "desc": "TA 跟你定小约定、到点来检查，做到有奖励；你也能跟 TA 定",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCoupon",
+              "icon": "🎟️",
+              "title": "兑换券",
+              "desc": "抱抱券、不许生气券，撕一张 TA 就兑现",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxOA",
+              "icon": "🧾",
+              "title": "恋爱审批",
+              "desc": "OA 式打报告，互相审批盖章",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxWish",
+              "icon": "🎁",
+              "title": "愿望清单",
+              "desc": "你写下想要的，TA 会偷偷帮你实现；TA 也有愿望清单，你能送 TA 礼物",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyx100",
+              "icon": "💯",
+              "title": "一百件小事",
+              "desc": "我们要一起做的 100 件事：做完一件打个勾，写下那天、配张照片",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "日子",
+          "items": [
+            {
+              "id": "days",
+              "icon": "📅",
+              "title": "我们的日子",
+              "desc": "认识第几天、纪念日、生日——还有纪念日惊喜、给 TA 过生日",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxAnniv",
+              "icon": "🎉",
+              "title": "纪念日惊喜",
+              "desc": "在一起第几天、纪念日倒数；当天 TA 准备礼物给你拆",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxBday",
+              "icon": "🎂",
+              "title": "给 TA 过生日",
+              "desc": "你给 TA 办生日：清单、TA 透露心愿、当天吹蜡烛开派对",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxFest",
+              "icon": "🏮",
+              "title": "一起过节",
+              "desc": "农历节日自动算；当天有节日卡和小活动",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "回顾",
+          "items": [
+            {
+              "id": "gyxHandbook",
+              "icon": "📒",
+              "title": "手帐时间线",
+              "desc": "聊天整理成日 / 周 / 月的手帐，能贴贴纸",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxWeekly",
+              "icon": "🗞️",
+              "title": "我们的周报",
+              "desc": "每周一份你们俩的小报纸",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxOurBook",
+              "icon": "📖",
+              "title": "我们的书",
+              "desc": "聊天按月排成一本书，TA 写序",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxStar",
+              "icon": "✨",
+              "title": "我们的星图",
+              "desc": "每段回忆是一颗星",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxReel",
+              "icon": "🎞️",
+              "title": "回忆放映",
+              "desc": "照片和回忆剪成小电影，TA 念旁白",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxTime",
+              "icon": "⏳",
+              "title": "时光机",
+              "desc": "去见过去的 TA，或者几年后的 TA",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxEye",
+              "icon": "👀",
+              "title": "TA眼中的你",
+              "desc": "TA 每个月给你写一页观察笔记",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxDive",
+              "icon": "🕹️",
+              "title": "记忆潜行",
+              "desc": "像素小游戏：走进 TA 的记忆，捡回你们说过的话",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxRecapCfg",
+              "icon": "⚙️",
+              "title": "多久总结一次",
+              "desc": "周报、我们的书、星图、观察笔记、回忆放映、写歌：各自多久总结一次",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_with",
+      "set": false,
+      "pages": [
+        {
+          "t": "一起做",
+          "items": [
+            {
+              "id": "gyxWalk",
+              "icon": "🚶",
+              "title": "陪你散步",
+              "desc": "按真实路线和步数陪你走，每走一段说一句",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxStudy",
+              "icon": "📚",
+              "title": "一起自习室",
+              "desc": "番茄钟，TA 在对面也在忙；休息时催你喝水，偷偷切走会被念",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCook",
+              "icon": "🍳",
+              "title": "一起做饭",
+              "desc": "TA 一步一步教你做菜：计时器、TA 在旁边说话、做完拍照给 TA 看",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCoach",
+              "icon": "🏃",
+              "title": "TA 是你的私教",
+              "desc": "拉伸 / 瑜伽 / 燃脂，TA 陪你练",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxTrip",
+              "icon": "✈️",
+              "title": "一起旅行",
+              "desc": "计划好几天的旅行：TA 排行程、列清单，出发后每天陪你",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxMis",
+              "icon": "📮",
+              "title": "现实小任务",
+              "desc": "TA 派任务，你拍照交差",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "reading_together",
+              "icon": "📖",
+              "title": "一起阅读",
+              "desc": "导入 txt / docx / pdf / epub，选个角色一起读，TA 会在原文旁边写评论",
+              "plugin": false,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "早晚",
+          "items": [
+            {
+              "id": "gyxBrief",
+              "icon": "☀️",
+              "title": "早安简报",
+              "desc": "每天早上 TA 给你一份简报：天气、日程、约定、纪念日、早安",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxWake",
+              "icon": "⏰",
+              "title": "叫醒与哄睡",
+              "desc": "TA 按时叫你起床（赖床会一遍遍叫）；睡前讲故事、配雨声白噪音",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxNight",
+              "icon": "🌙",
+              "title": "熬夜管家",
+              "desc": "过了睡觉时间还在玩，TA 会来催你；还有每周熬夜报告",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxGood",
+              "icon": "🕯️",
+              "title": "睡前三件好事",
+              "desc": "每晚交换三件好事",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "哄",
+          "items": [
+            {
+              "id": "gyxHug",
+              "icon": "🫂",
+              "title": "抱抱",
+              "desc": "不开心时点一下：TA 抱抱你、陪你呼吸、给你写几句话",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCoax",
+              "icon": "🥺",
+              "title": "轮到你哄TA",
+              "desc": "TA 低落的时候换你哄",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxMakeup",
+              "icon": "🌧️",
+              "title": "吵架和好",
+              "desc": "冷战计时、TA 来哄你、道歉信、和好卡、拉钩和好",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSecret",
+              "icon": "🌳",
+              "title": "秘密树洞",
+              "desc": "说给 TA 的秘密 TA 会守着；TA 的秘密会慢慢告诉你",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "贴贴和安静",
+          "items": [
+            {
+              "id": "gyxBeat",
+              "icon": "💓",
+              "title": "让TA听你心跳",
+              "desc": "摄像头量心跳给 TA 听",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxShake",
+              "icon": "📳",
+              "title": "摇一摇·贴贴",
+              "desc": "晃手机、按住贴贴、扣在胸口",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxStill",
+              "icon": "🕯️",
+              "title": "一起安静待着",
+              "desc": "不聊天也在一起：环境音 + 屏幕常亮",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_ta",
+      "set": false,
+      "pages": [
+        {
+          "t": "信箱",
+          "items": [
+            {
+              "id": "@letters",
+              "icon": "✉️",
+              "title": "信件与日记",
+              "desc": "TA 寄来的信、TA 的日记",
+              "color": null
+            },
+            {
+              "id": "gyxLetter",
+              "icon": "💌",
+              "title": "拆信仪式",
+              "desc": "TA 寄来的信变成真的信封：火漆印、掰开、信纸滑出来、手写字",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSeal",
+              "icon": "💌",
+              "title": "有条件才能拆的信",
+              "desc": "下雨天、睡不着、难过的时候……到时候才能拆",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCapsule",
+              "icon": "⏳",
+              "title": "时间胶囊",
+              "desc": "写给未来某天的信，到日子才能拆；TA 也会偷偷埋几封",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxPost",
+              "icon": "🏞️",
+              "title": "明信片墙",
+              "desc": "TA 出门时寄明信片给你：风景、邮戳、手写字；收集成一面墙和足迹",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxBottle",
+              "icon": "🍾",
+              "title": "漂流瓶",
+              "desc": "扔瓶子、捡瓶子，捡到 TA 匿名写的心里话",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxJournal",
+              "icon": "📓",
+              "title": "交换日记本",
+              "desc": "你们轮流写的本子：手写字、纸张、胶带、贴纸；你写完 TA 过一阵接着写",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "问答",
+          "items": [
+            {
+              "id": "gyxDaily",
+              "icon": "🌅",
+              "title": "每日一问",
+              "desc": "每天一个问题，都答完才揭晓",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxAskBox",
+              "icon": "📮",
+              "title": "提问箱",
+              "desc": "给 TA 投提问（可匿名），TA 公开回答",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSurvey",
+              "icon": "📋",
+              "title": "调查问卷",
+              "desc": "发给 TA 填、TA 发给你、一起填对比",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxQuiz",
+              "icon": "💞",
+              "title": "默契问答",
+              "desc": "TA 考你、你考 TA；还有「你还记得吗」回忆题",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxWave",
+              "icon": "📡",
+              "title": "心电感应光谱",
+              "desc": "TA 藏位置给提示你猜，再换你出题",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxDilemma",
+              "icon": "🗳️",
+              "title": "TA的人生选择题",
+              "desc": "TA 拿不定主意来问你，你选了 TA 就照做",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "TA 给你的",
+          "items": [
+            {
+              "id": "gyxPlan",
+              "icon": "🎁",
+              "title": "TA的秘密计划",
+              "desc": "TA 偷偷为你学一样东西，学成了再揭晓",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxDream",
+              "icon": "🌙",
+              "title": "TA 的梦",
+              "desc": "早上 TA 会讲昨晚梦到什么，还有一本梦的本子",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxDoodle",
+              "icon": "🎨",
+              "title": "涂鸦互传",
+              "desc": "画一张发给 TA，TA 也会回你一张自己画的；能在同一张上接着画",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxMystic",
+              "icon": "🔮",
+              "title": "神秘学加量",
+              "desc": "塔罗、月相、水晶球、天使数字、花语签、守护动物、月老灵签……也都能放到小手机桌面",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "没说出口的",
+          "items": [
+            {
+              "id": "@inner",
+              "icon": "💭",
+              "title": "TA 的心声",
+              "desc": "心声、身体感受、情绪气泡、好感为什么变",
+              "color": null
+            },
+            {
+              "id": "@phone",
+              "icon": "📱",
+              "title": "TA 的手机",
+              "desc": "翻翻 TA 的手机：聊天、相册、备忘录、浏览记录",
+              "color": null
+            },
+            {
+              "id": "gyxMemo",
+              "icon": "📝",
+              "title": "TA 的备忘录",
+              "desc": "TA 写给自己的便签和涂鸦",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxPast",
+              "icon": "📜",
+              "title": "TA的往事",
+              "desc": "越亲近，TA 越愿意讲以前的事",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxTapes",
+              "icon": "📼",
+              "title": "TA的录像带",
+              "desc": "搜关键词翻 TA 的旧录像，拼出 TA 藏着的事",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyReasoningVault",
+              "icon": "💭",
+              "title": "思维链收纳盒",
+              "desc": "打开后，各功能剥掉的思考过程都收在这里，正文不受影响",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxDraft",
+              "icon": "✏️",
+              "title": "TA 的草稿箱",
+              "desc": "TA 打了又删掉、没发出去的话；聊天里会闪一下「正在输入」，偶尔还会撤回",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxErase",
+              "icon": "⌨️",
+              "title": "你打了又删",
+              "desc": "你打了一句又删掉，TA 偶尔会察觉",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxRegen",
+              "icon": "🔁",
+              "title": "你让TA重说了",
+              "desc": "重新生成多了，TA 偶尔会察觉",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_life",
+      "set": false,
+      "pages": [
+        {
+          "t": "小屋",
+          "items": [
+            {
+              "id": "gyxHome",
+              "icon": "🏠",
+              "title": "我们的小屋",
+              "desc": "一起做过的事变成屋里的小物件",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyx3dRoom",
+              "icon": "🏠",
+              "title": "3D 小屋",
+              "desc": "你们的 3D 房子：层数、外形、家具都能自己定，也能让 TA 设计；两个小人在里面过日子",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxGrow",
+              "icon": "🌱",
+              "title": "一起养小生命",
+              "desc": "十一种可以挑，也能自己定一种；聊得越多长得越好，TA 也会去照顾它",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "收藏",
+          "items": [
+            {
+              "id": "gyxDrop",
+              "icon": "🍁",
+              "title": "随机掉落收藏册",
+              "desc": "捡 TA 留在屏幕上的小东西",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxBox",
+              "icon": "📦",
+              "title": "TA的旧物箱",
+              "desc": "帮 TA 拆箱子，每件旧东西都有故事",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSill",
+              "icon": "🪟",
+              "title": "窗台来客",
+              "desc": "放点东西在窗台，你不在时会有客人来",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "钱和商城",
+          "items": [
+            {
+              "id": "gysPdd",
+              "icon": "🛍️",
+              "title": "拼多多",
+              "desc": "商城、外卖、装扮、钱包、快递一个 App；拼单、砍一刀、限时秒杀",
+              "plugin": false,
+              "color": [
+                "#ff7a45",
+                "#e02e24"
+              ]
+            },
+            {
+              "id": "gyxBook",
+              "icon": "🧾",
+              "title": "一起记账",
+              "desc": "自己记一笔进钱包流水，TA 看账本吐槽、每周小结",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxJar",
+              "icon": "🐷",
+              "title": "一起存钱罐",
+              "desc": "为一个共同目标一起攒，你存一笔 TA 也存一笔，攒满一起庆祝",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "mall",
+              "icon": "🛒",
+              "title": "商城",
+              "desc": "你和角色都能上架东西。买给角色的会真的进 TA 的随身物，快递按真实时间在路上走",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxShop",
+              "icon": "🛍️",
+              "title": "装扮商店",
+              "desc": "头像框、聊天背景、气泡套装",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "记录",
+          "items": [
+            {
+              "id": "map",
+              "icon": "🗺️",
+              "title": "行程与天气",
+              "desc": "角色现在在哪、那边什么天气，能约出去，也能挂个悬浮窗",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "kit",
+              "icon": "🎒",
+              "title": "随身物",
+              "desc": "角色身上真的有东西，而且那些东西有来历",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "period",
+              "icon": "🩸",
+              "title": "经期记录",
+              "desc": "记经期、预测下次和排卵日、提前提醒；角色也会记得、会照顾你",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "moodbook",
+              "icon": "📔",
+              "title": "心情手账",
+              "desc": "你每天记心情，TA 也有自己的一本；你难过了 TA 会知道",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxCare",
+              "icon": "🍙",
+              "title": "反向养成",
+              "desc": "TA 养你：吃饭、心情、精力、清洁",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_world",
+      "set": false,
+      "pages": [
+        {
+          "t": "身边的人",
+          "items": [
+            {
+              "id": "grapevine",
+              "icon": "📰",
+              "title": "日常",
+              "desc": "营销号、Ta们在做什么、八卦网三合一——背着你发生的事都在这儿",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "factionNetwork",
+              "icon": "🕸️",
+              "title": "关系网",
+              "desc": "谁跟谁什么关系，一张图看完——势力、羁绊、亲疏都画在上面",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "npc",
+              "icon": "👥",
+              "title": "NPC 列表",
+              "desc": "所有 NPC 都在这：照着你的人设、角色人设和世界书生成，绑给你 / 角色 / 通用；评论区里 NPC 和路人的比例也在这调。",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxScoop",
+              "icon": "📰",
+              "title": "营销号自己爆料",
+              "desc": "营销号隔一阵自己在主页爆料",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxOnTime",
+              "icon": "⏰",
+              "title": "准点群聊",
+              "desc": "每天固定时间，角色们准时在群里开聊",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "外面",
+          "items": [
+            {
+              "id": "now",
+              "icon": "🌐",
+              "title": "此刻",
+              "desc": "所有人现在在做什么，一屏看完；顺带看这个月花了多少",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "web_explore",
+              "icon": "🌐",
+              "title": "联网探索",
+              "desc": "TA 自己挑个题目去网上看看，读完写一段感想，聊到了是真的知道",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxWeather",
+              "icon": "🌦️",
+              "title": "天气联动",
+              "desc": "TA 知道你那边的真实天气，下雨降温会提醒你",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxHot",
+              "icon": "🔥",
+              "title": "真实热搜",
+              "desc": "今天外面在聊什么，TA 也知道",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxHotList",
+              "icon": "🔥",
+              "title": "微博热搜榜",
+              "desc": "标签排行换成微博热搜风格",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "换个世界",
+          "items": [
+            {
+              "id": "gyxWorld",
+              "icon": "🪐",
+              "title": "平行世界",
+              "desc": "从任意一句分出「如果当时……」的世界线接着聊，几条线随时切换",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxTheater",
+              "icon": "🎭",
+              "title": "换个世界",
+              "desc": "TA 保持人设，换到哈利波特、修仙、民国、赛博朋克……世界观里演一段",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSwap",
+              "icon": "🔄",
+              "title": "互换身份一天",
+              "desc": "TA 学你说话，你演 TA",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSide",
+              "icon": "🎬",
+              "title": "番外隔离",
+              "desc": "消息 / 小剧场标成番外：留着看，但不进记忆；也能开番外模式",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_soft",
+      "set": false,
+      "pages": [
+        {
+          "t": "软件",
+          "items": [
+            {
+              "id": "gysWechat",
+              "icon": "💚",
+              "title": "微信",
+              "desc": "单独的微信聊天、朋友圈、通讯录、公众号、红包转账、通话、群聊、微信运动",
+              "plugin": false,
+              "color": [
+                "#2dc100",
+                "#07a35a"
+              ]
+            },
+            {
+              "id": "gysWeibo",
+              "icon": "🧣",
+              "title": "微博",
+              "desc": "刷微博、热搜、超话、私信、小号、bot；TA 也在上面",
+              "plugin": false,
+              "color": [
+                "#ff9500",
+                "#e6162d"
+              ]
+            },
+            {
+              "id": "gysBubble",
+              "icon": "🫧",
+              "title": "泡泡",
+              "desc": "订阅 TA 当粉丝，或者自己开频道当艺人",
+              "plugin": false,
+              "color": [
+                "#a0e9ff",
+                "#5ac8fa"
+              ]
+            },
+            {
+              "id": "gysRed",
+              "icon": "📕",
+              "title": "小红书",
+              "desc": "刷笔记、发笔记、收藏夹、市集、购物车；TA 发笔记、偷偷收藏",
+              "plugin": false,
+              "color": [
+                "#ff5a5f",
+                "#ff2442"
+              ]
+            },
+            {
+              "id": "gysDouban",
+              "icon": "🫘",
+              "title": "豆瓣",
+              "desc": "书影音标记、小组、广播、日记、豆列、同城；TA 也标记、写影评",
+              "plugin": false,
+              "color": [
+                "#4cd964",
+                "#2e963d"
+              ]
+            },
+            {
+              "id": "gysImsg",
+              "icon": "💬",
+              "title": "iMessage",
+              "desc": "苹果「信息」：单独的聊天、Tapback、撤回编辑、特效、报平安",
+              "plugin": false,
+              "color": [
+                "#5ac8fa",
+                "#007aff"
+              ]
+            },
+            {
+              "id": "gysMusic",
+              "icon": "🎵",
+              "title": "网易云音乐",
+              "desc": "每日推荐、私人 FM、歌单、排行榜、黑胶播放页、热评、笔记、听歌排行、一起听、音乐匹配度、定时关闭",
+              "plugin": false,
+              "color": [
+                "#ff5a5f",
+                "#d33a31"
+              ]
+            },
+            {
+              "id": "gysDouyin",
+              "icon": "🎶",
+              "title": "抖音",
+              "desc": "上下滑刷视频、评论、发作品、直播连麦、日常、热榜、私信",
+              "plugin": false,
+              "color": [
+                "#3a3a3c",
+                "#000000"
+              ]
+            },
+            {
+              "id": "gysPdd",
+              "icon": "🛍️",
+              "title": "拼多多",
+              "desc": "商城、外卖、装扮、钱包、快递一个 App；拼单、砍一刀、限时秒杀",
+              "plugin": false,
+              "color": [
+                "#ff7a45",
+                "#e02e24"
+              ]
+            },
+            {
+              "id": "gyComm",
+              "icon": "🌱",
+              "title": "社区",
+              "desc": "跟别的谷雨用户聊天：频道、私聊、好友、角色同桌、角色卡分享",
+              "plugin": false,
+              "color": [
+                "#34c759",
+                "#248a3d"
+              ]
+            },
+            {
+              "id": "gyxApps",
+              "icon": "🧩",
+              "title": "AI 小程序",
+              "desc": "说一句想要什么小 App，AI 现写一个装进来",
+              "plugin": true,
+              "color": [
+                "#bf5af2",
+                "#5e5ce6"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_chatset",
+      "set": true,
+      "pages": [
+        {
+          "t": "TA 的性格",
+          "items": [
+            {
+              "id": "gyxBond",
+              "icon": "🫂",
+              "title": "相处模式",
+              "desc": "每个 TA 一种相处的样子：健康恋爱 / 老夫老妻 / 青梅竹马 / 欢喜冤家 / 自己写",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSpice",
+              "icon": "🧂",
+              "title": "风格调料",
+              "desc": "幽默、烟火气、情绪浓、群像、主动表达爱、深度共鸣、网感、打字随性——一项项勾",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxFair",
+              "icon": "🛡️",
+              "title": "平视",
+              "desc": "不矮化、不替你编设定、不支配、不暴走、说人话；记一份你的真实情况",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "TA 在变",
+          "items": [
+            {
+              "id": "gyxEcho",
+              "icon": "🗣️",
+              "title": "口头禅互相传染",
+              "desc": "TA 学会了你哪些词，你学会了 TA 哪些",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxInfl",
+              "icon": "🌱",
+              "title": "TA被你影响",
+              "desc": "因为你，TA 开始喜欢的东西",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxEvolve",
+              "icon": "🪴",
+              "title": "TA的成长日志",
+              "desc": "TA 因为你慢慢变了，你同意才写进人设",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "听和看",
+          "items": [
+            {
+              "id": "gyxListen",
+              "icon": "🎬",
+              "title": "听取模式",
+              "desc": "像 galgame 一样一句句播 TA 的话，配音、立绘表情跟着变",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "timePlace",
+              "icon": "🕐",
+              "title": "时间感知",
+              "desc": "TA 感知真实时间 / 不感知 / 用剧情里定的时间（你们各自在哪个城市、异地时差，在行程与天气的「两地」里）",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxLang",
+              "icon": "🌐",
+              "title": "外语和翻译",
+              "desc": "TA 用自己的语言说话，点「译」看中文；你发的也能翻成 TA 的语言",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxReact",
+              "icon": "🫶",
+              "title": "气泡表情回应",
+              "desc": "长按消息贴表情",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "记忆",
+          "items": [
+            {
+              "id": "gyxRoll",
+              "icon": "❄️",
+              "title": "总结滚雪球",
+              "desc": "旧总结浓缩成回顾 / 大回顾，原文存档不丢；TA 用「3天前」来想",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxNotes",
+              "icon": "📇",
+              "title": "生活小档案",
+              "desc": "TA 从聊天里一条条记下你和 TA 的喜好、习惯、雷点",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "promptLib",
+              "icon": "📜",
+              "title": "内置提示词",
+              "desc": "谷雨写在代码里的规矩和内置世界书：人味强化、时间感知、相处模式、风格调料……都能改",
+              "plugin": false,
+              "color": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hub_custom",
+      "set": true,
+      "pages": [
+        {
+          "t": "美化",
+          "items": [
+            {
+              "id": "gySkinBox",
+              "icon": "🎨",
+              "title": "皮肤",
+              "desc": "存好的界面皮肤，点一下就换",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxBubble",
+              "icon": "🫧",
+              "title": "气泡工坊",
+              "desc": "自己做聊天气泡，每个角色能不一样",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxStTheme",
+              "icon": "🎨",
+              "title": "导入酒馆主题",
+              "desc": "把酒馆的美化主题 JSON 拿来给聊天界面用",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxDayNight",
+              "icon": "🌗",
+              "title": "日夜主题 + 动态壁纸",
+              "desc": "到点自动切深浅色；会动的壁纸，能跟着天气变",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxMoodSkin",
+              "icon": "🌈",
+              "title": "情绪皮肤",
+              "desc": "TA 的心情改变聊天界面的样子",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "charSprite",
+              "icon": "🧍",
+              "title": "角色立绘",
+              "desc": "聊天时 TA 的立绘站在旁边，心情一变就换一张差分。图片自己上传或用生图",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "gyxSwipe",
+              "icon": "👉",
+              "title": "跟手返回",
+              "desc": "滑动返回时页面跟着手指走；切页淡入",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "intro",
+              "icon": "🎬",
+              "title": "开场动画",
+              "desc": "打开谷雨时的星空开场，副标题是 TA 对你说过的一句",
+              "plugin": false,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "小手机",
+          "items": [
+            {
+              "id": "gyxPhoneW",
+              "icon": "📲",
+              "title": "手机桌面小组件",
+              "desc": "把小组件放到真手机的桌面上",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxPet",
+              "icon": "🧸",
+              "title": "桌面上的 TA",
+              "desc": "屏幕角落常驻一个小 TA，时不时冒个泡；点一下去聊天",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyx3d",
+              "icon": "🧊",
+              "title": "3D 小人",
+              "desc": "捏一个 Q 版低模小人 / 图片变 3D / 导入模型",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyx3dVoice",
+              "icon": "🗣️",
+              "title": "小人的声音",
+              "desc": "给 3D 小人捏声音和说话方式：自带的不花钱，也能走你自己接的语音接口",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxCall",
+              "icon": "📞",
+              "title": "来电",
+              "desc": "来电画面和铃声、拒接理由、TA 打来问、语音留言、通话小结",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxPing",
+              "icon": "📤",
+              "title": "角标和分享",
+              "desc": "图标未读角标；TA 的话做成卡片分享",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "声音和文件",
+          "items": [
+            {
+              "id": "voice",
+              "icon": "🎙️",
+              "title": "TA 的声音",
+              "desc": "接语音模型（MiniMax / 豆包 / SoVITS / OpenAI 格式…），每个角色自己的声音；语音条、打电话、朗读都用它",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "folder",
+              "icon": "📂",
+              "title": "手机文件夹",
+              "desc": "备份直接存进手机里的文件夹、从里面恢复；也修好了「选文件选不到」",
+              "plugin": false,
+              "color": null
+            },
+            {
+              "id": "chatstat",
+              "icon": "📊",
+              "title": "聊天统计 · 词云",
+              "desc": "聊了多少、谁说得多、最常说的话、几点最爱聊、词云",
+              "plugin": false,
+              "color": null
+            }
+          ]
+        },
+        {
+          "t": "开关和后台",
+          "items": [
+            {
+              "id": "@allsw",
+              "icon": "🎛️",
+              "title": "全部开关",
+              "desc": "谷雨所有开关在一页：搜索、一键预设",
+              "color": null
+            },
+            {
+              "id": "gyxSwitch",
+              "icon": "🎛️",
+              "title": "功能开关中心",
+              "desc": "每个新功能都能单独开关；TA 自主行动能做的事也能一件件关",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxSaver",
+              "icon": "🔋",
+              "title": "省电模式",
+              "desc": "插件体检，一键省电",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxVary",
+              "icon": "💬",
+              "title": "文案不重样",
+              "desc": "弹窗提示换着说法，可选温柔 / 俏皮 / 简洁，还能加颜文字",
+              "plugin": true,
+              "color": null
+            },
+            {
+              "id": "gyxGen",
+              "icon": "⏳",
+              "title": "生成中提示",
+              "desc": "正在生成时弹个小条、能停止；小手机里显示在流体云",
+              "plugin": true,
+              "color": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "reading_together",
+      "title": "一起阅读",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "gySkinBox",
+      "title": "皮肤",
+      "hub": false,
+      "open": "() => window.gySkinQuick()"
+    },
+    {
+      "id": "gyReasoningVault",
+      "title": "思维链收纳盒",
+      "hub": false,
+      "open": "() => window.gyVaultOpen()"
+    },
+    {
+      "id": "gysWeibo",
+      "title": "微博",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysBubble",
+      "title": "泡泡",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysRed",
+      "title": "小红书",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysDouban",
+      "title": "豆瓣",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysImsg",
+      "title": "iMessage",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gyxRadio",
+      "title": "深夜电台",
+      "hub": false,
+      "open": "() => window.gyxRadioOpen()"
+    },
+    {
+      "id": "gyxList",
+      "title": "共享歌单",
+      "hub": false,
+      "open": "() => window.gyxListOpen()"
+    },
+    {
+      "id": "gyxTape",
+      "title": "留声机",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxTapeOpen()"
+    },
+    {
+      "id": "gyxSong",
+      "title": "TA 写给你的歌",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxSongOpen()"
+    },
+    {
+      "id": "gysMusic",
+      "title": "网易云音乐",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysMap3d",
+      "title": "3D 地图",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => window.gysMap3dOpen()"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "抖音",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysPdd",
+      "title": "拼多多",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gysWechat",
+      "title": "微信",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => G.open(APP)"
+    },
+    {
+      "id": "gyComm",
+      "title": "社区",
+      "cat": "软件",
+      "hub": false,
+      "open": "() => window.gysCommOpen()"
+    },
+    {
+      "id": "folder",
+      "title": "手机文件夹",
+      "cat": "set",
+      "hub": false,
+      "open": "() => window.gyFolderOpen()"
+    },
+    {
+      "id": "hub_ta",
+      "title": "TA 的",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_soft",
+      "title": "软件",
+      "cat": "生活",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_custom",
+      "title": "个性化",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "watch_together",
+      "title": "一起看电影",
+      "hub": false,
+      "open": "function openView() {\n    mountView();\n    if (typeof switchMainView === 'function') switchMainView('watchTogether');\n    paintAll();\n    if (S.watch.chatOpen) { const b = document.getElementById('fbChat'); if (b) { b.classList.add('on'); applyChatBoxGeom(); renderChat(); } }\n  }"
+    },
+    {
+      "id": "mall",
+      "title": "商城",
+      "hub": false,
+      "open": "function openView() {\n        mountView();\n        if (typeof switchMainView === 'function') switchMainView('mall');\n        renderAll();\n    }"
+    },
+    {
+      "id": "web_explore",
+      "title": "联网探索",
+      "hub": false,
+      "open": "() => window.gywebOpen()"
+    },
+    {
+      "id": "timePlace",
+      "title": "时间感知",
+      "hub": false,
+      "open": "() => window.gyTimePlaceOpen()"
+    },
+    {
+      "id": "promptLib",
+      "title": "内置提示词",
+      "hub": false,
+      "open": "() => window.gyPLOpen()"
+    },
+    {
+      "id": "gyDownload",
+      "title": "下载安装包",
+      "hub": false,
+      "open": "function open() {\n        var old = document.getElementById('gyDl'); if (old) old.remove();\n        if (!document.getElementById('gyDlCss')) { var st = document.createElement('style'); st.id = 'gyDlCss'; st.textContent = CSS; document.head.appendChild(st); }\n        var now = isApp() ? 'android' : isPC() ? 'pc' : 'web';\n        var rows = [\n            { k: 'android', ic: '🤖', t: '安卓安装包', d: '手机上装，能在后台跑、能锁软件', url: site() + '/dl/android' },\n            { k: 'pc', ic: '💻', t: '电脑版（Windows）', d: '下载下来双击就能用，不用安装', url: site() + '/dl/pc' },\n            { k: 'web', ic: '🌐', t: '网页版', d: '浏览器打开 guyu.pw，什么都不用装', url: site() + '/' }\n        ];\n        // 正在用的排第一；网页版在安卓手机浏览器上，把安卓排第一\n        var first = now === 'web' && isAndroidWeb() ? 'android' : now;\n        rows.sort(function (a, b) { return (b.k === first) - (a.k === first); });\n        var el = document.createElement('div'); el.id = 'gyDl';\n        el.innerHTML = '<div class=\"bx\"><h2>📦 下载安装包</h2><div class=\"sub\">谷雨完全免费。每次更新完，这里就是最新的。</div>'\n            + rows.map(function (r) {\n                return '<div class=\"it\" data-k=\"' + r.k + '\"><div class=\"ic\">' + r.ic + '</div><div class=\"tx\"><b>' + esc(r.t) + '</b>' + (r.k === now ? '<span class=\"tag\">你在用的</span>' : '')\n                    + '<div class=\"mt\">' + esc(r.d) + '</div><div class=\"mt v\"></div></div>'\n                    + '<button data-u=\"' + esc(r.url) + '\"' + (r.k === now ? ' class=\"gh\"' : '') + '>' + (r.k === 'web' ? '打开' : '下载') + '</button></div>';\n            }).join('')\n            + '<div class=\"ft\">下不动或者装不上，去 QQ 群 <b>' + QQ + '</b> 的群文件里拿。也可以把下载页 <span data-u=\"' + site() + '/download\">guyu.pw/download</span> 发给朋友。</div>'\n            + '<button class=\"cl\">关上</button></div>';\n        document.body.appendChild(el);\n        el.addEventListener('click', function (e) {\n            var u = e.target.closest && e.target.closest('[data-u]');\n            if (u) { go(u.getAttribute('data-u')); return; }\n            if (e.target === el || (e.target.classList && e.target.classList.contains('cl'))) el.remove();\n        });\n        var setV = function (k, html) { var v = el.querySelector('.it[data-k=\"' + k + '\"] .v'); if (v) v.innerHTML = html; };\n        var webV = typeof GY_VERSION !== 'undefined' ? GY_VERSION : '';\n        if (webV) setV('web', '现在是 ' + esc(webV) + ' 版');\n        setV('android', '正在看最新版本…'); setV('pc', '正在看最新版本…');\n        var done = false;\n        var t = setTimeout(function () { if (!done) { setV('android', '没连上 guyu.pw，点下载试试'); setV('pc', '没连上 guyu.pw，点下载试试'); } }, 8000);\n        (window.gySite ? window.gySite.each(function (b) { return fetch(b + '/dl/info', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }); }) : fetch(site() + '/dl/info', { cache: 'no-store' }).then(function (r) { return r.json(); })).then(function (j) {\n            done = true; clearTimeout(t);\n            var a = j && j.android, p = j && j.pc;\n            var line = function (o) { return o ? esc([o.v ? o.v + ' 版' : '', day(o.at), size(o.size)].filter(Boolean).join(' · ')) : '还没打好，过一会儿再来'; };\n            setV('android', line(a)); setV('pc', line(p));\n            if (now === 'android' && a && a.v) myApk(function (mine) {\n                if (!mine) return;\n                var nw = newer(a.v, mine);\n                var it = el.querySelector('.it[data-k=\"android\"]');\n                var tag = it && it.querySelector('.tag');\n                if (tag) { tag.textContent = nw ? '有新版' : '你在用的 · 已经最新'; if (nw) tag.classList.add('nw'); }\n                setV('android', line(a) + '<br>你装的是 ' + esc(mine) + ' 版');\n                var b = it && it.querySelector('button'); if (b && nw) b.classList.remove('gh');\n            });\n        }).catch(function () { done = true; clearTimeout(t); setV('android', '没连上 guyu.pw，点下载试试'); setV('pc', '没连上 guyu.pw，点下载试试'); });\n    }"
+    },
+    {
+      "id": "gameHall",
+      "title": "游戏厅",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyHallOpen()"
+    },
+    {
+      "id": "stories",
+      "title": "故事",
+      "cat": "回忆",
+      "hub": false,
+      "open": "()=>switchMainView('novel')"
+    },
+    {
+      "id": "letters-diary",
+      "title": "信件与日记",
+      "cat": "回忆",
+      "hub": false,
+      "open": "()=>switchMainView('diary')"
+    },
+    {
+      "id": "anonymous-forum",
+      "title": "匿名论坛",
+      "cat": "生活",
+      "hub": false,
+      "open": "()=>switchMainView('anonForum')"
+    },
+    {
+      "id": "music",
+      "title": "音乐盒",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "map",
+      "title": "行程与天气",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "relations",
+      "title": "关系账本",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "gossip",
+      "title": "八卦网",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "kit",
+      "title": "随身物",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "days",
+      "title": "我们的日子",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "now",
+      "title": "此刻",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "emoticon",
+      "title": "表情包 / 图片库",
+      "hub": false,
+      "open": "() => window.gyOpenFeaturePage(p.id)"
+    },
+    {
+      "id": "grapevine",
+      "title": "日常",
+      "hub": false,
+      "open": "() => { if (typeof switchMainView === 'function') switchMainView('grapevine'); }"
+    },
+    {
+      "id": "factionNetwork",
+      "title": "关系网",
+      "hub": false,
+      "open": "() => { if (typeof switchMainView === 'function') switchMainView('factionNetwork'); }"
+    },
+    {
+      "id": "charSprite",
+      "title": "角色立绘",
+      "hub": false,
+      "open": "() => window.gySpriteOpen()"
+    },
+    {
+      "id": "period",
+      "title": "经期记录",
+      "hub": false,
+      "open": "() => window.gyPeriodOpen()"
+    },
+    {
+      "id": "webMedia",
+      "title": "一起听 · 一起看",
+      "hub": false,
+      "open": "() => window.gyWmOpen()"
+    },
+    {
+      "id": "voice",
+      "title": "TA 的声音",
+      "hub": false,
+      "open": "() => window.gyVoiceOpen()"
+    },
+    {
+      "id": "moodbook",
+      "title": "心情手账",
+      "hub": false,
+      "open": "() => window.gyMoodOpen('mood')"
+    },
+    {
+      "id": "chatstat",
+      "title": "聊天统计 · 词云",
+      "hub": false,
+      "open": "() => window.gyMoodOpen('stat')"
+    },
+    {
+      "id": "intro",
+      "title": "开场动画",
+      "hub": false,
+      "open": "() => window.gyMoodOpen('intro')"
+    },
+    {
+      "id": "real-ledger",
+      "title": "现实账本",
+      "hub": false,
+      "open": "() => switchMainView('realLedger')"
+    },
+    {
+      "id": "charPhoto",
+      "title": "角色发图片",
+      "hub": false,
+      "open": "() => window.gyPhotoOpen()"
+    },
+    {
+      "id": "gyHelp",
+      "title": "客服 · 使用指南",
+      "hub": false,
+      "open": "() => window.gyHelpOpen()"
+    },
+    {
+      "id": "gyxPet",
+      "title": "桌面上的 TA",
+      "hub": false,
+      "open": "() => window.gyxPetOpen()"
+    },
+    {
+      "id": "gyxStudy",
+      "title": "一起自习室",
+      "hub": false,
+      "open": "() => window.gyxStudyOpen()"
+    },
+    {
+      "id": "gyxDream",
+      "title": "TA 的梦",
+      "hub": false,
+      "open": "() => window.gyxDreamOpen()"
+    },
+    {
+      "id": "gyxDoodle",
+      "title": "涂鸦互传",
+      "hub": false,
+      "open": "() => window.gyxDoodleOpen()"
+    },
+    {
+      "id": "gyxJournal",
+      "title": "交换日记本",
+      "hub": false,
+      "open": "() => window.gyxJournalOpen()"
+    },
+    {
+      "id": "gyxWorld",
+      "title": "平行世界",
+      "hub": false,
+      "open": "() => window.gyxWorldOpen()"
+    },
+    {
+      "id": "gyxGrow",
+      "title": "一起养小生命",
+      "hub": false,
+      "open": "() => window.gyxGrowOpen()"
+    },
+    {
+      "id": "gyxCapsule",
+      "title": "时间胶囊",
+      "hub": false,
+      "open": "() => window.gyxCapsuleOpen()"
+    },
+    {
+      "id": "gyxPost",
+      "title": "明信片墙",
+      "hub": false,
+      "open": "() => window.gyxPostOpen()"
+    },
+    {
+      "id": "gyxLetter",
+      "title": "拆信仪式",
+      "hub": false,
+      "open": "() => window.gyxLetterOpen()"
+    },
+    {
+      "id": "gyxPromise",
+      "title": "小约定",
+      "hub": false,
+      "open": "() => window.gyxPromiseOpen()"
+    },
+    {
+      "id": "gyxWake",
+      "title": "叫醒与哄睡",
+      "hub": false,
+      "open": "() => window.gyxWakeOpen()"
+    },
+    {
+      "id": "gyxDraft",
+      "title": "TA 的草稿箱",
+      "hub": false,
+      "open": "() => window.gyxDraftOpen()"
+    },
+    {
+      "id": "gyxIntro",
+      "title": "开场动画合集",
+      "hub": false,
+      "open": "() => window.gyxIntroOpen()"
+    },
+    {
+      "id": "gyxVary",
+      "title": "文案不重样",
+      "hub": false,
+      "open": "() => window.gyxVaryOpen()"
+    },
+    {
+      "id": "gyxSwitch",
+      "title": "功能开关中心",
+      "hub": false,
+      "open": "() => window.gyxSwitchOpen()"
+    },
+    {
+      "id": "gyxWeather",
+      "title": "天气联动",
+      "hub": false,
+      "open": "() => window.gyxWeatherOpen()"
+    },
+    {
+      "id": "gyxQuiz",
+      "title": "默契问答",
+      "hub": false,
+      "open": "() => window.gyxQuizOpen()"
+    },
+    {
+      "id": "gyxAnniv",
+      "title": "纪念日惊喜",
+      "hub": false,
+      "open": "() => window.gyxAnnivOpen()"
+    },
+    {
+      "id": "gyxNight",
+      "title": "熬夜管家",
+      "hub": false,
+      "open": "() => window.gyxNightOpen()"
+    },
+    {
+      "id": "gyxAlbum",
+      "title": "TA 的相册",
+      "hub": false,
+      "open": "() => window.gyxAlbumOpen()"
+    },
+    {
+      "id": "gyxCook",
+      "title": "一起做饭",
+      "hub": false,
+      "open": "() => window.gyxCookOpen()"
+    },
+    {
+      "id": "gyxCall",
+      "title": "来电",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxCallOpen()"
+    },
+    {
+      "id": "gyxWish",
+      "title": "愿望清单",
+      "hub": false,
+      "open": "() => window.gyxWishOpen()"
+    },
+    {
+      "id": "gyx100",
+      "title": "一百件小事",
+      "hub": false,
+      "open": "() => window.gyx100Open()"
+    },
+    {
+      "id": "gyxSecret",
+      "title": "秘密树洞",
+      "hub": false,
+      "open": "() => window.gyxSecretOpen()"
+    },
+    {
+      "id": "gyxBrief",
+      "title": "早安简报",
+      "hub": false,
+      "open": "() => window.gyxBriefOpen()"
+    },
+    {
+      "id": "gyxJar",
+      "title": "一起存钱罐",
+      "hub": false,
+      "open": "() => window.gyxJarOpen()"
+    },
+    {
+      "id": "gyxHug",
+      "title": "抱抱",
+      "hub": false,
+      "open": "() => window.gyxHugOpen()"
+    },
+    {
+      "id": "gyxTrip",
+      "title": "一起旅行",
+      "hub": false,
+      "open": "() => window.gyxTripOpen()"
+    },
+    {
+      "id": "gyxMakeup",
+      "title": "吵架和好",
+      "hub": false,
+      "open": "() => window.gyxMakeupOpen()"
+    },
+    {
+      "id": "gyxAvatar",
+      "title": "情侣头像",
+      "hub": false,
+      "open": "() => window.gyxAvatarOpen()"
+    },
+    {
+      "id": "gyxBday",
+      "title": "给 TA 过生日",
+      "hub": false,
+      "open": "() => window.gyxBdayOpen()"
+    },
+    {
+      "id": "gyxBook",
+      "title": "一起记账",
+      "hub": false,
+      "open": "() => window.gyxBookOpen()"
+    },
+    {
+      "id": "gyxTheater",
+      "title": "换个世界",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxTheaterOpen()"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "神秘学加量",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxMysticOpen()"
+    },
+    {
+      "id": "gyxNotes",
+      "title": "生活小档案",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxNotesOpen()"
+    },
+    {
+      "id": "gyxRoll",
+      "title": "总结滚雪球",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxRollOpen()"
+    },
+    {
+      "id": "gyxSide",
+      "title": "番外隔离",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxSideOpen()"
+    },
+    {
+      "id": "gyxDual",
+      "title": "好感两层",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxDualOpen()"
+    },
+    {
+      "id": "gyxTime",
+      "title": "时光机",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxTimeOpen()"
+    },
+    {
+      "id": "gyxEye",
+      "title": "TA眼中的你",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxEyeOpen()"
+    },
+    {
+      "id": "gyxSwap",
+      "title": "互换身份一天",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxSwapOpen()"
+    },
+    {
+      "id": "gyxStar",
+      "title": "我们的星图",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxStarOpen()"
+    },
+    {
+      "id": "gyxBeat",
+      "title": "让TA听你心跳",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxBeatOpen()"
+    },
+    {
+      "id": "gyxWalk",
+      "title": "陪你散步",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxWalkOpen()"
+    },
+    {
+      "id": "gyxShake",
+      "title": "摇一摇·贴贴",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxShakeOpen()"
+    },
+    {
+      "id": "gyxDuo",
+      "title": "和TA合照",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxDuoOpen()"
+    },
+    {
+      "id": "gyxReel",
+      "title": "回忆放映",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxReelOpen()"
+    },
+    {
+      "id": "gyxBottle",
+      "title": "漂流瓶",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxBottleOpen()"
+    },
+    {
+      "id": "mcp",
+      "title": "我的 MCP",
+      "hub": false,
+      "open": "() => window.gyMcpOpen()"
+    },
+    {
+      "id": "gyxHome",
+      "title": "我们的小屋",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxHomeOpen()"
+    },
+    {
+      "id": "gyxEcho",
+      "title": "口头禅互相传染",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxEchoOpen()"
+    },
+    {
+      "id": "gyxOurBook",
+      "title": "我们的书",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxOurBookOpen()"
+    },
+    {
+      "id": "gyxSurvey",
+      "title": "调查问卷",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxSurveyOpen()"
+    },
+    {
+      "id": "gyxCoupon",
+      "title": "兑换券",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxCouponOpen()"
+    },
+    {
+      "id": "gyxAskBox",
+      "title": "提问箱",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxAskBoxOpen()"
+    },
+    {
+      "id": "gyxCoax",
+      "title": "轮到你哄TA",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxCoaxOpen()"
+    },
+    {
+      "id": "gyxPick",
+      "title": "帮我选",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxPickOpen()"
+    },
+    {
+      "id": "gyxOA",
+      "title": "恋爱审批",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxOAOpen()"
+    },
+    {
+      "id": "gyxDaily",
+      "title": "每日一问",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxDailyOpen()"
+    },
+    {
+      "id": "gyxHunt",
+      "title": "TA 布置的寻宝",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxHuntOpen()"
+    },
+    {
+      "id": "gyxQuest",
+      "title": "文字冒险",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxQuestOpen()"
+    },
+    {
+      "id": "gyxBadge",
+      "title": "我们的成就",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxBadgeOpen()"
+    },
+    {
+      "id": "hub_us",
+      "title": "我们",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_with",
+      "title": "陪你",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_life",
+      "title": "生活",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_world",
+      "title": "世界",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "hub_chatset",
+      "title": "聊天",
+      "hub": true,
+      "open": "() => window.gyHubOpen(F.id)"
+    },
+    {
+      "id": "gyxWeekly",
+      "title": "我们的周报",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxWeeklyOpen()"
+    },
+    {
+      "id": "gyxMeme",
+      "title": "表情包工坊",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxMemeOpen()"
+    },
+    {
+      "id": "gyxLevel",
+      "title": "我们的等级",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxLevelOpen()"
+    },
+    {
+      "id": "gyxCoach",
+      "title": "TA 是你的私教",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxCoachOpen()"
+    },
+    {
+      "id": "gyxDrop",
+      "title": "随机掉落收藏册",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxDropOpen()"
+    },
+    {
+      "id": "gyxGood",
+      "title": "睡前三件好事",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxGoodOpen()"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "省电模式",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxSaverOpen()"
+    },
+    {
+      "id": "gyxPhoneW",
+      "title": "手机桌面小组件",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxPhoneWOpen()"
+    },
+    {
+      "id": "gyxReact",
+      "title": "气泡表情回应",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxReactOpen()"
+    },
+    {
+      "id": "gyxMemo",
+      "title": "TA 的备忘录",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxMemoOpen()"
+    },
+    {
+      "id": "gyxBond",
+      "title": "相处模式",
+      "cat": "关系",
+      "hub": false,
+      "open": "() => window.gyxBondOpen()"
+    },
+    {
+      "id": "gyxSpice",
+      "title": "风格调料",
+      "cat": "关系",
+      "hub": false,
+      "open": "() => window.gyxSpiceOpen()"
+    },
+    {
+      "id": "gyxFair",
+      "title": "平视",
+      "cat": "关系",
+      "hub": false,
+      "open": "() => window.gyxFairOpen()"
+    },
+    {
+      "id": "gyxLang",
+      "title": "外语和翻译",
+      "cat": "关系",
+      "hub": false,
+      "open": "() => window.gyxLangOpen()"
+    },
+    {
+      "id": "gallery",
+      "title": "相册",
+      "hub": false,
+      "open": "() => window.gyGalleryOpen()"
+    },
+    {
+      "id": "gyxRecapCfg",
+      "title": "多久总结一次",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxRecapCfgOpen()"
+    },
+    {
+      "id": "gyxTrpg",
+      "title": "跑团",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxTrpgOpen()"
+    },
+    {
+      "id": "gyxWoo",
+      "title": "反向攻略",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxWooOpen()"
+    },
+    {
+      "id": "gyxDive",
+      "title": "记忆潜行",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxDiveOpen()"
+    },
+    {
+      "id": "gyxHot",
+      "title": "真实热搜",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxHotOpen()"
+    },
+    {
+      "id": "gyxCare",
+      "title": "反向养成",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxCareOpen()"
+    },
+    {
+      "id": "gyxMoodSkin",
+      "title": "情绪皮肤",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxMoodSkinOpen()"
+    },
+    {
+      "id": "gyxBubble",
+      "title": "气泡工坊",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxBubbleOpen()"
+    },
+    {
+      "id": "gyxStTheme",
+      "title": "导入酒馆主题",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxStThemeOpen()"
+    },
+    {
+      "id": "gyxDayNight",
+      "title": "日夜主题 + 动态壁纸",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxDayNightOpen()"
+    },
+    {
+      "id": "gyxSwipe",
+      "title": "跟手返回",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxSwipeOpen()"
+    },
+    {
+      "id": "gyxHandbook",
+      "title": "手帐时间线",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxHandbookOpen()"
+    },
+    {
+      "id": "gyxAxes",
+      "title": "关系四条线",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxAxesOpen()"
+    },
+    {
+      "id": "gyxApps",
+      "title": "AI 小程序",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxAppsOpen()"
+    },
+    {
+      "id": "gyxListen",
+      "title": "听取模式",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxListenOpen()"
+    },
+    {
+      "id": "gyxShop",
+      "title": "装扮商店",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxShopOpen()"
+    },
+    {
+      "id": "gyxFish",
+      "title": "一起钓鱼",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxFishOpen()"
+    },
+    {
+      "id": "gyxFest",
+      "title": "一起过节",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxFestOpen()"
+    },
+    {
+      "id": "gyxPlan",
+      "title": "TA的秘密计划",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxPlanOpen()"
+    },
+    {
+      "id": "gyxInfl",
+      "title": "TA被你影响",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxInflOpen()"
+    },
+    {
+      "id": "gyxMis",
+      "title": "现实小任务",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxMisOpen()"
+    },
+    {
+      "id": "gyxStill",
+      "title": "一起安静待着",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxStillOpen()"
+    },
+    {
+      "id": "gyxRitual",
+      "title": "我们的小习惯",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxRitOpen()"
+    },
+    {
+      "id": "gyxPing",
+      "title": "角标和分享",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxPingOpen()"
+    },
+    {
+      "id": "gyxReal",
+      "title": "谁是真的TA",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxRealOpen()"
+    },
+    {
+      "id": "gyxSeek",
+      "title": "现实捉迷藏",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxSeekOpen()"
+    },
+    {
+      "id": "gyxLoop",
+      "title": "时间循环",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxLoopOpen()"
+    },
+    {
+      "id": "gyxRoom",
+      "title": "双人密室",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxRoomOpen()"
+    },
+    {
+      "id": "gyxFate",
+      "title": "命运卡牌",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxFateOpen()"
+    },
+    {
+      "id": "gyxSoup",
+      "title": "海龟汤",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxSoupOpen()"
+    },
+    {
+      "id": "gyxShow",
+      "title": "我们的恋综",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxShowOpen()"
+    },
+    {
+      "id": "gyxCase",
+      "title": "剧本杀",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxCaseOpen()"
+    },
+    {
+      "id": "gyxMoment",
+      "title": "同一秒",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxMomentOpen()"
+    },
+    {
+      "id": "gyxSeal",
+      "title": "有条件才能拆的信",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxSealOpen()"
+    },
+    {
+      "id": "npc",
+      "title": "NPC 列表",
+      "hub": false,
+      "open": "() => window.gyNpcOpen()"
+    },
+    {
+      "id": "gyxPast",
+      "title": "TA的往事",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxPastOpen()"
+    },
+    {
+      "id": "gyxEvolve",
+      "title": "TA的成长日志",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxEvolveOpen()"
+    },
+    {
+      "id": "gyxDilemma",
+      "title": "TA的人生选择题",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxDilemmaOpen()"
+    },
+    {
+      "id": "gyxScoop",
+      "title": "营销号自己爆料",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxScoopOpen()"
+    },
+    {
+      "id": "gyxHotList",
+      "title": "微博热搜榜",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxHotListOpen()"
+    },
+    {
+      "id": "gyxErase",
+      "title": "你打了又删",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxEraseOpen()"
+    },
+    {
+      "id": "gyxRegen",
+      "title": "你让TA重说了",
+      "cat": "陪伴",
+      "hub": false,
+      "open": "() => window.gyxRegenOpen()"
+    },
+    {
+      "id": "gyxOnTime",
+      "title": "准点群聊",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxOnTimeOpen()"
+    },
+    {
+      "id": "gyxBox",
+      "title": "TA的旧物箱",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxBoxOpen()"
+    },
+    {
+      "id": "gyxSill",
+      "title": "窗台来客",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxSillOpen()"
+    },
+    {
+      "id": "gyxWave",
+      "title": "心电感应光谱",
+      "cat": "一起做",
+      "hub": false,
+      "open": "() => window.gyxWaveOpen()"
+    },
+    {
+      "id": "gyxTapes",
+      "title": "TA的录像带",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyxTapesOpen()"
+    },
+    {
+      "id": "gyxGen",
+      "title": "生成中提示",
+      "cat": "生活",
+      "hub": false,
+      "open": "() => window.gyxGenOpen()"
+    },
+    {
+      "id": "gyx3d",
+      "title": "3D 小人",
+      "hub": false,
+      "open": "() => window.gyx3dOpen()"
+    },
+    {
+      "id": "gyx3dRoom",
+      "title": "3D 小屋",
+      "cat": "回忆",
+      "hub": false,
+      "open": "() => window.gyx3dRoomOpen()"
+    },
+    {
+      "id": "gyx3dVoice",
+      "title": "小人的声音",
+      "hub": false,
+      "open": "() => window.gyx3dVoiceOpen()"
+    }
+  ],
+  "featDefs": [
+    {
+      "id": "gysShare",
+      "title": "🔗 软件之间分享",
+      "desc": "微博、小红书、豆瓣里看到的能「↗ 分享」到 iMessage（一张能点回原帖的卡片）或平时聊天；TA 刷到有意思的也会转给你。关掉就跟以前一样：小红书只能分享到平时聊天"
+    },
+    {
+      "id": "gysDraft",
+      "title": "📝 草稿箱",
+      "desc": "微博、小红书写到一半退出来会自动存进草稿箱（在「我」页面里找回来接着写）。关掉就跟以前一样：退出就没了"
+    },
+    {
+      "id": "gysWeibo",
+      "title": "🧣 微博",
+      "desc": "刷微博、发微博、热搜、超话、私信、小号、bot；TA 也在上面发微博、评论你、用小号"
+    },
+    {
+      "id": "gysWbIf",
+      "title": "🪞 微博主页「如果 TA 是……」",
+      "desc": "微博主页「动态」页最上面一组十问十答（如果他是一种动物 / 天气 / 气味……），AI 照人设写，每一格都能自己改；TA 也会时不时改改自己主页上的状态"
+    },
+    {
+      "id": "gysWbLot",
+      "title": "🎁 微博转发抽奖",
+      "desc": "你和 TA 都能发「转发抽奖」，转发就算参加，到点自动开奖、公布中奖名单；TA 发抽奖的时候可能会偷偷想让你中"
+    },
+    {
+      "id": "gysBubble",
+      "title": "🫧 泡泡",
+      "desc": "订阅 TA 的泡泡当粉丝，或者自己开频道当艺人，TA 们来当粉丝"
+    },
+    {
+      "id": "gysRed",
+      "title": "📕 小红书",
+      "desc": "刷笔记、发笔记、收藏夹、搜索、私信；TA 发笔记、偷偷收藏、用小号发求问帖"
+    },
+    {
+      "id": "gysRedCart",
+      "title": "🛒 小红书购物车",
+      "desc": "小红书市集的购物车：加购、改数量、按店铺勾选结算（走钱包）；TA 偶尔会偷看你的购物车，悄悄把其中一件买给你"
+    },
+    {
+      "id": "gysDouban",
+      "title": "🫘 豆瓣",
+      "desc": "书影音标记和评分、小组、广播、日记、豆列、同城活动；TA 也标记、写影评、在小组发帖"
+    },
+    {
+      "id": "gysImsg",
+      "title": "💬 iMessage",
+      "desc": "苹果「信息」：单独的聊天记录、Tapback、撤回编辑、发送特效、报平安、稍后发送、群聊；TA 也会在这里给你发"
+    },
+    {
+      "id": "gysPhone",
+      "title": "📲 真手机",
+      "desc": "TA 看你的屏幕使用时间、现在在用什么、换壁纸、设闹钟、锁软件……（安卓 App 里不装插件也能用大半；截屏/读屏/读通知/硬锁屏要装「谷雨守护」插件）"
+    },
+    {
+      "id": "gyxRadio",
+      "title": "📻 深夜电台",
+      "desc": "TA 用自己的声音开一期只给你听的节目：聊今天、读你的心情、点歌、说晚安"
+    },
+    {
+      "id": "gyxList",
+      "title": "🎶 共享歌单",
+      "desc": "你们一起往里加歌，TA 会分享歌给你"
+    },
+    {
+      "id": "gyxTape",
+      "title": "📼 留声机",
+      "desc": "录磁带给 TA，TA 录 B 面回你；TA 也会自己录磁带"
+    },
+    {
+      "id": "gyxSong",
+      "title": "🎵 TA 写给你的歌",
+      "desc": "TA 把你们的事写成原创歌，还会用合成器哼旋律给你听"
+    },
+    {
+      "id": "gysMusic",
+      "title": "🎵 网易云音乐",
+      "desc": "网易云：每日推荐、私人 FM、歌单、排行榜、黑胶播放页、热评、笔记、听歌排行、一起听；能放的歌用音乐盒里的；TA 也会分享歌、写热评、给你做歌单"
+    },
+    {
+      "id": "gysMuMatch",
+      "title": "💞 网易云音乐匹配度",
+      "desc": "TA 的网易云主页上显示你们的音乐匹配度（按你们都听过、都喜欢的歌和歌手算），点进去是共同喜欢的歌；TA 偶尔会看到然后跟你说一句"
+    },
+    {
+      "id": "gysMuTimer",
+      "title": "⏰ 网易云定时关闭",
+      "desc": "播放页里的定时关闭（10 / 20 / 30 / 60 分钟、播完这首）；深夜你还在听的时候 TA 可能会帮你定一个，让你早点睡"
+    },
+    {
+      "id": "gysMuNew",
+      "title": "🎵 网易云新版界面",
+      "desc": "照真网易云做的布局：首页 / 搜索 / 笔记 / 我的，红唱片播放页，一起听两个头像连着耳机线。关掉就是以前那套（推荐 / 发现 / 漫游 / 笔记 / 我的）"
+    },
+    {
+      "id": "gysMuTalk",
+      "title": "🎧 一起听时 TA 接话",
+      "desc": "在网易云里和 TA 一起听的时候，TA 会跟着正在放的歌说一句（从头像上冒气泡），也会把想让你听的歌插到下一首；中间 💬 能和 TA 聊。关掉就只是安静地一起听"
+    },
+    {
+      "id": "gysMap3d",
+      "title": "🗺️ 3D 地图",
+      "desc": "「行程与天气」里的地点搭成一座 3D 小城：和 TA 走过去、骑大鹅、坐火箭……TA 也会自己出门、约你出去"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "🎶 抖音",
+      "desc": "抖音：上下滑刷视频、双击点赞、评论、发作品、直播（弹幕礼物）、朋友、私信、主页；TA 会发视频、开直播、点赞评论你、私信转视频给你"
+    },
+    {
+      "id": "gysDyWatch",
+      "title": "🎬 抖音 · 一起看",
+      "desc": "抖音首页顶上多一栏「一起看」：贴视频链接 / 开视频网站和 TA 一起看，或者打开本地电影一起看。关掉就没有这一栏（一起看还在小功能里）"
+    },
+    {
+      "id": "gysDyDaily",
+      "title": "🌀 抖音日常",
+      "desc": "抖音的「日常」：24 小时就消失的随手拍；你发了 TA 会看、点赞、私信你，TA 也会发自己的日常"
+    },
+    {
+      "id": "gysDyMic",
+      "title": "🎙️ 抖音直播连麦",
+      "desc": "在 TA 的直播间申请连麦，或者 TA 邀请你连麦：屏幕一分为二，你说话 TA 当着直播间回你"
+    },
+    {
+      "id": "gysPdd",
+      "title": "🛍️ 拼多多",
+      "desc": "商城、外卖、装扮、钱包、快递一个 App 里逛；拼单、砍一刀、限时秒杀；TA 会开团叫你拼、帮你砍"
+    },
+    {
+      "id": "gysWechat",
+      "title": "💚 微信",
+      "desc": "微信：单独一份聊天记录（TA 都知道），语音、表情、引用、撤回、拍一拍、红包转账、通话、群聊；通讯录、朋友圈、公众号、收藏、状态；TA 会主动发微信、发朋友圈、给你点赞评论、拍一拍你、改状态、写公众号"
+    },
+    {
+      "id": "gysWxRun",
+      "title": "🏃 微信运动",
+      "desc": "微信里的步数排行榜：你和 TA 们今天各走了多少，能互相点赞，第一名占领封面；你的步数从「陪你散步」数的来，也能自己填"
+    },
+    {
+      "id": "gyComm",
+      "title": "🌱 社区",
+      "desc": "跟别的谷雨用户聊天：频道、私聊、好友、角色同桌（大家的角色凑一桌聊）、角色卡分享；群主 / 管理员 / 身份组。关掉就没有这个入口，也不再连社区服务器"
+    },
+    {
+      "id": "gyCommTable",
+      "title": "🎭 社区 · 角色同桌自动接话",
+      "desc": "你带进「角色同桌」的角色，看到有人说话 / 有人按 ▶ 时，用你自己的 API 接一句。关掉就只有你手动让 TA 说"
+    },
+    {
+      "id": "gyMuOnline",
+      "title": "🌐 在线的歌（网易云 / QQ 音乐）",
+      "desc": "音乐盒里能搜网易云、QQ 音乐的歌直接放，有歌词；TA 也会挑一首真的能放的歌发给你"
+    },
+    {
+      "id": "gyUpdDiff",
+      "title": "🧪 更新只下改过的文件（试验，安卓 App）",
+      "desc": "打开后，App 内更新只下载这一版改过的那几个文件（一般几百 KB），比下整包快很多。还在试验：小包装不上会自动改下整包。默认关"
+    },
+    {
+      "id": "gyUpdBar",
+      "title": "📊 下载更新时通知栏显示进度条（安卓 App）",
+      "desc": "下载更新包的时候，通知栏里有一条带进度条的通知，切到别的软件也看得到下到哪了；下好了提醒你回来装。关掉就只在谷雨里的更新窗口显示进度"
+    },
+    {
+      "id": "gyUpdPre",
+      "title": "⬇️ 有新版本先悄悄下好（安卓 App，只在 Wi-Fi 下）",
+      "desc": "自动查到新版本时，连着 Wi-Fi 就先在后台把更新包下好再问你，点「现在更新」不用等下载。不连 Wi-Fi 不会提前下，不走流量。关掉就是点了才开始下"
+    },
+    {
+      "id": "gyHotUpd",
+      "title": "⬆️ 自动检查更新",
+      "desc": "打开谷雨时、切回谷雨时、开着每半小时自己查一次，有新版本会问你要不要更新；App 和电脑版点「现在更新」就在里面更新完重启，不用重新装安装包"
+    },
+    {
+      "id": "gyUpdNote",
+      "title": "📢 更新公告弹窗",
+      "desc": "每次更新后第一次打开，弹一下这次更新了什么（设置最下面「更新公告」随时能看）"
+    },
+    {
+      "id": "gyStkSearch",
+      "title": "🔍 聊天里搜表情包",
+      "desc": "选表情 / 图片的窗口顶上多一个搜索框：打关键词先在你自己的表情库里找，点「搜」去网上找；点图就用，还能存进表情库（含义自动填成你搜的词）。关掉就跟以前一样只有自己的表情库"
+    },
+    {
+      "id": "gyFastBoot",
+      "title": "⚡ 开机减负",
+      "desc": "打开谷雨时少卡一点：文档解析库等用到再加载，新玩法分批启动，不会一打开就卡住点不动。关掉就回到以前一口气全加载"
+    },
+    {
+      "id": "gyxPet",
+      "title": "🧸 桌面上的 TA",
+      "desc": "屏幕角落常驻一个小 TA，时不时冒个泡；点一下去聊天"
+    },
+    {
+      "id": "gyxStudy",
+      "title": "📚 一起自习室",
+      "desc": "番茄钟，TA 在对面也在忙；休息时催你喝水，偷偷切走会被念"
+    },
+    {
+      "id": "gyxDream",
+      "title": "🌙 TA 的梦",
+      "desc": "早上 TA 会讲昨晚梦到什么，还有一本梦的本子"
+    },
+    {
+      "id": "gyxDoodle",
+      "title": "🎨 涂鸦互传",
+      "desc": "画一张发给 TA，TA 也会回你一张自己画的；能在同一张上接着画"
+    },
+    {
+      "id": "gyxJournal",
+      "title": "📓 交换日记本",
+      "desc": "你们轮流写的本子：手写字、纸张、胶带、贴纸；你写完 TA 过一阵接着写"
+    },
+    {
+      "id": "gyxWorld",
+      "title": "🪐 平行世界",
+      "desc": "从任意一句分出「如果当时……」的世界线接着聊，几条线随时切换"
+    },
+    {
+      "id": "gyxGrow",
+      "title": "🌱 一起养小生命",
+      "desc": "花、多肉、向日葵、小树、猫、狗、兔子、仓鼠、鱼、鸟、乌龟，或者你自己定一种；聊得越多长得越好，TA 也会去照顾它"
+    },
+    {
+      "id": "gyxCapsule",
+      "title": "⏳ 时间胶囊",
+      "desc": "写给未来某天的信，到日子才能拆；TA 也会偷偷埋几封"
+    },
+    {
+      "id": "gyxPost",
+      "title": "🏞️ 明信片墙",
+      "desc": "TA 出门时寄明信片给你：风景、邮戳、手写字；收集成一面墙和足迹"
+    },
+    {
+      "id": "gyxLetter",
+      "title": "💌 拆信仪式",
+      "desc": "TA 寄来的信变成真的信封：火漆印、掰开、信纸滑出来、手写字"
+    },
+    {
+      "id": "gyxPromise",
+      "title": "🤙 小约定",
+      "desc": "TA 跟你定小约定、到点来检查，做到有奖励；你也能跟 TA 定"
+    },
+    {
+      "id": "gyxWake",
+      "title": "⏰ 叫醒与哄睡",
+      "desc": "TA 按时叫你起床（赖床会一遍遍叫）；睡前讲故事、配雨声白噪音"
+    },
+    {
+      "id": "gyxDraft",
+      "title": "✏️ TA 的草稿箱",
+      "desc": "TA 打了又删掉、没发出去的话；聊天里会闪一下「正在输入」，偶尔还会撤回"
+    },
+    {
+      "id": "gyxIntro",
+      "title": "🎬 开场动画合集",
+      "desc": "打开时放一段开场（20 种样式随机），关掉就用回原来的开场"
+    },
+    {
+      "id": "gyxVary",
+      "title": "💬 文案不重样",
+      "desc": "弹窗提示换着说法、可选语气和颜文字"
+    },
+    {
+      "id": "gyxSwitch",
+      "title": "🎛️ 功能开关中心",
+      "desc": "管理所有新功能的开关"
+    },
+    {
+      "id": "gyxWebInvite",
+      "title": "🎧 TA 约你一起听 / 一起看",
+      "desc": "TA 会自己挑一首歌 / 一个视频来约你"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "🔮 TA 给你占卜",
+      "desc": "TA 会给你抽签 / 抽牌，讲给你听"
+    },
+    {
+      "id": "gyxWeather",
+      "title": "🌦️ 天气联动",
+      "desc": "TA 知道你那边的真实天气，下雨降温会提醒你"
+    },
+    {
+      "id": "gyxQuiz",
+      "title": "💞 默契问答",
+      "desc": "TA 考你、你考 TA，看看你们有多默契"
+    },
+    {
+      "id": "gyxAnniv",
+      "title": "🎉 纪念日惊喜",
+      "desc": "在一起的天数、纪念日倒数，当天 TA 准备惊喜礼物"
+    },
+    {
+      "id": "gyxNight",
+      "title": "🌙 熬夜管家",
+      "desc": "过了睡觉时间还在玩，TA 会来催你睡觉"
+    },
+    {
+      "id": "gyxAlbum",
+      "title": "📸 TA 的相册",
+      "desc": "TA 发的照片自动收进相册，TA 还会拍生活碎片和自拍"
+    },
+    {
+      "id": "gyxCook",
+      "title": "🍳 一起做饭",
+      "desc": "TA 一步一步教你做菜，陪你做完"
+    },
+    {
+      "id": "gyxRing",
+      "title": "📞 来电动画和铃声",
+      "desc": "TA 打来时的专属来电画面和铃声；TA 也会偷偷给自己换一套"
+    },
+    {
+      "id": "gyxCallPlus",
+      "title": "📞 来电增强",
+      "desc": "拒接理由、太久没说话 TA 打来问、没接留语音留言、通话小结"
+    },
+    {
+      "id": "gyxGame",
+      "title": "🎮 小游戏加三款",
+      "desc": "猜拳、成语接龙、猜数字，加进聊天里的 🎮"
+    },
+    {
+      "id": "gyxWish",
+      "title": "🎁 愿望清单",
+      "desc": "互相的愿望清单，TA 会偷偷帮你实现一个"
+    },
+    {
+      "id": "gyx100",
+      "title": "💯 一百件小事",
+      "desc": "我们要一起做的 100 件事，做完一件打个勾"
+    },
+    {
+      "id": "gyxSecret",
+      "title": "🌳 秘密树洞",
+      "desc": "说给 TA 的秘密；TA 的秘密会慢慢告诉你"
+    },
+    {
+      "id": "gyxBrief",
+      "title": "☀️ TA 的早安简报",
+      "desc": "每天早上一份简报：天气、日程、约定、纪念日，TA 写给你的早安"
+    },
+    {
+      "id": "gyxJar",
+      "title": "🐷 一起存钱罐",
+      "desc": "为一个共同目标一起攒钱，TA 也会存"
+    },
+    {
+      "id": "gyxHug",
+      "title": "🫂 抱抱",
+      "desc": "不开心时点一下，TA 抱抱你、陪你呼吸、陪你缓一缓"
+    },
+    {
+      "id": "gyxTrip",
+      "title": "✈️ 一起旅行",
+      "desc": "计划好几天的旅行，TA 排行程、出发后每天陪你"
+    },
+    {
+      "id": "gyxMakeup",
+      "title": "🌧️ 吵架和好",
+      "desc": "冷战计时、TA 来哄你写道歉信、和好卡、拉钩和好仪式"
+    },
+    {
+      "id": "gyxAvatar",
+      "title": "💑 情侣头像",
+      "desc": "给你和 TA 做一对能拼在一起的情侣头像，一键换上"
+    },
+    {
+      "id": "gyxBday",
+      "title": "🎂 给 TA 过生日",
+      "desc": "你给 TA 办生日：准备清单、TA 透露心愿、当天吹蜡烛开派对"
+    },
+    {
+      "id": "gyxBook",
+      "title": "🧾 一起记账",
+      "desc": "自己记一笔进钱包流水，TA 看账本吐槽、每周小结"
+    },
+    {
+      "id": "gyxTheater",
+      "title": "🎭 换个世界",
+      "desc": "TA 保持人设，换到哈利波特、修仙、民国、赛博朋克……等世界观里演一段"
+    },
+    {
+      "id": "gyxNotes",
+      "title": "📇 生活小档案",
+      "desc": "从聊天里一条条记下你和 TA 的喜好习惯，置顶/常用/归档，能改能删"
+    },
+    {
+      "id": "gyxRoll",
+      "title": "❄️ 总结滚雪球",
+      "desc": "旧的聊天总结再浓缩成回顾 / 大回顾，原文存档不丢；记忆里用「3天前」"
+    },
+    {
+      "id": "gyxSide",
+      "title": "🎬 番外隔离",
+      "desc": "消息 / 小剧场可以标成番外：留着看，但不进记忆"
+    },
+    {
+      "id": "gyxDual",
+      "title": "💞 好感两层",
+      "desc": "心里怎么想、面上怎么表现分开记，有证据才挪，心口不一会自然流露"
+    },
+    {
+      "id": "gyxTime",
+      "title": "⏳ 时光机",
+      "desc": "和过去某一天的 TA、或者几年后的 TA 聊天"
+    },
+    {
+      "id": "gyxEye",
+      "title": "👀 TA眼中的你",
+      "desc": "每个月 TA 写一页关于你的观察笔记"
+    },
+    {
+      "id": "gyxSwap",
+      "title": "🔄 互换身份一天",
+      "desc": "TA 学你说话、你演 TA，一天后换回来写感想"
+    },
+    {
+      "id": "gyxStar",
+      "title": "✨ 我们的星图",
+      "desc": "每段回忆是一颗星，每个月连成一个 TA 起名的星座"
+    },
+    {
+      "id": "gyxBeat",
+      "title": "💓 让TA听你心跳",
+      "desc": "摄像头量心跳给 TA 听，TA 的心跳会让手机跟着震"
+    },
+    {
+      "id": "gyxWalk",
+      "title": "🚶 陪你散步",
+      "desc": "按真实路线陪你走、数你的步数，每走一段 TA 说一句；TA 也会发邀请卡约你出去走走"
+    },
+    {
+      "id": "gyxShake",
+      "title": "📳 摇一摇·贴贴",
+      "desc": "晃手机 TA 会晕、按住屏幕贴贴、扣在胸口 TA 安静陪你"
+    },
+    {
+      "id": "gyxDuo",
+      "title": "📸 和TA合照",
+      "desc": "前置摄像头 + TA 的立绘，倒数三秒拍合照，存进图库"
+    },
+    {
+      "id": "gyxReel",
+      "title": "🎞️ 回忆放映",
+      "desc": "照片 + 回忆排成小电影，TA 配旁白念给你听"
+    },
+    {
+      "id": "gyxBottle",
+      "title": "🍾 漂流瓶",
+      "desc": "扔瓶子给陌生的 TA 们回信，捡到 TA 匿名写下的心里话"
+    },
+    {
+      "id": "gyxHome",
+      "title": "🏠 我们的小屋",
+      "desc": "一起做过的事变成屋里的小物件，每件都有故事，能自己摆"
+    },
+    {
+      "id": "gyxEcho",
+      "title": "🗣️ 口头禅互相传染",
+      "desc": "TA 慢慢学会你的口头禅，你也会被 TA 带跑，记下第一次说的那天"
+    },
+    {
+      "id": "gyxOurBook",
+      "title": "📖 我们的书",
+      "desc": "聊天按月排成一本能翻页的书，TA 写序和章节名，能导出"
+    },
+    {
+      "id": "gyxSurvey",
+      "title": "📋 调查问卷",
+      "desc": "发问卷给 TA 填、TA 发给你填、两个人一起填对比答案，能自己出题"
+    },
+    {
+      "id": "gyxCoupon",
+      "title": "🎟️ 兑换券",
+      "desc": "TA 送你各种券，撕一张 TA 就得兑现；你也能给 TA 写券"
+    },
+    {
+      "id": "gyxAskBox",
+      "title": "📮 提问箱",
+      "desc": "给 TA 投提问（可匿名），TA 隔一阵子统一回答，别人也会来问"
+    },
+    {
+      "id": "gyxCoax",
+      "title": "🥺 轮到你哄TA",
+      "desc": "TA 也会低落，换你来哄，心情条跟着你的话慢慢回来"
+    },
+    {
+      "id": "gyxPick",
+      "title": "🎡 帮我选",
+      "desc": "纠结的时候让 TA 帮你选，或者一起转转盘"
+    },
+    {
+      "id": "gyxOA",
+      "title": "🧾 恋爱审批",
+      "desc": "OA 式打报告：你提申请 TA 审批、TA 提申请你审批，盖章写批注"
+    },
+    {
+      "id": "gyxDaily",
+      "title": "🌅 每日一问",
+      "desc": "每天一个问题，两个人都答完才能看到对方的答案"
+    },
+    {
+      "id": "gyxHunt",
+      "title": "🗺️ TA 布置的寻宝",
+      "desc": "线索藏在聊天、小组件、今天面板、通知里，一关关解开拿礼物"
+    },
+    {
+      "id": "gyxQuest",
+      "title": "🧭 文字冒险",
+      "desc": "TA 当旁白带你冒险，每一步你来选，有分支有结局"
+    },
+    {
+      "id": "gyxBadge",
+      "title": "🏅 我们的成就",
+      "desc": "里程碑自动解锁徽章，还有隐藏成就"
+    },
+    {
+      "id": "gyxWeekly",
+      "title": "🗞️ 我们的周报",
+      "desc": "每周一 TA 出一份你们俩的小报纸：头版、金句、数据、专栏、天气预报"
+    },
+    {
+      "id": "gyxMeme",
+      "title": "🎨 表情包工坊",
+      "desc": "用 TA 的立绘 / 合照配字做表情包，存进表情包库，TA 也会做来斗图"
+    },
+    {
+      "id": "gyxLevel",
+      "title": "📈 我们的等级",
+      "desc": "一起做的每件事都涨经验，升级解锁称号和礼物，把所有玩法串起来"
+    },
+    {
+      "id": "gyxCoach",
+      "title": "🏃 TA 是你的私教",
+      "desc": "拉伸 / 瑜伽 / 燃脂，TA 数节拍念动作给你喝彩，记打卡"
+    },
+    {
+      "id": "gyxDrop",
+      "title": "🍁 随机掉落收藏册",
+      "desc": "屏幕上偶尔飘下 TA 留的小东西，捡起来收进图鉴"
+    },
+    {
+      "id": "gyxGood",
+      "title": "🕯️ 睡前三件好事",
+      "desc": "每晚写三件好事和一件明天期待的事，TA 也写，攒成好事本"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "🔋 省电模式",
+      "desc": "插件体检看谁最吃电，一键让插件后台跑慢一点、动画少一点"
+    },
+    {
+      "id": "gyxPhoneW",
+      "title": "📲 手机桌面小组件",
+      "desc": "把小组件放到真手机桌面：安卓用「谷雨小组件」App，苹果用 Scriptable"
+    },
+    {
+      "id": "gyxReact",
+      "title": "🫶 气泡表情回应",
+      "desc": "长按消息贴表情；TA 看得到，也会偶尔给你的话贴一个"
+    },
+    {
+      "id": "gyxMemo",
+      "title": "📝 TA 的备忘录",
+      "desc": "TA 自己写的便签（会勾掉、改期）和随手画的字符涂鸦"
+    },
+    {
+      "id": "gyxBond",
+      "title": "🫂 相处模式",
+      "desc": "每个 TA 一种相处的样子（健康恋爱 / 举案齐眉 / 青梅竹马 / 欢喜冤家 / 自己写）"
+    },
+    {
+      "id": "gyxSpice",
+      "title": "🧂 风格调料",
+      "desc": "TA 说话的味道一项项勾：幽默、烟火气、情绪浓、群像、主动表达爱、深度共鸣、网感、打字随性"
+    },
+    {
+      "id": "gyxFair",
+      "title": "🛡️ 平视",
+      "desc": "不矮化、不替你编设定、不支配、不暴走、说人话、不叫你「某人」、平等；外加一份「她的真实情况」"
+    },
+    {
+      "id": "gyxLang",
+      "title": "🌐 外语和翻译",
+      "desc": "TA 用自己的语言说话，气泡下面点「译」看中文；你发的也能翻成 TA 的语言"
+    },
+    {
+      "id": "gyxTrpg",
+      "title": "🎲 跑团",
+      "desc": "带骰子的 TRPG，TA 当主持人或者你的队友"
+    },
+    {
+      "id": "gyxWoo",
+      "title": "🎯 反向攻略",
+      "desc": "TA 来攻略你：每天出一招，你决定接不接"
+    },
+    {
+      "id": "gyxDive",
+      "title": "🕹️ 记忆潜行",
+      "desc": "像素小游戏：走进 TA 的记忆里，捡回你们说过的话"
+    },
+    {
+      "id": "gyxHot",
+      "title": "🔥 真实热搜",
+      "desc": "联网拉今天的真实热搜，TA 会挑一条跟你聊"
+    },
+    {
+      "id": "gyxCare",
+      "title": "🍙 反向养成",
+      "desc": "TA 养你：饱腹、心情、精力、清洁，太低了 TA 会来管你"
+    },
+    {
+      "id": "gyxMoodSkin",
+      "title": "🌈 情绪皮肤",
+      "desc": "TA 的心情改变聊天界面：生气发红、难过变灰下雨、开心冒星星、深夜星空"
+    },
+    {
+      "id": "gyxBubble",
+      "title": "🫧 气泡工坊",
+      "desc": "自己做聊天气泡：颜色、圆角、背景图、头像、字号行距；每个角色能用不一样的"
+    },
+    {
+      "id": "gyxStTheme",
+      "title": "🎨 导入酒馆主题",
+      "desc": "把酒馆的美化主题 JSON 拿来给聊天界面用"
+    },
+    {
+      "id": "gyxDayNight",
+      "title": "🌗 日夜主题 + 动态壁纸",
+      "desc": "到点自动切深浅色；会动的壁纸，能跟着天气变"
+    },
+    {
+      "id": "gyxSwipe",
+      "title": "👉 跟手返回",
+      "desc": "从边缘滑动返回时页面跟着手指走；切页淡入不闪白"
+    },
+    {
+      "id": "gyxHandbook",
+      "title": "📒 手帐时间线",
+      "desc": "聊天整理成日 / 周 / 月的手帐，能贴贴纸，TA 会在页边写批注"
+    },
+    {
+      "id": "gyxAxes",
+      "title": "📊 关系四条线",
+      "desc": "信任 / 亲密 / 安心 / 尊重分开记，每次变化都有原因；久不联系会回落"
+    },
+    {
+      "id": "gyxApps",
+      "title": "🧩 AI 小程序",
+      "desc": "说一句想要什么小 App，AI 现写一个装进来；TA 也会给你做"
+    },
+    {
+      "id": "gyxListen",
+      "title": "🎬 听取模式",
+      "desc": "像 galgame 一样一句句播 TA 的话：配音、立绘表情跟着变"
+    },
+    {
+      "id": "gyxShop",
+      "title": "🛍️ 装扮商店",
+      "desc": "用钱包里的钱买头像框、聊天背景、气泡套装；TA 也会买来送你"
+    },
+    {
+      "id": "gyxFish",
+      "title": "🎣 一起钓鱼",
+      "desc": "湖边甩竿、看浮漂收线，攒图鉴；TA 坐旁边也在钓"
+    },
+    {
+      "id": "gyxFest",
+      "title": "🏮 一起过节",
+      "desc": "农历节日自动算；节日当天 TA 写节日卡，还有一个小活动"
+    },
+    {
+      "id": "gyxPlan",
+      "title": "🎁 TA的秘密计划",
+      "desc": "TA 偷偷为你学一样东西，平时漏点破绽，学成了挑一天揭晓"
+    },
+    {
+      "id": "gyxInfl",
+      "title": "🌱 TA被你影响",
+      "desc": "你常聊的东西慢慢变成 TA 的新爱好，有来历、有程度"
+    },
+    {
+      "id": "gyxMis",
+      "title": "📮 现实小任务",
+      "desc": "TA 派真实世界的小任务，你拍照交差，TA 看图回应"
+    },
+    {
+      "id": "gyxStill",
+      "title": "🕯️ 一起安静待着",
+      "desc": "屏幕常亮 + 环境音，TA 在旁边偶尔说一句"
+    },
+    {
+      "id": "gyxRitual",
+      "title": "🔁 我们的小习惯",
+      "desc": "自动认出你们的固定小仪式，哪天缺了 TA 会注意到"
+    },
+    {
+      "id": "gyxPing",
+      "title": "📤 角标和分享",
+      "desc": "桌面图标未读角标；把 TA 的话做成卡片一键分享"
+    },
+    {
+      "id": "gyxReal",
+      "title": "🎭 谁是真的TA",
+      "desc": "三个 TA 同时回答，认出真的那个"
+    },
+    {
+      "id": "gyxSeek",
+      "title": "📍 现实捉迷藏",
+      "desc": "TA 藏在你附近，冷了热了提示你去找"
+    },
+    {
+      "id": "gyxLoop",
+      "title": "🔁 时间循环",
+      "desc": "同一天不停重来，每天一轮，找出打破循环的办法"
+    },
+    {
+      "id": "gyxRoom",
+      "title": "🗝️ 双人密室",
+      "desc": "各看一半线索，靠说话合作逃出去"
+    },
+    {
+      "id": "gyxFate",
+      "title": "🃏 命运卡牌",
+      "desc": "左右滑卡片做决定，四条槽别见底也别爆满"
+    },
+    {
+      "id": "gyxSoup",
+      "title": "🐢 海龟汤",
+      "desc": "TA 出题你猜，你出题 TA 猜，还有关于你们的特别版"
+    },
+    {
+      "id": "gyxShow",
+      "title": "💘 我们的恋综",
+      "desc": "角色们一起上恋综，你是唯一的女嘉宾"
+    },
+    {
+      "id": "gyxCase",
+      "title": "🔍 剧本杀",
+      "desc": "角色们各演一个嫌疑人，你来查案"
+    },
+    {
+      "id": "gyxMoment",
+      "title": "📸 同一秒",
+      "desc": "每天随机一个时刻，你和 TA 同时拍下此刻，两张并排存起来"
+    },
+    {
+      "id": "gyxSeal",
+      "title": "💌 有条件才能拆的信",
+      "desc": "信封上写着什么时候拆——下雨天、睡不着、难过的时候……条件到了才能拆"
+    },
+    {
+      "id": "gyxPast",
+      "title": "📜 TA的往事",
+      "desc": "越亲近越愿意讲以前的事，一章一章解锁"
+    },
+    {
+      "id": "gyxEvolve",
+      "title": "🪴 TA的成长日志",
+      "desc": "TA 因为你慢慢变了，提人设小修改，你同意才写进去"
+    },
+    {
+      "id": "gyxDilemma",
+      "title": "🗳️ TA的人生选择题",
+      "desc": "TA 拿不定主意来问你，你选了 TA 就照做，过几天告诉你结果"
+    },
+    {
+      "id": "gyxScoop",
+      "title": "📰 营销号自己爆料",
+      "desc": "营销号隔一阵自己在主页爆料，被爆的人会来回应"
+    },
+    {
+      "id": "gyxHotList",
+      "title": "🔥 微博热搜榜",
+      "desc": "把标签排行变成微博热搜风格（微博口吻的标题、热度、爆 / 沸 / 热 / 新）"
+    },
+    {
+      "id": "gyxErase",
+      "title": "⌨️ 你打了又删",
+      "desc": "你打了一句又删掉，TA 偶尔会察觉，问你刚才想说什么"
+    },
+    {
+      "id": "gyxRegen",
+      "title": "🔁 你让TA重说了",
+      "desc": "侧滑重新生成多了，TA 偶尔会察觉「你是不是让我重说了」"
+    },
+    {
+      "id": "gyxOnTime",
+      "title": "⏰ 准点群聊",
+      "desc": "每天固定几个时间点，角色们准时在群里开聊，你可以来也可以错过"
+    },
+    {
+      "id": "gyxBox",
+      "title": "📦 TA的旧物箱",
+      "desc": "帮 TA 拆箱子，每件旧东西都有一段故事，你决定它摆在哪"
+    },
+    {
+      "id": "gyxSill",
+      "title": "🪟 窗台来客",
+      "desc": "窗台上放点东西，你不在时会有客人来，留下礼物和纸条"
+    },
+    {
+      "id": "gyxWave",
+      "title": "📡 心电感应光谱",
+      "desc": "TA 藏一个位置给你一句提示，你猜；再换你出题"
+    },
+    {
+      "id": "gyxTapes",
+      "title": "📼 TA的录像带",
+      "desc": "搜关键词翻 TA 的旧录像片段，自己拼出 TA 藏着的事"
+    },
+    {
+      "id": "gyxGen",
+      "title": "⏳ 生成中提示",
+      "desc": "正在生成时弹个小条、能点停止；小手机模式显示在流体云里"
+    },
+    {
+      "id": "gyx3d",
+      "title": "🧊 3D 小人",
+      "desc": "捏 / 图片变 3D / 导入模型，桌面小 TA 和小屋里用"
+    },
+    {
+      "id": "gyx3dPage",
+      "title": "🧊 3D 小人 · 换页面时做反应",
+      "desc": "桌面上的 3D 小 TA：你打开别的页面时 TA 做个动作说句话"
+    },
+    {
+      "id": "gyx3dRoom",
+      "title": "🧊 3D 小屋",
+      "desc": "你们的 3D 房子：层数、外形、屋里摆什么都能自己定，也能让 TA 设计；两个小人在里面走动、互动，TA 自己过日子"
+    },
+    {
+      "id": "gyx3dVoice",
+      "title": "🗣️ 小人的声音",
+      "desc": "给 3D 小人捏声音（音高 / 语速 / 音质 / 音调 / 口音 / 抑扬）和说话方式（语气 / 句尾 / 口头禅）。自带的声音不花钱；也能走你自己接的语音接口"
+    }
+  ],
+  "settings": [
+    {
+      "id": "setPanel-api",
+      "title": "🌟 API 与模型"
+    },
+    {
+      "id": "setPanel-gen",
+      "title": "🎚️ 生成参数"
+    },
+    {
+      "id": "setPanel-interaction",
+      "title": "💬 互动与描写"
+    },
+    {
+      "id": "setPanel-alive",
+      "title": "🫀 活人感"
+    },
+    {
+      "id": "setPanel-auto",
+      "title": "🎛️ 全部开关"
+    },
+    {
+      "id": "setPanel-inject",
+      "title": "🧾 注入内容管理"
+    },
+    {
+      "id": "setPanel-appearance",
+      "title": "🎨 外观与主题"
+    },
+    {
+      "id": "setPanel-notify",
+      "title": "🔔 通知与云端"
+    },
+    {
+      "id": "setPanel-data",
+      "title": "💾 数据备份与恢复"
+    }
+  ],
+  "views": [
+    {
+      "id": "view-home"
+    },
+    {
+      "id": "view-diary",
+      "title": "← 信件与日记"
+    },
+    {
+      "id": "view-theater",
+      "title": "← 🎭 Ta们在做什么"
+    },
+    {
+      "id": "view-novel",
+      "title": "← 我们的故事"
+    },
+    {
+      "id": "view-story-studio",
+      "title": "← 续写"
+    },
+    {
+      "id": "view-tabloid",
+      "title": "← 瓜条来咯"
+    },
+    {
+      "id": "view-anon-forum",
+      "title": "← 匿名论坛"
+    },
+    {
+      "id": "view-chat"
+    },
+    {
+      "id": "view-profile",
+      "title": "←加载中...0 帖子"
+    },
+    {
+      "id": "view-post-detail",
+      "title": "← 帖子"
+    },
+    {
+      "id": "view-following-list",
+      "title": "关注"
+    },
+    {
+      "id": "view-search",
+      "title": "← 搜索:"
+    },
+    {
+      "id": "view-tag",
+      "title": "← 标签:"
+    },
+    {
+      "id": "view-notifications",
+      "title": "通知中心"
+    },
+    {
+      "id": "view-mobile-trends",
+      "title": "话题广场"
+    },
+    {
+      "id": "view-faction-network",
+      "title": "←\n                势力关系网\n                势力总览"
+    },
+    {
+      "id": "view-faction-members",
+      "title": "←\n                \n                势力名称"
+    },
+    {
+      "id": "view-char-relations",
+      "title": "←\n                角色关系\n                ＋ 添加关系"
+    },
+    {
+      "id": "view-faction-overview",
+      "title": "←\n                势力总览"
+    },
+    {
+      "id": "view-character-center",
+      "title": "←角色中心"
+    },
+    {
+      "id": "view-grapevine",
+      "title": "🕸️ 日常\n        背着你发生的事、传开的话、跟进的营销号"
+    },
+    {
+      "id": "view-mini-hub",
+      "title": "小功能"
+    },
+    {
+      "id": "view-settings",
+      "title": "←\n        系统设置"
+    },
+    {
+      "id": "view-memory-hub",
+      "title": "← 🧠 记忆总览"
+    },
+    {
+      "id": "view-ai-enhance",
+      "title": "← 🧩 AI 增强功能"
+    },
+    {
+      "id": "view-worldbook",
+      "title": "← 📚 世界书"
+    },
+    {
+      "id": "view-plugins",
+      "title": "← 🔌 插件"
+    },
+    {
+      "id": "view-presets",
+      "title": "← 🧩 预设"
+    },
+    {
+      "id": "view-watch-together"
+    },
+    {
+      "id": "view-mall"
+    },
+    {
+      "id": "view-feature-page",
+      "title": "🧩"
+    },
+    {
+      "id": "view-real-ledger",
+      "title": "‹ 小功能现实账本"
+    }
+  ]
+}

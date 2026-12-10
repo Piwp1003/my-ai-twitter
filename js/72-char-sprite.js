@@ -74,6 +74,8 @@
     }
     window.gySpriteFaceFromText = faceFromText;
     window.gySpriteData = () => D;
+    window.gySpriteSaveFor = async (id, patch) => {await ready;Object.assign(cfgOf(id),patch);await save();paint(true);};
+    window.gySpriteAddFor = async (id,mood,src) => {await ready;cfgOf(id).sprites.push({id:'s'+Date.now().toString(36),mood,src});await save();paint(true);};
 
     function setFace(id, face, why) {
         if (!face) return;
@@ -228,6 +230,7 @@
             <div class="gysp-tip">生图用的是「小功能 → 📷 角色发图片」里配的画图接口和 TA 的形象词；画出来一般是白底，会自动帮你抠一次底，不满意可以再点「抠底」或自己换图。</div>`;
     }
     window.gySpriteRender = render;
+    window.gySpriteGenerateFor = async (id,mood) => {SEL=String(id);await window.gySpriteGen(mood);};
     window.gySpriteSel = v => { SEL = String(v); render(); };
     window.gySpriteCfg = async function (k, v) { const c = cfgOf(SEL); c[k] = (k === 'on') ? !!v : v; await save(); paint(true); if (k !== 'size' && k !== 'opacity') render(); };
     const uid = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

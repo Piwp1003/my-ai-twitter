@@ -353,11 +353,12 @@ window.renderAnonPosts = function() {
                     <div class="anon-reply-item" style="padding: 10px 0; border-bottom: ${depth === 0 && node.children.length === 0 ? '1px solid #222' : 'none'};" oncontextmenu="showAnonReplyContextMenu(event, '${post.id}', ${node.originalIdx})">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <div>
-                                <span style="font-weight:bold; color:#fff; font-size:13px;">${node.data.anonName}</span> 
+                                <span class="anon-reply-name" style="font-weight:bold; color:var(--anon-reply-name,#fff); font-size:13px;">${node.data.anonName}</span> 
                                 <span style="color:#1d9bf0; font-size:12px; cursor:pointer; margin-left:10px;" onclick="window.triggerAnonReply('${post.id}', '${node.data.id}', '${node.data.anonName}')">💬 回复</span>
                             </div>
                         </div>
-                        <div style="margin-top:4px; color:#ccc; font-size:14px; line-height:1.5;">${typeof renderPlainChatText === 'function' ? renderPlainChatText(node.data.text) : node.data.text}</div>
+                        ${GYPostBilingual.control(node.data,'anon-reply:'+post.id+':'+node.data.id)}
+                        <div class="anon-reply-text" style="margin-top:4px; color:var(--anon-reply-text,#ccc); font-size:14px; line-height:1.5;">${GYPostBilingual.body(node.data,'anon-reply:'+post.id+':'+node.data.id,null,'plain')}</div>
                     </div>
                 `;
                 return nodeHtml + childrenHtml;
@@ -375,12 +376,12 @@ window.renderAnonPosts = function() {
                     <div class="anon-avatar">${post.anonName ? post.anonName[0] : '?'}</div>
                     <div>
                         <div class="anon-name">${post.anonName}</div>
-                        <div class="anon-id">ID: ${post.anonId} · ${timeAgo(post.timestamp)}</div>
+                        <div class="anon-id">ID: ${post.anonId} · ${timeAgo(post.timestamp)}</div>${GYPostBilingual.control(post,'anon:'+post.id)}
                     </div>
                 </div>
                 <button class="anon-action-btn" style="background:transparent; border:none; color:#f91880; font-size:16px; padding:0;" onclick="deleteAnonPost('${post.id}')" title="删除帖子">🗑️</button>
             </div>
-            <div class="anon-body">${typeof renderPlainChatText === 'function' ? renderPlainChatText(post.text) : post.text}</div>
+            <div class="anon-body">${GYPostBilingual.body(post,'anon:'+post.id,null,'plain')}</div>
             <div style="display:flex; gap:10px; margin-top:15px;">
                 <button class="anon-action-btn" onclick="likeAnonPost('${post.id}')">${post.userLiked ? '❤️ 已赞' : '🤍 赞'} ${post.stats.likes || 0}</button>
                 <button class="anon-action-btn" onclick="window.triggerAnonReply('${post.id}', null, '')">💬 评论 ${post.stats.comments || 0}</button>

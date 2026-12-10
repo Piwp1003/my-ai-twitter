@@ -2,9 +2,11 @@
 // 跟 10-comments-npc-forum-reply.js 以及同一组的其它段共用一个全局作用域，index.html 里的加载顺序不能换。
 
 function toggleMainPostLike(postId, event) {
+    postId = String(postId);
     let isTabloid = postId.startsWith('tb_');
     let post = isTabloid ? tabloidPosts.find(p => p.id === postId) : globalPosts.find(p => p.id == postId);
     if (!post) return;
+    if (!post.stats) post.stats = { comments: 0, retweets: 0, likes: 0, views: 0 };
     if (!post.likedBy) post.likedBy = [];
     const pinkLikeSVG = likeSVGFilled;   // v107：命名保留，颜色已交给 CSS（.x-icon.liked 跟主题走）
     // event.currentTarget 只在事件真正派发的过程中才有值：从 setTimeout 里、
@@ -324,7 +326,7 @@ function openFormForEdit(charId) {
 async function deleteCharacter(charId) {
     if (!(await appConfirm('确定要删除这个角色吗？相关的推文也会被全部清理！'))) return;
     myCharacters = myCharacters.filter(c => c.id != charId);
-    globalPosts = globalPosts.filter(p => p.char.id != charId);
+    globalPosts = globalPosts.filter(p => p?.char?.id != charId);
     groupChats.forEach(g => { g.members = g.members.filter(m => m != charId); });
     groupChats = groupChats.filter(g => g.members.length >= 2);
     charRelationships = charRelationships.filter(r => r.fromId != charId && r.toId != charId); // 同步清理关系网中的连线
@@ -642,7 +644,7 @@ async function saveCharacter() {
             if (pendingImportedGreetings) { char.alternateGreetings = pendingImportedGreetings; pendingImportedGreetings = null; }
             char.worldbooks = selectedWbs;
 
-            globalPosts.forEach(p => { if (p.char.id == char.id) { Object.assign(p.char, char); } p.replies.forEach(r => { if (r.char.id == char.id) { Object.assign(r.char, char); } }); });
+            globalPosts.forEach(p => { if (p?.char?.id == char.id) { Object.assign(p.char, char); } (p.replies || []).forEach(r => { if (r?.char?.id == char.id) { Object.assign(r.char, char); } }); });
         }
     } else {
         let newId = Date.now();

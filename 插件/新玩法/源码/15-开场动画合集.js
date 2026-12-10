@@ -25,6 +25,7 @@ function cache() {
 }
 function lib() { if (!window.__gyxIntroLib) { window.__gyxIntroNoAuto = true; try { new Function(EARLY)(); } catch (e) {} window.__gyxIntroNoAuto = false; } return window.__gyxIntroLib; }
 function relib() { delete window.__gyxIntroLib; return lib(); }
+window.gyxIntroCatalog=()=>Object.entries(lib()?.styles||{}).map(([id,v])=>({id,name:v.n}));
 window.gyxIntroOpen = function () {
     const c = getC(), L = lib(); if (!L) return;
     const ids = Object.keys(L.styles), sel = c.styles && c.styles.length ? c.styles : ids, cats = Object.keys(L.cats), cs = c.cats && c.cats.length ? c.cats : cats, src = c.src || { lib: true, custom: true, ta: true, cards: true };

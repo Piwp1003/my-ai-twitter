@@ -1,0 +1,44 @@
+
+.cat-days-page .view-content,.cat-now-page .view-content{padding:24px 19px}
+.cat-days-tools{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:#372f20;margin:0 4px 17px}
+.cat-days-tools button{display:flex;align-items:center;gap:5px;font-size:10px;color:#433927;padding:0}.cat-days-tools .svg{width:14px;height:14px}
+.cat-days-list{display:flex;flex-direction:column;gap:16px}
+.cat-day-card{display:block;position:relative;overflow:hidden;width:100%;text-align:left;padding:21px 20px 18px;background:linear-gradient(135deg,#ffffffe8,#5d4f35b0);border:1px solid white;border-radius:24px;box-shadow:0 4px 16px #372e1f0a}
+.cat-day-card:nth-child(2n){background:linear-gradient(135deg,#ffffffec,#aa946bb5)}
+.cat-day-card-top{display:flex;align-items:center;justify-content:space-between;gap:13px;position:relative;z-index:2}
+.cat-day-card-top>span{font-size:13px;color:#322b1d;line-height:1.7;max-width:75%}
+.cat-day-card-top>small{font-size:8px;color:#433926;border:1px solid #fff9;background:#fff8;padding:4px 7px;border-radius:8px;white-space:nowrap}
+.cat-day-card-count{display:flex;align-items:baseline;gap:9px;margin:24px 0 17px}
+.cat-day-card-count>b{font:200 49px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-2px;color:#3f3524}
+.cat-day-card-count>span{font-size:10px;color:#413725}
+.cat-day-card-foot{display:flex;align-items:flex-end;justify-content:space-between;min-height:30px}
+.cat-day-card-foot>span{font-size:9px;color:#352d1f;letter-spacing:1px}
+.cat-day-card-foot>img{position:absolute;bottom:13px;right:18px;height:69px;width:69px;object-fit:contain;opacity:.8}
+.cat-days-calendar{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:15px;margin-top:20px;border:1px solid white;background:#ffffffa6;border-radius:16px;color:#372f20;font-size:10px}
+.cat-days-calendar .svg{height:15px;width:15px}
+.cat-delete-day{display:block;margin:18px auto 0;padding:4px;font-size:10px;color:#625338}
+.cat-mood-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 23px}
+.cat-mood-choices button{padding:13px 5px;background:#ffffffb8;border:1px solid white;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.cat-mood-choices button>img{width:42px;height:42px;object-fit:contain}
+.cat-mood-choices button>span{font-size:10px;color:#383020}
+.cat-mood-choices button.selected{background:#68593c9c;box-shadow:inset 0 0 0 1px #66573b;border-color:#fff}
+.cat-mood-paper{background:#ffffffbd;border:1px solid white;border-radius:20px;padding:16px 15px;margin:0 0 17px}
+.cat-mood-paper>label{display:block;font-size:9px;color:#3a3121;margin-bottom:15px}
+.cat-mood-paper textarea{width:100%;resize:vertical;min-height:88px;background:transparent;border:0;font-size:12px;line-height:2;color:#30291c;outline:0}
+.cat-mood-paper textarea::placeholder{font-size:11px;color:#383020}
+.cat-cancel-mood{display:block;margin:12px auto 0;padding:4px;font-size:9px;color:#423826}
+.cat-mood-history-head{display:flex;justify-content:space-between;margin:29px 4px 14px;color:#372f20;font-size:10px}
+.cat-mood-history-head small{font-size:9px;color:#3d3423}
+.cat-mood-history{display:flex;flex-direction:column;gap:13px}
+.cat-mood-history article{display:flex;align-items:flex-start;border:1px solid white;background:#ffffffc2;border-radius:20px;padding:15px 12px}
+.cat-mood-history article>button:first-child{display:flex;align-items:flex-start;gap:13px;flex:1;min-width:0;padding:0;text-align:left}
+.cat-mood-history article>button:first-child>img{width:42px;height:42px;object-fit:contain;flex-shrink:0}
+.cat-mood-history article>button:first-child>div{min-width:0}
+.cat-mood-history h3{font-size:11px;color:#322b1d;font-weight:400;margin-bottom:7px}
+.cat-mood-history p{font-size:11px;color:#362e1f;line-height:1.9;overflow-wrap:anywhere}
+.cat-mood-history time{display:block;font-size:8px;color:#3e3524;margin-top:10px}
+.cat-mood-history article>button:last-child{padding:0 2px;color:#493e2a;font-size:14px}
+@media(max-width:350px){.cat-days-page .view-content,.cat-now-page .view-content{padding:20px 15px}.cat-day-card{padding:19px 16px 16px;border-radius:21px}.cat-day-card-count>b{font-size:44px}.cat-mood-choices{gap:6px}.cat-mood-choices button{border-radius:15px;padding:12px 3px}.cat-mood-choices button>img{height:35px;width:35px}.cat-mood-choices button>span{font-size:9px}}
+
+
+.cat-mood-paper textarea{resize:none}

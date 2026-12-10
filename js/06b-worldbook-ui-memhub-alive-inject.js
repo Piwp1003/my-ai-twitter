@@ -491,7 +491,7 @@ function saveMemoryHubIntervals(quiet) {
     const stKeepEl = document.getElementById('memHubStatusKeep');
     if (stKeepEl && stKeepEl.value !== '') {
         statusLogKeepDays = gyNum(stKeepEl.value, 60);
-        (myCharacters || []).forEach(c => { if (typeof gyStatusLogTrim === 'function') gyStatusLogTrim(c); });
+        // 只保存以后采用的策略；现有记录由记忆之书的「整理」明确确认后删除。
     }
     // 🎭 小剧场保留条数：0 ＝ 不限（默认）。跟日程一样，改小了不会立刻删，下次写入新记录时才裁。
     const thKeepEl = document.getElementById('memHubTheaterKeep');

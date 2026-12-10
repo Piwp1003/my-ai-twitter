@@ -1,0 +1,328 @@
+{
+  "groups": {
+    "memories": [
+      [
+        "anniv",
+        "纪念日惊喜",
+        "纪念日",
+        "star"
+      ],
+      [
+        "birthday",
+        "给 TA 过生日",
+        "纪念日",
+        "star"
+      ],
+      [
+        "festival",
+        "一起过节",
+        "纪念日",
+        "sun"
+      ],
+      [
+        "handbook",
+        "手帐时间线",
+        "记录",
+        "book"
+      ],
+      [
+        "weekly",
+        "我们的周报",
+        "回顾",
+        "book"
+      ],
+      [
+        "timeMachine",
+        "时光机",
+        "回顾",
+        "time"
+      ],
+      [
+        "sealed",
+        "有条件才能拆的信",
+        "收藏",
+        "mail"
+      ],
+      [
+        "capsule",
+        "时间胶囊",
+        "收藏",
+        "time"
+      ],
+      [
+        "bottle",
+        "漂流瓶",
+        "收藏",
+        "mail"
+      ],
+      [
+        "exchange",
+        "交换日记本",
+        "记录",
+        "book"
+      ]
+    ],
+    "daily": [
+      [
+        "dailyQuestion",
+        "每日一问",
+        "问答",
+        "sun"
+      ],
+      [
+        "askBox",
+        "提问箱",
+        "问答",
+        "mail"
+      ],
+      [
+        "bookkeeping",
+        "一起记账",
+        "账本",
+        "book"
+      ],
+      [
+        "realLedger",
+        "现实账本",
+        "账本",
+        "book"
+      ],
+      [
+        "savings",
+        "一起存钱罐",
+        "账本",
+        "star"
+      ]
+    ],
+    "together": [
+      [
+        "ritual",
+        "我们的小习惯",
+        "心愿约定",
+        "time"
+      ],
+      [
+        "promise",
+        "小约定",
+        "心愿约定",
+        "book"
+      ],
+      [
+        "coupon",
+        "兑换券",
+        "心愿约定",
+        "mail"
+      ],
+      [
+        "approval",
+        "恋爱审批",
+        "心愿约定",
+        "book"
+      ],
+      [
+        "wish",
+        "愿望清单",
+        "心愿约定",
+        "star"
+      ],
+      [
+        "hundred",
+        "一百件小事",
+        "心愿约定",
+        "book"
+      ],
+      [
+        "walk",
+        "陪你散步",
+        "一起做",
+        "sun"
+      ],
+      [
+        "cook",
+        "一起做饭",
+        "一起做",
+        "sun"
+      ],
+      [
+        "coach",
+        "TA 是你的私教",
+        "一起做",
+        "wave"
+      ],
+      [
+        "trip",
+        "一起旅行",
+        "一起做",
+        "photo"
+      ],
+      [
+        "mission",
+        "现实小任务",
+        "一起做",
+        "photo"
+      ],
+      [
+        "coax",
+        "轮到你哄TA",
+        "贴贴",
+        "heart"
+      ],
+      [
+        "makeup",
+        "吵架和好",
+        "贴贴",
+        "heart"
+      ]
+    ]
+  },
+  "routes": {
+    "anniv": [
+      "gyxAnniv",
+      "gyxAnnivOpen",
+      "gyxAnOv"
+    ],
+    "birthday": [
+      "gyxBday",
+      "gyxBdayOpen",
+      "gyxBdPl"
+    ],
+    "festival": [
+      "gyxFest",
+      "gyxFestOpen",
+      "gyxFeOv"
+    ],
+    "handbook": [
+      "gyxHandbook",
+      "gyxHandbookOpen",
+      "gyxHbOv"
+    ],
+    "weekly": [
+      "gyxWeekly",
+      "gyxWeeklyOpen",
+      "gyxWeeklyOv"
+    ],
+    "timeMachine": [
+      "gyxTime",
+      "gyxTimeOpen",
+      "gyxTmOv"
+    ],
+    "sealed": [
+      "gyxSeal",
+      "gyxSealOpen",
+      "gyxSealOv"
+    ],
+    "capsule": [
+      "gyxCapsule",
+      "gyxCapsuleOpen",
+      "gyxCpOv",
+      []
+    ],
+    "bottle": [
+      "gyxBottle",
+      "gyxBottleOpen",
+      "gyxBtlOv",
+      []
+    ],
+    "exchange": [
+      "gyxJournal",
+      "gyxJournalOpen",
+      "gyxJnOv"
+    ],
+    "dailyQuestion": [
+      "gyxDaily",
+      "gyxDailyOpen",
+      "gyxDyOv"
+    ],
+    "askBox": [
+      "gyxAskBox",
+      "gyxAskBoxOpen",
+      "gyxAbOv"
+    ],
+    "bookkeeping": [
+      "gyxBook",
+      "gyxBookOpen",
+      "gyxBkOv",
+      []
+    ],
+    "realLedger": [
+      "real-ledger",
+      "gyRealLedgerInSpace",
+      "view-real-ledger",
+      []
+    ],
+    "savings": [
+      "gyxJar",
+      "gyxJarOpen",
+      "gyxJrOv",
+      []
+    ],
+    "ritual": [
+      "gyxRitual",
+      "gyxRitOpen",
+      "gyxRitOv"
+    ],
+    "promise": [
+      "gyxPromise",
+      "gyxPromiseOpen",
+      "gyxPrOv",
+      []
+    ],
+    "coupon": [
+      "gyxCoupon",
+      "gyxCouponOpen",
+      "gyxCoupOv"
+    ],
+    "approval": [
+      "gyxOA",
+      "gyxOAOpen",
+      "gyxOAOv"
+    ],
+    "wish": [
+      "gyxWish",
+      "gyxWishOpen",
+      "gyxWsOv"
+    ],
+    "hundred": [
+      "gyx100",
+      "gyx100Open",
+      "gyx100Ov",
+      []
+    ],
+    "walk": [
+      "gyxWalk",
+      "gyxWalkOpen",
+      "gyxWalkOv"
+    ],
+    "cook": [
+      "gyxCook",
+      "gyxCookOpen",
+      "gyxCkOv"
+    ],
+    "coach": [
+      "gyxCoach",
+      "gyxCoachOpen",
+      "gyxCoOv"
+    ],
+    "trip": [
+      "gyxTrip",
+      "gyxTripOpen",
+      "gyxTpOv",
+      []
+    ],
+    "mission": [
+      "gyxMis",
+      "gyxMisOpen",
+      "gyxMisOv"
+    ],
+    "coax": [
+      "gyxCoax",
+      "gyxCoaxOpen",
+      "gyxCoaxOv"
+    ],
+    "makeup": [
+      "gyxMakeup",
+      "gyxMakeupOpen",
+      "gyxMkOv"
+    ]
+  }
+}

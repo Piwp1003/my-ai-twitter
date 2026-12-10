@@ -1569,6 +1569,7 @@ body.dark-theme .gynow-av{background:#2f3336;color:#e7e9ea;}
             await loadExt(); render(true);
         }, s * 1000);
     }
+    window.gyNowLive = { read: () => { tabNow(); return window.__gyNowSnapshot; }, refresh: async () => { await loadCfg(); await loadExt(); } };
     window.gynowSetSec = async function (v) {
         nowCfg.sec = Math.max(0, gyNum(v, 0));
         await saveCfg(); armTimer(); render();
@@ -1627,6 +1628,7 @@ body.dark-theme .gynow-av{background:#2f3336;color:#e7e9ea;}
         const todayCalls = cost && cost.today ? (cost.today.calls || 0) : 0;
 
         const snaps = cs.map(snap);
+        window.__gyNowSnapshot = {people:snaps, sec:nowCfg.sec, autoN, autoAll, heldN, todayCalls};
         const allMiss = [...new Set(snaps.reduce((a, s) => a.concat(s.miss), []))];
 
         const cards = snaps.map(o => {

@@ -1,0 +1,40 @@
+/* Original SVG artwork for the phone preview. No downloaded icon pack. */
+const phoneAppColors={chat:'#25ad67',feed:'#2784ec',diary:'#bc835d',characters:'#8d73cf',today:'#e6a13f',calendar:'#e76b69',music:'#e76879',beauty:'#887be0',wechat:'#25b36e',imsg:'#34b96e',bubble:'#d885b1',red:'#e75b6a',douban:'#45a66c',douyin:'#555a6e',community:'#7580dd',photos:'#d99b46',film:'#7c82c8',reading:'#b58c64',map:'#519a83',mall:'#d59078',wallet:'#5f93b5',mini:'#668fca',memory:'#ac8bc6',forum:'#7b96b8',anon:'#8598af',gossip:'#c89853',kit:'#a18469',days:'#cf8d9b',relations:'#bf879e',now:'#e3aa4b',emoji:'#d8aa47',notifications:'#d67c78',settings:'#8996a6',lock:'#8b9ca5'};
+function phoneAppGlyph(id,fallback){
+const p={
+chat:'<path d="M7 5h10a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4h-7l-5 3v-4a4 4 0 0 1-2-3V9a4 4 0 0 1 4-4Z"/><path d="M8 10h8M8 14h5"/>',
+feed:'<path d="M5 4h14v16H5zM9 8h6M9 12h6M9 16h3"/>',
+diary:'<path d="M6 3h12v18H6zM6 7H4M6 12H4M6 17H4M10 8h4M10 12h4"/><path d="m11 17 1 1 3-3"/>',
+characters:'<circle cx="12" cy="9" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M3 8V4h4M17 4h4v4"/>',
+today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1"/>',
+calendar:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/><text x="12" y="18" text-anchor="middle" fill="currentColor" stroke="none" font-size="8" font-family="Arial" font-weight="600">09</text>',
+music:'<circle cx="12" cy="12" r="9"/><path d="M10 15V7l7-1v8"/><ellipse cx="8" cy="16" rx="2" ry="1.6"/><ellipse cx="15" cy="15" rx="2" ry="1.6"/>',
+beauty:'<path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/><path d="m19 3 .6 1.4L21 5l-1.4.6L19 7l-.6-1.4L17 5l1.4-.6Z"/>',
+wechat:'<path d="M14 14c-1 .7-2.4 1-4 1H7l-3 2v-4a6 6 0 1 1 12-5"/><path d="M14 9h3a5 5 0 0 1 3 9l1 3-4-2h-3a5 5 0 0 1 0-10Z"/><path d="M7 8h.1M11 8h.1M14 14h.1M18 14h.1"/>',
+imsg:'<path d="M4 6h16v12H9l-5 3Z"/><path d="M8 10h8M8 14h5"/>',
+bubble:'<circle cx="10" cy="10" r="7"/><circle cx="18" cy="18" r="3"/><path d="M7 10h6M10 7v6"/>',
+red:'<path d="M3 5c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 1-3-1-5-2-9-1ZM12 7v14M6 9l3 1M15 10l3-1"/>',
+douban:'<path d="M5 4h14M7 8h10v7H7zM4 21h16M8 17l2 4M16 17l-2 4"/>',
+douyin:'<path d="M13 4v12a4 4 0 1 1-4-4M13 4c1 4 3 5 7 5"/><path d="M16 5c1 2 2 3 4 3" opacity=".4"/>',
+community:'<path d="M4 4h16v13H10l-6 4Z"/><circle cx="9" cy="9" r="1.5"/><circle cx="16" cy="9" r="1.5"/><path d="M7 14q2-3 4 0M14 14q2-3 4 0"/>',
+photos:'<path d="M12 12C3 13 3 3 9 5c2 1 3 4 3 7ZM12 12C11 3 21 3 19 9c-1 2-4 3-7 3ZM12 12c9-1 9 9 3 7-2-1-3-4-3-7ZM12 12c1 9-9 9-7 3 1-2 4-3 7-3Z"/>',
+film:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M7 5l3 5M14 5l3 5"/><path d="m10 13 5 3-5 3Z"/>',
+reading:'<path d="M4 4h7a4 4 0 0 1 4 4v13a4 4 0 0 0-4-2H4ZM15 8h5v13h-5M7 8h4M7 12h4"/>',
+map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15"/><circle cx="15" cy="11" r="2"/>',
+mall:'<path d="M5 8h14l2 13H3ZM8 8V6a4 4 0 0 1 8 0v2"/><path d="M9 14q3 3 6 0"/>',
+wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18M16 13h5v4h-5ZM6 5V3h11"/>',
+mini:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
+memory:'<path d="M5 4h14v17H5ZM8 4V2M16 4V2M8 21v1M16 21v1M9 9h6M9 13h6"/><path d="m9 17 2-1 2 1"/>',
+forum:'<path d="M4 4h16v13H9l-5 4ZM8 8h8M8 12h5"/>',
+anon:'<path d="M3 9h18l-2 8-7-2-7 2ZM8 9V6h8v3"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/>',
+gossip:'<path d="M4 5h16v15H4ZM8 9h8M8 13h4M8 17h6"/><path d="M2 8v13h15"/>',
+kit:'<rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V3h8v4M3 12h18M10 12v3h4v-3"/>',
+days:'<path d="M4 6h16v15H4ZM8 3v5M16 3v5"/><path d="M12 18c-7-4-3-9 0-5 3-4 7 1 0 5Z"/>',
+relations:'<circle cx="7" cy="8" r="3"/><circle cx="17" cy="8" r="3"/><path d="M2 21v-2a5 5 0 0 1 9-3M22 21v-2a5 5 0 0 0-9-3M10 20h4"/>',
+now:'<path d="M12 3v2M3 12h2M19 12h2M5 5l2 2M17 7l2-2"/><path d="M4 18h16M7 18a5 5 0 0 1 10 0M8 22h8"/>',
+emoji:'<circle cx="12" cy="12" r="9"/><path d="M8 9h.1M16 9h.1M7 14q5 6 10 0"/>',
+notifications:'<path d="M5 17h14l-2-4V9a5 5 0 0 0-10 0v4ZM9 21h6M12 2v2"/>',
+settings:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+lock:'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 14v3"/>'
+};return '<svg class="phone-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(p[id]||p.mini)+'</svg>'}
+

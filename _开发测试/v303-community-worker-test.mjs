@@ -16,12 +16,12 @@ const s1 = await call('/ap/send', { text: '你好，我是 A' }, a.token); ck('�
 // 视频：切 3 块
 const raw = Buffer.alloc(2500000, 7); const b64 = raw.toString('base64'); const parts = []; for (let i = 0; i < b64.length; i += 1400000) parts.push(b64.slice(i, i + 1400000));
 const big = await call('/fv/begin', { mime: 'video/mp4', size: 6 * 1048576, parts: 5 }, a.token); ck('视频超过群主设的上限（5MB）：拒绝', !big.ok && /5 MB/.test(big.err), JSON.stringify(big));
-const vb = await call('/fv/begin', { mime: 'video/mp4', size: raw.length, parts: parts.length }, a.token); ck('等审核的人能开始传视频', vb.ok && /^v/.test(vb.id), JSON.stringify(vb));
+const vb = await call('/fv/begin', { mime: 'video/mp4', size: raw.length, parts: parts.length }, a.token); ck('等审核的人能开始传视频', vb.ok && /^av/.test(vb.id), JSON.stringify(vb));
 const early = await call('/fv/done', { id: vb.id }, a.token); ck('没传完不能 done', !early.ok);
 const other = await call('/fv/part', { id: vb.id, i: 0, data: parts[0] }, b.token); ck('别人不能往我的视频里塞', !other.ok);
 for (let i = 0; i < parts.length; i++) await call('/fv/part', { id: vb.id, i, data: parts[i] }, a.token);
 const vd = await call('/fv/done', { id: vb.id }, a.token); ck('传完 done', vd.ok, JSON.stringify(vd));
-const g = await fetch(B + '/f/' + vb.id); const gb = Buffer.from(await g.arrayBuffer()); ck('GET /f/<视频> 拼回原样', g.status === 200 && g.headers.get('content-type') === 'video/mp4' && gb.equals(raw), g.status + ' ' + gb.length);
+const g = await fetch(B + '/f/' + vb.id, {headers:{'X-Gy-Token':own.token}}); const gb = Buffer.from(await g.arrayBuffer()); ck('管理员读取的视频拼回原样', g.status === 200 && g.headers.get('content-type') === 'video/mp4' && gb.equals(raw), g.status + ' ' + gb.length);
 ck('审核处发视频', (await call('/ap/send', { img: vb.id, text: '' }, a.token)).ok);
 ck('等审核的人看不了别人的审核处', !(await call('/ap/msgs?u=' + b.id, null, a.token)).ok);
 const am = await call('/ap/msgs', null, a.token); ck('自己的审核处：两条 + 群主写的欢迎话', am.ok && am.msgs.length === 2 && /欢迎/.test(am.intro) && am.vidMax === 5, JSON.stringify(am).slice(0, 300));

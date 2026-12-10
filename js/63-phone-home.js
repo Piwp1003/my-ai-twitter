@@ -40,11 +40,14 @@
         wall: null, wallColor: null
     });
     let C = DEF();
-    let cur = 0;                 // 现在在第几页
+    let cur = -1;                // -1 是角色卡；应用页仍使用原来的索引
     let locked = false;
     let q = '';                  // 资源库搜索
     const store = () => G().store;
     async function save() { try { if (store()) await store().setItem('cfg', C); } catch (e) {} }
+    // 主题仅使用桌面设置；不复制角色、聊天、钱包等业务数据。
+    window.gyPmDesktopConfig = () => C;
+    window.gyPmDesktopSave = save;
     window.gyPmXOn = () => C.xMerge !== false;
     window.gyPmMfEach = () => C.mfEach !== false;
     window.gyPmXTheme = () => C.xTheme === 'black' ? 'black' : 'blue';
@@ -179,10 +182,10 @@
         const svg = G().svg;
         let badge = '';
         // 🐦 聊天并进推特（256）：开着时「聊天」图标不单独出现，未读挂在「推特」上
-        if (k === 'chat' && C.xMerge !== false && where !== 'lib') return '';
+        if (k === 'chat' && C.xMerge !== false && where === 'page') return '';
         if (k === 'chat' || (k === 'home' && C.xMerge !== false)) { const n = G().unread ? G().unread() : 0; if (n) badge = `<span class="pm-badge">${n > 99 ? '99+' : n}</span>`; }
         if (k === 'notif') { let n = 0; try { n = unreadNotifs || 0; } catch (e) {} if (n) badge = `<span class="pm-badge">${n > 99 ? '99+' : n}</span>`; }
-        const img = C.imgs[k];
+        const img = C.imgs[k] || (window.gyPmCatIcon && window.gyPmCatIcon(k));
         const bg = C.colors[k] || (C.style === 'hand' ? a[3] : '');
         const fg = bg && isDark(bg) ? ';color:#fff' : (bg ? ';color:#111' : '');
         const inner = img ? `<img src="${img}" alt="">` : String(a[2]).startsWith('e:') ? `<span class="pm-emo">${esc(String(a[2]).slice(2))}</span>` : svg(a[2], 1.6);
@@ -420,10 +423,12 @@
         try { if (syncMinis()) save(); } catch (e) {}
         applyPrefs();
         M = mt(); if (norm(C, M)) save();
+        if (window.gyPmCatFit && window.gyPmCatFit(C, M, {layout, firstFree, spotFor, isW, rectOf, cellR})) save();
         const flip = flipNext ? new Map([...home.querySelectorAll('.pm-page .pm-item[data-id]')].map(e => [e.dataset.id, e.getBoundingClientRect()])) : null; flipNext = false;
         const keepX = (() => { const el = home.querySelector('.pm-pages'); return el ? el.scrollLeft : null; })();
         const keepY = [...home.querySelectorAll('.pm-page')].map(e => e.scrollTop);
         home.classList.toggle('has-wall', !!C.wall);
+        home.classList.toggle('cat-color-wall', !!C.wallColor);
         home.style.background = ''; home.style.backgroundImage = '';
         home.classList.toggle('dark-wall', !C.wall && /#1c1c1e|#000000|#2c2c2e/.test(C.wallColor || ''));
         const pgH = pg => { const r = pg.reduce((a, it) => isW(it) ? Math.max(a, (it.g.y + it.g.h) * M.W) : Math.max(a, (it.y + 1) * (M.rh + M.gy)), 0); return Math.ceil(r + 16); };
@@ -431,15 +436,15 @@
         const nP = C.pages.length;
         home.innerHTML = `${wallHtml(C.wall, C.wallColor, C.wallBlur, null, 'home')}<div class="pm-sb">${G().sbHtml ? G().sbHtml() : ''}</div>
             <div class="pm-editbar"><span class="add" onclick="gyPmAddWidget()" title="加小组件">＋</span><span class="lib" onclick="gyPmLibrary()">资源库</span><span class="done" onclick="gyPmEdit(false)">完成</span></div>
-            <div class="pm-pages">${pages}</div>
-            <div class="pm-pg">${Array.from({ length: nP }, (_, i) => `<i class="${i === cur ? 'on' : ''}" onclick="gyPmPage(${i})"></i>`).join('')}<i class="newpg" onclick="gyPmNewPage()" title="加一页">＋</i></div>
+            <div class="pm-pages">${window.gyPmCatRole ? window.gyPmCatRole(C) : '<div class="pm-page pm-cat-role"></div>'}${pages}</div>
+            <div class="pm-pg"><i class="${cur === -1 ? 'on' : ''}" onclick="gyPmPage(-1)" title="角色卡"></i>${Array.from({ length: nP }, (_, i) => `<i class="${i === cur ? 'on' : ''}" onclick="gyPmPage(${i})"></i>`).join('')}<i class="newpg" onclick="gyPmNewPage()" title="加一页">＋</i></div>
             <div class="pm-dock" data-where="dockbox">${C.dock.map((k, i) => iconHtml(k, 'dock', 0, i)).join('')}</div>
             ${locked ? lockHtml() : ''}`;
         const box = home.querySelector('.pm-pages');
         if (box) {
-            box.scrollLeft = keepX != null ? keepX : cur * box.clientWidth;
+            box.scrollLeft = keepX != null ? keepX : (cur + 1) * box.clientWidth;
             [...home.querySelectorAll('.pm-page')].forEach((e, i) => { if (keepY[i]) e.scrollTop = keepY[i]; });
-            box.onscroll = () => { const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)); if (n !== cur) { cur = n; home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur)); } };
+            box.onscroll = () => { const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) - 1; if (n !== cur) { cur = n; home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur + 1)); } };
         }
         home.scrollTop = 0; home.scrollLeft = 0;   // 桌面本身不许被「滚」走（overflow:hidden 的元素也能被代码滚动）
         if (!home.__pmBound) { home.__pmBound = true; bind(home); home.addEventListener('scroll', () => { if (home.scrollTop || home.scrollLeft) { home.scrollTop = 0; home.scrollLeft = 0; } }); }
@@ -451,6 +456,7 @@
             try { el.animate([{ transform: `translate(${dx}px,${dy}px)`, width: a.width !== b.width ? a.width + 'px' : undefined }, { transform: 'none' }].map(k => { if (k.width === undefined) delete k.width; return k; }), { duration: 280, easing: 'cubic-bezier(.2,.85,.25,1)' }); } catch (e) {}
         });
         tilt();
+        if (window.gyPmCatDecorate) window.gyPmCatDecorate(home);
     };
     let flipNext = false;
     // 🖼 壁纸一层（单独一层才能做 3D 视差、景深模糊、实况/视频）
@@ -476,7 +482,7 @@
     const render = () => window.gyPmHomeRender();
     window.gyPmPage = function (n) {
         const box = document.querySelector('#gyPmHome .pm-pages'); if (!box) return;
-        cur = n; box.scrollTo({ left: n * box.clientWidth, behavior: 'smooth' });
+        cur = n; box.scrollTo({ left: (n + 1) * box.clientWidth, behavior: 'smooth' });
     };
     window.gyPmNewPage = function () { C.pages.push([]); save(); cur = C.pages.length - 1; render(); window.gyPmPage(cur); window.gyPmEdit(true); };
 
@@ -505,8 +511,9 @@
         let ns = []; try { ns = (globalNotifications || []).filter(n => n && !n.read).slice(0, 4); } catch (e) {}
         const lw = C.lockWall || (!C.lockColor && C.wall), lc = C.lockColor || (!C.lockWall && C.wallColor);
         const fg = C.lockDepth !== false && C.lockFg ? C.lockFg : null;
-        return `<div class="pm-lock${lw || /#1c1c1e|#000000|#2c2c2e/.test(lc || '') ? ' has-wall' : ''}${fg ? ' depth' : ''}">
+        return `<div class="pm-lock${lw || /#1c1c1e|#000000|#2c2c2e/.test(lc || '') ? ' has-wall' : ''}${!lw && !lc ? ' cat-default-lock' : ''}${fg ? ' depth' : ''}">
             ${wallHtml(lw, lc, C.lockBlur, null, 'lock')}
+            ${!lw && !lc ? '<div class="lk-cat-art" aria-hidden="true"></div>' : ''}
             <div class="pm-sb">${G().sbHtml ? G().sbHtml() : ''}</div>
             <div class="lk-d pm-hf">${d.getMonth() + 1}月${d.getDate()}日 星期${wk}</div>
             <div class="lk-t pm-hf">${pad(d.getHours())}:${pad(d.getMinutes())}</div>${fg ? `<div class="pm-fg${C.p3d ? ' p3d' : ''}" style="background-image:url('${fg}')"></div>` : ''}
@@ -567,7 +574,8 @@
         if (!D.ghost) return null;
         const el = document.elementFromPoint(px, py), pgEl = el && el.closest('#gyPmHome .pm-page');
         if (!pgEl) return null;
-        const grid = pgEl.querySelector('.pm-grid'), r = grid.getBoundingClientRect(), m = M || mt();
+        const grid = pgEl.querySelector('.pm-grid'); if (!grid) return null;
+        const r = grid.getBoundingClientRect(), m = M || mt();
         const it = srcItem(); if (!it) return null;
         const gl = parseFloat(D.ghost.style.left), gt = parseFloat(D.ghost.style.top);
         if (isW(it)) {
@@ -629,7 +637,7 @@
         const clear = () => { clearTimeout(D.t); D.t = null; };
         home.onpointerdown = e => {
             if (locked || e.button === 2) return;
-            if (e.target.closest('.pm-editbar,.pm-pg,.pm-lib-s,input,textarea,[data-mc],[data-todo],[data-todoadd],.pm-sb,.pm-txe')) return;
+            if (e.target.closest('.pm-cat-role,.pm-editbar,.pm-pg,.pm-lib-s,input,textarea,[data-mc],[data-todo],[data-todoadd],.pm-sb,.pm-txe')) return;
             D.sx = e.clientX; D.sy = e.clientY; D.drag = false;
             D.src = e.target.closest('.pm-item');
             if (!editing) { clear(); D.t = setTimeout(() => { suppress = true; window.gyPmEdit(true); }, 520); return; }
@@ -1061,7 +1069,7 @@
     const AWV = {};   // 挑小组件时选中的款式
     window.gyPmAWV = function (k, v) { AWV[k] = v; document.querySelectorAll(`#gyPmSheet .pm-wg-card[data-k="${k}"] .pvv`).forEach(e => e.classList.toggle('on', e.getAttribute('onclick').includes(`'${v}'`))); };
     window.gyPmAddW = function (k, z) {
-        const p = Math.min(cur, C.pages.length - 1);
+        const p = Math.max(0, Math.min(cur, C.pages.length - 1));
         const it = { id: uid(), t: 'w', k, size: z, d: AWV[k] ? { v: AWV[k] } : {} }, [nw, nh] = nom(z);
         const f = spotFor(C.pages[p], nw, nh); it.g = { x: f.x, y: f.y, w: nw, h: nh };
         C.pages[p].push(it); layout(C.pages[p]); flipNext = true; save(); G().closeSheet(); render();
@@ -1174,7 +1182,7 @@
     }
     function calHtml() {
         const now = new Date(), tk = dkey(now.getFullYear(), now.getMonth(), now.getDate());
-        const first = new Date(CAL.y, CAL.m, 1).getDay(), days = new Date(CAL.y, CAL.m + 1, 0).getDate();
+        const first = (new Date(CAL.y, CAL.m, 1).getDay() + 6) % 7, days = new Date(CAL.y, CAL.m + 1, 0).getDate();
         let cells = '';
         for (let i = 0; i < first; i++) cells += '<span></span>';
         for (let d = 1; d <= days; d++) {
@@ -1190,9 +1198,10 @@
             ...x.diaries.map(t => `<div class="ev"><i class="d"></i><div><b>《${esc(t)}》</b><span>那天写的日记</span></div></div>`)
         ];
         return `<div class="pmc">
-            <div class="pmc-hd"><div><em>${CAL.y}年</em><b>${CAL.m + 1}月</b></div><span class="nav"><i onclick="gyPmCalMove(-1)">‹</i><i class="t" onclick="gyPmCalMove(0)">今天</i><i onclick="gyPmCalMove(1)">›</i></span></div>
-            <div class="pmc-wk">${'日一二三四五六'.split('').map(x => `<span>${x}</span>`).join('')}</div>
-            <div class="pmc-grid">${cells}</div>
+            <div class="pmc-heading"><small>${CAL.y} / CALENDAR</small><h1>${CAL.m + 1}月的小日子</h1></div>
+            <div class="pmc-hd"><span class="nav"><i onclick="gyPmCalMove(-1)">‹</i><em>${CAL.y}年 ${CAL.m + 1}月</em><i onclick="gyPmCalMove(1)">›</i></span><span class="nav"><i class="t" onclick="gyPmCalMove(0)">今天</i></span></div>
+            <div class="pmc-month"><div class="pmc-wk">${'一二三四五六日'.split('').map(x => `<span>${x}</span>`).join('')}</div>
+            <div class="pmc-grid">${cells}</div></div>
             <div class="pmc-lg"><span><i class="a"></i>我的日程</span><span><i class="b"></i>纪念日</span><span><i class="c"></i>生日</span><span><i class="d"></i>日记</span>${window.gyPeriodOpen ? '<span onclick="gyPeriodOpen()" style="cursor:pointer;color:#e5566f">🩸 经期记录 ›</span>' : ''}</div>
             <div class="pmc-day"><h5>${dd.getMonth() + 1}月${dd.getDate()}日 星期${WK[dd.getDay()]}${k === tk ? ' · 今天' : ''}</h5>
                 ${(window.gyPeriodDayRow ? window.gyPeriodDayRow(k) : '')}${rows.length ? rows.join('') : (window.gyPeriodDayRow && window.gyPeriodDayRow(k) ? '' : '<div class="none">这一天什么都没有</div>')}

@@ -3,7 +3,7 @@ if (window.__gyxWake) return; window.__gyxWake = 1;
 X.feat('gyxWake', { n: '⏰ 叫醒与哄睡', desc: 'TA 按时叫你起床（赖床会一遍遍叫）；睡前讲故事、配雨声白噪音' });
 const S = X.store('wake');
 let D = { alarms: [], sleep: { noise: 'rain', min: 30, vol: .35, kind: 'fairy' }, stories: [] };   // alarm {id, at:'07:30', days:[1..7] | [], on, who, last}
-let RING = null, NOISE = null;
+let RING = null, NOISE = null, SLEEPRUN = null;
 async function wakeLine(c, n) {
     if (X.bailu()) return X.cards(['叫醒', '早安', '聊天'], c, 1)[0] || ['起床啦，太阳晒屁股了。', '再不起我就要进来掀被子了。', '起来吧，我陪你。'][Math.min(2, n)];
     const t = await X.ask(`${X.who(c)}\n现在是早上 ${new Date().toTimeString().slice(0, 5)}，你在叫她起床，${n ? `这是第 ${n + 1} 次叫了，她还在赖床` : '她的闹钟刚响'}。说一句叫她起床的话（口语，一两句，${n ? '越叫越急 / 越无奈 / 越想笑，按你的性格' : '温柔一点'}），不要动作描写。只输出这句话。`);
@@ -12,17 +12,23 @@ async function wakeLine(c, n) {
 async function ring(al) {
     if (RING) return; const c = X.char(al.who) || X.cur(); if (!c) return;
     RING = { al, c, n: 0 };
+    if(window.gyMorningWakePopup) window.gyMorningWakePopup({al,c});
+    else {
     const ov = document.createElement('div'); ov.id = 'gyxWkOv';
     let av = ''; try { av = getAvatarHTML(c, 120); } catch (e) {}
     ov.innerHTML = `<div class="wk-bg"></div><div class="wk-c"><div class="wk-t">${new Date().toTimeString().slice(0, 5)}</div><div class="wk-av">${av}</div><div class="wk-n">${X.esc(X.name(c))}</div><div class="wk-s" id="gyxWkS">……</div>
         <div class="wk-bt"><button onclick="gyxWakeSnooze()">再睡 5 分钟</button><button class="up" onclick="gyxWakeUp()">起来了</button></div></div>`;
     document.body.appendChild(ov);
-    const say = async () => { if (!RING) return; const t = await wakeLine(c, RING.n); const e = document.getElementById('gyxWkS'); if (e) e.textContent = t; beep(); if (X.vOn('gyxWake')) X.offerVoice(c, t); };
+    }
+    const ringState=RING;
+    const say = async () => { if (RING!==ringState) return; const t = await wakeLine(c, RING.n); if(RING!==ringState)return; const e = document.getElementById('gyxWkS'); if (e) e.textContent = t; beep(); if (X.vOn('gyxWake')) X.offerVoice(c, t); };
     await say();
+    if(RING!==ringState)return;
     RING.iv = setInterval(() => { if (!RING) return; RING.n++; say(); }, 45000);
 }
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(); [0, .25, .5].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 988; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.15, a.currentTime + t + .03); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + t + .2); o.start(a.currentTime + t); o.stop(a.currentTime + t + .22); }); } catch (e) {} }
 function stopRing() { if (!RING) return null; clearInterval(RING.iv); const r = RING; RING = null; X.stopSpeak(); const o = document.getElementById('gyxWkOv'); if (o) o.remove(); return r; }
+window.gyxWakeDismiss = () => stopRing();
 window.gyxWakeUp = async () => { const r = stopRing(); if (!r) return; X.reach(r.c, `你刚把她叫起来了（叫了 ${r.n + 1} 次），说声早安，问问她今天的安排`); };
 window.gyxWakeSnooze = () => { const r = stopRing(); if (!r) return; X.toast('😴 再睡 5 分钟', X.name(r.c) + ' 5 分钟后再来叫你'); setTimeout(() => ring(r.al), 5 * 60000); };
 window.gyxWakeTest = id => ring(D.alarms.find(a => a.id === id) || { who: '' });
@@ -43,7 +49,9 @@ function noise(kind, vol) {
     } catch (e) {}
 }
 function stopNoise() { if (!NOISE) return; try { NOISE.src.stop(); NOISE.a.close(); } catch (e) {} NOISE = null; }
-window.gyxSleepStop = () => { stopNoise(); X.stopSpeak(); if (window.__gyxSleepT) clearTimeout(window.__gyxSleepT); const b = document.getElementById('gyxSlNow'); if (b) b.textContent = ''; };
+window.gyxSleepStop = () => { SLEEPRUN=null; stopNoise(); X.stopSpeak(); if (window.__gyxSleepT) clearTimeout(window.__gyxSleepT); const b = document.getElementById('gyxSlNow'); if (b) b.textContent = ''; };
+window.gyxSleepPause=async()=>{if(!NOISE||!SLEEPRUN)return false;const r=SLEEPRUN;if(r.paused){r.end+=Date.now()-r.pausedAt;r.paused=false;await NOISE.a.resume();}else{r.paused=true;r.pausedAt=Date.now();await NOISE.a.suspend();}return r.paused};
+window.gyxSleepStatus=()=>({running:!!SLEEPRUN,paused:!!SLEEPRUN?.paused,remaining:SLEEPRUN?Math.max(0,SLEEPRUN.end-(SLEEPRUN.paused?SLEEPRUN.pausedAt:Date.now())):0});
 // 睡前故事：选个讲法——童话 / 把我们俩写进去 / 接着昨天的往下讲（连载）/ 平平淡淡的小日常 / 你点题；讲过的都收进故事本
 const SK = [['fairy', '🧚 童话'], ['us', '💞 我们俩'], ['serial', '📖 接着昨天讲'], ['daily', '☕ 小日常'], ['ask', '✍️ 我点题']];
 async function story(c) {
@@ -63,14 +71,17 @@ window.gyxSleepKind = k => { D.sleep.kind = k; S.set('d', D); window.gyxWakeOpen
 window.gyxSleepRead = i => { const x = (D.stories || [])[i]; const b = document.getElementById('gyxSlNow'); if (x && b) b.innerHTML = `<div class="gyx-hand sl-story">${X.esc(x.text).replace(/\n/g, '<br>')}</div>`; };
 window.gyxSleepStart = async function () {
     const c = X.char(window.GYX_SL_WHO) || X.cur(); if (!c) return;
+    window.gyxSleepStop();
+    const run=SLEEPRUN={end:Date.now()+D.sleep.min*60000,paused:false};
+    window.gyMorningSleepPopup?.('',c);
     const b = document.getElementById('gyxSlNow'); if (b) b.textContent = 'TA 在想讲什么……';
     noise(D.sleep.noise, D.sleep.vol);
-    const t = await story(c); if (b) b.innerHTML = `<div class="gyx-hand sl-story">${X.esc(t).replace(/\n/g, '<br>')}</div>`;
+    const t = await story(c); if(SLEEPRUN!==run)return t; if (b) b.innerHTML = `<div class="gyx-hand sl-story">${X.esc(t).replace(/\n/g, '<br>')}</div>`;
     const parts = t.split(/(?<=[。！？…\n])/).filter(s => s.trim());
-    if (X.vOn('gyxWake')) (async () => { for (const p of parts) { if (!NOISE) break; await new Promise(res => { X.speak(c, p, res).then(r => { if (!r) res(); }); setTimeout(res, 8000 + p.length * 350); }); } })();
+    if (X.vOn('gyxWake')) (async () => { for (const p of parts) { if (!NOISE||SLEEPRUN!==run) break; await new Promise(res => { X.speak(c, p, res).then(r => { if (!r) res(); }); setTimeout(res, 8000 + p.length * 350); }); } })();
     // 定时：慢慢变小声直到停
-    const end = Date.now() + D.sleep.min * 60000;
-    const fade = () => { if (!NOISE) return; const left = end - Date.now(); if (left <= 0) return window.gyxSleepStop(); if (left < 120000) NOISE.g.gain.value = D.sleep.vol * left / 120000; window.__gyxSleepT = setTimeout(fade, 2000); };
+    run.end=Date.now()+D.sleep.min*60000;
+    const fade = () => { if (!NOISE||SLEEPRUN!==run) return; if(run.paused){window.__gyxSleepT=setTimeout(fade,2000);return;} const left = run.end - Date.now(); if (left <= 0) return window.gyxSleepStop(); if (left < 120000) NOISE.g.gain.value = D.sleep.vol * left / 120000; window.__gyxSleepT = setTimeout(fade, 2000); };
     fade();
     return t;
 };

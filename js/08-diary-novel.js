@@ -311,7 +311,7 @@ function buildLetterThreadContext(char, maxLetters = 12) {
     if (letters.length === 0) return '';
     const sorted = letters.slice().sort((a, b) => a.date - b.date).slice(-maxLetters);
     return sorted.map(l => {
-        const who = l.author === 'user' ? userDisplayName() : char.name;
+        const who = l.author === 'user' ? (l.authorSignature || userDisplayName()) : char.name;
         return `【${who}】《${l.title || '无题'}》：\n${l.content}`;
     }).join('\n\n———\n\n');
 }
@@ -415,7 +415,7 @@ function replyToLetterFromDetail() {
     closeModal('diaryDetailModal');
     openUserLetterCompose(viewingDiaryId);
 }
-function sendUserLetter() {
+function sendUserLetter(signature) {
     const char = myCharacters.find(c => c.id == currentDiaryCharId);
     if (!char) return;
     const title = document.getElementById('userLetterTitleInput').value.trim();
@@ -425,7 +425,7 @@ function sendUserLetter() {
     if (!char.diaryData.letters) char.diaryData.letters = [];
     if (!char.pendingLetterReplies) char.pendingLetterReplies = [];
 
-    const letter = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: title || '（无题）', content, date: Date.now(), author: 'user', replyToId: userLetterReplyToId || undefined };
+    const letter = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: title || '（无题）', content, date: Date.now(), author: 'user', authorSignature: String(signature ?? userDisplayName()).trim().slice(0, 80) || userDisplayName(), replyToId: userLetterReplyToId || undefined };
     char.diaryData.letters.unshift(letter);
     const dueAt = Date.now() + randomReplyDelayMs(char);
     char.pendingLetterReplies.push({ id: 'pr_' + Date.now(), letterId: letter.id, dueAt });
@@ -494,6 +494,7 @@ async function resolveLetterReply(char, pending) {
         const elapsedSinceLetter = formatDurationZh(Math.max(0, Date.now() - (userLetter.date || Date.now())));
         const userText = `用户${userDisplayName()}给你寄来了一封信，标题是《${userLetter.title || '无题'}》，正文如下：
 「${userLetter.content}」
+落款：${userLetter.authorSignature || userDisplayName()}
 
 【这封信是大约 ${elapsedSinceLetter} 前寄到你手上的】——你现在才提笔回信，中间隔了这么久。这段时间你在按自己的人设过日子，可能一直惦记着这封信、也可能忙忘了搁置到现在，由你的性格决定。不要写成"刚收到就立刻回"，也不要专门解释/道歉为什么这么晚才回（除非你的人设就是会在意这个），自然一点就好，别把时间当成播报。
 ${replyContextNote}
@@ -833,7 +834,7 @@ ${timeNote}
 ${getFinalAnswerMarkerPromptNote()}
 
 【极为严格的格式要求】：请仅返回合法 JSON 格式，不要用 \`\`\`json 包裹，不要有任何多余说明文字：
-{"text": "这里写你的批注内容"}` : `用户${userDisplayName()}写了一篇日记，放在你能"偷看"到的地方（Ta允许你看，但这不代表Ta主动拿给你看，要不要真的凑过去翻开这篇日记，由你自己的性格和这段关系决定）。日记标题《${entry.title || '无题'}》，正文如下：
+{"quote": "从日记正文逐字摘录一句你回应的原文，不超过80字", "text": "这里写你的页边批注内容"}` : `用户${userDisplayName()}写了一篇日记，放在你能"偷看"到的地方（Ta允许你看，但这不代表Ta主动拿给你看，要不要真的凑过去翻开这篇日记，由你自己的性格和这段关系决定）。日记标题《${entry.title || '无题'}》，正文如下：
 「${entry.content}」
 ${timeNote}
 请你先自己判断：以你的性格和现在的心情/状态，这种情况下你会不会真的去看这篇日记？
@@ -843,7 +844,7 @@ ${timeNote}
 ${getFinalAnswerMarkerPromptNote()}
 
 【极为严格的格式要求】：请仅返回合法 JSON 格式，不要用 \`\`\`json 包裹，不要有任何多余说明文字：
-{"peeked": true或false, "text": "这里写批注内容，或者没看的理由"}`;
+{"peeked": true或false, "quote": "看过时从日记正文逐字摘录对应原句，不超过80字；没看则留空", "text": "这里写页边批注，或者没看的理由"}`;
 
         const prompt = buildStructuredMessages(systemText, [], userText);
         const data = await callChatCompletionAPI(api, prompt);
@@ -861,6 +862,7 @@ ${getFinalAnswerMarkerPromptNote()}
             : (extractStringFieldLoose(raw, 'text') || (typeof extractAfterFinalMarker === 'function' ? extractAfterFinalMarker(raw) : raw));
         text = applyRegexScripts(text, 'ai_output', char.id);
 
+        reaction.quote = peeked && typeof parsed?.quote === 'string' && parsed.quote.length <= 80 && entry.content.includes(parsed.quote) ? parsed.quote : '';
         reaction.status = peeked ? 'peeked' : 'not_peeked';
         reaction.resultText = text;
         reaction.resolvedAt = Date.now();
@@ -1179,6 +1181,7 @@ ${previousContext || '这是第一章，故事的起点。'}
 1. 目标字数：约 ${wordCount} 字左右，描写细腻，决不能过度敷衍跳跃。${WORD_LIMIT_PRIORITY_NOTE}
 2. 必须深度结合【核心故事大纲】中的主线、结合【世界观】的设定以及【角色】的性格特征进行推进。
 3. 请直接输出当前章节的正文内容。不要输出“第X章”等标题，不要输出任何寒暄、自我解释或任何Markdown代码块前缀。${secondPerson ? '\n4. 采用第二人称视角写作：把"你"当作这个故事的主角/视角人物，叙述和心理描写都用"你"来指代主角本人（例如"你推开门，心里一紧"），不要用"我"的第一人称、也不要用角色名字或"他/她"的第三人称来写主角视角的内容；其他配角正常按人称描写即可，对话引号内的台词不受此限制。' : ''}
+${novel?.narrativePerspective === 'first' ? '\n4. 采用第一人称视角，以“我”叙述主角的观察和心理。' : novel?.narrativePerspective === 'third' ? '\n4. 采用第三人称视角，以主角名字或“他/她”叙述。' : ''}
 5. 即使这次写的是小说章节而不是一段对话，如果【世界观】设定/正则脚本里要求每次输出/每段情境结束时固定附带某种格式标签或HTML（比如状态栏、卡片等），也请把它照常写进正文末尾，不用因为这是章节正文就跳过或省略这些规则。
 ${theaterInjection ? `\n【附加环节：小剧场】\n正文写完之后，请紧接着按下面的规则再追加生成一段小剧场番外内容：\n${theaterInjection}\n` : ''}
 ${getFinalAnswerMarkerPromptNote()}`;

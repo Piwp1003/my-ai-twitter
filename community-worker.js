@@ -48,6 +48,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, by TEXT, kind TEXT, ref TEXT, who TEXT, reason TEXT, excerpt TEXT, at INTEGER, state TEXT DEFAULT 'open')`,
   `CREATE TABLE IF NOT EXISTS logs (id INTEGER PRIMARY KEY AUTOINCREMENT, by TEXT, act TEXT, target TEXT, note TEXT, at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, owner TEXT, mime TEXT, data TEXT, at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS review_files (id TEXT PRIMARY KEY, applicant TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS review_files_applicant ON review_files (applicant)`,
+  `CREATE INDEX IF NOT EXISTS msgs_review_media ON msgs (img, ch) WHERE img != ''`,
   // 303：视频太大，一行放不下，切成几块存在这里（files.data 写 'parts:块数'）
   `CREATE TABLE IF NOT EXISTS fparts (fid TEXT, i INTEGER, data TEXT, PRIMARY KEY (fid, i))`,
 ];
@@ -351,15 +354,26 @@ export default {
     const fm = /^\/f\/([a-z0-9]+)$/.exec(p);
     if (fm && req.method === 'GET') {
       const f = await db.prepare(`SELECT mime, data FROM files WHERE id=?`).bind(fm[1]).first(); if (!f) return new Response('not found', { status: 404, headers: CORS });
+      const scope = await db.prepare(`SELECT applicant FROM review_files WHERE id=?`).bind(fm[1]).first();
+      const legacy = scope ? [] : ((await db.prepare(`SELECT DISTINCT ch FROM msgs WHERE img=? AND img != '' AND ch LIKE 'ap:%'`).bind(fm[1]).all()).results || []);
+      if (scope || legacy.length || /^a[iv]/.test(fm[1])) {
+        const user = await who(req, db);
+        const members = scope ? [scope.applicant] : legacy.map(row => row.ch.slice(3));
+        const reviewer = user && user.status === 'ok' && can(permsOf(user, await rolesOf(db)), 'approve');
+        if (!user || user.status === 'banned' || (!reviewer && !members.includes(user.id)))
+          return new Response('not found', { status: 404, headers: { ...CORS, 'Cache-Control': 'no-store' } });
+      }
+      const cache = scope || legacy.length ? 'private, no-store' : 'public, max-age=31536000, immutable';
+      if (/^up:/.test(f.data || '')) return new Response('not ready', { status: 404, headers: { ...CORS, 'Cache-Control': 'no-store' } });
       if (/^parts:\d+$/.test(f.data || '')) {
         const P = ((await db.prepare(`SELECT data FROM fparts WHERE fid=? ORDER BY i`).bind(fm[1]).all()).results || []);
         if (P.length !== +f.data.slice(6)) return new Response('not ready', { status: 404, headers: CORS });
         const bufs = P.map(x => { const bin = atob(x.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i); return b; });
         const all = new Uint8Array(bufs.reduce((n, b) => n + b.length, 0)); let o = 0; bufs.forEach(b => { all.set(b, o); o += b.length; });
-        return new Response(all, { headers: Object.assign({ 'Content-Type': f.mime, 'Content-Length': String(all.length), 'Accept-Ranges': 'none', 'Cache-Control': 'public, max-age=31536000, immutable' }, CORS) });
+        return new Response(all, { headers: Object.assign({ 'Content-Type': f.mime, 'Content-Length': String(all.length), 'Accept-Ranges': 'none', 'Cache-Control': cache }, CORS) });
       }
       const bin = atob(f.data), b = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
-      return new Response(b, { headers: Object.assign({ 'Content-Type': f.mime, 'Cache-Control': 'public, max-age=31536000, immutable' }, CORS) });
+      return new Response(b, { headers: Object.assign({ 'Content-Type': f.mime, 'Cache-Control': cache }, CORS) });
     }
     if (p === '/join' && req.method === 'POST') {
       const c = await cfgOf(db);
@@ -399,11 +413,24 @@ export default {
     const pubCh = ch => ({ id: ch.id, name: ch.name, icon: ch.icon, color: ch.color, kind: ch.kind, topic: ch.topic, see: parse(ch.see, []), talk: parse(ch.talk, []), meta: parse(ch.meta, {}), pos: ch.pos, canTalk: canTalk(ch, P) });
     const chans = async () => ((await db.prepare(`SELECT * FROM channels ORDER BY pos`).all()).results || []).filter(c => canSee(c, P)).map(pubCh);
     const muted = () => me.mute && me.mute > now();
+    async function createFile(prefix, mime, data) {
+      const applicant = pending ? me.id : clip(body.reviewFor, 40);
+      if (applicant && !pending) {
+        const target = can(P, 'approve') && await db.prepare(`SELECT status FROM users WHERE id=?`).bind(applicant).first();
+        if (!target || target.status !== 'pending') return null;
+      }
+      const id = rid(applicant ? (prefix === 'v' ? 'av' : 'ai') : prefix).toLowerCase();
+      const file = db.prepare(`INSERT INTO files VALUES (?,?,?,?,?)`).bind(id, me.id, mime, data, now());
+      if (applicant) await db.batch([file, db.prepare(`INSERT INTO review_files VALUES (?,?)`).bind(id, applicant)]);
+      else await file.run();
+      return id;
+    }
 
     if (p === '/f' && req.method === 'POST') {
       const m = /^data:(image\/(?:jpeg|png|webp|gif)|application\/json);base64,(.+)$/.exec(body.data || ''); if (!m) return E('图片格式不对');
       if (m[2].length > 1500000) return E('太大了（图片压小一点，角色卡别超过 1MB）');
-      const id = rid('f').toLowerCase(); await db.prepare(`INSERT INTO files VALUES (?,?,?,?,?)`).bind(id, me.id, m[1], m[2], now()).run();
+      if ((pending || body.reviewFor) && !m[1].startsWith('image/')) return E('审核附件仅支持图片和视频');
+      const id = await createFile('f', m[1], m[2]); if (!id) return E('此申请不能上传附件', 403);
       return J({ ok: true, id, url: url.origin + '/f/' + id });
     }
     // ---------- 🎬 视频：先 begin（说多大、几块），再一块块 part，最后 done ----------
@@ -415,42 +442,46 @@ export default {
       if (!size || size > max) return E('视频太大了（最大 ' + Math.round(max / 1048576) + ' MB），剪短一点或者压一下再发');
       if (!parts || parts > 60) return E('分块不对');
       if (!pending && !can(P, 'video') && !can(P, 'approve')) return E('你还不能发视频（要群主给「发视频」权限）');
-      const id = rid('v').toLowerCase();
-      await db.prepare(`INSERT INTO files VALUES (?,?,?,?,?)`).bind(id, me.id, mime, 'up:' + parts, now()).run();
+      const id = await createFile('v', mime, 'up:' + parts); if (!id) return E('此申请不能上传附件', 403);
       return J({ ok: true, id });
     }
     if (p === '/fv/part' && req.method === 'POST') {
       const f = await db.prepare(`SELECT * FROM files WHERE id=?`).bind(clip(body.id, 40)).first();
       if (!f || f.owner !== me.id || !/^up:\d+$/.test(f.data || '')) return E('找不到这个视频');
       const i = +body.i; const d = String(body.data || '');
-      if (!(i >= 0 && i < +f.data.slice(3)) || !d || d.length > 1500000 || /[^A-Za-z0-9+/=]/.test(d)) return E('这一块不对');
+      if (!Number.isInteger(i) || !(i >= 0 && i < +f.data.slice(3)) || !d || d.length > 1500000 || /[^A-Za-z0-9+/=]/.test(d)) return E('这一块不对');
       await db.prepare(`INSERT OR REPLACE INTO fparts VALUES (?,?,?)`).bind(f.id, i, d).run();
       return J({ ok: true });
     }
     if (p === '/fv/done' && req.method === 'POST') {
       const f = await db.prepare(`SELECT * FROM files WHERE id=?`).bind(clip(body.id, 40)).first();
       if (!f || f.owner !== me.id || !/^up:\d+$/.test(f.data || '')) return E('找不到这个视频');
-      const n = +f.data.slice(3); const got = await db.prepare(`SELECT COUNT(*) n FROM fparts WHERE fid=?`).bind(f.id).first();
+      const n = +f.data.slice(3); const got = await db.prepare(`SELECT COUNT(*) n, SUM(length(data)) bytes64 FROM fparts WHERE fid=?`).bind(f.id).first();
       if (!got || got.n !== n) return E('还没传完（' + (got ? got.n : 0) + ' / ' + n + '）');
+      const config = await cfgOf(db);
+      if (got.bytes64 > Math.ceil(Math.max(1, +config.vidMax || 20) * 1048576 / 3) * 4) return E('实际视频超过大小上限');
       await db.prepare(`UPDATE files SET data=? WHERE id=?`).bind('parts:' + n, f.id).run();
       return J({ ok: true, id: f.id, url: url.origin + '/f/' + f.id });
     }
     // ---------- 📝 审核处：等审核的人 + 管理员 ----------
-    const apOk = u => u && (u === me.id || can(P, 'approve'));
+    const apOk = u => u && (u === me.id || (me.status === 'ok' && can(P, 'approve')));
     if (p === '/ap/msgs') {
       const u = clip(q.get('u') || me.id, 40); if (!apOk(u)) return E('看不了');
       const after = +q.get('after') || 0;
       const L = ((await db.prepare(`SELECT * FROM msgs WHERE ch=? AND id>? ORDER BY id LIMIT 200`).bind('ap:' + u, after).all()).results || []);
       const who = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u).first();
       const c = await cfgOf(db);
-      return J({ ok: true, msgs: L, user: who ? Object.assign(pubUser(who), { apply: who.apply }) : null, intro: c.apIntro || '', name: c.name, icon: c.icon, vidMax: Math.max(1, +c.vidMax || 20) });
+      return J({ ok: true, msgs: L, user: who ? Object.assign(pubUser(who), { apply: who.apply }) : null, intro: c.apIntro || '', name: c.name, icon: c.icon, vidMax: Math.max(1, +c.vidMax || 20), reviewMedia: true });
     }
     if (p === '/ap/send' && req.method === 'POST') {
       const u = clip(body.u || me.id, 40); if (!apOk(u)) return E('不能在这里说话');
       const who = await db.prepare(`SELECT status FROM users WHERE id=?`).bind(u).first(); if (!who) return E('找不到这个人');
-      if (u === me.id && who.status !== 'pending') return E('你已经通过审核了');
+      if (who.status !== 'pending') return E('这条申请已处理');
       const text = clip(body.text, 2000).trim(), img = clip(body.img, 60); if (!text && !img) return E('空的');
-      if (img && !/^[a-z0-9]+$/.test(img)) return E('附件不对');
+      if (img) {
+        const file = await db.prepare(`SELECT f.owner,f.mime,f.data,r.applicant FROM files f JOIN review_files r ON r.id=f.id WHERE f.id=?`).bind(img).first();
+        if (!file || file.owner !== me.id || file.applicant !== u || !/^(image|video)\//.test(file.mime) || /^up:/.test(file.data)) return E('附件不存在、还未上传完成或不属于本次申请');
+      }
       const r = await db.prepare(`INSERT INTO msgs (ch,uid,chr,text,card,img,reply,kind,at) VALUES (?,?,?,?,?,?,?,?,?)`).bind('ap:' + u, me.id, null, text, null, img, 0, '', now()).run();
       return J({ ok: true, id: r.meta.last_row_id });
     }
@@ -565,7 +596,7 @@ export default {
       }
       if (p === '/mod' && req.method === 'POST') {
         const a = body.act, t = now();
-        if (a === 'approve' || a === 'reject') { if (!can(P, 'approve')) return E('没权限'); const u = await target(); await db.prepare(`UPDATE users SET status=?, uat=? WHERE id=?`).bind(a === 'approve' ? 'ok' : 'left', t, u.id).run(); await db.prepare(`INSERT INTO msgs (ch,uid,chr,text,card,img,reply,kind,at) VALUES (?,?,?,?,?,?,?,?,?)`).bind('ap:' + u.id, me.id, null, a === 'approve' ? '审核通过了' : '没有通过审核' + (body.why ? '：' + clip(body.why, 200) : ''), null, '', 0, 'sys', t).run(); const vids = ((await db.prepare(`SELECT f.id FROM files f WHERE f.owner=? AND f.mime LIKE 'video/%'`).bind(u.id).all()).results || []).map(x => x.id); for (const v of vids) { await db.prepare(`DELETE FROM fparts WHERE fid=?`).bind(v).run(); await db.prepare(`DELETE FROM files WHERE id=?`).bind(v).run(); } await log(db, me.id, a, u.id, u.nick); return J({ ok: true }); }
+        if (a === 'approve' || a === 'reject') { if (!can(P, 'approve')) return E('没权限'); const u = await target(); await db.prepare(`UPDATE users SET status=?, uat=? WHERE id=?`).bind(a === 'approve' ? 'ok' : 'left', t, u.id).run(); await db.prepare(`INSERT INTO msgs (ch,uid,chr,text,card,img,reply,kind,at) VALUES (?,?,?,?,?,?,?,?,?)`).bind('ap:' + u.id, me.id, null, a === 'approve' ? '审核通过了' : '没有通过审核' + (body.why ? '：' + clip(body.why, 200) : ''), null, '', 0, 'sys', t).run(); const videos = ((await db.prepare(`SELECT f.id FROM files f JOIN review_files r ON r.id=f.id WHERE r.applicant=? AND f.mime LIKE 'video/%'`).bind(u.id).all()).results || []); for (const v of videos) { await db.batch([db.prepare(`DELETE FROM fparts WHERE fid=?`).bind(v.id), db.prepare(`DELETE FROM files WHERE id=?`).bind(v.id), db.prepare(`DELETE FROM review_files WHERE id=?`).bind(v.id)]); } await log(db, me.id, a, u.id, u.nick); return J({ ok: true }); }
         if (a === 'mute') { if (!can(P, 'mute')) return E('没权限'); const u = await target(); const mins = Math.max(0, +body.mins || 0); await db.prepare(`UPDATE users SET mute=?, uat=? WHERE id=?`).bind(mins ? t + mins * 60e3 : 0, t, u.id).run(); await log(db, me.id, mins ? 'mute' : 'unmute', u.id, mins ? mins + ' 分钟' : ''); return J({ ok: true }); }
         if (a === 'kick') { if (!can(P, 'kick')) return E('没权限'); const u = await target(); await db.prepare(`UPDATE users SET status='left', uat=? WHERE id=?`).bind(t, u.id).run(); await log(db, me.id, 'kick', u.id, u.nick); return J({ ok: true }); }
         if (a === 'ban' || a === 'unban') { if (!can(P, 'ban')) return E('没权限'); const u = await target(); await db.prepare(`UPDATE users SET status=?, uat=? WHERE id=?`).bind(a === 'ban' ? 'banned' : 'ok', t, u.id).run(); await log(db, me.id, a, u.id, u.nick); return J({ ok: true }); }

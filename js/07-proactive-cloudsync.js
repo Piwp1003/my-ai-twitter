@@ -369,18 +369,19 @@ async function sendProactiveChatMessage(char) {
 
         let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name);
         let emoPrompt = getEmoticonPrompt();
+        const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
         let actionTagReminder = allowActionTags
             ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突。\n`
             : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
 
-        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt()}
+        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}
 以下是你们最近的聊天记录（每条前面的[时间标记]是真实发出时间，不是现在；时间是持续流动的，不要把很久以前的事当成刚发生的）：
 ${recentHistory || '(暂无记录)'}
 现在，请主动找用户开启一次对话。优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。
 你可以通过输出 [NUDGE] 主动拍一拍用户。
 ${emoPrompt}
 ${actionTagReminder}
-${getChatMultiReplyBlock()}${(typeof window.gyChatActsPrompt === 'function') ? window.gyChatActsPrompt(char, false) : ''}`;
+${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chatPresenceMode):getChatMultiReplyBlock()}${(typeof window.gyChatActsPrompt === 'function') ? window.gyChatActsPrompt(char, false) : ''}${window.gyChatModePrompt?.(sessionId,chatPresenceMode)||''}`;
 
         let data = await sendChatRequest(api, prompt);
         if (data.error) return;
@@ -406,7 +407,7 @@ ${getChatMultiReplyBlock()}${(typeof window.gyChatActsPrompt === 'function') ? w
         if (replies.length === 0) return;
 
         for (let replyObj of replies) {
-            let repText = replyObj.text || "";
+            let repText = typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(replyObj) : replyObj.text || "";
             let delaySec = replyObj.delay || 1;
 
             if (!repText || (repText.toUpperCase().startsWith("NO") && repText.length < 5)) continue;
@@ -561,6 +562,12 @@ async function deletePost(postId, event) {
 }
 
 function hideAllViews() {
+    const billView = document.getElementById('view-real-ledger');
+    if (billView) {
+        billView.style.display = 'none';
+        const panel = billView.querySelector('#gyBillPreview');
+        if (panel) panel.open = false;
+    }
     ['home','profile','tag','search','notifications','post-detail','following-list','chat','anon-forum','diary','novel','theater','story-studio','tabloid','mobile-trends','faction-network','faction-members','char-relations','faction-overview','memory-album','character-center','settings','worldbook','plugins','presets','ai-enhance','memory-hub','watch-together','mini-hub','grapevine','mall','feature-page'].forEach(v => { const el = document.getElementById(`view-${v}`); if(el) el.style.display = 'none'; });
     ['nav-home','nav-following','nav-notif','nav-myprofile','nav-chat','nav-anon','nav-diary','nav-novel','nav-storystudio','nav-tabloid','nav-faction','nav-memoryhub','nav-minihub','nav-grapevine'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'nav-item'; });
     ['mnav-home','mnav-notif','mnav-chat','mnav-search'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'mnav-item'; });
@@ -570,6 +577,7 @@ function hideAllViews() {
 const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
 
 function switchMainView(viewId, param = null) {
+    window.gyBeforeMainNavigation?.(viewId, param);
     pushViewHistory(viewId);
     hideAllViews();
     closeDrawer();
@@ -578,12 +586,12 @@ function switchMainView(viewId, param = null) {
     // 「全开/全关」）。这些页面里直接收起来。
     try {
         const fab = document.getElementById('fabPost');
-        if (fab) fab.style.display = ['settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage'].includes(viewId) ? 'none' : '';
+        if (fab) fab.style.display = ['settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
     } catch (e) {}
     // 手机顶栏中间显示当前页面名。这里的 id 以前写成 mobileTopTitle（元素其实叫 mtbCenterTitle），
     // 拿到的永远是 null，加上有 if 判空所以不报错——顶栏标题就一直是空的，谁也没发现。
     const mSearchCenter = document.getElementById('mtbCenterSearch'), mTitleCenter = document.getElementById('mtbCenterTitle');
-    if (mTitleCenter) mTitleCenter.innerText = mobileViewTitles[viewId] || '谷雨';
+    if (mTitleCenter) mTitleCenter.innerText = viewId === 'realLedger' ? '现实账本' : (mobileViewTitles[viewId] || '谷雨');
     // 搜索框开着的时候让位给搜索框，否则把标题显示出来（它在 index.html 里初始是 display:none）
     if (mSearchCenter && mSearchCenter.style.display !== 'none') { mSearchCenter.style.display = 'none'; }
     if (mTitleCenter) mTitleCenter.style.display = 'flex';
@@ -591,9 +599,9 @@ function switchMainView(viewId, param = null) {
     const mBack = document.getElementById('mtbBackBtn');
     if (mBack) mBack.style.display = (viewId === 'home') ? 'none' : 'flex';
     if (viewId === 'home') { document.getElementById('view-home').style.display = 'block'; document.getElementById('nav-home').className = 'nav-item active'; const m=document.getElementById('mnav-home'); if(m) m.className='mnav-item active'; if(typeof renderPosts === 'function') renderPosts(); }
-    else if (viewId === 'anonForum') { document.getElementById('view-anon-forum').style.display = 'block'; document.getElementById('nav-anon').className = 'nav-item active'; if(typeof renderAnonPosts === 'function') renderAnonPosts(); }
-    else if (viewId === 'diary') { document.getElementById('view-diary').style.display = 'block'; document.getElementById('nav-diary').className = 'nav-item active'; renderDiaryCharList(); }
-    else if (viewId === 'novel') { document.getElementById('view-novel').style.display = 'block'; document.getElementById('nav-novel').className = 'nav-item active'; renderNovelList(); }
+    else if (viewId === 'anonForum') { document.getElementById('view-anon-forum').style.display = 'block'; document.getElementById('nav-minihub').className = 'nav-item active'; if(typeof renderAnonPosts === 'function') renderAnonPosts(); }
+    else if (viewId === 'diary') { document.getElementById('view-diary').style.display = 'block'; document.getElementById('nav-minihub').className = 'nav-item active'; renderDiaryCharList(); }
+    else if (viewId === 'novel') { document.getElementById('view-novel').style.display = 'block'; document.getElementById('nav-minihub').className = 'nav-item active'; renderNovelList(); }
     // ⚠️ 下面这 7 条（个人资料 / 话题 / 搜索 / 通知 / 帖子详情 / 我的关注 / 聊天）v101 补回来的。
     //    v100 合并「日常」时，删 tabloid 分支的那次替换把从 tabloid 一直到 chat 的整段一起吃掉了，
     //    结果这几页全都命中不了任何分支，被末尾那段"谁都没显示就退回主页"的兜底接走——
@@ -607,7 +615,7 @@ function switchMainView(viewId, param = null) {
     else if (viewId === 'followingList') { document.getElementById('view-following-list').style.display = 'block'; document.getElementById('nav-following').className = 'nav-item active'; renderFollowingList(); }
     else if (viewId === 'chat') {
         document.getElementById('view-chat').style.display = 'flex'; document.getElementById('nav-chat').className = 'nav-item active'; const m=document.getElementById('mnav-chat'); if(m) m.className='mnav-item active'; renderChatCharList();
-        if(!currentChatSessionId && myCharacters.length>0) switchChatSession(myCharacters[0].id); else if(currentChatSessionId) renderChatMessages();
+        if(!currentChatSessionId && myCharacters.length>0 && chatListViewMode === 'row') switchChatSession(myCharacters[0].id); else if(currentChatSessionId) renderChatMessages();
     }
     // （'theater' 和 'tabloid' 的分支已经并进上面的「日常」里了）
     else if (viewId === 'storyStudio') { document.getElementById('view-story-studio').style.display = 'block'; const nav = document.getElementById('nav-storystudio'); if (nav) nav.className = 'nav-item active'; if (typeof renderStoryStudio === 'function') renderStoryStudio(); }
@@ -683,6 +691,16 @@ function switchMainView(viewId, param = null) {
         if (el) el.style.display = 'block';
         const nav = document.getElementById('nav-minihub'); if (nav) nav.className = 'nav-item active';
         if (typeof renderMiniFeaturePanel === 'function') renderMiniFeaturePanel();
+    }
+
+    else if (viewId === 'realLedger') {
+        const view = document.getElementById('view-real-ledger');
+        if (view) {
+            view.style.display = 'block';
+            view.querySelector('#gyBillPreview').open = true;
+        }
+        const nav = document.getElementById('nav-minihub');
+        if (nav) nav.className = 'nav-item active';
     }
 
     // 🎬 一起看电影（js/21 建的页面）。必须在这儿有个正式分支——

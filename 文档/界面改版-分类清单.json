@@ -1,0 +1,3694 @@
+{
+  "counting": "按内置独立功能入口计页；信件日记别名合并；软件不计待改；子标签、确认框及插件用户自建页不单独计数",
+  "features": [
+    {
+      "id": "relations",
+      "title": "关系账本",
+      "desc": "你和 TA 之间发生过什么，一笔一笔记着，好感不是凭空来的",
+      "plugin": false,
+      "group": "hub_us",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxDual",
+      "title": "好感两层",
+      "desc": "心里怎么想、面上怎么表现，分开记",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/44-好感两层.js",
+      "panels": [
+        {
+          "id": "gyxDualOv",
+          "title": "💞 好感两层"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxAxes",
+      "title": "关系四条线",
+      "desc": "信任 / 亲密 / 安心 / 尊重，每次变化都有原因",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/99-关系四条线.js",
+      "panels": [
+        {
+          "id": "gyxAxOv",
+          "title": "📊 关系四条线"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxLevel",
+      "title": "我们的等级",
+      "desc": "一起做的事都涨经验，升级解锁称号；称号、经验、礼物都能自己改，也能让 TA 来起",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/73-我们的等级.js",
+      "panels": [
+        {
+          "id": "gyxLvOv",
+          "title": "📈 我们的等级"
+        },
+        {
+          "id": "gyxLvOv",
+          "title": "📈 我们的等级"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxBadge",
+      "title": "我们的成就",
+      "desc": "里程碑自动解锁徽章；能自己加、能让 TA 来设",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/69-我们的成就.js",
+      "panels": [
+        {
+          "id": "gyxBgOv",
+          "title": "🏅 我们的成就"
+        },
+        {
+          "id": "gyxBgOv",
+          "title": "🏅 我们的成就"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWoo",
+      "title": "反向攻略",
+      "desc": "TA 来攻略你：每天出一招，你决定接不接",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/88-反向攻略.js",
+      "panels": [
+        {
+          "id": "gyxWoOv",
+          "title": "🎯 反向攻略"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxRitual",
+      "title": "我们的小习惯",
+      "desc": "你们自己长出来的小仪式",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/109-我们的小习惯.js",
+      "panels": [
+        {
+          "id": "gyxRitOv",
+          "title": "🔁 你和 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxPromise",
+      "title": "小约定",
+      "desc": "TA 跟你定小约定、到点来检查，做到有奖励；你也能跟 TA 定",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/12-小约定.js",
+      "panels": [
+        {
+          "id": "gyxPrOv",
+          "title": "🤙 小约定"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxCoupon",
+      "title": "兑换券",
+      "desc": "抱抱券、不许生气券，撕一张 TA 就兑现",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/61-兑换券.js",
+      "panels": [
+        {
+          "id": "gyxCoupOv",
+          "title": "🎟️ 兑换券"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxOA",
+      "title": "恋爱审批",
+      "desc": "OA 式打报告，互相审批盖章",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/65-恋爱审批.js",
+      "panels": [
+        {
+          "id": "gyxOAOv",
+          "title": "🧾 审批单"
+        },
+        {
+          "id": "gyxOAOv",
+          "title": "🧾 恋爱审批"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWish",
+      "title": "愿望清单",
+      "desc": "你写下想要的，TA 会偷偷帮你实现；TA 也有愿望清单，你能送 TA 礼物",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/26-愿望清单.js",
+      "panels": [
+        {
+          "id": "gyxWsOv",
+          "title": "🎁 愿望清单"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyx100",
+      "title": "一百件小事",
+      "desc": "我们要一起做的 100 件事：做完一件打个勾，写下那天、配张照片",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/27-一百件小事.js",
+      "panels": [
+        {
+          "id": "gyx100Ov",
+          "title": "💯 一百件小事"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "days",
+      "title": "我们的日子",
+      "desc": "认识第几天、纪念日、生日——还有纪念日惊喜、给 TA 过生日",
+      "plugin": false,
+      "group": "hub_us",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxAnniv",
+      "title": "纪念日惊喜",
+      "desc": "在一起第几天、纪念日倒数；当天 TA 准备礼物给你拆",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/20-纪念日惊喜.js",
+      "panels": [
+        {
+          "id": "gyxAnOv",
+          "title": "🎉 纪念日惊喜"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxBday",
+      "title": "给 TA 过生日",
+      "desc": "你给 TA 办生日：清单、TA 透露心愿、当天吹蜡烛开派对",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/37-给TA过生日.js",
+      "panels": [
+        {
+          "id": "gyxBdPl",
+          "title": "🎂 给 TA 过生日"
+        },
+        {
+          "id": "gyxBdPl",
+          "title": "🎂 给 TA 过生日"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxFest",
+      "title": "一起过节",
+      "desc": "农历节日自动算；当天有节日卡和小活动",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/104-一起过节.js",
+      "panels": [
+        {
+          "id": "gyxFeOv",
+          "title": "🏮 一起过节"
+        },
+        {
+          "id": "gyxFeOv",
+          "title": "🏮 一起过节"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxHandbook",
+      "title": "手帐时间线",
+      "desc": "聊天整理成日 / 周 / 月的手帐，能贴贴纸",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/98-手帐时间线.js",
+      "panels": [
+        {
+          "id": "gyxHbOv",
+          "title": "📒 手帐时间线"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWeekly",
+      "title": "我们的周报",
+      "desc": "每周一份你们俩的小报纸",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/71-我们的周报.js",
+      "panels": [
+        {
+          "id": "gyxWeeklyOv",
+          "title": "🗞️ 我们的周报"
+        },
+        {
+          "id": "gyxWeeklyOv",
+          "title": "🗞️ 我们的周报"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxOurBook",
+      "title": "我们的书",
+      "desc": "聊天按月排成一本书，TA 写序",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/58-我们的书.js",
+      "panels": [
+        {
+          "id": "gyxObOv",
+          "title": "📖 我们的书"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxStar",
+      "title": "我们的星图",
+      "desc": "每段回忆是一颗星",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/48-我们的星图.js",
+      "panels": [
+        {
+          "id": "gyxStarOv",
+          "title": "✨ 我们的星图"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxReel",
+      "title": "回忆放映",
+      "desc": "照片和回忆剪成小电影，TA 念旁白",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/53-回忆放映.js",
+      "panels": [
+        {
+          "id": "gyxReelPl",
+          "title": "🎞️ "
+        },
+        {
+          "id": "gyxReelOv",
+          "title": "🎞️ 回忆放映"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxTime",
+      "title": "时光机",
+      "desc": "去见过去的 TA，或者几年后的 TA",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/45-时光机.js",
+      "panels": [
+        {
+          "id": "gyxTmOv",
+          "title": "⏳ 时光机"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxEye",
+      "title": "TA眼中的你",
+      "desc": "TA 每个月给你写一页观察笔记",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/46-TA眼中的你.js",
+      "panels": [
+        {
+          "id": "gyxEyeOv",
+          "title": "👀 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxDive",
+      "title": "记忆潜行",
+      "desc": "像素小游戏：走进 TA 的记忆，捡回你们说过的话",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/89-记忆潜行.js",
+      "panels": [
+        {
+          "id": "gyxDvOv",
+          "title": "🕹️ 记忆潜行"
+        },
+        {
+          "id": "gyxDvOv",
+          "title": "🕹️ "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxRecapCfg",
+      "title": "多久总结一次",
+      "desc": "周报、我们的书、星图、观察笔记、回忆放映、写歌：各自多久总结一次",
+      "plugin": true,
+      "group": "hub_us",
+      "source": "插件/新玩法/源码/85-回顾节奏.js",
+      "panels": [
+        {
+          "id": "gyxRecapCfgOv",
+          "title": "⚙️ 多久总结一次"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWalk",
+      "title": "陪你散步",
+      "desc": "按真实路线和步数陪你走，每走一段说一句",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/50-陪你散步.js",
+      "panels": [
+        {
+          "id": "gyxWalkOv",
+          "title": "🚶 和 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxStudy",
+      "title": "一起自习室",
+      "desc": "番茄钟，TA 在对面也在忙；休息时催你喝水，偷偷切走会被念",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/03-一起自习室.js",
+      "panels": [
+        {
+          "id": "gyxStOv",
+          "title": "📚 一起自习室"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxCook",
+      "title": "一起做饭",
+      "desc": "TA 一步一步教你做菜：计时器、TA 在旁边说话、做完拍照给 TA 看",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/23-一起做饭.js",
+      "panels": [
+        {
+          "id": "gyxCkOv",
+          "title": "🍳 一起做饭"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxCoach",
+      "title": "TA 是你的私教",
+      "desc": "拉伸 / 瑜伽 / 燃脂，TA 陪你练",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/74-TA是你的私教.js",
+      "panels": [
+        {
+          "id": "gyxCoOv",
+          "title": "🏃 TA 是你的私教"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxTrip",
+      "title": "一起旅行",
+      "desc": "计划好几天的旅行：TA 排行程、列清单，出发后每天陪你",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/33-一起旅行.js",
+      "panels": [
+        {
+          "id": "gyxTpOv",
+          "title": "✈️ 一起旅行"
+        },
+        {
+          "id": "gyxTpOv",
+          "title": "✈️ "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxMis",
+      "title": "现实小任务",
+      "desc": "TA 派任务，你拍照交差",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/107-现实小任务.js",
+      "panels": [
+        {
+          "id": "gyxMisOv",
+          "title": "📮 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "reading_together",
+      "title": "一起阅读",
+      "desc": "导入 txt / docx / pdf / epub，选个角色一起读，TA 会在原文旁边写评论",
+      "plugin": false,
+      "group": "hub_with",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxBrief",
+      "title": "早安简报",
+      "desc": "每天早上 TA 给你一份简报：天气、日程、约定、纪念日、早安",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/30-早安简报.js",
+      "panels": [
+        {
+          "id": "gyxBrSet",
+          "title": "☀️ 早安简报"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWake",
+      "title": "叫醒与哄睡",
+      "desc": "TA 按时叫你起床（赖床会一遍遍叫）；睡前讲故事、配雨声白噪音",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/13-叫醒与哄睡.js",
+      "panels": [
+        {
+          "id": "gyxWkSet",
+          "title": "⏰ 叫醒与哄睡"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxNight",
+      "title": "熬夜管家",
+      "desc": "过了睡觉时间还在玩，TA 会来催你；还有每周熬夜报告",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/21-熬夜管家.js",
+      "panels": [
+        {
+          "id": "gyxNtOv",
+          "title": "🌙 熬夜管家"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxGood",
+      "title": "睡前三件好事",
+      "desc": "每晚交换三件好事",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/76-睡前三件好事.js",
+      "panels": [
+        {
+          "id": "gyxGdOv",
+          "title": "🕯️ 睡前三件好事"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxHug",
+      "title": "抱抱",
+      "desc": "不开心时点一下：TA 抱抱你、陪你呼吸、给你写几句话",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/32-抱抱.js",
+      "panels": [],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxCoax",
+      "title": "轮到你哄TA",
+      "desc": "TA 低落的时候换你哄",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/63-轮到你哄TA.js",
+      "panels": [
+        {
+          "id": "gyxCoaxOv",
+          "title": "🥺 轮到你哄 TA"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxMakeup",
+      "title": "吵架和好",
+      "desc": "冷战计时、TA 来哄你、道歉信、和好卡、拉钩和好",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/34-吵架和好.js",
+      "panels": [
+        {
+          "id": "gyxMkOv",
+          "title": "吵架和好"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "表单、记录与问答内容使用通用布局"
+    },
+    {
+      "id": "gyxSecret",
+      "title": "秘密树洞",
+      "desc": "说给 TA 的秘密 TA 会守着；TA 的秘密会慢慢告诉你",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/28-秘密树洞.js",
+      "panels": [
+        {
+          "id": "gyxScOv",
+          "title": "🌳 秘密树洞"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxBeat",
+      "title": "让TA听你心跳",
+      "desc": "摄像头量心跳给 TA 听",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/49-听心跳.js",
+      "panels": [
+        {
+          "id": "gyxBeatOv",
+          "title": "💓 让 "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxShake",
+      "title": "摇一摇·贴贴",
+      "desc": "晃手机、按住贴贴、扣在胸口",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/51-摇一摇贴贴.js",
+      "panels": [
+        {
+          "id": "gyxShkOv",
+          "title": "📳 摇一摇 · 贴贴"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxStill",
+      "title": "一起安静待着",
+      "desc": "不聊天也在一起：环境音 + 屏幕常亮",
+      "plugin": true,
+      "group": "hub_with",
+      "source": "插件/新玩法/源码/108-一起安静待着.js",
+      "panels": [
+        {
+          "id": "gyxStillOv",
+          "title": "🕯️ 和 "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "@letters",
+      "title": "信件与日记",
+      "desc": "TA 寄来的信、TA 的日记",
+      "group": "hub_ta",
+      "status": "alias",
+      "canonical": "letters-diary",
+      "reason": "与信件日记为同一页面，不重复计数"
+    },
+    {
+      "id": "gyxLetter",
+      "title": "拆信仪式",
+      "desc": "TA 寄来的信变成真的信封：火漆印、掰开、信纸滑出来、手写字",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/11-拆信仪式.js",
+      "panels": [
+        {
+          "id": "gyxLtSet",
+          "title": "💌 拆信仪式"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxSeal",
+      "title": "有条件才能拆的信",
+      "desc": "下雨天、睡不着、难过的时候……到时候才能拆",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/120-有条件才能拆的信.js",
+      "panels": [
+        {
+          "id": "gyxSealOv",
+          "title": "💌 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxCapsule",
+      "title": "时间胶囊",
+      "desc": "写给未来某天的信，到日子才能拆；TA 也会偷偷埋几封",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/09-时间胶囊.js",
+      "panels": [
+        {
+          "id": "gyxCpOv",
+          "title": "⏳ 时间胶囊"
+        },
+        {
+          "id": "gyxCpRead",
+          "title": ""
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxPost",
+      "title": "明信片墙",
+      "desc": "TA 出门时寄明信片给你：风景、邮戳、手写字；收集成一面墙和足迹",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/10-明信片墙.js",
+      "panels": [
+        {
+          "id": "gyxPcOv",
+          "title": "🏞️ 明信片墙"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxBottle",
+      "title": "漂流瓶",
+      "desc": "扔瓶子、捡瓶子，捡到 TA 匿名写的心里话",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/54-漂流瓶.js",
+      "panels": [
+        {
+          "id": "gyxBtlOv",
+          "title": "🍾 漂流瓶"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxJournal",
+      "title": "交换日记本",
+      "desc": "你们轮流写的本子：手写字、纸张、胶带、贴纸；你写完 TA 过一阵接着写",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/06-交换日记本.js",
+      "panels": [
+        {
+          "id": "gyxJnOv",
+          "title": "📓 交换日记本"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxDaily",
+      "title": "每日一问",
+      "desc": "每天一个问题，都答完才揭晓",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/66-每日一问.js",
+      "panels": [
+        {
+          "id": "gyxDyOv",
+          "title": "🌅 每日一问"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxAskBox",
+      "title": "提问箱",
+      "desc": "给 TA 投提问（可匿名），TA 公开回答",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/62-提问箱.js",
+      "panels": [
+        {
+          "id": "gyxAbOv",
+          "title": "提问箱"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "表单、记录与问答内容使用通用布局"
+    },
+    {
+      "id": "gyxSurvey",
+      "title": "调查问卷",
+      "desc": "发给 TA 填、TA 发给你、一起填对比",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/60-调查问卷.js",
+      "panels": [
+        {
+          "id": "gyxSvOv",
+          "title": "📋 "
+        },
+        {
+          "id": "gyxSvOv",
+          "title": "📋 "
+        },
+        {
+          "id": "gyxSvOv",
+          "title": "📋 调查问卷"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxQuiz",
+      "title": "默契问答",
+      "desc": "TA 考你、你考 TA；还有「你还记得吗」回忆题",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/19-默契问答.js",
+      "panels": [
+        {
+          "id": "gyxQzOv",
+          "title": "💞 默契问答"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWave",
+      "title": "心电感应光谱",
+      "desc": "TA 藏位置给提示你猜，再换你出题",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/133-心电感应光谱.js",
+      "panels": [
+        {
+          "id": "gyxWaveOv",
+          "title": "📡 心电感应光谱 · "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxDilemma",
+      "title": "TA的人生选择题",
+      "desc": "TA 拿不定主意来问你，你选了 TA 就照做",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/123-TA的人生选择题.js",
+      "panels": [
+        {
+          "id": "gyxDilemmaOv",
+          "title": "🗳️ "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxPlan",
+      "title": "TA的秘密计划",
+      "desc": "TA 偷偷为你学一样东西，学成了再揭晓",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/105-TA的秘密计划.js",
+      "panels": [
+        {
+          "id": "gyxPlanOv",
+          "title": "🎁 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxDream",
+      "title": "TA 的梦",
+      "desc": "早上 TA 会讲昨晚梦到什么，还有一本梦的本子",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/04-TA的梦.js",
+      "panels": [
+        {
+          "id": "gyxDrOv",
+          "title": "🌙 梦的本子"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxDoodle",
+      "title": "涂鸦互传",
+      "desc": "画一张发给 TA，TA 也会回你一张自己画的；能在同一张上接着画",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/05-涂鸦互传.js",
+      "panels": [
+        {
+          "id": "gyxDwOv",
+          "title": "🎨 涂鸦互传"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxMystic",
+      "title": "神秘学加量",
+      "desc": "塔罗、月相、水晶球、天使数字、花语签、守护动物、月老灵签……也都能放到小手机桌面",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/40-神秘学加量.js",
+      "panels": [
+        {
+          "id": "gyxMyOv",
+          "title": "🔮 神秘学加量"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "@inner",
+      "title": "TA 的心声",
+      "desc": "心声、身体感受、情绪气泡、好感为什么变",
+      "group": "hub_ta",
+      "status": "adapted-existing",
+      "reason": "心声专用整页已按确认的预览接入，沿用真实记录与彩色状态"
+    },
+    {
+      "id": "@phone",
+      "title": "TA 的手机",
+      "desc": "翻翻 TA 的手机：聊天、相册、备忘录、浏览记录",
+      "group": "hub_ta",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gyxMemo",
+      "title": "TA 的备忘录",
+      "desc": "TA 写给自己的便签和涂鸦",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/80-TA的备忘录.js",
+      "panels": [
+        {
+          "id": "gyxTMemoOv",
+          "title": "📝 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxPast",
+      "title": "TA的往事",
+      "desc": "越亲近，TA 越愿意讲以前的事",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/121-TA的往事.js",
+      "panels": [
+        {
+          "id": "gyxPastOv",
+          "title": "📜 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxTapes",
+      "title": "TA的录像带",
+      "desc": "搜关键词翻 TA 的旧录像，拼出 TA 藏着的事",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/134-TA的录像带.js",
+      "panels": [
+        {
+          "id": "gyxTapesOv",
+          "title": "📼 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyReasoningVault",
+      "title": "思维链收纳盒",
+      "desc": "打开后，各功能剥掉的思考过程都收在这里，正文不受影响",
+      "plugin": false,
+      "group": "hub_ta",
+      "status": "adapted-native",
+      "root": "gyReasoningVaultModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxDraft",
+      "title": "TA 的草稿箱",
+      "desc": "TA 打了又删掉、没发出去的话；聊天里会闪一下「正在输入」，偶尔还会撤回",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/14-TA的草稿箱.js",
+      "panels": [
+        {
+          "id": "gyxDfOv",
+          "title": "✏️ TA 的草稿箱"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxErase",
+      "title": "你打了又删",
+      "desc": "你打了一句又删掉，TA 偶尔会察觉",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/128-你打了又删.js",
+      "panels": [
+        {
+          "id": "gyxEraseOv",
+          "title": "⌨️ 你打了又删"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxRegen",
+      "title": "你让TA重说了",
+      "desc": "重新生成多了，TA 偶尔会察觉",
+      "plugin": true,
+      "group": "hub_ta",
+      "source": "插件/新玩法/源码/129-你让TA重说了.js",
+      "panels": [
+        {
+          "id": "gyxRegenOv",
+          "title": "🔁 你让TA重说了"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxHome",
+      "title": "我们的小屋",
+      "desc": "一起做过的事变成屋里的小物件",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/55-我们的小屋.js",
+      "panels": [
+        {
+          "id": "gyxHomeOv",
+          "title": "🏠 我们的小屋"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyx3dRoom",
+      "title": "3D 小屋",
+      "desc": "你们的 3D 房子：层数、外形、家具都能自己定，也能让 TA 设计；两个小人在里面过日子",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/137-3D小屋.js",
+      "panels": [
+        {
+          "id": "gyx3dRoomOv",
+          "title": "🏠 我们的家 · 3D"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxGrow",
+      "title": "一起养小生命",
+      "desc": "十一种可以挑，也能自己定一种；聊得越多长得越好，TA 也会去照顾它",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/08-一起养小生命.js",
+      "panels": [
+        {
+          "id": "gyxGrOv",
+          "title": "🌱 一起养的小生命"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxDrop",
+      "title": "随机掉落收藏册",
+      "desc": "捡 TA 留在屏幕上的小东西",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/75-随机掉落收藏册.js",
+      "panels": [
+        {
+          "id": "gyxDropOv",
+          "title": "🍁 收藏册"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxBox",
+      "title": "TA的旧物箱",
+      "desc": "帮 TA 拆箱子，每件旧东西都有故事",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/131-TA的旧物箱.js",
+      "panels": [
+        {
+          "id": "gyxBoxOv",
+          "title": "📦 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxSill",
+      "title": "窗台来客",
+      "desc": "放点东西在窗台，你不在时会有客人来",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/132-窗台来客.js",
+      "panels": [
+        {
+          "id": "gyxSillOv",
+          "title": "🪟 窗台来客"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gysPdd",
+      "title": "拼多多",
+      "desc": "商城、外卖、装扮、钱包、快递一个 App；拼单、砍一刀、限时秒杀",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gyxBook",
+      "title": "一起记账",
+      "desc": "自己记一笔进钱包流水，TA 看账本吐槽、每周小结",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/38-一起记账.js",
+      "panels": [
+        {
+          "id": "gyxBkOv",
+          "title": "🧾 一起记账"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxJar",
+      "title": "一起存钱罐",
+      "desc": "为一个共同目标一起攒，你存一笔 TA 也存一笔，攒满一起庆祝",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/31-一起存钱罐.js",
+      "panels": [
+        {
+          "id": "gyxJrOv",
+          "title": "🐷 一起存钱罐"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "mall",
+      "title": "商城",
+      "desc": "你和角色都能上架东西。买给角色的会真的进 TA 的随身物，快递按真实时间在路上走",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxShop",
+      "title": "装扮商店",
+      "desc": "头像框、聊天背景、气泡套装",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/102-装扮商店.js",
+      "panels": [
+        {
+          "id": "gyxShopOv",
+          "title": "🛍️ 装扮商店"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "map",
+      "title": "行程与天气",
+      "desc": "角色现在在哪、那边什么天气，能约出去，也能挂个悬浮窗",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "kit",
+      "title": "随身物",
+      "desc": "角色身上真的有东西，而且那些东西有来历",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "adapted-native",
+      "root": "gykitModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "period",
+      "title": "经期记录",
+      "desc": "记经期、预测下次和排卵日、提前提醒；角色也会记得、会照顾你",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "moodbook",
+      "title": "心情手账",
+      "desc": "你每天记心情，TA 也有自己的一本；你难过了 TA 会知道",
+      "plugin": false,
+      "group": "hub_life",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxCare",
+      "title": "反向养成",
+      "desc": "TA 养你：吃饭、心情、精力、清洁",
+      "plugin": true,
+      "group": "hub_life",
+      "source": "插件/新玩法/源码/91-反向养成.js",
+      "panels": [
+        {
+          "id": "gyxCrOv",
+          "title": "🍙 反向养成"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "grapevine",
+      "title": "日常",
+      "desc": "营销号、Ta们在做什么、八卦网三合一——背着你发生的事都在这儿",
+      "plugin": false,
+      "group": "hub_world",
+      "status": "needs-specific",
+      "reason": "页面使用独立容器或后台交互，未套用通用主体"
+    },
+    {
+      "id": "factionNetwork",
+      "title": "关系网",
+      "desc": "谁跟谁什么关系，一张图看完——势力、羁绊、亲疏都画在上面",
+      "plugin": false,
+      "group": "hub_world",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "npc",
+      "title": "NPC 列表",
+      "desc": "所有 NPC 都在这：照着你的人设、角色人设和世界书生成，绑给你 / 角色 / 通用；评论区里 NPC 和路人的比例也在这调。",
+      "plugin": false,
+      "group": "hub_world",
+      "status": "adapted-native",
+      "root": "gyNpcPage",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxScoop",
+      "title": "营销号自己爆料",
+      "desc": "营销号隔一阵自己在主页爆料",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/124-营销号自己爆料.js",
+      "panels": [
+        {
+          "id": "gyxScoopOv",
+          "title": "📰 营销号自己爆料"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxOnTime",
+      "title": "准点群聊",
+      "desc": "每天固定时间，角色们准时在群里开聊",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/130-准点群聊.js",
+      "panels": [
+        {
+          "id": "gyxOnTimeOv",
+          "title": "⏰ 准点群聊"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "now",
+      "title": "此刻",
+      "desc": "所有人现在在做什么，一屏看完；顺带看这个月花了多少",
+      "plugin": false,
+      "group": "hub_world",
+      "status": "adapted-native",
+      "root": "gynowModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "web_explore",
+      "title": "联网探索",
+      "desc": "TA 自己挑个题目去网上看看，读完写一段感想，聊到了是真的知道",
+      "plugin": false,
+      "group": "hub_world",
+      "status": "adapted-native",
+      "root": "gywebModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxWeather",
+      "title": "天气联动",
+      "desc": "TA 知道你那边的真实天气，下雨降温会提醒你",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/18-天气联动.js",
+      "panels": [
+        {
+          "id": "gyxWeOv",
+          "title": "🌦️ 天气联动"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxHot",
+      "title": "真实热搜",
+      "desc": "今天外面在聊什么，TA 也知道",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/90-真实热搜.js",
+      "panels": [
+        {
+          "id": "gyxHtOv",
+          "title": "🔥 真实热搜"
+        },
+        {
+          "id": "gyxHtOv",
+          "title": "🔥 真实热搜"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxHotList",
+      "title": "微博热搜榜",
+      "desc": "标签排行换成微博热搜风格",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/125-微博热搜榜.js",
+      "panels": [
+        {
+          "id": "gyxHotListOv",
+          "title": "🔥 微博热搜榜"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxWorld",
+      "title": "平行世界",
+      "desc": "从任意一句分出「如果当时……」的世界线接着聊，几条线随时切换",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/07-平行世界.js",
+      "panels": [
+        {
+          "id": "gyxWdOv",
+          "title": "🪐 平行世界"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxTheater",
+      "title": "换个世界",
+      "desc": "TA 保持人设，换到哈利波特、修仙、民国、赛博朋克……世界观里演一段",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/39-换个世界.js",
+      "panels": [
+        {
+          "id": "gyxThOv",
+          "title": "🎭 换个世界"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxSwap",
+      "title": "互换身份一天",
+      "desc": "TA 学你说话，你演 TA",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/47-互换身份.js",
+      "panels": [
+        {
+          "id": "gyxSwapOv",
+          "title": "🔄 互换身份一天"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxSide",
+      "title": "番外隔离",
+      "desc": "消息 / 小剧场标成番外：留着看，但不进记忆；也能开番外模式",
+      "plugin": true,
+      "group": "hub_world",
+      "source": "插件/新玩法/源码/43-番外隔离.js",
+      "panels": [
+        {
+          "id": "gyxSdOv",
+          "title": "🎬 番外隔离"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gysWechat",
+      "title": "微信",
+      "desc": "单独的微信聊天、朋友圈、通讯录、公众号、红包转账、通话、群聊、微信运动",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysWeibo",
+      "title": "微博",
+      "desc": "刷微博、热搜、超话、私信、小号、bot；TA 也在上面",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysBubble",
+      "title": "泡泡",
+      "desc": "订阅 TA 当粉丝，或者自己开频道当艺人",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysRed",
+      "title": "小红书",
+      "desc": "刷笔记、发笔记、收藏夹、市集、购物车；TA 发笔记、偷偷收藏",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysDouban",
+      "title": "豆瓣",
+      "desc": "书影音标记、小组、广播、日记、豆列、同城；TA 也标记、写影评",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysImsg",
+      "title": "iMessage",
+      "desc": "苹果「信息」：单独的聊天、Tapback、撤回编辑、特效、报平安",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysMusic",
+      "title": "网易云音乐",
+      "desc": "每日推荐、私人 FM、歌单、排行榜、黑胶播放页、热评、笔记、听歌排行、一起听、音乐匹配度、定时关闭",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gysDouyin",
+      "title": "抖音",
+      "desc": "上下滑刷视频、评论、发作品、直播连麦、日常、热榜、私信",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gyComm",
+      "title": "社区",
+      "desc": "跟别的谷雨用户聊天：频道、私聊、好友、角色同桌、角色卡分享",
+      "plugin": false,
+      "group": "hub_soft",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gyxApps",
+      "title": "AI 小程序",
+      "desc": "说一句想要什么小 App，AI 现写一个装进来",
+      "plugin": true,
+      "group": "hub_soft",
+      "source": "插件/新玩法/源码/100-AI小程序.js",
+      "panels": [
+        {
+          "id": "gyxApSrc",
+          "title": "代码 · "
+        },
+        {
+          "id": "gyxApOv",
+          "title": "🧩 AI 小程序"
+        }
+      ],
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "gyxBond",
+      "title": "相处模式",
+      "desc": "每个 TA 一种相处的样子：健康恋爱 / 老夫老妻 / 青梅竹马 / 欢喜冤家 / 自己写",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/81-相处模式.js",
+      "panels": [
+        {
+          "id": "gyxBondOv",
+          "title": "🫂 相处模式"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxSpice",
+      "title": "风格调料",
+      "desc": "幽默、烟火气、情绪浓、群像、主动表达爱、深度共鸣、网感、打字随性——一项项勾",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/82-风格调料.js",
+      "panels": [
+        {
+          "id": "gyxSpiceOv",
+          "title": "🧂 风格调料"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxFair",
+      "title": "平视",
+      "desc": "不矮化、不替你编设定、不支配、不暴走、说人话；记一份你的真实情况",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/83-平视.js",
+      "panels": [
+        {
+          "id": "gyxFairOv",
+          "title": "🛡️ 平视"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxEcho",
+      "title": "口头禅互相传染",
+      "desc": "TA 学会了你哪些词，你学会了 TA 哪些",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/57-口头禅传染.js",
+      "panels": [
+        {
+          "id": "gyxEchoOv",
+          "title": "🗣️ 口头禅互相传染"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxInfl",
+      "title": "TA被你影响",
+      "desc": "因为你，TA 开始喜欢的东西",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/106-TA被你影响.js",
+      "panels": [
+        {
+          "id": "gyxInflOv",
+          "title": "🌱 因为你，"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxEvolve",
+      "title": "TA的成长日志",
+      "desc": "TA 因为你慢慢变了，你同意才写进人设",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/122-TA的成长日志.js",
+      "panels": [
+        {
+          "id": "gyxEvolveOv",
+          "title": "🪴 "
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxListen",
+      "title": "听取模式",
+      "desc": "像 galgame 一样一句句播 TA 的话，配音、立绘表情跟着变",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/101-听取模式.js",
+      "panels": [
+        {
+          "id": "gyxLsSet",
+          "title": "🎬 听取模式"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "timePlace",
+      "title": "时间感知",
+      "desc": "TA 感知真实时间 / 不感知 / 用剧情里定的时间（你们各自在哪个城市、异地时差，在行程与天气的「两地」里）",
+      "plugin": false,
+      "group": "hub_chatset",
+      "status": "adapted-native",
+      "root": "gyTimePlaceOv",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxLang",
+      "title": "外语和翻译",
+      "desc": "TA 用自己的语言说话，点「译」看中文；你发的也能翻成 TA 的语言",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/84-外语和翻译.js",
+      "panels": [
+        {
+          "id": "gyxLangOv",
+          "title": "🌐 外语和翻译"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxReact",
+      "title": "气泡表情回应",
+      "desc": "长按消息贴表情",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/79-气泡表情回应.js",
+      "panels": [
+        {
+          "id": "gyxRxOv",
+          "title": "🫶 气泡表情回应"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxRoll",
+      "title": "总结滚雪球",
+      "desc": "旧总结浓缩成回顾 / 大回顾，原文存档不丢；TA 用「3天前」来想",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/42-总结滚雪球.js",
+      "panels": [
+        {
+          "id": "gyxRlOv",
+          "title": "❄️ 总结滚雪球"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxNotes",
+      "title": "生活小档案",
+      "desc": "TA 从聊天里一条条记下你和 TA 的喜好、习惯、雷点",
+      "plugin": true,
+      "group": "hub_chatset",
+      "source": "插件/新玩法/源码/41-生活小档案.js",
+      "panels": [
+        {
+          "id": "gyxNtsOv",
+          "title": "📇 生活小档案"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "promptLib",
+      "title": "内置提示词",
+      "desc": "谷雨写在代码里的规矩和内置世界书：人味强化、时间感知、相处模式、风格调料……都能改",
+      "plugin": false,
+      "group": "hub_chatset",
+      "status": "adapted-native",
+      "root": "gyPLOv",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gySkinBox",
+      "title": "皮肤",
+      "desc": "存好的界面皮肤，点一下就换",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxBubble",
+      "title": "气泡工坊",
+      "desc": "自己做聊天气泡，每个角色能不一样",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/94-气泡工坊.js",
+      "panels": [
+        {
+          "id": "gyxBwOv",
+          "title": "🫧 气泡工坊"
+        },
+        {
+          "id": "gyxBwOv",
+          "title": "🫧 气泡工坊"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxStTheme",
+      "title": "导入酒馆主题",
+      "desc": "把酒馆的美化主题 JSON 拿来给聊天界面用",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/95-酒馆主题.js",
+      "panels": [
+        {
+          "id": "gyxStOv",
+          "title": "🎨 导入酒馆主题"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxDayNight",
+      "title": "日夜主题 + 动态壁纸",
+      "desc": "到点自动切深浅色；会动的壁纸，能跟着天气变",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/96-日夜主题.js",
+      "panels": [
+        {
+          "id": "gyxDnOv",
+          "title": "🌗 日夜主题 + 动态壁纸"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxMoodSkin",
+      "title": "情绪皮肤",
+      "desc": "TA 的心情改变聊天界面的样子",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/93-情绪皮肤.js",
+      "panels": [
+        {
+          "id": "gyxMsOv",
+          "title": "🌈 情绪皮肤"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "charSprite",
+      "title": "角色立绘",
+      "desc": "聊天时 TA 的立绘站在旁边，心情一变就换一张差分。图片自己上传或用生图",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxSwipe",
+      "title": "跟手返回",
+      "desc": "滑动返回时页面跟着手指走；切页淡入",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/97-跟手返回.js",
+      "panels": [
+        {
+          "id": "gyxSwpOv",
+          "title": "👉 跟手返回"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "intro",
+      "title": "开场动画",
+      "desc": "打开谷雨时的星空开场，副标题是 TA 对你说过的一句",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxPhoneW",
+      "title": "手机桌面小组件",
+      "desc": "把小组件放到真手机的桌面上",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/78-手机桌面小组件.js",
+      "panels": [
+        {
+          "id": "gyxPwOv",
+          "title": "📲 手机桌面小组件"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxPet",
+      "title": "桌面上的 TA",
+      "desc": "屏幕角落常驻一个小 TA，时不时冒个泡；点一下去聊天",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/01-桌面上的TA.js",
+      "panels": [
+        {
+          "id": "gyxPetOv",
+          "title": "🧸 桌面上的 TA"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyx3d",
+      "title": "3D 小人",
+      "desc": "捏一个 Q 版低模小人 / 图片变 3D / 导入模型",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/136-3D小人.js",
+      "panels": [
+        {
+          "id": "gyx3dOv",
+          "title": "🧊 3D 小人"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyx3dVoice",
+      "title": "小人的声音",
+      "desc": "给 3D 小人捏声音和说话方式：自带的不花钱，也能走你自己接的语音接口",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/138-小人的声音.js",
+      "panels": [
+        {
+          "id": "gyx3dVoOv",
+          "title": "🗣️ 小人的声音"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxCall",
+      "title": "来电",
+      "desc": "来电画面和铃声、拒接理由、TA 打来问、语音留言、通话小结",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/24-来电.js",
+      "panels": [
+        {
+          "id": "gyxCallOv",
+          "title": "📞 来电"
+        },
+        {
+          "id": "gyxCallOv",
+          "title": "📞 来电"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxPing",
+      "title": "角标和分享",
+      "desc": "图标未读角标；TA 的话做成卡片分享",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/110-角标和分享.js",
+      "panels": [
+        {
+          "id": "gyxPingOv",
+          "title": "📤 角标和分享"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "voice",
+      "title": "TA 的声音",
+      "desc": "接语音模型（MiniMax / 豆包 / SoVITS / OpenAI 格式…），每个角色自己的声音；语音条、打电话、朗读都用它",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "adapted-native",
+      "reason": "语音接口配置可套用通用设置表单",
+      "root": "gyVoOv"
+    },
+    {
+      "id": "folder",
+      "title": "手机文件夹",
+      "desc": "备份直接存进手机里的文件夹、从里面恢复；也修好了「选文件选不到」",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "adapted-native",
+      "root": "gyFolderModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "chatstat",
+      "title": "聊天统计 · 词云",
+      "desc": "聊了多少、谁说得多、最常说的话、几点最爱聊、词云",
+      "plugin": false,
+      "group": "hub_custom",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "@allsw",
+      "title": "全部开关",
+      "desc": "谷雨所有开关在一页：搜索、一键预设",
+      "group": "hub_custom",
+      "status": "alias",
+      "reason": "统一进入设置的全部开关，原开关数据保持不变",
+      "canonical": "settings:auto"
+    },
+    {
+      "id": "gyxSwitch",
+      "title": "功能开关中心",
+      "desc": "每个新功能都能单独开关；TA 自主行动能做的事也能一件件关",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/17-功能开关中心.js",
+      "panels": [
+        {
+          "id": "gyxSwOv",
+          "title": "🎛️ 功能开关中心"
+        }
+      ],
+      "status": "alias",
+      "reason": "统一进入设置的全部开关，原开关数据保持不变",
+      "canonical": "settings:auto"
+    },
+    {
+      "id": "gyxSaver",
+      "title": "省电模式",
+      "desc": "插件体检，一键省电",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/77-省电模式.js",
+      "panels": [
+        {
+          "id": "gyxSvrOv",
+          "title": "🔋 省电模式 · 插件体检"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxVary",
+      "title": "文案不重样",
+      "desc": "弹窗提示换着说法，可选温柔 / 俏皮 / 简洁，还能加颜文字",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/16-文案不重样.js",
+      "panels": [
+        {
+          "id": "gyxVrOv",
+          "title": "💬 文案不重样"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxGen",
+      "title": "生成中提示",
+      "desc": "正在生成时弹个小条、能停止；小手机里显示在流体云",
+      "plugin": true,
+      "group": "hub_custom",
+      "source": "插件/新玩法/源码/135-生成中提示.js",
+      "panels": [
+        {
+          "id": "gyxGenOv",
+          "title": "⏳ 生成中提示"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "复用通用功能页布局，保留原业务控件"
+    },
+    {
+      "id": "gyxRadio",
+      "title": "深夜电台",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/02-深夜电台.js",
+      "panels": [
+        {
+          "id": "gyxRdOv",
+          "title": "📻 TA 的深夜电台"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxList",
+      "title": "共享歌单",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/29-共享歌单.js",
+      "panels": [
+        {
+          "id": "gyxLsOv",
+          "title": "🎶 我们的歌单"
+        }
+      ],
+      "status": "adapted-shared",
+      "reason": "歌单使用表单与记录列表；播放仍由原有播放器处理"
+    },
+    {
+      "id": "gyxTape",
+      "title": "留声机",
+      "cat": "陪伴",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/56-留声机.js",
+      "panels": [
+        {
+          "id": "gyxTpeOv",
+          "title": "📼 留声机"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxSong",
+      "title": "TA 写给你的歌",
+      "cat": "回忆",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/70-TA写给你的歌.js",
+      "panels": [],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gysMap3d",
+      "title": "3D 地图",
+      "cat": "软件",
+      "hub": false,
+      "group": "other",
+      "status": "excluded-software",
+      "reason": "软件类按要求保持原界面"
+    },
+    {
+      "id": "watch_together",
+      "title": "一起看电影",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyDownload",
+      "title": "下载安装包",
+      "hub": false,
+      "group": "other",
+      "status": "adapted-native",
+      "root": "gyDl",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gameHall",
+      "title": "游戏厅",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "stories",
+      "title": "故事",
+      "cat": "回忆",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "letters-diary",
+      "title": "信件与日记",
+      "cat": "回忆",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "页面使用独立容器或后台交互，未套用通用主体"
+    },
+    {
+      "id": "anonymous-forum",
+      "title": "匿名论坛",
+      "cat": "生活",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "music",
+      "title": "音乐盒",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gossip",
+      "title": "八卦网",
+      "hub": false,
+      "group": "other",
+      "status": "adapted-native",
+      "root": "gygsModal",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "emoticon",
+      "title": "表情包 / 图片库",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "webMedia",
+      "title": "一起听 · 一起看",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "real-ledger",
+      "title": "现实账本",
+      "hub": false,
+      "group": "other",
+      "status": "adapted-existing",
+      "reason": "此前已完成蓝白账本"
+    },
+    {
+      "id": "charPhoto",
+      "title": "角色发图片",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyHelp",
+      "title": "客服 · 使用指南",
+      "hub": false,
+      "group": "other",
+      "status": "adapted-native",
+      "root": "gyHelpOv",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxIntro",
+      "title": "开场动画合集",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/15-开场动画合集.js",
+      "panels": [
+        {
+          "id": "gyxInOv",
+          "title": "🎬 开场动画"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxAlbum",
+      "title": "TA 的相册",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/22-TA的相册.js",
+      "panels": [],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxAvatar",
+      "title": "情侣头像",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/35-情侣头像.js",
+      "panels": [
+        {
+          "id": "gyxAvOv",
+          "title": "💑 情侣头像"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxDuo",
+      "title": "和TA合照",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/52-和TA合照.js",
+      "panels": [
+        {
+          "id": "gyxDuoRes",
+          "title": "📸 咔嚓"
+        },
+        {
+          "id": "gyxDuoAl",
+          "title": "📸 我们的合照"
+        },
+        {
+          "id": "gyxDuoOv",
+          "title": "📸 和 "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "mcp",
+      "title": "我的 MCP",
+      "hub": false,
+      "group": "other",
+      "status": "adapted-native",
+      "root": "gyMcpPage",
+      "reason": "复用通用表单与列表样式"
+    },
+    {
+      "id": "gyxPick",
+      "title": "帮我选",
+      "cat": "生活",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/64-帮我选.js",
+      "panels": [
+        {
+          "id": "gyxPkOv",
+          "title": "🎡 帮我选"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxHunt",
+      "title": "TA 布置的寻宝",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/67-TA布置的寻宝.js",
+      "panels": [
+        {
+          "id": "gyxHtOv",
+          "title": "🎁 找到宝藏了"
+        },
+        {
+          "id": "gyxHtOv",
+          "title": "🗺️ 寻宝"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxQuest",
+      "title": "文字冒险",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/68-文字冒险.js",
+      "panels": [],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxMeme",
+      "title": "表情包工坊",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/72-表情包工坊.js",
+      "panels": [
+        {
+          "id": "gyxMmOv",
+          "title": "🎨 表情包工坊"
+        },
+        {
+          "id": "gyxMmOv",
+          "title": "🎨 表情包工坊"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gallery",
+      "title": "相册",
+      "hub": false,
+      "group": "other",
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxTrpg",
+      "title": "跑团",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/87-跑团.js",
+      "panels": [
+        {
+          "id": "gyxTpOv",
+          "title": "🎲 跑团"
+        },
+        {
+          "id": "gyxTpOv",
+          "title": "🎲 "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxFish",
+      "title": "一起钓鱼",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/103-一起钓鱼.js",
+      "panels": [
+        {
+          "id": "gyxFsOv",
+          "title": "🎣 一起钓鱼"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxReal",
+      "title": "谁是真的TA",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/111-谁是真的TA.js",
+      "panels": [
+        {
+          "id": "gyxRealOv",
+          "title": "🎭 谁是真的 "
+        },
+        {
+          "id": "gyxRealOv",
+          "title": "🎭 谁是真的 TA"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxSeek",
+      "title": "现实捉迷藏",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/112-现实捉迷藏.js",
+      "panels": [
+        {
+          "id": "gyxSeekOv",
+          "title": "📍 和 "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxLoop",
+      "title": "时间循环",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/113-时间循环.js",
+      "panels": [
+        {
+          "id": "gyxLoopOv",
+          "title": "🔁 时间循环 · "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxRoom",
+      "title": "双人密室",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/114-双人密室.js",
+      "panels": [
+        {
+          "id": "gyxRoomOv",
+          "title": "🗝️ 双人密室"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxFate",
+      "title": "命运卡牌",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/115-命运卡牌.js",
+      "panels": [
+        {
+          "id": "gyxFateOv",
+          "title": "🃏 命运卡牌 · 第 "
+        },
+        {
+          "id": "gyxFateOv",
+          "title": "🃏 命运卡牌"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxSoup",
+      "title": "海龟汤",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/116-海龟汤.js",
+      "panels": [
+        {
+          "id": "gyxSoupOv",
+          "title": "🐢 海龟汤 · "
+        },
+        {
+          "id": "gyxSoupOv",
+          "title": "🐢 海龟汤"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxShow",
+      "title": "我们的恋综",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/117-我们的恋综.js",
+      "panels": [
+        {
+          "id": "gyxShowOv",
+          "title": "💘 我们的恋综"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxCase",
+      "title": "剧本杀",
+      "cat": "一起做",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/118-剧本杀.js",
+      "panels": [
+        {
+          "id": "gyxCaseOv",
+          "title": "🔍 剧本杀"
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    },
+    {
+      "id": "gyxMoment",
+      "title": "同一秒",
+      "cat": "陪伴",
+      "hub": false,
+      "group": "other",
+      "source": "插件/新玩法/源码/119-同一秒.js",
+      "panels": [
+        {
+          "id": "gyxMomentOv",
+          "title": "📸 同一秒 · "
+        }
+      ],
+      "status": "needs-specific",
+      "reason": "主体含画布、媒体、日历、游戏、复杂图文或编辑交互，需单独排版"
+    }
+  ],
+  "panelRules": {
+    "gyxDualOv": [
+      {
+        "feature": "gyxDual",
+        "title": "💞 好感两层",
+        "adapt": true
+      }
+    ],
+    "gyxAxOv": [
+      {
+        "feature": "gyxAxes",
+        "title": "📊 关系四条线",
+        "adapt": false
+      }
+    ],
+    "gyxLvOv": [
+      {
+        "feature": "gyxLevel",
+        "title": "📈 我们的等级",
+        "adapt": true
+      },
+      {
+        "feature": "gyxLevel",
+        "title": "📈 我们的等级",
+        "adapt": true
+      }
+    ],
+    "gyxBgOv": [
+      {
+        "feature": "gyxBadge",
+        "title": "🏅 我们的成就",
+        "adapt": true
+      },
+      {
+        "feature": "gyxBadge",
+        "title": "🏅 我们的成就",
+        "adapt": true
+      }
+    ],
+    "gyxWoOv": [
+      {
+        "feature": "gyxWoo",
+        "title": "🎯 反向攻略",
+        "adapt": true
+      }
+    ],
+    "gyxRitOv": [
+      {
+        "feature": "gyxRitual",
+        "title": "🔁 你和 ",
+        "adapt": true
+      }
+    ],
+    "gyxPrOv": [
+      {
+        "feature": "gyxPromise",
+        "title": "🤙 小约定",
+        "adapt": true
+      }
+    ],
+    "gyxCoupOv": [
+      {
+        "feature": "gyxCoupon",
+        "title": "🎟️ 兑换券",
+        "adapt": true
+      }
+    ],
+    "gyxOAOv": [
+      {
+        "feature": "gyxOA",
+        "title": "🧾 审批单",
+        "adapt": true
+      },
+      {
+        "feature": "gyxOA",
+        "title": "🧾 恋爱审批",
+        "adapt": true
+      }
+    ],
+    "gyxWsOv": [
+      {
+        "feature": "gyxWish",
+        "title": "🎁 愿望清单",
+        "adapt": true
+      }
+    ],
+    "gyx100Ov": [
+      {
+        "feature": "gyx100",
+        "title": "💯 一百件小事",
+        "adapt": true
+      }
+    ],
+    "gyxAnOv": [
+      {
+        "feature": "gyxAnniv",
+        "title": "🎉 纪念日惊喜",
+        "adapt": true
+      }
+    ],
+    "gyxBdPl": [
+      {
+        "feature": "gyxBday",
+        "title": "🎂 给 TA 过生日",
+        "adapt": true
+      },
+      {
+        "feature": "gyxBday",
+        "title": "🎂 给 TA 过生日",
+        "adapt": true
+      }
+    ],
+    "gyxFeOv": [
+      {
+        "feature": "gyxFest",
+        "title": "🏮 一起过节",
+        "adapt": true
+      },
+      {
+        "feature": "gyxFest",
+        "title": "🏮 一起过节",
+        "adapt": true
+      }
+    ],
+    "gyxHbOv": [
+      {
+        "feature": "gyxHandbook",
+        "title": "📒 手帐时间线",
+        "adapt": true
+      }
+    ],
+    "gyxWeeklyOv": [
+      {
+        "feature": "gyxWeekly",
+        "title": "🗞️ 我们的周报",
+        "adapt": true
+      },
+      {
+        "feature": "gyxWeekly",
+        "title": "🗞️ 我们的周报",
+        "adapt": true
+      }
+    ],
+    "gyxObOv": [
+      {
+        "feature": "gyxOurBook",
+        "title": "📖 我们的书",
+        "adapt": false
+      }
+    ],
+    "gyxStarOv": [
+      {
+        "feature": "gyxStar",
+        "title": "✨ 我们的星图",
+        "adapt": false
+      }
+    ],
+    "gyxReelPl": [
+      {
+        "feature": "gyxReel",
+        "title": "🎞️ ",
+        "adapt": false
+      }
+    ],
+    "gyxReelOv": [
+      {
+        "feature": "gyxReel",
+        "title": "🎞️ 回忆放映",
+        "adapt": false
+      }
+    ],
+    "gyxTmOv": [
+      {
+        "feature": "gyxTime",
+        "title": "⏳ 时光机",
+        "adapt": true
+      }
+    ],
+    "gyxEyeOv": [
+      {
+        "feature": "gyxEye",
+        "title": "👀 ",
+        "adapt": true
+      }
+    ],
+    "gyxDvOv": [
+      {
+        "feature": "gyxDive",
+        "title": "🕹️ 记忆潜行",
+        "adapt": true
+      },
+      {
+        "feature": "gyxDive",
+        "title": "🕹️ ",
+        "adapt": true
+      }
+    ],
+    "gyxRecapCfgOv": [
+      {
+        "feature": "gyxRecapCfg",
+        "title": "⚙️ 多久总结一次",
+        "adapt": true
+      }
+    ],
+    "gyxWalkOv": [
+      {
+        "feature": "gyxWalk",
+        "title": "🚶 和 ",
+        "adapt": true
+      }
+    ],
+    "gyxStOv": [
+      {
+        "feature": "gyxStudy",
+        "title": "📚 一起自习室",
+        "adapt": false
+      },
+      {
+        "feature": "gyxStTheme",
+        "title": "🎨 导入酒馆主题",
+        "adapt": false
+      }
+    ],
+    "gyxCkOv": [
+      {
+        "feature": "gyxCook",
+        "title": "🍳 一起做饭",
+        "adapt": true
+      }
+    ],
+    "gyxCoOv": [
+      {
+        "feature": "gyxCoach",
+        "title": "🏃 TA 是你的私教",
+        "adapt": true
+      }
+    ],
+    "gyxTpOv": [
+      {
+        "feature": "gyxTrip",
+        "title": "✈️ 一起旅行",
+        "adapt": true
+      },
+      {
+        "feature": "gyxTrip",
+        "title": "✈️ ",
+        "adapt": true
+      },
+      {
+        "feature": "gyxTrpg",
+        "title": "🎲 跑团",
+        "adapt": false
+      },
+      {
+        "feature": "gyxTrpg",
+        "title": "🎲 ",
+        "adapt": false
+      }
+    ],
+    "gyxMisOv": [
+      {
+        "feature": "gyxMis",
+        "title": "📮 ",
+        "adapt": true
+      }
+    ],
+    "gyxBrSet": [
+      {
+        "feature": "gyxBrief",
+        "title": "☀️ 早安简报",
+        "adapt": true
+      }
+    ],
+    "gyxWkSet": [
+      {
+        "feature": "gyxWake",
+        "title": "⏰ 叫醒与哄睡",
+        "adapt": true
+      }
+    ],
+    "gyxNtOv": [
+      {
+        "feature": "gyxNight",
+        "title": "🌙 熬夜管家",
+        "adapt": true
+      }
+    ],
+    "gyxGdOv": [
+      {
+        "feature": "gyxGood",
+        "title": "🕯️ 睡前三件好事",
+        "adapt": true
+      }
+    ],
+    "gyxCoaxOv": [
+      {
+        "feature": "gyxCoax",
+        "title": "🥺 轮到你哄 TA",
+        "adapt": true
+      }
+    ],
+    "gyxScOv": [
+      {
+        "feature": "gyxSecret",
+        "title": "🌳 秘密树洞",
+        "adapt": true
+      }
+    ],
+    "gyxBeatOv": [
+      {
+        "feature": "gyxBeat",
+        "title": "💓 让 ",
+        "adapt": false
+      }
+    ],
+    "gyxShkOv": [
+      {
+        "feature": "gyxShake",
+        "title": "📳 摇一摇 · 贴贴",
+        "adapt": false
+      }
+    ],
+    "gyxStillOv": [
+      {
+        "feature": "gyxStill",
+        "title": "🕯️ 和 ",
+        "adapt": false
+      }
+    ],
+    "gyxLtSet": [
+      {
+        "feature": "gyxLetter",
+        "title": "💌 拆信仪式",
+        "adapt": true
+      }
+    ],
+    "gyxSealOv": [
+      {
+        "feature": "gyxSeal",
+        "title": "💌 ",
+        "adapt": true
+      }
+    ],
+    "gyxCpOv": [
+      {
+        "feature": "gyxCapsule",
+        "title": "⏳ 时间胶囊",
+        "adapt": true
+      }
+    ],
+    "gyxCpRead": [
+      {
+        "feature": "gyxCapsule",
+        "title": "",
+        "adapt": true
+      }
+    ],
+    "gyxPcOv": [
+      {
+        "feature": "gyxPost",
+        "title": "🏞️ 明信片墙",
+        "adapt": false
+      }
+    ],
+    "gyxBtlOv": [
+      {
+        "feature": "gyxBottle",
+        "title": "🍾 漂流瓶",
+        "adapt": true
+      }
+    ],
+    "gyxJnOv": [
+      {
+        "feature": "gyxJournal",
+        "title": "📓 交换日记本",
+        "adapt": true
+      }
+    ],
+    "gyxDyOv": [
+      {
+        "feature": "gyxDaily",
+        "title": "🌅 每日一问",
+        "adapt": true
+      }
+    ],
+    "gyxSvOv": [
+      {
+        "feature": "gyxSurvey",
+        "title": "📋 ",
+        "adapt": true
+      },
+      {
+        "feature": "gyxSurvey",
+        "title": "📋 ",
+        "adapt": true
+      },
+      {
+        "feature": "gyxSurvey",
+        "title": "📋 调查问卷",
+        "adapt": true
+      }
+    ],
+    "gyxQzOv": [
+      {
+        "feature": "gyxQuiz",
+        "title": "💞 默契问答",
+        "adapt": true
+      }
+    ],
+    "gyxWaveOv": [
+      {
+        "feature": "gyxWave",
+        "title": "📡 心电感应光谱 · ",
+        "adapt": false
+      }
+    ],
+    "gyxDilemmaOv": [
+      {
+        "feature": "gyxDilemma",
+        "title": "🗳️ ",
+        "adapt": true
+      }
+    ],
+    "gyxPlanOv": [
+      {
+        "feature": "gyxPlan",
+        "title": "🎁 ",
+        "adapt": true
+      }
+    ],
+    "gyxDrOv": [
+      {
+        "feature": "gyxDream",
+        "title": "🌙 梦的本子",
+        "adapt": true
+      }
+    ],
+    "gyxDwOv": [
+      {
+        "feature": "gyxDoodle",
+        "title": "🎨 涂鸦互传",
+        "adapt": false
+      }
+    ],
+    "gyxMyOv": [
+      {
+        "feature": "gyxMystic",
+        "title": "🔮 神秘学加量",
+        "adapt": true
+      }
+    ],
+    "gyxTMemoOv": [
+      {
+        "feature": "gyxMemo",
+        "title": "📝 ",
+        "adapt": true
+      }
+    ],
+    "gyxPastOv": [
+      {
+        "feature": "gyxPast",
+        "title": "📜 ",
+        "adapt": true
+      }
+    ],
+    "gyxTapesOv": [
+      {
+        "feature": "gyxTapes",
+        "title": "📼 ",
+        "adapt": true
+      }
+    ],
+    "gyxDfOv": [
+      {
+        "feature": "gyxDraft",
+        "title": "✏️ TA 的草稿箱",
+        "adapt": true
+      }
+    ],
+    "gyxEraseOv": [
+      {
+        "feature": "gyxErase",
+        "title": "⌨️ 你打了又删",
+        "adapt": true
+      }
+    ],
+    "gyxRegenOv": [
+      {
+        "feature": "gyxRegen",
+        "title": "🔁 你让TA重说了",
+        "adapt": true
+      }
+    ],
+    "gyxHomeOv": [
+      {
+        "feature": "gyxHome",
+        "title": "🏠 我们的小屋",
+        "adapt": false
+      }
+    ],
+    "gyx3dRoomOv": [
+      {
+        "feature": "gyx3dRoom",
+        "title": "🏠 我们的家 · 3D",
+        "adapt": false
+      }
+    ],
+    "gyxGrOv": [
+      {
+        "feature": "gyxGrow",
+        "title": "🌱 一起养的小生命",
+        "adapt": false
+      }
+    ],
+    "gyxDropOv": [
+      {
+        "feature": "gyxDrop",
+        "title": "🍁 收藏册",
+        "adapt": false
+      }
+    ],
+    "gyxBoxOv": [
+      {
+        "feature": "gyxBox",
+        "title": "📦 ",
+        "adapt": true
+      }
+    ],
+    "gyxSillOv": [
+      {
+        "feature": "gyxSill",
+        "title": "🪟 窗台来客",
+        "adapt": false
+      }
+    ],
+    "gyxBkOv": [
+      {
+        "feature": "gyxBook",
+        "title": "🧾 一起记账",
+        "adapt": true
+      }
+    ],
+    "gyxJrOv": [
+      {
+        "feature": "gyxJar",
+        "title": "🐷 一起存钱罐",
+        "adapt": true
+      }
+    ],
+    "gyxShopOv": [
+      {
+        "feature": "gyxShop",
+        "title": "🛍️ 装扮商店",
+        "adapt": false
+      }
+    ],
+    "gyxCrOv": [
+      {
+        "feature": "gyxCare",
+        "title": "🍙 反向养成",
+        "adapt": true
+      }
+    ],
+    "gyxScoopOv": [
+      {
+        "feature": "gyxScoop",
+        "title": "📰 营销号自己爆料",
+        "adapt": true
+      }
+    ],
+    "gyxOnTimeOv": [
+      {
+        "feature": "gyxOnTime",
+        "title": "⏰ 准点群聊",
+        "adapt": true
+      }
+    ],
+    "gyxWeOv": [
+      {
+        "feature": "gyxWeather",
+        "title": "🌦️ 天气联动",
+        "adapt": true
+      }
+    ],
+    "gyxHtOv": [
+      {
+        "feature": "gyxHot",
+        "title": "🔥 真实热搜",
+        "adapt": true
+      },
+      {
+        "feature": "gyxHot",
+        "title": "🔥 真实热搜",
+        "adapt": true
+      },
+      {
+        "feature": "gyxHunt",
+        "title": "🎁 找到宝藏了",
+        "adapt": false
+      },
+      {
+        "feature": "gyxHunt",
+        "title": "🗺️ 寻宝",
+        "adapt": false
+      }
+    ],
+    "gyxHotListOv": [
+      {
+        "feature": "gyxHotList",
+        "title": "🔥 微博热搜榜",
+        "adapt": true
+      }
+    ],
+    "gyxWdOv": [
+      {
+        "feature": "gyxWorld",
+        "title": "🪐 平行世界",
+        "adapt": true
+      }
+    ],
+    "gyxThOv": [
+      {
+        "feature": "gyxTheater",
+        "title": "🎭 换个世界",
+        "adapt": true
+      }
+    ],
+    "gyxSwapOv": [
+      {
+        "feature": "gyxSwap",
+        "title": "🔄 互换身份一天",
+        "adapt": true
+      }
+    ],
+    "gyxSdOv": [
+      {
+        "feature": "gyxSide",
+        "title": "🎬 番外隔离",
+        "adapt": true
+      }
+    ],
+    "gyxApSrc": [
+      {
+        "feature": "gyxApps",
+        "title": "代码 · ",
+        "adapt": false
+      }
+    ],
+    "gyxApOv": [
+      {
+        "feature": "gyxApps",
+        "title": "🧩 AI 小程序",
+        "adapt": false
+      }
+    ],
+    "gyxBondOv": [
+      {
+        "feature": "gyxBond",
+        "title": "🫂 相处模式",
+        "adapt": true
+      }
+    ],
+    "gyxSpiceOv": [
+      {
+        "feature": "gyxSpice",
+        "title": "🧂 风格调料",
+        "adapt": true
+      }
+    ],
+    "gyxFairOv": [
+      {
+        "feature": "gyxFair",
+        "title": "🛡️ 平视",
+        "adapt": true
+      }
+    ],
+    "gyxEchoOv": [
+      {
+        "feature": "gyxEcho",
+        "title": "🗣️ 口头禅互相传染",
+        "adapt": true
+      }
+    ],
+    "gyxInflOv": [
+      {
+        "feature": "gyxInfl",
+        "title": "🌱 因为你，",
+        "adapt": true
+      }
+    ],
+    "gyxEvolveOv": [
+      {
+        "feature": "gyxEvolve",
+        "title": "🪴 ",
+        "adapt": true
+      }
+    ],
+    "gyxLsSet": [
+      {
+        "feature": "gyxListen",
+        "title": "🎬 听取模式",
+        "adapt": true
+      }
+    ],
+    "gyxLangOv": [
+      {
+        "feature": "gyxLang",
+        "title": "🌐 外语和翻译",
+        "adapt": true
+      }
+    ],
+    "gyxRxOv": [
+      {
+        "feature": "gyxReact",
+        "title": "🫶 气泡表情回应",
+        "adapt": true
+      }
+    ],
+    "gyxRlOv": [
+      {
+        "feature": "gyxRoll",
+        "title": "❄️ 总结滚雪球",
+        "adapt": true
+      }
+    ],
+    "gyxNtsOv": [
+      {
+        "feature": "gyxNotes",
+        "title": "📇 生活小档案",
+        "adapt": true
+      }
+    ],
+    "gyxBwOv": [
+      {
+        "feature": "gyxBubble",
+        "title": "🫧 气泡工坊",
+        "adapt": false
+      },
+      {
+        "feature": "gyxBubble",
+        "title": "🫧 气泡工坊",
+        "adapt": false
+      }
+    ],
+    "gyxDnOv": [
+      {
+        "feature": "gyxDayNight",
+        "title": "🌗 日夜主题 + 动态壁纸",
+        "adapt": false
+      }
+    ],
+    "gyxMsOv": [
+      {
+        "feature": "gyxMoodSkin",
+        "title": "🌈 情绪皮肤",
+        "adapt": false
+      }
+    ],
+    "gyxSwpOv": [
+      {
+        "feature": "gyxSwipe",
+        "title": "👉 跟手返回",
+        "adapt": true
+      }
+    ],
+    "gyxPwOv": [
+      {
+        "feature": "gyxPhoneW",
+        "title": "📲 手机桌面小组件",
+        "adapt": false
+      }
+    ],
+    "gyxPetOv": [
+      {
+        "feature": "gyxPet",
+        "title": "🧸 桌面上的 TA",
+        "adapt": false
+      }
+    ],
+    "gyx3dOv": [
+      {
+        "feature": "gyx3d",
+        "title": "🧊 3D 小人",
+        "adapt": false
+      }
+    ],
+    "gyx3dVoOv": [
+      {
+        "feature": "gyx3dVoice",
+        "title": "🗣️ 小人的声音",
+        "adapt": true
+      }
+    ],
+    "gyxCallOv": [
+      {
+        "feature": "gyxCall",
+        "title": "📞 来电",
+        "adapt": false
+      },
+      {
+        "feature": "gyxCall",
+        "title": "📞 来电",
+        "adapt": false
+      }
+    ],
+    "gyxPingOv": [
+      {
+        "feature": "gyxPing",
+        "title": "📤 角标和分享",
+        "adapt": true
+      }
+    ],
+    "gyxSwOv": [
+      {
+        "feature": "gyxSwitch",
+        "title": "🎛️ 功能开关中心",
+        "adapt": true
+      }
+    ],
+    "gyxSvrOv": [
+      {
+        "feature": "gyxSaver",
+        "title": "🔋 省电模式 · 插件体检",
+        "adapt": true
+      }
+    ],
+    "gyxVrOv": [
+      {
+        "feature": "gyxVary",
+        "title": "💬 文案不重样",
+        "adapt": true
+      }
+    ],
+    "gyxGenOv": [
+      {
+        "feature": "gyxGen",
+        "title": "⏳ 生成中提示",
+        "adapt": true
+      }
+    ],
+    "gyxRdOv": [
+      {
+        "feature": "gyxRadio",
+        "title": "📻 TA 的深夜电台",
+        "adapt": false
+      }
+    ],
+    "gyxLsOv": [
+      {
+        "feature": "gyxList",
+        "title": "🎶 我们的歌单",
+        "adapt": true
+      }
+    ],
+    "gyxTpeOv": [
+      {
+        "feature": "gyxTape",
+        "title": "📼 留声机",
+        "adapt": false
+      }
+    ],
+    "gyxInOv": [
+      {
+        "feature": "gyxIntro",
+        "title": "🎬 开场动画",
+        "adapt": false
+      }
+    ],
+    "gyxAvOv": [
+      {
+        "feature": "gyxAvatar",
+        "title": "💑 情侣头像",
+        "adapt": false
+      }
+    ],
+    "gyxDuoRes": [
+      {
+        "feature": "gyxDuo",
+        "title": "📸 咔嚓",
+        "adapt": false
+      }
+    ],
+    "gyxDuoAl": [
+      {
+        "feature": "gyxDuo",
+        "title": "📸 我们的合照",
+        "adapt": false
+      }
+    ],
+    "gyxDuoOv": [
+      {
+        "feature": "gyxDuo",
+        "title": "📸 和 ",
+        "adapt": false
+      }
+    ],
+    "gyxPkOv": [
+      {
+        "feature": "gyxPick",
+        "title": "🎡 帮我选",
+        "adapt": false
+      }
+    ],
+    "gyxMmOv": [
+      {
+        "feature": "gyxMeme",
+        "title": "🎨 表情包工坊",
+        "adapt": false
+      },
+      {
+        "feature": "gyxMeme",
+        "title": "🎨 表情包工坊",
+        "adapt": false
+      }
+    ],
+    "gyxFsOv": [
+      {
+        "feature": "gyxFish",
+        "title": "🎣 一起钓鱼",
+        "adapt": false
+      }
+    ],
+    "gyxRealOv": [
+      {
+        "feature": "gyxReal",
+        "title": "🎭 谁是真的 ",
+        "adapt": false
+      },
+      {
+        "feature": "gyxReal",
+        "title": "🎭 谁是真的 TA",
+        "adapt": false
+      }
+    ],
+    "gyxSeekOv": [
+      {
+        "feature": "gyxSeek",
+        "title": "📍 和 ",
+        "adapt": false
+      }
+    ],
+    "gyxLoopOv": [
+      {
+        "feature": "gyxLoop",
+        "title": "🔁 时间循环 · ",
+        "adapt": false
+      }
+    ],
+    "gyxRoomOv": [
+      {
+        "feature": "gyxRoom",
+        "title": "🗝️ 双人密室",
+        "adapt": false
+      }
+    ],
+    "gyxFateOv": [
+      {
+        "feature": "gyxFate",
+        "title": "🃏 命运卡牌 · 第 ",
+        "adapt": false
+      },
+      {
+        "feature": "gyxFate",
+        "title": "🃏 命运卡牌",
+        "adapt": false
+      }
+    ],
+    "gyxSoupOv": [
+      {
+        "feature": "gyxSoup",
+        "title": "🐢 海龟汤 · ",
+        "adapt": false
+      },
+      {
+        "feature": "gyxSoup",
+        "title": "🐢 海龟汤",
+        "adapt": false
+      }
+    ],
+    "gyxShowOv": [
+      {
+        "feature": "gyxShow",
+        "title": "💘 我们的恋综",
+        "adapt": false
+      }
+    ],
+    "gyxCaseOv": [
+      {
+        "feature": "gyxCase",
+        "title": "🔍 剧本杀",
+        "adapt": false
+      }
+    ],
+    "gyxMomentOv": [
+      {
+        "feature": "gyxMoment",
+        "title": "📸 同一秒 · ",
+        "adapt": false
+      }
+    ],
+    "gyxMkOv": [
+      {
+        "feature": "gyxMakeup",
+        "title": "吵架和好",
+        "adapt": true
+      }
+    ],
+    "gyxAbOv": [
+      {
+        "feature": "gyxAskBox",
+        "title": "提问箱",
+        "adapt": true
+      }
+    ]
+  },
+  "nativeRoots": {
+    "gyReasoningVaultModal": "gyReasoningVault",
+    "gykitModal": "kit",
+    "gyNpcPage": "npc",
+    "gynowModal": "now",
+    "gywebModal": "web_explore",
+    "gyTimePlaceOv": "timePlace",
+    "gyPLOv": "promptLib",
+    "gyVoOv": "voice",
+    "gyFolderModal": "folder",
+    "gyDl": "gyDownload",
+    "gygsModal": "gossip",
+    "gyHelpOv": "gyHelp",
+    "gyMcpPage": "mcp"
+  },
+  "settings": [
+    "setPanel-api",
+    "setPanel-gen",
+    "setPanel-interaction",
+    "setPanel-alive",
+    "setPanel-auto",
+    "setPanel-inject",
+    "setPanel-appearance",
+    "setPanel-notify",
+    "setPanel-data"
+  ],
+  "aliases": {
+    "@letters": "letters-diary",
+    "@allsw": "settings:auto",
+    "gyxSwitch": "settings:auto"
+  },
+  "extraSettingsViews": [
+    "view-memory-hub",
+    "view-ai-enhance",
+    "view-worldbook",
+    "view-plugins",
+    "view-presets"
+  ]
+}

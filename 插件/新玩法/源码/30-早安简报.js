@@ -25,6 +25,7 @@ async function make(c, force) {
     return it;
 }
 function show(it) {
+    if(window.gyMorningBriefPopup) return window.gyMorningBriefPopup(it);
     const c = X.char(it.cid), d = new Date(it.at), WK = '日一二三四五六';
     const ov = document.createElement('div'); ov.id = 'gyxBrOv'; ov.className = 'gyx-ov';
     let av = ''; try { av = getAvatarHTML(c, 44); } catch (e) {}
@@ -35,7 +36,7 @@ function show(it) {
     ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
     document.body.appendChild(ov);
 }
-window.gyxBriefShow = async (force) => { const it = (!force && D.log[0] && D.log[0].day === X.day()) ? D.log[0] : await make(null, true); if (it) show(it); return it; };
+window.gyxBriefShow = async (force, cid) => { const it = (!force && D.log[0] && D.log[0].day === X.day()) ? D.log[0] : await make(X.char(cid), true); if (it) show(it); return it; };
 async function tick() {
     if (!X.on('gyxBrief')) return; const h = new Date().getHours(); if (h < D.cfg.from || h >= D.cfg.to || D.last === X.day()) return;
     const c = X.char(D.cfg.who) || X.cur(); if (!c) return; if (X.auto(c) && !X.on('gyxBrief.auto')) return;

@@ -275,12 +275,23 @@ function gyInPageDialog(opts) {
 
         const box = document.createElement('div');
         box.className = 'modal-box';
+        overlay.setAttribute('data-gy-nopage', '1');
         box.style.cssText = 'width:min(460px, 92vw); max-height:80vh; display:flex; flex-direction:column; gap:14px;';
 
         const msg = document.createElement('div');
         msg.style.cssText = 'font-size:15px; line-height:1.6; white-space:pre-wrap; word-break:break-word;';
         msg.textContent = String(o.message == null ? '' : o.message);
         box.appendChild(msg);
+        const dialogHeading = document.createElement('div');
+        dialogHeading.className = 'gy-dialog-heading';
+        const dialogTitle = document.createElement('h2');
+        dialogTitle.textContent = o.withInput ? '输入内容' : o.showCancel ? '请确认' : '提示';
+        const dialogClose = document.createElement('button');
+        dialogClose.type = 'button'; dialogClose.className = 'gy-dialog-close';
+        dialogClose.setAttribute('aria-label', '关闭弹窗');
+        dialogClose.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m6 6 12 12M6 18 18 6"/></svg>';
+        dialogClose.onclick = () => finish(o.cancelValue);
+        dialogHeading.append(dialogTitle, dialogClose); box.prepend(dialogHeading);
 
         let field = null;
         if (o.withInput) {
@@ -298,6 +309,7 @@ function gyInPageDialog(opts) {
         }
 
         const btnRow = document.createElement('div');
+        btnRow.className = 'gy-dialog-actions';
         btnRow.style.cssText = 'display:flex; gap:10px; justify-content:flex-end;';
         const mkBtn = (text, primary, onClick) => {
             const b = document.createElement('button');
@@ -455,16 +467,18 @@ function fallbackBrowserDownload(filename, content, mimeType) {
 // 📥 导出日记与信件
 // ==========================
 function exportCurrentDiary() {
-    // 获取详情弹窗中的内容
-    const title = document.getElementById('diaryDetailTitle').innerText || '未命名信件';
-    const date = document.getElementById('diaryDetailDate').innerText || '';
-    const content = document.getElementById('diaryDetailContent').innerText || '';
-
-    // 拼接成适合阅读的文本格式
-    const textToSave = `【${title}】\n${date}\n\n${content}`;
-
-    // 调用下载
-    downloadTxt(textToSave, `${title}.txt`);
+    const char = myCharacters.find(c => c.id == currentDiaryCharId);
+    const list = currentDiaryTab === 'letter' ? char?.diaryData?.letters : char?.diaryData?.diaries;
+    const item = list?.find(i => i.id === viewingDiaryId);
+    const title = item?.title || document.getElementById('diaryDetailTitle').innerText || '未命名信件';
+    const date = item ? new Date(item.date).toLocaleString() : document.getElementById('diaryDetailDate').innerText || '';
+    let content = document.getElementById('diaryDetailContent').innerText || '';
+    if (item) {
+        if (item.author === 'user') content = item.content;
+        else { const plain = document.createElement('div'); plain.innerHTML = formatPostText(item.content, char.id, { statusContext: 'diary' }); content = plain.textContent || ''; }
+        if (currentDiaryTab === 'letter' && item.author === 'user') content += '\n\n' + (item.authorSignature || userDisplayName());
+    }
+    downloadTxt(`【${title}】\n${date}\n\n${content}`, `${title}.txt`);
 }
 
 // ==========================================

@@ -1,0 +1,16 @@
+{
+  "version": 386,
+  "passed": true,
+  "originalStore": true,
+  "commentsRepliesLikesFavorites": true,
+  "dms": true,
+  "draftsAndPublish": true,
+  "reload": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "allOriginalHandlers": true,
+  "errors": []
+}

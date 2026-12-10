@@ -501,7 +501,8 @@ function head(tab) {
 }
 G.app(APP, {
     tabs: [['home', 'i:home', '首页'], ['sub', 'i:film', '书影音'], ['group', 'i:people', '小组'], ['me', 'i:person', '我的']],
-    head, render: t => t === 'sub' ? subTab() : t === 'group' ? groupTab() : t === 'me' ? profHtml('me') : home(),
+    head: t => dbNativeHead(t), render: t => t === 'sub' ? subTab() : t === 'group' ? groupTab() : t === 'me' ? profHtml('me') : home(),
+    afterPage: (r, v) => dbNativeAfter(r, v),
     onOpen: () => { if (!(D.hot.movie || []).length) genHot('movie'); const L = cast().filter(w => !G.prof(APP, w).gen); if (L.length) G.genProfiles(APP, L.slice(0, 8), STYLE).then(() => G.repaint(APP)); }
 });
 /* ---------------- 📅 打卡日历 + 🎞️ 年度总结 ---------------- */

@@ -54,7 +54,8 @@
     window.gyVoiceCfgFor = id => cfgFor(charOf(id));
 
     /* ---------------- 念之前收拾一下文字 ---------------- */
-    const clean = t => String(t || '')
+    const clean = t => String(typeof window.gyBilingualSplit === 'function' ? gyBilingualSplit(t).original : t || '')
+        .replace(/<gy_translation\s*>[\s\S]*?<\/gy_translation\s*>/gi, '')
         .replace(/^\s*[\[【]\s*语音\s*[\]】]\s*/, '')
         .replace(/<[^>]+>/g, '').replace(/\[[^\]]*\]/g, '')
         .replace(/（[^）]*）|\([^)]*\)|\*[^*]*\*/g, '')
@@ -501,6 +502,12 @@
         box.innerHTML = L.length ? L.map(v => `<div class="gyvo-clip"><b>🎙️ ${esc(v.name)}</b><span>${esc(v.chars.join('、') || '谁都能用')} · 🔑 ${esc((v.keys.length ? v.keys : [v.name]).join(' '))}</span>
             <i onclick="gyVoiceClipPlay('${v.id}')">试听</i><i onclick="gyVoiceClipEdit('${v.id}')">改</i><i class="del" onclick="gyVoiceClipDel('${v.id}')">删</i></div>`).join('') : '<div class="gyvo-tip">还没有</div>';
     }
+    window.gyVoiceSettingsMount = async function (host, who) {
+        await ready; await vList();
+        if (who != null) WHO = String(who); else if (!WHO && typeof currentChatSessionId !== 'undefined' && currentChatSessionId && !String(currentChatSessionId).startsWith('g_')) WHO = String(currentChatSessionId);
+        let body = document.getElementById('gyVoBody'); if (!body) { body = document.createElement('div'); body.id = 'gyVoBody'; }
+        host.append(body); paint();
+    };
     window.gyVoiceOpen = async function (who) {
         await ready; await vList();
         if (who != null) WHO = String(who); else if (!WHO && typeof currentChatSessionId !== 'undefined' && currentChatSessionId && !String(currentChatSessionId).startsWith('g_')) WHO = String(currentChatSessionId);
@@ -543,6 +550,35 @@
         return { prov: c.prov, name, c, blob };
     };
     window.gyVoiceSttCfg = () => Object.assign({}, CFG.stt);
+    // API preset adapters: update the selected destination without opening the voice editor.
+    window.gyVoiceCurrentChar = () => WHO;
+    window.gyVoiceApiProfileRead = async function (kind, id) {
+        await ready;
+        if (kind === 'stt') return Object.assign({}, CFG.stt, { kind: 'stt' });
+        const c = kind === 'char' ? cfgFor(charOf(id)) : CFG.def;
+        return Object.assign({}, c, { kind: 'tts', provider: c.prov });
+    };
+    window.gyVoiceApiProfileApply = async function (kind, id, profile) {
+        await ready;
+        if (kind === 'stt') {
+            CFG.stt.url = profile.url; CFG.stt.key = profile.key;
+            if (profile.model) CFG.stt.model = profile.model;
+        } else {
+            if (kind === 'char' && !charOf(id)) throw new Error('角色已不存在，请重新选择');
+            const provider = profile.kind === 'tts' && PROV[profile.provider] && profile.provider !== 'browser' ? profile.provider : 'openai';
+            const old = kind === 'char' ? (CFG.chars[String(id)]?.own || cfgFor(charOf(id))) : CFG.def;
+            const c = Object.assign(defsOf(provider), old?.prov === provider ? old : {}, { prov: provider });
+            if (profile.kind === 'tts' && profile.provider === provider) {
+                for (const [key] of PROV[provider].f) if (profile.extra && Object.hasOwn(profile.extra, key)) c[key] = profile.extra[key];
+            }
+            c.url = profile.url; c.key = profile.key;
+            if (profile.model && PROV[provider].f.some(f => f[0] === 'model')) c.model = profile.model;
+            if (kind === 'char') CFG.chars[String(id)] = Object.assign({}, CFG.chars[String(id)] || {}, { mode: 'own', own: c });
+            else CFG.def = c;
+        }
+        await saveCfg(); paint();
+    };
+
     window.gyVoiceTry = async function () {
         const t = (document.getElementById('gyVoTry') || {}).value || '你好';
         const r = await window.gyVoiceSpeak(WHO, t);

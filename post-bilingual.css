@@ -1,0 +1,6 @@
+/* Quiet translation switch directly below social author metadata. */
+html body .gy-social-translation{display:block;margin:1px 0 5px;line-height:1.4;text-align:left}
+html body .gy-social-translation>button{display:inline-block;min-width:0;min-height:0;width:auto;padding:1px 0!important;margin:0!important;border:0!important;border-radius:2px!important;background:transparent!important;box-shadow:none!important;color:var(--gy-accent,#159bd7)!important;font-family:inherit!important;font-size:10px!important;line-height:1.4!important;font-weight:400!important;cursor:pointer;text-decoration:none;letter-spacing:normal}
+html body .gy-social-translation>button:hover{text-decoration:underline}html body .gy-social-translation>button:focus-visible{outline:2px solid var(--gy-accent,#159bd7);outline-offset:3px}
+html body .post-detail-header-flex .gy-social-translation{margin:2px 0 0}html body .reply-content-box .gy-social-translation{margin:1px 0 3px}
+.gy-social-bilingual-body{overflow-wrap:anywhere;min-width:0}

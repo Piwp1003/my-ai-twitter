@@ -71,14 +71,14 @@ let islOn = false;
 // 📍 位置：默认在顶上正中；按住拖到哪儿就停在哪儿（记住，下次还在那）
 function place(b) {
     if (!b) return; const p = C.pos;
-    if (!p) { b.style.left = '50%'; b.style.top = ''; b.classList.remove('moved'); return; }
+    if (!p) { b.style.left = Math.max(150, innerWidth - 164) + 'px'; b.style.top = Math.max(12, innerHeight - 190) + 'px'; b.classList.remove('moved'); return; }
     const w = b.offsetWidth || 220, h = b.offsetHeight || 40;
     b.style.left = Math.max(w / 2 + 6, Math.min(innerWidth - w / 2 - 6, p.x * innerWidth)) + 'px';
     b.style.top = Math.max(6, Math.min(innerHeight - h - 6, p.y * innerHeight)) + 'px'; b.classList.add('moved');
 }
 function drag(b) {
     let d = null;
-    b.addEventListener('pointerdown', e => { if (e.target.closest('b')) return; const r = b.getBoundingClientRect(); d = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, top: r.top, moved: false, id: e.pointerId, on: e.target.closest('span') }; try { b.setPointerCapture(e.pointerId); } catch (er) {} });
+    b.addEventListener('pointerdown', e => { if (e.target.closest('b,button')) return; const r = b.getBoundingClientRect(); d = { x0: e.clientX, y0: e.clientY, cx: r.left + r.width / 2, top: r.top, moved: false, id: e.pointerId, on: e.target.closest('span') }; try { b.setPointerCapture(e.pointerId); } catch (er) {} });
     b.addEventListener('pointermove', e => {
         if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
         if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true; b.classList.add('drag', 'moved');
@@ -88,7 +88,8 @@ function drag(b) {
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', () => { d = null; b.classList.remove('drag'); });
 }
 addEventListener('resize', () => place(document.getElementById('gyxGenBar')));
-window.gyxGenHome = () => { C.pos = null; saveC(); place(document.getElementById('gyxGenBar')); X.toast(X.v('📍 放回顶上了', '📍 回到顶上正中'), ''); window.gyxGenOpen(); };
+window.gyxGenCompact = () => { C.compact = !C.compact; saveC(); paint(); };
+window.gyxGenHome = () => { C.pos = null; saveC(); place(document.getElementById('gyxGenBar')); X.toast(X.v('📍 恢复默认位置了', '📍 回到右下角'), ''); window.gyxGenOpen(); };
 function paint() {
     const L = shown().filter(r => Date.now() - r.start >= C.delay - 20), bar = document.getElementById('gyxGenBar');
     const txt = L.length > 1 ? `正在生成 ${L.length} 项` : L.length ? (L[0].label ? L[0].label + ' · 生成中' : X.v('正在生成', '正在写', 'TA 在想')) : '';
@@ -97,7 +98,8 @@ function paint() {
     if (inPhone()) { if (bar) bar.remove(); try { window.gyPmIsland.gen({ text: txt, sub: sec, stop: window.gyxGenStop, tap: () => window.gyxGenOpen() }); islOn = true; } catch (e) {} return; }
     if (islOn) { try { window.gyPmIsland.gen(null); } catch (e) {} islOn = false; }
     let b = bar; if (!b) { b = document.createElement('div'); b.id = 'gyxGenBar'; document.body.appendChild(b); drag(b); place(b); requestAnimationFrame(() => b.classList.add('on')); } else b.classList.add('on');
-    b.innerHTML = `<i class="gg-sp"></i><span>${X.esc(txt)}</span><em>${sec}</em><b onclick="gyxGenStop()" title="停止生成"><u></u>停止</b>`;
+    b.classList.toggle('gg-compact', !!C.compact);
+    b.innerHTML = `<div class="gg-head"><i class="gg-sp"></i><span>${X.esc(txt)}</span><button type="button" onclick="gyxGenCompact()" aria-label="${C.compact ? '展开生成提示' : '收起生成提示'}">${C.compact ? '+' : '−'}</button></div><em>正在接收内容 · ${sec}</em><b onclick="gyxGenStop()" title="停止生成"><u></u>停止生成</b>`;
 }
 window.gyxGenCfg = (k, v) => { C[k] = v; saveC(); window.gyxGenOpen(); paint(); };
 window.gyxGenState = () => ({ run: [...RUN.values()].map(r => ({ label: r.label, mine: r.mine, stream: r.stream, ms: Date.now() - r.start })), cfg: C, log: LOG });
@@ -107,7 +109,7 @@ window.gyxGenOpen = function () {
       <h4 style="font-size:14px;margin:12px 0 4px">提示哪些</h4><div class="gyx-row">${chip('scope', 'mine', '只提示我点出来的')}${chip('scope', 'all', '后台自己跑的也提示')}</div>
       <div class="gyx-tip">「我点出来的」= 你刚点了发送、重新生成、写日记、让 TA 发推……这一类。后台的（NPC 评论、日程、TA 自己做的事）很多，全提示会有点吵。</div>
       <div class="gyx-row"><label class="gyx-tip" style="font-size:13.5px"><input type="checkbox" ${C.island ? 'checked' : ''} onchange="gyxGenCfg('island',this.checked)"> 小手机模式里显示在流体云（灵动岛）上，不另弹小条</label></div>
-      <div class="gyx-row gyx-tip">📍 提示条默认在屏幕顶上，按住能拖到别处，松手就停在那儿（下次还在那）。${C.pos ? `<button class="gyx-btn lite" onclick="gyxGenHome()">放回顶上</button>` : ''}</div>
+      <div class="gyx-row gyx-tip">📍 提示条默认在屏幕右下角，按住能拖到别处，松手就停在那儿（下次还在那）。${C.pos ? `<button class="gyx-btn lite" onclick="gyxGenHome()">恢复默认位置</button>` : ''}</div>
       <div class="gyx-row gyx-tip">生成超过 <input class="gyx-who" type="number" min="0" max="5000" step="100" value="${C.delay}" style="width:70px" onchange="gyxGenCfg('delay',+this.value)"> 毫秒才弹（太快就写完的不闪一下）</div>
       <div class="gyx-tip">停止以后，那一段就不要了；聊天里会显示「${STOP_MSG}」，想要的话再点一次就行。打包的 App 里走的是手机自己的网络通道，没法从中间掐断——点停止会马上把界面停下、结果扔掉，但模型那边可能已经写完了（照样算钱）。</div>
       <div class="gyx-tip">这次打开以来：生成了 ${LOG.n} 次，你停了 ${LOG.stop} 次。这是纯提示，没有「TA 会自己做」、今天、小组件和记忆。</div>`);

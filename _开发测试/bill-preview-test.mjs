@@ -9,7 +9,16 @@ try {
     await page.goto(fileUrl(path.resolve('index.html')));
     const panel=page.locator('#gyBillPreview');
     await panel.waitFor({state:'attached'});
-    await panel.evaluate(el=>el.open=true);
+    assert.equal(await page.locator('#view-settings #gyBillPreview').count(),0);
+    await page.locator('#nav-minihub').click();
+    const entry=page.locator('#miniFeatureList button[data-id="real-ledger"]:visible, #miniFeatureList .set-entry[onclick*="real-ledger"]:visible').first();
+    await entry.click();
+    assert(await panel.isVisible());
+    assert(await panel.evaluate(el=>el.open));
+    await page.getByRole('button',{name:'‹ 小功能'}).click();
+    assert(await entry.isVisible());
+    assert(await panel.isHidden());
+    await entry.click();
     async function upload(text){
         await panel.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from(text)});
         await page.waitForFunction(()=>document.querySelector('#gyBillPreview [role=status]').textContent.length>0);
@@ -31,11 +40,13 @@ try {
     await page.waitForFunction(()=>document.querySelector('#gyBillPreview [data-summary]').textContent.includes('支出 ¥4.17'));
     await upload(header.replace('当前状态','交易状态').replace('交易单号','交易订单号')+'\n'+row.replace('支付成功','交易成功'));
     await selectAndSave();
-    assert.match(await panel.locator('p[role=status]').innerText(),/重复 1 笔/);
+    assert.match(await panel.locator('p[role=status]').textContent(),/重复 1 笔/);
     await panel.evaluate(el=>el.open=false);
     await page.waitForFunction(()=>!document.querySelector('#gyBillPreview li'));
     await page.reload();
-    await panel.evaluate(el=>el.open=true);
+    await panel.waitFor({state:'attached'});
+    await page.locator('#nav-minihub').click();
+    await entry.click();
     await panel.locator('[data-date]').evaluate(el=>{el.value='2026-11-25';el.dispatchEvent(new Event('change'))});
     for(const range of ['day','month','year']){
         await panel.locator('[data-period]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'))},range);
@@ -98,6 +109,8 @@ try {
     assert.match(await panel.locator('[data-note-status]').textContent(),/已保存 0 \/ 1/);
     await page.evaluate(()=>{
         let rows=['微信支付|支出|1250|1795561200000|abc12345','支付宝|收入|100|1795561200000|'];
+        window.pushBillNotices=(...newRows)=>rows.push(...newRows);
+        window.getBillNotices=()=>rows.slice();
         const bridge={enabled:()=>true,pending:()=>rows.join('\n'),takeLaunch:()=>false,dismiss:(_,r)=>{rows=rows.filter(v=>v!==r);return true}};
         window.billDialogs=[];
         window.plus={android:{runtimeMainActivity:()=>({}),importClass:name=>name.endsWith('BillReminder')?bridge:{notifyOn:()=>true}},
@@ -111,5 +124,51 @@ try {
     const dialogs=await page.evaluate(()=>billDialogs);
     assert.match(dialogs[0].text,/12.50/);
     assert.deepEqual(dialogs[1].buttons,['稍后','忽略']);
+    await page.evaluate(()=>{
+        pushBillNotices('微信支付|支出|500|1795561200000|auto12345','微信支付|支出|500|1795561201000|auto12345',
+            '微信支付|支出|900|1795561200000|clash12345','微信支付|支出|901|1795561200000|clash12345',
+            '支付宝|收入|100|1795561200000|');
+    });
+    await panel.locator('[data-auto-post]').evaluate(el=>el.click());
+    await page.waitForFunction(()=>document.querySelector('[data-mobile-status]').textContent.includes('已自动入账 1 笔'));
+    assert.equal(await page.evaluate(()=>billDialogs.length),2);
+    assert.deepEqual(await page.evaluate(()=>getBillNotices().map(row=>row.split('|').at(-1))),['clash12345','clash12345','']);
+    if(process.argv.includes('--preview')){
+        await page.setViewportSize({width:390,height:800});
+        await panel.locator('[data-mobile]').evaluate(el=>el.open=true);
+        await panel.locator('[data-mobile]').screenshot({path:'文档/自动记账设置新版预览.png'});
+    }
+    await upload(header+'\n'+row.replace('001',"'auto12345").replace('4.17','5.00'));
+    await selectAndSave();
+    assert.match(await panel.locator('p[role=status]').textContent(),/已入账 0 笔，重复 1 笔/);
+    await panel.locator('[data-auto-post]').evaluate(el=>el.click());
+    await page.evaluate(()=>{
+        pushBillNotices('微信支付|支出|500|1795561200000|disabled12345');
+        document.dispatchEvent(new Event('resume'));
+    });
+    assert(await page.evaluate(()=>getBillNotices().some(row=>row.endsWith('|disabled12345'))));
+    if(process.argv.includes('--preview')){
+        const fixtures=[
+            '2026-11-27 13:20:00,支出,街角书店,支付成功,demo-book,￥38.00',
+            '2026-11-28 09:00:00,支出,南风咖啡,支付成功,demo-coffee,￥18.50',
+            '2026-11-28 17:30:00,收入,插画稿费,收款成功,demo-design,￥320.00'
+        ];
+        await upload([header,...fixtures].join('\n'));
+        await panel.locator('ol input').evaluateAll(boxes=>boxes.forEach(box=>{box.checked=true}));
+        await selectAndSave();
+        await page.waitForFunction(()=>document.querySelector('#gyBillPreview [data-summary]').textContent.includes('收入 ¥320.00'));
+        await panel.locator('[data-period]').evaluate(el=>{el.value='month';el.dispatchEvent(new Event('change'))});
+        await panel.locator('[data-mobile]').evaluate(el=>el.open=false);
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.screenshot({path:'文档/现实账本新版手机效果.png'});
+        await page.setViewportSize({width:1200,height:850});
+        await page.screenshot({path:'文档/现实账本新版电脑效果.png'});
+    }
+    await page.setViewportSize({width:390,height:800});
+    assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    assert.equal(await page.locator('#mtbCenterTitle').textContent(),'现实账本');
+    await page.evaluate(()=>goBackToPreviousView());
+    assert(await panel.isHidden());
+    assert(await entry.isVisible());
     console.log('PASS real ledger import, duplicate protection, persistence, periods and receipt');
 } finally {await browser.close();}

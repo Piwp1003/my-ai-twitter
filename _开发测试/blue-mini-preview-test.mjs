@@ -1,0 +1,6 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const browser=await launchBrowser(chromium);
+try{const page=await browser.newPage({viewport:{width:430,height:1100},deviceScaleFactor:2});await page.goto(fileUrl(path.resolve('文档/蓝白小功能预览.html')));await page.screenshot({path:'文档/蓝白小功能-手机预览.png',fullPage:true});assert.equal(await page.locator('.feature:visible').count(),11);await page.locator('[data-filter="故事与记录"]').click();assert.equal(await page.locator('.feature:visible').count(),3);await page.locator('#searchInput').fill('信件');assert.equal(await page.locator('.feature:visible').count(),1);await page.locator('.feature:visible').click();assert(await page.locator('#detailDialog').isVisible());await page.getByRole('button',{name:'返回',exact:true}).click();await page.reload();await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:'文档/蓝白小功能-桌面预览.png'});await page.setViewportSize({width:320,height:700});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(await page.locator('.feature svg').count(),11);console.log('PASS: category/search filters, feature preview dialog, all outline SVG icons, 320px layout; mobile and desktop screenshots saved.');}finally{await browser.close()}

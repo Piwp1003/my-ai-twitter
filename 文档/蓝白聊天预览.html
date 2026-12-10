@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>谷雨 · 蓝白聊天预览</title><link rel="stylesheet" href="蓝白聊天预览.css"></head>
+<body><div class="workspace">
+<aside class="contacts"><button type="button" class="icon contacts-mode mode-toggle" aria-label="切换到头像条模式" title="切换到头像条模式"><svg><use href="#avatars-icon"/></svg></button><button class="messages-title" id="sidebarButton" aria-expanded="false" aria-controls="sidebar">消息</button><h2>最近聊天</h2><button class="contact selected"><span class="avatar">林</span><span><strong>林</strong><small>那就说好了，我等你。</small></span><time>14:29</time></button><p class="preview-note">蓝白风格预览 · 示例对话</p></aside>
+<main class="chat"><div class="avatar-strip" aria-label="头像条联系人" hidden><button type="button" class="avatar-contact active" data-person="林" aria-pressed="true"><span class="avatar">林</span><span>林</span></button><button type="button" class="avatar-contact" data-person="三月" aria-pressed="false"><span class="avatar">三</span><span>三月</span></button><button type="button" class="avatar-contact" data-person="卢西恩" aria-pressed="false"><span class="avatar">卢</span><span>卢西恩</span></button><button type="button" class="avatar-contact" id="addPerson"><span class="avatar">＋</span><span>添加</span></button></div>
+<div class="chat-top"><button class="icon back" aria-label="返回联系人"><svg><use href="#back"/></svg></button><strong class="current-name">林</strong><div class="top-actions"><button class="icon" id="settings" aria-label="聊天功能" aria-expanded="false" aria-controls="chatTools"><svg><use href="#settings-icon"/></svg></button></div><div class="tools" id="chatTools" hidden><button type="button" id="chatSettings">聊天设置</button><button type="button" data-action="导演耳语">导演耳语</button><button type="button" data-action="小游戏">小游戏</button><button type="button" data-action="转账与红包">转账与红包</button><button type="button" data-action="语音输入">语音输入</button><button type="button" id="clearDraft">清空草稿</button></div></div>
+<section class="messages" aria-label="聊天消息" aria-live="polite"><div class="date-divider">今天 · 12月2日</div>
+<div class="message me"><div class="bubble-wrap"><div class="bubble">终于忙完了，今天有点累。</div><div class="meta">14:26 <span class="read">✓</span></div></div></div>
+<div class="message other"><span class="avatar">林</span><div class="bubble-wrap"><div class="bubble">辛苦啦。先坐一会儿，喝口水。</div><div class="meta">14:26</div></div></div>
+<div class="message other"><span class="avatar">林</span><div class="bubble-wrap"><div class="bubble">不用急着说什么，我陪你待一会儿。</div><div class="meta">14:27</div></div></div>
+<div class="message me"><div class="bubble-wrap"><div class="bubble">有你在就好多了。</div><div class="meta">14:28 <span class="read">✓</span></div></div></div>
+<div class="message other"><span class="avatar">林</span><div class="bubble-wrap"><div class="bubble">等会儿想不想出去走走？<br>就去你喜欢的那条小路，慢慢走，不赶时间。</div><div class="meta">14:28</div></div></div>
+<div class="message me"><div class="bubble-wrap"><div class="bubble">好呀，等我换件衣服。</div><div class="meta">14:29 <span class="read">✓</span></div></div></div>
+<div class="message other"><span class="avatar">林</span><div class="bubble-wrap"><div class="bubble">那就说好了，我等你。</div><div class="meta">14:29</div></div></div>
+</section>
+<div class="attachment" hidden><svg><use href="#image"/></svg><span></span><button aria-label="移除图片">×</button></div>
+<form class="composer"><button class="icon" type="button" id="imageButton" aria-label="添加图片"><svg><use href="#image"/></svg></button><input type="file" id="imageInput" accept="image/*" hidden><button class="icon stickers" type="button" id="stickerButton" aria-label="表情包" aria-expanded="false" aria-controls="stickerPicker"><svg><use href="#smile"/></svg></button><input id="messageInput" placeholder="写点什么…" aria-label="输入消息" autocomplete="off"><button class="icon send" aria-label="发送消息" type="submit"><svg><use href="#send"/></svg></button></form>
+<section id="stickerPicker" class="sticker-picker" aria-label="表情包面板" hidden><div class="picker-heading"><span>表情包</span><button class="picker-close" aria-label="关闭表情包" type="button">×</button></div><div class="sticker-grid"><button type="button" data-sticker="抱抱"><span>ʕっ•ᴥ•ʔっ</span><small>抱抱</small></button><button type="button" data-sticker="好耶"><span>ヽ(✧▽✧)ノ</span><small>好耶</small></button><button type="button" data-sticker="收到"><span>( •̀ ω •́ )✧</span><small>收到</small></button><button type="button" data-sticker="晚安"><span>(－ω－) zzZ</span><small>晚安</small></button><button type="button" data-sticker="贴贴"><span>(つ´ω`)つ</span><small>贴贴</small></button><button type="button" data-sticker="比心"><span>♡ (｡◕‿◕｡)</span><small>比心</small></button></div></section>
+</main></div>
+<dialog id="sidebar" class="sidebar"><div class="sidebar-heading"><span>菜单</span><button class="icon" id="closeSidebar" aria-label="关闭侧边栏">×</button></div><nav><button type="button" data-action="主页">主页</button><button type="button" id="sidebarMessages" aria-current="page">消息</button><button type="button" data-action="通知">通知</button><button type="button" data-action="小功能">小功能</button><button type="button" id="sidebarSettings">设置</button></nav></dialog>
+<dialog id="settingsDialog"><form method="dialog"><h2>聊天设置</h2><p>当前为蓝白风格预览，示例消息不会保存到实际聊天。</p><label class="switch-row">显示消息时间<input type="checkbox" id="showTimes" checked></label><button class="primary">完成</button></form></dialog>
+<div class="toast" role="status" hidden></div>
+<svg class="svg-defs" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="m14 5-7 7 7 7M7 12h14"/></symbol>
+<symbol id="image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-7 5 8"/></symbol>
+<symbol id="avatars-icon" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M16 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 5 4v2"/></symbol>
+<symbol id="smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1 3 4 3 4-3 4-3M8 8v1m8-1v1"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="settings-icon" viewBox="0 0 24 24"><path d="M3 6h18M3 18h18M8 3v6m8 6v6"/><circle cx="8" cy="6" r="2.5" fill="white"/><circle cx="16" cy="18" r="2.5" fill="white"/></symbol>
+</defs></svg>
+<script>
+const $=s=>document.querySelector(s);let timer;
+function toast(s){$('.toast').textContent=s;$('.toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('.toast').hidden=true,2500)}
+function closeTools(){$('#chatTools').hidden=true;$('#settings').setAttribute('aria-expanded','false')}
+function closeStickers(){$('#stickerPicker').hidden=true;$('#stickerButton').setAttribute('aria-expanded','false')}
+function send(text,sticker){const row=document.createElement('div');row.className='message me';const wrap=document.createElement('div');wrap.className='bubble-wrap';const bubble=document.createElement('div');bubble.className=sticker?'bubble sticker-bubble':'bubble';bubble.textContent=text;const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})+' ✓';wrap.append(bubble,meta);row.append(wrap);$('.messages').append(row);closeTools();closeStickers();$('.messages').scrollTop=$('.messages').scrollHeight}
+$('.composer').addEventListener('submit',e=>{e.preventDefault();const input=$('#messageInput'),text=input.value.trim();if(!text){input.focus();return}send(text);input.value=''});
+$('#settings').onclick=()=>{const open=$('#chatTools').hidden;closeStickers();$('#chatTools').hidden=!open;$('#settings').setAttribute('aria-expanded',String(open))};
+$('#chatSettings').onclick=()=>{closeTools();$('#settingsDialog').showModal()};$('#showTimes').onchange=e=>document.body.classList.toggle('hide-times',!e.target.checked);
+$('#stickerButton').onclick=()=>{const open=$('#stickerPicker').hidden;closeTools();$('#stickerPicker').hidden=!open;$('#stickerButton').setAttribute('aria-expanded',String(open))};$('.picker-close').onclick=closeStickers;
+document.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>send(b.querySelector('span').textContent+'\n'+b.dataset.sticker,true));
+$('#clearDraft').onclick=()=>{$('#messageInput').value='';closeTools()};
+$('#imageButton').onclick=()=>$('#imageInput').click();$('#imageInput').onchange=e=>{const f=e.target.files[0];if(f)toast('已选择图片：'+f.name+'（预览不上传）')};
+$('.back').onclick=()=>{$('.contacts').classList.add('mobile-open');closeTools();closeStickers()};$('.contact').onclick=()=>$('.contacts').classList.remove('mobile-open');
+$('#sidebarButton').onclick=()=>{$('#sidebar').showModal();$('#sidebarButton').setAttribute('aria-expanded','true')};
+function closeSidebar(){$('#sidebar').close();$('#sidebarButton').setAttribute('aria-expanded','false')}
+$('#closeSidebar').onclick=closeSidebar;$('#sidebar').addEventListener('close',()=>$('#sidebarButton').setAttribute('aria-expanded','false'));$('#sidebarMessages').onclick=closeSidebar;
+$('#sidebarSettings').onclick=()=>{closeSidebar();$('#settingsDialog').showModal()};
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>toast(b.dataset.action+'：正式接入时保留原有功能，本页仅预览布局'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeTools();closeStickers()}});
+document.addEventListener('click',e=>{if(!e.target.closest('#chatTools,#settings'))closeTools();if(!e.target.closest('#stickerPicker,#stickerButton'))closeStickers()});
+
+let avatarMode=false;
+function setAvatarMode(on){avatarMode=on;document.body.classList.toggle('avatar-mode',on);$('.avatar-strip').hidden=!on;$('.contacts').classList.remove('mobile-open');document.querySelectorAll('.mode-toggle').forEach(b=>{b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',on?'切换到联系人列表模式':'切换到头像条模式');b.title=b.getAttribute('aria-label')});closeTools();closeStickers()}
+document.querySelectorAll('.mode-toggle').forEach(b=>b.onclick=()=>setAvatarMode(!avatarMode));
+const originalMessages=$('.messages').innerHTML;
+document.querySelectorAll('[data-person]').forEach(b=>b.onclick=()=>{const name=b.dataset.person;$('.current-name').textContent=name;document.querySelectorAll('[data-person]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});if(name==='林'){$('.messages').innerHTML=originalMessages;return}$('.messages').replaceChildren();const day=document.createElement('div');day.className='date-divider';day.textContent='示例对话';const row=document.createElement('div');row.className='message other';const av=document.createElement('span');av.className='avatar';av.textContent=name[0];const wrap=document.createElement('div');wrap.className='bubble-wrap';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=name==='三月'?'今天有什么想和我分享的吗？':'我在，慢慢说。';wrap.append(bubble);row.append(av,wrap);$('.messages').append(day,row)});
+$('#addPerson').onclick=()=>toast('添加角色入口（预览不修改实际角色）');
+// Show scrollbars only after the pointer stays over a scrollable area for 1.2s.
+function quietScrollbar(el){let dwell;const hide=()=>{clearTimeout(dwell);el.classList.remove('scrollbar-visible')};const arm=()=>{hide();dwell=setTimeout(()=>el.classList.add('scrollbar-visible'),1200)};el.addEventListener('pointerenter',arm);el.addEventListener('pointermove',e=>{if(e.target===el&&el.classList.contains('scrollbar-visible'))return;arm()});el.addEventListener('pointerleave',hide);el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')hide()});el.addEventListener('scroll',()=>{if(!el.matches(':hover'))hide()},{passive:true})}
+document.querySelectorAll('.messages,.avatar-strip,.contacts,.tools,.sticker-picker,dialog').forEach(quietScrollbar);
+
+</script></body></html>

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-07",
+  "previewOnly": true,
+  "defaultChinese": true,
+  "japaneseAndEnglishToggle": true,
+  "feedAndDetail": true,
+  "commentsAndNestedReplies": true,
+  "underNicknameAnd10px": true,
+  "noAttribution": true,
+  "chineseOnlyNoControl": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

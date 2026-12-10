@@ -1,0 +1,20 @@
+{
+  "version": 385,
+  "passed": true,
+  "date": "2026-12-09",
+  "nativeStores": true,
+  "realAudio": true,
+  "displayModesKeepPlayback": true,
+  "hiddenRecovery": true,
+  "musicBoxEntrances": true,
+  "originalHandlers": true,
+  "commentsAndLikesPersist": true,
+  "libraryEditPersists": true,
+  "lyricsSeek": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

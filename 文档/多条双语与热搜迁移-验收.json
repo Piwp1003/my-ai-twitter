@@ -1,0 +1,20 @@
+{
+  "version": 369,
+  "date": "2026-12-04",
+  "oldSimilarity": 0.6,
+  "normalAndStreamReplyCounts": [
+    4,
+    4
+  ],
+  "trueDuplicateRejected": true,
+  "hotDestinations": [
+    "外观与主题",
+    "联网搜索"
+  ],
+  "oldEntriesAbsent": true,
+  "appsRuntimeAbsent": true,
+  "preview": "六页功能新版预览.html",
+  "previewVerified": "six-page-preview-test.mjs",
+  "existingTranslationRecovery": "bilingual-recovery-test.mjs passed",
+  "legacyTestNote": "bilingual-shell-production-test.mjs 在 Hi 自动补译后数量断言失败；其后续仍断言已移除的独立客服/指南/新玩法入口，属于旧验收要求，未修改生产行为迎合旧断言。"
+}

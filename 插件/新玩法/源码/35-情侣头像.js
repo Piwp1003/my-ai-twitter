@@ -12,7 +12,7 @@ function draw(theme, half, label) {
     const gr = g.createLinearGradient(half === 'l' ? 0 : -512, 0, half === 'l' ? 1024 : 512, 512); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
     g.save(); g.translate(half === 'l' ? 512 : 0, 256);
     if (theme === 'heart') { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(0, 150); g.bezierCurveTo(-260, -20, -150, -230, 0, -110); g.bezierCurveTo(150, -230, 260, -20, 0, 150); g.fill(); }
-    else { g.font = '300px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PIC[theme][half === 'l' ? 0 : 1], half === 'l' ? -240 : 240, 0); }
+    else { g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=9;const x=half==='l'?-240:240;if(theme==='sea'){for(let y=-60;y<110;y+=50){g.beginPath();for(let k=-180;k<=180;k+=6){const yy=y+Math.sin((k+240)/42)*18;if(k===-180)g.moveTo(x+k,yy);else g.lineTo(x+k,yy);}g.stroke();}}else if(theme==='moon'){g.beginPath();g.arc(x,0,90,0,Math.PI*2);g.stroke();if(half!=='l'){g.fillStyle=b;g.beginPath();g.arc(x+40,-30,80,0,Math.PI*2);g.fill();}}else {g.beginPath();for(let k=0;k<10;k++){const r=k%2?44:100,a=-Math.PI/2+k*Math.PI/5;if(k===0)g.moveTo(x+Math.cos(a)*r,Math.sin(a)*r);else g.lineTo(x+Math.cos(a)*r,Math.sin(a)*r);}g.closePath();g.stroke();} }
     g.restore();
     for (let i = 0; i < 18; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.2 + Math.random() * 0.5) + ')'; g.beginPath(); g.arc(Math.random() * 512, Math.random() * 512, 2 + Math.random() * 5, 0, 7); g.fill(); }
     if (label) { g.fillStyle = 'rgba(255,255,255,.92)'; g.font = 'bold 44px sans-serif'; g.textAlign = 'center'; g.fillText(label.slice(0, 6), 256, 470); }
@@ -64,7 +64,7 @@ window.gyxAvatarOpen = function (who) {
         <div class="gyx-row"><button id="gyxAvGo" class="gyx-btn" onclick="gyxAvatarGen('${cid}')">做一对</button>${D.backup[cid] ? `<button class="gyx-btn lite" onclick="gyxAvatarBack('${cid}')">换回原来的头像</button>` : ''}</div>
         <div class="av-list">${L.map(x => `<div class="av-pair${x.used ? ' used' : ''}"><div class="av-two"><img src="${x.me}"><img src="${x.ta}"></div><div class="gyx-row"><span class="gyx-tip">${x.by === 'me' ? '你做的' : X.esc(X.name(c)) + ' 挑的'} · ${new Date(x.at).toLocaleDateString()}</span>${x.used ? '<b class="av-on">正在用</b>' : `<button class="gyx-btn lite" onclick="gyxAvatarUse('${x.id}')">换上</button>`}</div></div>`).join('') || '<div class="gyx-tip">还没做过。左边是你，右边是 TA，放在一起是一个画面。</div>'}</div>`);
 };
-window.gyxAvatarData = () => D;
+window.gyxAvatarData=()=>D;window.gyxAvatarImport=async(cid,me,ta)=>{const it={id:'av'+Date.now().toString(36),cid:String(cid),me,ta,at:Date.now(),by:'me',theme:'custom'};D.list.unshift(it);await S.set('d',D);return it;};
 function useGen() { if (D.cfg.gen != null) return D.cfg.gen; try { return window.gyPhotoCfg && window.gyPhotoCfg().mode === 'gen'; } catch (e) { return false; } }
 window.gyxAvatarCfg = v => { D.cfg.gen = v; S.set('d', D); };
 X.action({ key: 'gyx_avatar', label: '想和她换一对情侣头像，挑一对给她看', hint: '想让别人一看就知道你们是一对', need: c => !D.list.some(x => x.cid === String(c.id) && Date.now() - x.at < 7 * 86400000), run: async c => { const it = await gen(c, X.pick(THEMES)[0], X.pick(STYLES), String(c.id)); return (await X.reach(c, `你挑了一对情侣头像（主题：${(THEMES.find(t => t[0] === it.theme) || THEMES[0])[1]}）想和她换上，问问她喜不喜欢（在「情侣头像」里能看到、能一键换上）`)) ? '挑了一对情侣头像给你' : null; } }, 'gyxAvatar');

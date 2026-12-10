@@ -67,6 +67,13 @@
         if (!Array.isArray(S.items)) S.items = [];
     }
     window.gyMyDayAll = () => S.items.slice();
+    window.gyMyDayCreate = async function(v){
+        await ready;
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||'')||!String(v.text||'').trim())throw new Error('请填写日期和日程内容');
+        const it={id:uid(),date:v.date,text:String(v.text).trim(),time:String(v.time||''),place:String(v.place||''),who:WHO[v.who]?v.who:'none',chars:arrIds(v.chars),fac:String(v.fac||''),at:Date.now()};
+        S.items.push(it);await save();render();window.dispatchEvent(new Event('gy:data'));return it;
+    };
+    const arrIds=v=>Array.isArray(v)?v.map(String):[];
 
     /* ---------- 这一条，某个角色知不知道 ---------- */
     function knows(it, charId) {
@@ -158,6 +165,12 @@
         S.items = S.items.filter(x => x.id !== id);
         await save(); render();
     };
+    window.gyMyDayUpdate = async function (id, values) {
+        const it = S.items.find(x => x.id === id); if (!it) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date || '') || !String(values.text || '').trim()) throw Error('请填写日期和日程内容');
+        for (const k of ['date','time','text','place']) if (k in values) it[k] = String(values[k]).trim();
+        await save(); render(); window.dispatchEvent(new Event('gy:data'));
+    };
     window.gyMyDayWho = async function (id, v) {
         const it = S.items.find(x => x.id === id); if (!it) return;
         it.who = v;
@@ -210,6 +223,8 @@
         if (!box) return;
         const list = S.items.slice().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
         const newWho = (document.getElementById('gymdWho') || {}).value || 'all';
+        const draft = Object.fromEntries(['Date','Time','Place','Text','Fac'].map(k => [k, document.getElementById('gymd'+k)?.value || '']));
+        const picked = new Set([...document.querySelectorAll('.gymd-ck:checked')].map(e=>e.value));
         box.innerHTML = `
           <div class="form-hint">
             角色一直有日程，你没有——所以"你今天在忙什么"永远得你自己打字说。
@@ -218,11 +233,11 @@
           </div>
           <div class="gymd-new">
             <div class="gymd-new-row">
-              <input type="date" id="gymdDate" value="${today()}">
-              <input type="text" id="gymdTime" placeholder="几点（可不填）">
-              <input type="text" id="gymdPlace" placeholder="在哪（可不填）">
+              <input type="date" id="gymdDate" value="${esc(draft.Date || today())}">
+              <input type="text" id="gymdTime" value="${esc(draft.Time)}" placeholder="几点（可不填）">
+              <input type="text" id="gymdPlace" value="${esc(draft.Place)}" placeholder="在哪（可不填）">
             </div>
-            <input type="text" id="gymdText" placeholder="要做什么，例：下午去医院复查">
+            <input type="text" id="gymdText" value="${esc(draft.Text)}" placeholder="要做什么，例：下午去医院复查">
             <div class="gymd-new-row">
               <select id="gymdWho" onchange="gyMyDayWhoNew()">
                 ${Object.keys(WHO).map(k => `<option value="${k}"${newWho === k ? ' selected' : ''}>${WHO[k].n}</option>`).join('')}
@@ -231,9 +246,9 @@
             </div>
             <div class="gymd-hint">${esc((WHO[newWho] || WHO.all).d)}</div>
             ${newWho === 'some' ? `<div class="gymd-picks">${chars().map(c => `
-              <label><input type="checkbox" class="gymd-ck" value="${c.id}">${esc(c.name)}</label>`).join('') || '还没有角色'}</div>` : ''}
+              <label><input type="checkbox" class="gymd-ck" value="${c.id}" ${picked.has(String(c.id))?'checked':''}>${esc(c.name)}</label>`).join('') || '还没有角色'}</div>` : ''}
             ${newWho === 'fac' ? `<div class="gymd-picks"><select id="gymdFac">
-                ${((typeof characterGroups !== 'undefined' ? characterGroups : []) || []).map(g => `<option value="${esc(g)}">${esc(g)}</option>`).join('') || '<option value="">还没有势力</option>'}
+                ${((typeof characterGroups !== 'undefined' ? characterGroups : []) || []).map(g => `<option value="${esc(g)}" ${draft.Fac===g?'selected':''}>${esc(g)}</option>`).join('') || '<option value="">还没有势力</option>'}
               </select></div>` : ''}
           </div>
           <div class="gymd-list">${list.length ? list.map(itemRow).join('')
@@ -464,10 +479,11 @@
         } catch (e) {}
     }
 
+    const ready=load();
     (async function init() {
         addSwitches();
         hookCtx();
-        await load();
+        await ready;
         if (!mount()) setTimeout(mount, 1200);
         setTimeout(() => { hookCtx(); mount(); }, 2500);
     })();

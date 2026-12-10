@@ -1,0 +1,11 @@
+{
+  "version": 377,
+  "date": "2026-12-06",
+  "sidebarPreviewApplied": true,
+  "nativeTrendExpandAddAndJump": true,
+  "nativeFollow": true,
+  "legacyWalletMissingProbability": 30,
+  "payerPreserved": "aa",
+  "probabilityEditable": true,
+  "errors": []
+}

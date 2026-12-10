@@ -1,3 +1,5 @@
+/* Retired by user request: keep old storage, do not register or run. */
+return;
 /* 👉 跟手返回：谷雨本来就能「从左边缘往右滑返回」，但松手才跳。这个插件让页面跟着手指走（像 iPhone）：拖到一半能看到底下那一层，松手过半就滑走返回，不够就弹回去；还能开「右边缘往左滑也返回」（单手用），切页的时候淡入，不闪白。纯手势，没有自主行动 */
 if (window.__gyxSwipe) return; window.__gyxSwipe = 1;
 X.feat('gyxSwipe', { n: '👉 跟手返回', desc: '从边缘滑动返回时页面跟着手指走；切页淡入不闪白', auto: false });

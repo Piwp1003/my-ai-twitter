@@ -1,0 +1,888 @@
+[
+  {
+    "name": "1440:预览月亮图案、壁纸层级和真实通知",
+    "ok": true,
+    "data": {
+      "art": "url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-widget-clock.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-paws.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-cat.png\")",
+      "z": "1",
+      "absolute": "absolute",
+      "notifications": "测试角色发来了一条消息刚刚",
+      "font": "300"
+    }
+  },
+  {
+    "name": "1440:自定义锁屏颜色保留",
+    "ok": true
+  },
+  {
+    "name": "1440:上滑正常解锁",
+    "ok": true,
+    "data": {
+      "hit": {
+        "id": "",
+        "cls": "pm-lock cat-default-lock",
+        "html": "<div class=\"pm-lock cat-default-lock\">\n            <div class=\"pm-wall lock\"><div class=\"bg\" style=\"\"></div></div>\n            <div class=\"l"
+      },
+      "lock": 0
+    }
+  },
+  {
+    "name": "1440:聊天保留真实消息及预览纸张",
+    "ok": true
+  },
+  {
+    "name": "1440:calendar界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "1440:kit界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "1440:days界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:now界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyConfirmedPages",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:book界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:set界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "1440:chars界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "1440:wallet界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyBillModal",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:photos界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyImageHub",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysWechat界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_wechat",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysWechat没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gysImsg界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_imsg",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysImsg没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gysBubble界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_bubble",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysBubble没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:music界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_music",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:music没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gysDouban界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douban",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysDouban没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gysRed界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_red",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysRed没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gysDouyin界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douyin",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysDouyin没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "1440:mf_gyComm界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_community",
+        "parent": "",
+        "x": 530,
+        "y": 69,
+        "w": 380,
+        "h": 838,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "退出小手机还原电脑排版及样式",
+    "ok": true,
+    "data": {
+      "phone": false,
+      "copies": 0,
+      "sidebar": true,
+      "vw": 1440
+    }
+  },
+  {
+    "name": "1440:无脚本异常",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "390:预览月亮图案、壁纸层级和真实通知",
+    "ok": true,
+    "data": {
+      "art": "url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-widget-clock.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-paws.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-cat.png\")",
+      "z": "1",
+      "absolute": "absolute",
+      "notifications": "测试角色发来了一条消息刚刚",
+      "font": "300"
+    }
+  },
+  {
+    "name": "390:自定义锁屏颜色保留",
+    "ok": true
+  },
+  {
+    "name": "390:上滑正常解锁",
+    "ok": true,
+    "data": {
+      "hit": {
+        "id": "",
+        "cls": "pm-lock cat-default-lock",
+        "html": "<div class=\"pm-lock cat-default-lock\">\n            <div class=\"pm-wall lock\"><div class=\"bg\" style=\"\"></div></div>\n            <div class=\"l"
+      },
+      "lock": 0
+    }
+  },
+  {
+    "name": "390:聊天保留真实消息及预览纸张",
+    "ok": true
+  },
+  {
+    "name": "390:calendar界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "390:kit界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "390:days界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:now界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyConfirmedPages",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:book界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:set界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "390:chars界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "390:wallet界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyBillModal",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:photos界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyImageHub",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysWechat界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_wechat",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysWechat没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gysImsg界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_imsg",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysImsg没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gysBubble界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_bubble",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysBubble没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:music界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_music",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:music没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gysDouban界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douban",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysDouban没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gysRed界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_red",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysRed没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gysDouyin界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douyin",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:mf_gysDouyin没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "390:mf_gyComm界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_community",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 844,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "390:无脚本异常",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "320:预览月亮图案、壁纸层级和真实通知",
+    "ok": true,
+    "data": {
+      "art": "url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-widget-clock.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-paws.png\"), url(\"file:///D:/MyTwitterAI/%E5%85%8B%E5%8A%B3%E5%BE%B7%E7%A5%9E%E4%BA%86/img/phone-cat/cat-wall-cat.png\")",
+      "z": "1",
+      "absolute": "absolute",
+      "notifications": "测试角色发来了一条消息刚刚",
+      "font": "300"
+    }
+  },
+  {
+    "name": "320:自定义锁屏颜色保留",
+    "ok": true
+  },
+  {
+    "name": "320:上滑正常解锁",
+    "ok": true,
+    "data": {
+      "hit": {
+        "id": "",
+        "cls": "pm-lock cat-default-lock",
+        "html": "<div class=\"pm-lock cat-default-lock\">\n            <div class=\"pm-wall lock\"><div class=\"bg\" style=\"\"></div></div>\n            <div class=\"l"
+      },
+      "lock": 0
+    }
+  },
+  {
+    "name": "320:聊天保留真实消息及预览纸张",
+    "ok": true
+  },
+  {
+    "name": "320:calendar界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "320:kit界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "320:days界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:now界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyConfirmedPages",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:book界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyLifeSpaces",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:set界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "320:chars界面位于手机内",
+    "ok": true,
+    "data": []
+  },
+  {
+    "name": "320:wallet界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyBillModal",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:photos界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gyImageHub",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysWechat界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_wechat",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysWechat没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gysImsg界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_imsg",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysImsg没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gysBubble界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_bubble",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysBubble没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:music界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_music",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:music没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gysDouban界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douban",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysDouban没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gysRed界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_red",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysRed没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gysDouyin界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_douyin",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysDouyin没有被旧页面遮挡",
+    "ok": true
+  },
+  {
+    "name": "320:mf_gyComm界面位于手机内",
+    "ok": true,
+    "data": [
+      {
+        "id": "gys_community",
+        "parent": "",
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 640,
+        "overflow": 0,
+        "inside": true
+      }
+    ]
+  },
+  {
+    "name": "320:无脚本异常",
+    "ok": true,
+    "data": []
+  }
+]

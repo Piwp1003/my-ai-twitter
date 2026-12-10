@@ -1392,7 +1392,7 @@ function openCardSplitModal(parts, data, b64Image, opts) {
         : `拆开之后：每个人一份自己的人设${wbCount ? `，卡里那 ${wbCount} 条世界书只导入一次、每个人都挂上` : ''}，
            开场白和公共设定每个人都带一份，头像图先都放进去，你自己再各裁各的。`;
     const html = `
-    <div id="gyCardSplitModal" style="position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:99999; display:flex; align-items:center; justify-content:center;">
+    <div id="gyCardSplitModal" data-gy-nopage="1" style="position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:99999; display:flex; align-items:center; justify-content:center;">
       <div style="background:#fff; border-radius:14px; max-width:430px; width:92%; max-height:82vh; overflow:auto; padding:18px;">
         <h3 style="margin:0 0 8px; color:#1d9bf0;">${title}</h3>
         <div style="font-size:13px; color:#536471; margin-bottom:10px; line-height:1.6;">${intro}</div>

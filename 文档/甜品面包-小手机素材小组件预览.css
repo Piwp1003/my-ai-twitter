@@ -1,0 +1,72 @@
+
+/* Material widget collection: coordinated translucent backgrounds and readable foregrounds. */
+.device .widget.material-widget{padding:15px;background:linear-gradient(145deg,#ffffffe8,#756343c9);border:1px solid #ffffffed;box-shadow:inset 0 0 0 1px #ffffff62,0 4px 15px #382f2006;isolation:isolate}
+.material-widget-body{height:100%;position:relative;z-index:2;display:flex;flex-direction:column;min-width:0;pointer-events:none}
+.material-widget-body button,.material-widget-body input,.material-widget-body label{pointer-events:auto}
+.widget-art{position:absolute;width:61px;height:61px;right:8px;bottom:9px;object-fit:contain;z-index:1;pointer-events:none;filter:drop-shadow(0 3px 4px #221d141a)}
+.widget-color-wash{position:absolute;right:-30px;bottom:-38px;width:145px;height:125px;border-radius:50%;background:#b09c764f;z-index:0;pointer-events:none;filter:blur(1px)}
+.device .material-widget .widget-label,.device .material-widget .clock-date{color:#272217;font-size:8px}
+.device .material-widget h3,.device .material-widget p,.device .material-widget strong,.device .material-widget b{color:#211c13}
+.material-widget[data-widget=clock] .material-widget-body{justify-content:space-between}
+.material-widget[data-widget=clock] strong{font-size:40px;line-height:1;letter-spacing:-2px;font-weight:200}
+.material-widget[data-widget=clock] .clock-date{font-size:8px;max-width:84px;line-height:1.7}
+.material-widget[data-widget=clock] .widget-art{width:57px;height:57px;right:9px;bottom:12px}
+.device .material-widget[data-widget=calendar]{background:linear-gradient(150deg,#ffffffeb,#998358cf)}
+.material-widget[data-widget=calendar] .widget-color-wash{background:#c7ad7d38}
+.material-widget[data-widget=calendar] .calendar-top{display:flex;align-items:center;justify-content:space-between}
+.material-widget[data-widget=calendar] .calendar-month{font-size:8px;line-height:1.5;color:#584b33}
+.material-widget[data-widget=calendar] b{font-size:37px;color:#51452e}
+.material-widget[data-widget=calendar] .calendar-week{margin-top:10px;gap:0;position:relative;z-index:3}
+.material-widget[data-widget=calendar] .calendar-week .today i{background:#68593c}
+.material-widget[data-widget=calendar] .widget-art{width:40px;height:40px;bottom:8px;right:12px;opacity:.7}
+.device .material-widget[data-widget=music]{background:linear-gradient(130deg,#ffffffed,#8b7650d9)}
+.material-widget[data-widget=music] .material-widget-body{flex-direction:row;align-items:center;gap:12px;width:100%}
+.material-widget[data-widget=music] .album-art{height:48px;width:48px;background:transparent;flex-shrink:0}
+.material-widget[data-widget=music] .album-art img{width:100%;height:100%;object-fit:contain}
+.material-widget[data-widget=music] .music-copy{flex:1;min-width:0}
+.material-widget[data-widget=music] .music-copy h3{font-size:12px;margin-top:5px;color:#383020}
+.material-widget[data-widget=music] button{color:#493e2a}
+.material-widget[data-widget=music]>.widget-art{display:none}
+.material-widget[data-widget=music] .widget-color-wash{background:#ad987024}
+.device .material-widget[data-widget=weather]{background:linear-gradient(135deg,#ffffffe8,#e0d5b8a6)}
+.material-widget[data-widget=weather] .widget-art{width:72px;height:72px;bottom:7px;right:6px}
+.material-widget[data-widget=weather] .widget-color-wash{background:#f1e3c23f}
+.material-widget.extra-widget p{font-size:21px;letter-spacing:-.7px;margin-top:12px;margin-bottom:8px;max-width:calc(100% - 5px)}
+.material-widget.extra-widget small{font-size:8px;line-height:1.7;max-width:calc(100% - 43px)}
+.material-widget.extra-widget .widget-label{font-size:8px}
+.material-widget[data-widget=weather] small,.material-widget[data-widget=days] small{max-width:80px}
+.device .material-widget[data-widget=days],.device .material-widget[data-widget=unread]{background:linear-gradient(140deg,#ffffffec,#8b7650ce)}
+.device .material-widget[data-widget=battery],.device .material-widget[data-widget=mood]{background:linear-gradient(150deg,#ffffffeb,#6c5c3ec4)}
+.material-widget[data-widget=battery] .widget-color-wash,.material-widget[data-widget=mood] .widget-color-wash{background:#63543933}
+.device .material-widget[data-widget=quote],.device .material-widget[data-widget=note]{background:linear-gradient(135deg,#fffffff0,#a48d61cf)}
+.material-widget[data-widget=quote] .material-widget-body,.material-widget[data-widget=note] .material-widget-body{padding-right:49px;justify-content:center}
+.material-widget.quote-widget p{font-size:12px;line-height:1.8;margin:6px 0 4px}
+.material-widget[data-widget=quote]>.widget-art,.material-widget[data-widget=note]>.widget-art{width:52px;height:52px;bottom:50%;transform:translateY(50%);right:11px}
+.device .material-widget[data-widget=todo]{background:linear-gradient(145deg,#ffffffed,#89744fd4)}
+.material-widget.todo-widget h3{font-size:11px;margin-bottom:9px}
+.material-widget .todo-item{font-size:9px;line-height:1.7;position:relative;z-index:3;gap:5px;color:#252016}
+.material-widget .todo-item input{accent-color:#51452f;width:10px;height:10px}
+.material-widget[data-widget=todo]>.widget-art{width:48px;height:48px;opacity:.22;right:6px;bottom:6px}
+.device .material-widget[data-widget=photo]{background:linear-gradient(145deg,#ffffff,#453b28)!important;padding:9px}
+.material-widget[data-widget=photo] .material-widget-body{background:url("角色展示素材/实验角色卡.png") center 28%/cover;border-radius:15px;overflow:hidden}
+.material-widget[data-widget=photo] .material-widget-body>span{margin-top:auto;background:linear-gradient(transparent,#5d4f3599);color:white;padding:18px 9px 9px;font-size:9px}
+.material-widget[data-widget=photo]>.widget-art{width:37px;height:45px;bottom:4px;right:0;transform:rotate(10deg);z-index:3}
+.material-widget[data-widget=progress]>.widget-art,.material-widget[data-widget=food]>.widget-art{width:57px;height:57px}
+.widget-stage .material-widget{padding:15px;height:100%;min-height:0}
+.widget-stage.wide .material-widget.extra-widget .material-widget-body{justify-content:center}
+.widget-stage.wide .material-widget.extra-widget p{font-size:23px;margin:7px 0}
+.widget-stage.wide .material-widget.extra-widget small{max-width:65%}
+.widget-stage.wide .material-widget .widget-art{width:75px;height:75px;right:15px}
+.widget-stage.small .material-widget[data-widget=music] .material-widget-body{flex-wrap:wrap;gap:5px}
+.material-mini{position:relative;overflow:hidden;isolation:isolate;justify-content:flex-start;background:linear-gradient(135deg,#ffffffed,#826e4aba)!important;min-height:111px}
+.material-mini b{font-size:18px;max-width:90%;color:#211c13!important;line-height:1.25;z-index:2;margin:0}
+.material-mini i{background:#4b402b55;width:42%}
+.material-mini .mini-art{position:absolute;bottom:5px;right:5px;width:59px;height:59px;object-fit:contain;z-index:1}
+.material-mini[data-material=calendar],.material-mini[data-material=weather],.material-mini[data-material=todo]{background:linear-gradient(135deg,#ffffffed,#d0ba91ba)!important}
+.material-mini[data-material=music],.material-mini[data-material=year]{background:linear-gradient(135deg,#ffffffed,#a79167cf)!important}
+.material-mini[data-material=photo]{background:linear-gradient(#7a68462e,#13100b42),url("角色展示素材/实验角色卡.png") center 28%/cover!important}
+.material-mini[data-material=photo] b{color:white!important;font-size:12px;margin-top:auto}
+.material-mini[data-material=photo] .mini-art{width:36px;height:48px;right:3px;top:4px}
+@container(max-height:680px){.home .material-widget{padding:12px}.material-widget[data-widget=clock] strong{font-size:34px}.material-widget.extra-widget p{font-size:18px;margin-top:8px}.material-widget .widget-art{width:47px;height:47px}.material-widget[data-widget=weather] .widget-art{width:56px;height:56px}.material-widget[data-widget=clock] .widget-art{width:43px;height:43px;bottom:10px}.material-widget[data-widget=calendar] .widget-art{width:27px;height:27px}.material-widget[data-widget=calendar] .calendar-week{margin-top:5px}}
+@media(max-width:350px){.material-mini{padding:12px;min-height:97px}.material-mini .mini-art{width:48px;height:48px}.material-mini b{font-size:16px}.material-widget.todo-widget .todo-item{font-size:8px}}
+

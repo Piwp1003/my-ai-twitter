@@ -1,0 +1,190 @@
+[
+  {
+    "width": 1440,
+    "id": "home",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "characters",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "mine",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "chat-tsukumo",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "coach",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "settings",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "more",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "context",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "music",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "wechat",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "id": "phone",
+    "child": {
+      "overflow": false,
+      "theme": "#564931"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 1440,
+    "errors": [],
+    "interactions": "like and full post reply passed"
+  },
+  {
+    "width": 390,
+    "id": "home",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "characters",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "mine",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "chat-tsukumo",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "coach",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "settings",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "more",
+    "child": null,
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "context",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "music",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "wechat",
+    "child": {
+      "overflow": false,
+      "theme": "#372f20"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "id": "phone",
+    "child": {
+      "overflow": false,
+      "theme": "#564931"
+    },
+    "overflow": false,
+    "broken": []
+  },
+  {
+    "width": 390,
+    "errors": [],
+    "interactions": "like and full post reply passed"
+  }
+]

@@ -119,7 +119,7 @@
         let ov = document.getElementById('gyMdOv'); if (ov) ov.remove();
         ov = document.createElement('div'); ov.id = 'gyMdOv'; ov.className = 'modal-overlay';
         ov.innerHTML = `<div class="gymd-box"><div class="gymd-hd"><b>${TAB === 'stat' ? '📊 聊天统计' : TAB === 'intro' ? '🎬 开场动画' : '📔 心情手账'}</b><span onclick="document.getElementById('gyMdOv').remove()">✕</span></div>
-            <div class="gymd-tabs">${[['mood', '📔 心情手账'], ['stat', '📊 统计 · 词云'], ['intro', '🎬 开场动画']].map(t => `<span class="${TAB === t[0] ? 'on' : ''}" onclick="gyMoodOpen('${t[0]}')">${t[1]}</span>`).join('')}</div>
+            <div class="gymd-tabs">${[['mood', '📔 心情手账'], ['stat', '📊 统计 · 词云']].map(t => `<span class="${TAB === t[0] ? 'on' : ''}" onclick="gyMoodOpen('${t[0]}')">${t[1]}</span>`).join('')}</div>
             <div id="gyMdBody"></div></div>`;
         ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
         document.body.appendChild(ov); ov.style.display = 'flex';

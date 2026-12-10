@@ -1,0 +1,90 @@
+
+/* Clear iOS treatment, shared by desktop and handset previews. */
+.device{--ink:#2f3640;--muted:#77869c;--tile:#ffffff9e;--tile-border:#ffffffc7;--accent:#6d7e95;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft Yahei",sans-serif}
+.device .home .app-icon,.device .library .app-icon,.device .icon-gallery .app-icon,.sheet .app-icon{color:var(--glyph-tone,#6d7e95);background:linear-gradient(155deg,#ffffffed,#ffffff8a);border:1px solid #ffffffd9;box-shadow:inset 0 1px 1px #fff,0 3px 9px #3b445109;backdrop-filter:blur(18px)}
+.phone-glyph{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 0 #fff8)}
+.device .app-name{color:#45505f;font-weight:400}
+.device .widget{background:#ffffff8c;border-color:#ffffffbd;box-shadow:inset 0 1px 0 #ffffffab;backdrop-filter:blur(22px);color:#606f85}
+.device .widget-label,.device .clock-date{color:#808fa3;letter-spacing:.6px}
+.device .widget strong,.device .widget b,.device .widget h3{color:#566376}
+.device .widget small,.device .widget p{color:#7f8ea3}
+.device .clock-widget strong{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:200;letter-spacing:-2px}
+.device .calendar-widget b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-weight:300}
+.device .calendar-week .today i{background:#8391a5}
+.device .dock{background:#ffffff64;border:1px solid #ffffffa1;backdrop-filter:blur(25px)}
+.device .app-badge{background:#a9b6c0;color:white;box-shadow:0 1px 4px #6a7b922a}
+.device .page-dots .on{background:#6c7d95}
+.device .album-art{background:linear-gradient(140deg,#b2c1ce,#ccd6de);color:white}
+.library{padding:22px 20px 12px;background:#e8edf140;backdrop-filter:blur(28px)}
+.library-head{display:flex;align-items:center;gap:13px;margin:3px 0 18px}
+.library-head h1{font-size:24px;letter-spacing:-.6px;margin:0;color:#3d4754;font-weight:600}
+.library-head button{padding:0;color:#6e7f96;display:flex}
+.library .search-box{border:1px solid #fff9;background:#ffffff70;border-radius:13px;margin-bottom:19px;height:40px;color:#8a98ab}
+.library .search-box input{font-size:12px;color:#444f5e}
+.library-scroll{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-content:start;padding-bottom:15px}
+.library-section{min-width:0;margin:0;padding:12px 10px 14px;background:#ffffff70;border:1px solid #ffffffa6;border-radius:24px}
+.library-section h3{font-size:11px;color:#697a92;letter-spacing:0;margin:0 3px 13px;font-weight:500}
+.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 3px}
+.library .app-icon{height:45px;width:45px;border-radius:13px}
+.library .phone-glyph{width:25px;height:25px}
+.library .app-name{font-size:9px}
+.library .app-badge{right:2px;top:-4px}
+.sheet{background:#f7f9fae8;backdrop-filter:blur(32px);border:1px solid #ffffffbd;border-radius:30px 30px 0 0;box-shadow:0 -12px 40px #4550600d;color:#515d6f}
+.sheet header{margin-bottom:22px}.sheet header h2{font-family:inherit;font-size:18px;font-weight:600;color:#3e4856;letter-spacing:-.4px}
+.sheet header button{width:26px;height:26px;border-radius:50%;padding:0;background:#dde4e970;color:#8593a6;font-size:18px}
+.sheet small,.sheet label{color:#808fa3}
+.sheet input:not([type=checkbox]):not([type=range]):not([type=color]),.sheet select,.sheet textarea{background:#ffffffad;border:1px solid #e4e9ee;border-radius:12px;color:#3e4856;font-size:12px}
+.sheet .primary,.view-button{background:#74849b;color:white;border:0;border-radius:12px}
+.sheet .list-row{background:#ffffff70;border:0;border-radius:13px;padding:15px;margin-top:8px;color:#697a92}
+.overlay-shade{background:#323a4630;backdrop-filter:blur(7px)}
+.widget-options{gap:11px}
+.widget-option{background:#ffffffa3;border:1px solid #fff;border-radius:18px;padding:18px 12px;color:#6f8097;font-size:11px}
+.widget-option .svg{color:#8593a6;width:23px;height:23px}
+.control-grid{gap:12px}
+.control-tile{min-height:90px;border-radius:22px;background:#ffffff9c;border:1px solid #fff8;color:#8391a5;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:17px}
+.control-tile.on{background:#95a2b3;color:#fff;border-color:#abb8c3}
+.control-tile svg{width:24px;height:24px}
+.sheet input[type=range]{accent-color:#7d8ca1}
+.sheet .switch-row{background:#ffffff7d;padding:14px;border-radius:12px;margin:10px 0}
+.sheet input[type=checkbox]{accent-color:#6e7f96}
+.lock-screen{color:#5a687c;padding-top:48px}
+.lock-date{font-size:15px;letter-spacing:.3px;color:#6b7c93}
+.lock-time{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:90px;font-weight:200;letter-spacing:-5px;color:#58667a;margin-top:5px}
+.lock-caption{order:-1;margin:0 0 17px;color:#8290a4}.lock-caption .svg{width:16px;height:16px}
+.lock-notifications{margin-top:auto;margin-bottom:28px}
+.notice{background:#ffffff91;border:1px solid #ffffffc2;border-radius:20px;backdrop-filter:blur(30px);box-shadow:none;color:#5d6c81}
+.notice h3{font-weight:600;color:#485363}.notice p{color:#6d7e95}
+.lock-buttons button{background:#ffffff70;color:#697990;border:1px solid #ffffffa3;backdrop-filter:blur(20px)}
+.unlock{font-size:11px;color:#708198}
+.notification-screen{background:#e8edf1b8;backdrop-filter:blur(35px);padding:27px 18px}
+.notification-head h2{font-family:inherit;font-size:23px;font-weight:600;color:#465160;letter-spacing:-.6px}
+.notification-head button,.notification-close{color:#76859b}
+.notification-screen .notice{margin-bottom:12px}
+.notification-screen.all-read .notice{opacity:.6}
+.view{background:#f6f8f9e6;color:#485464}
+.view-header{background:#ffffff9c;border-bottom:1px solid #e1e7ec85}
+.view-header h2{font-size:14px;font-weight:600;color:#4a5667}
+.view-header button{color:#77869c}
+.section-head{font-family:inherit;font-size:23px;letter-spacing:-.5px;color:#455060;font-weight:500}
+.section-desc{font-size:11px;color:#8996a9}
+.view .list-row{border-color:#e6ebef;color:#6f8097}
+.view .list-row h3{font-size:13px;color:#4c5869;font-weight:500}
+.view .list-row p{font-size:11px;color:#8a98ab}
+.icon-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 8px;padding:8px 0 18px}
+.icon-gallery .app-icon{width:49px;height:49px;border-radius:14px}
+.icon-gallery .app-name{font-size:9px}.icon-gallery-caption{font-size:11px;color:#8a97aa;margin-bottom:20px}.icon-gallery .remove-icon{display:none}
+.device.dark .app-icon{background:#ffffff20;color:var(--glyph-tone);border-color:#ffffff28}
+@media(max-width:350px){.library{padding:18px 14px}.library-scroll{gap:12px 9px}.library-section{padding:11px 7px}.library .app-icon{width:42px;height:42px}.library-head h1{font-size:22px}.icon-gallery .app-icon{width:44px;height:44px}.lock-time{font-size:80px}.sheet{padding-left:17px;padding-right:17px}}
+
+
+.library .library-head h1{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft Yahei",sans-serif;font-weight:500}
+.sheet input[type=range]{appearance:none;height:5px;padding:0;background:#d1dae2;border-radius:8px;border:0;margin:20px 0;width:100%}.sheet input[type=range]::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #54617338;border:1px solid #e2e8ed}
+
+/* Scrollbar remains transparent until the pointer stays inside a scrollable pane. */
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+*::-webkit-scrollbar{width:4px;height:4px;background:transparent}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:transparent;border-radius:9px}
+.scrollbar-visible{scrollbar-color:#6f7f964d transparent}
+.scrollbar-visible::-webkit-scrollbar-thumb{background:#6f7f964d}
+.home-scroll{scrollbar-width:none!important}.home-scroll::-webkit-scrollbar{display:none}

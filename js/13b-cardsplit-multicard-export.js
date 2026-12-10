@@ -330,7 +330,7 @@ function openMultiCardPickerModal(list, b64Image) {
         </label>`;
     }).join('');
     const html = `
-    <div id="gyMultiCardModal" style="position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:99999; display:flex; align-items:center; justify-content:center;">
+    <div id="gyMultiCardModal" data-gy-nopage="1" style="position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:99999; display:flex; align-items:center; justify-content:center;">
       <div style="background:#fff; border-radius:14px; max-width:420px; width:92%; max-height:80vh; overflow:auto; padding:18px;">
         <h3 style="margin:0 0 8px; color:#1d9bf0;">📦 这份文件里打包了 ${list.length} 个角色</h3>
         <div style="font-size:13px; color:#536471; margin-bottom:10px;">同类软件 规范一张卡本该只有一个角色，但这份文件里检测到不止一个。勾选要导入的——存好一个自动接着填下一个：</div>
@@ -589,7 +589,7 @@ async function buildAndDownloadCharCard(info) {
             tags: [],
             creator: '',
             character_version: '1.0',
-            extensions: {}
+            extensions: { guyu_social: { presentation: info.gyPresentation || null, cardImage: info.cardImage || null } }
         }
     };
     if (wbEntries.length > 0) cardData.data.character_book = { name: `${name}的世界书`, entries: wbEntries };
@@ -624,7 +624,7 @@ function exportCharacterCard(charId) {
     const char = myCharacters.find(c => c.id == charId);
     if (!char) return alert('找不到这个角色。');
     buildAndDownloadCharCard({
-        name: char.name, persona: char.persona, bio: char.bio, avatarImg: char.avatarImg || null,
+        name: char.name, persona: char.persona, bio: char.bio, avatarImg: char.avatarImg || null, gyPresentation: char.gyPresentation || null, cardImage: char.cardImage || null,
         firstMessage: char.firstMessage || '', alternateGreetings: char.alternateGreetings || [], wbIds: char.worldbooks || []
     });
 }
@@ -635,6 +635,8 @@ function exportCurrentFormCharacter() {
     if (!name || !persona) return alert('角色名字和人设不能为空，请先填写完整再导出。');
     buildAndDownloadCharCard({
         name, persona,
+        gyPresentation: editingCharId ? myCharacters.find(c => c.id == editingCharId)?.gyPresentation || null : null,
+        cardImage: editingCharId ? myCharacters.find(c => c.id == editingCharId)?.cardImage || null : null,
         bio: document.getElementById('charBio')?.value.trim() || '',
         avatarImg: tempCropResults.charAvatar || null,
         firstMessage: document.getElementById('charFirstMessage')?.value.trim() || '',

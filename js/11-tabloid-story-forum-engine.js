@@ -136,7 +136,7 @@ function renderTabloidPosts() {
                     <div class="post-header-info"><div class="post-name">${post.char.name}</div><div class="post-handle">@tabloid_news</div></div>
                     <span style="background:#1d9bf0; color:white; font-size:10px; padding:2px 6px; border-radius:4px;">小报爆料</span>
                 </div>
-                <div class="post-body">${namespaceInjectedIds(formatPostText(post.text, null, { statusContext: 'post' }), post.id)}</div>
+                ${GYPostBilingual.control(post,'post:'+post.id)}<div class="post-body">${GYPostBilingual.body(post,'post:'+post.id,null,'post',post.id)}</div>
                 <div class="post-footer"><div class="post-stats-group" style="gap:40px;"><div>${commentSVG} ${post.stats.comments}</div><div class="like-stat-item" style="cursor:pointer; display:flex; align-items:center; gap:4px;" onclick="event.stopPropagation(); toggleMainPostLike('${post.id}', event)"><span class="like-icon-wrap">${post.userLiked ? likeSVGFilled : likeSVG}</span> <span class="like-count">${post.stats.likes}</span></div></div></div>
             </div>
         </div>`).join('');

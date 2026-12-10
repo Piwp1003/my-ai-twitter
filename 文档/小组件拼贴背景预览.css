@@ -1,0 +1,40 @@
+
+/* Dedicated widget collages: separate source images from every app icon. */
+.widget-collage,.mini-collage{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit;background-image:radial-gradient(#bca3b72b .6px,transparent 1px),linear-gradient(120deg,#ffffff65,transparent 70%);background-size:12px 12px,100% 100%}
+.widget-collage:before,.mini-collage:before{content:"";position:absolute;right:-10px;bottom:-12px;width:85px;height:75px;transform:rotate(-12deg);background:#fffdf7a8;border:1px solid #ffffffcc;box-shadow:-4px -2px 12px #a6a6b211;border-radius:9px}
+.widget-collage:after,.mini-collage:after{content:"";position:absolute;right:13px;bottom:57px;width:34px;height:11px;transform:rotate(12deg);background:repeating-linear-gradient(90deg,#ead4dd70,#ead4dd70 4px,#fff5f78c 4px,#fff5f78c 8px);border-left:1px solid #fff8;border-right:1px solid #fff8;z-index:2}
+.device .material-widget .widget-collage .widget-art{display:block;position:absolute;right:7px;bottom:5px;top:auto;width:66px;height:66px;transform:rotate(5deg);opacity:.8;object-fit:contain;filter:none;z-index:1}
+.collage-accent{position:absolute;right:4px;top:7px;width:29px;height:29px;object-fit:contain;opacity:.36;transform:rotate(-10deg)}
+.device .material-widget{background-image:linear-gradient(140deg,#ffffffd4,#f6eef2a1)}
+.device .material-widget[data-widget=calendar]{background-image:linear-gradient(140deg,#fffef7e3,#f4eddbc9)}
+.device .material-widget[data-widget=music]{background-image:linear-gradient(130deg,#ffffffef,#f0e8f3c4)}
+.material-widget .material-widget-body{z-index:3}
+.material-widget[data-widget=clock] .clock-date{max-width:86px}
+.device .material-widget[data-widget=calendar] .widget-collage .widget-art{width:40px;height:40px;right:9px;bottom:4px;opacity:.55}
+.material-widget[data-widget=calendar] .widget-collage:before{width:61px;height:39px;bottom:-9px;opacity:.45}
+.material-widget[data-widget=calendar] .widget-collage:after{bottom:36px;width:23px;height:7px;opacity:.55}
+.material-widget[data-widget=calendar] .calendar-week{margin-top:5px}
+.material-widget[data-widget=calendar] .collage-accent{top:14px;right:58px;width:23px;height:23px}
+.device .material-widget[data-widget=music] .widget-collage .widget-art{width:62px;height:62px;right:42px;bottom:-8px;opacity:.35}
+.material-widget[data-widget=music] .widget-collage:before{width:110px;height:80px;opacity:.55}
+.material-widget[data-widget=music] .widget-collage:after{bottom:55px;right:77px;opacity:.5}
+.material-widget[data-widget=music] .album-art{border-radius:15px;background:#f4f0f9ad!important;border:1px solid #ffffffba;display:grid;place-items:center;box-shadow:0 2px 5px #b9accc0a}
+.material-widget[data-widget=music] .album-art .svg{color:#b19fbd;width:23px;height:23px}
+.device .material-widget[data-widget=todo] .widget-collage .widget-art{opacity:.22;width:55px;height:55px}
+.material-widget[data-widget=todo] .widget-collage:before{opacity:.5}
+.device .material-widget[data-widget=photo] .widget-collage{z-index:3;background:none}
+.device .material-widget[data-widget=photo] .widget-collage .widget-art{width:35px;height:35px;right:0;bottom:3px;opacity:.95}
+.material-widget[data-widget=photo] .widget-collage:before,.material-widget[data-widget=photo] .widget-collage:after,.material-widget[data-widget=photo] .collage-accent{display:none}
+.material-widget[data-widget=quote] .material-widget-body,.material-widget[data-widget=note] .material-widget-body{padding-right:65px}
+.widget-stage.wide .material-widget .widget-collage .widget-art{width:78px;height:78px;right:11px;bottom:2px}
+.widget-stage.wide .material-widget .widget-collage:before{width:110px;height:90px}
+.material-mini .mini-collage{z-index:0}
+.material-mini .mini-art{opacity:.88;transform:rotate(5deg)}
+.material-mini .mini-accent{width:32px;height:32px;object-fit:contain;position:absolute;top:9px;right:12px;transform:rotate(-12deg);opacity:.33}
+.material-mini b,.material-mini i{position:relative;z-index:2;pointer-events:none}
+.material-mini .mini-collage:after{right:20px;bottom:50px}
+.material-mini[data-material=photo] .mini-collage{background:none}
+.material-mini[data-material=photo] .mini-collage:before,.material-mini[data-material=photo] .mini-collage:after,.material-mini[data-material=photo] .mini-accent{display:none}
+.material-mini[data-material=photo] .mini-art{top:auto;bottom:5px;right:4px;width:31px;height:31px}
+@container(max-height:680px){.device .material-widget .widget-collage .widget-art{width:53px;height:53px}.widget-collage:before{width:74px;height:65px}.widget-collage:after{bottom:45px}.device .material-widget[data-widget=calendar] .widget-collage .widget-art{width:27px;height:27px}.material-widget[data-widget=calendar] .widget-collage:after{bottom:22px;right:13px}.collage-accent{width:22px;height:22px}}
+

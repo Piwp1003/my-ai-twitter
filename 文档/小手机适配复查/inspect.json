@@ -1,0 +1,336 @@
+[
+  {
+    "key": "mf_gysWechat",
+    "state": [
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gys_wechat",
+        "cls": "gys-root gys-wechat on wx-redesign",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gysImsg",
+    "state": [
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gys_imsg",
+        "cls": "gys-root gys-imsg on im-redesign",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gysBubble",
+    "state": [
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gys_bubble",
+        "cls": "gys-root gys-bubble on bb-redesign bb-root-chat bb-wide-view",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "music",
+    "state": [
+      {
+        "id": "toastContainer",
+        "cls": "toast-container",
+        "w": 360,
+        "h": 116,
+        "overflow": 0
+      },
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmIsl",
+        "cls": "gy-isl m-alert big",
+        "w": 358,
+        "h": 74,
+        "overflow": 0
+      },
+      {
+        "id": "gys_music",
+        "cls": "gys-root gys-music on mu-native",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gysDouban",
+    "state": [
+      {
+        "id": "toastContainer",
+        "cls": "toast-container",
+        "w": 360,
+        "h": 200,
+        "overflow": 0
+      },
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmIsl",
+        "cls": "gy-isl m-alert big",
+        "w": 358,
+        "h": 74,
+        "overflow": 0
+      },
+      {
+        "id": "gys_douban",
+        "cls": "gys-root gys-douban on db-native",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gysRed",
+    "state": [
+      {
+        "id": "toastContainer",
+        "cls": "toast-container",
+        "w": 360,
+        "h": 200,
+        "overflow": 0
+      },
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmIsl",
+        "cls": "gy-isl m-alert big",
+        "w": 358,
+        "h": 74,
+        "overflow": 0
+      },
+      {
+        "id": "gys_red",
+        "cls": "gys-root gys-red on rd-native",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gysDouyin",
+    "state": [
+      {
+        "id": "toastContainer",
+        "cls": "toast-container",
+        "w": 360,
+        "h": 200,
+        "overflow": 0
+      },
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmIsl",
+        "cls": "gy-isl m-alert big",
+        "w": 358,
+        "h": 74,
+        "overflow": 0
+      },
+      {
+        "id": "gys_douyin",
+        "cls": "gys-root gys-douyin on dy-native dy-native-home",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  },
+  {
+    "key": "mf_gyComm",
+    "state": [
+      {
+        "id": "toastContainer",
+        "cls": "toast-container",
+        "w": 360,
+        "h": 200,
+        "overflow": 0
+      },
+      {
+        "id": "mobileDrawer",
+        "cls": "mobile-drawer",
+        "w": 320,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPm",
+        "cls": "",
+        "w": 1440,
+        "h": 1000,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmHome",
+        "cls": "",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      },
+      {
+        "id": "gyPmIsl",
+        "cls": "gy-isl m-alert big",
+        "w": 358,
+        "h": 74,
+        "overflow": 0
+      },
+      {
+        "id": "gys_community",
+        "cls": "gys-root gys-community on cm-nojoin cm-native",
+        "w": 380,
+        "h": 838,
+        "overflow": 0
+      }
+    ]
+  }
+]

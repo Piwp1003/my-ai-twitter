@@ -1,0 +1,21 @@
+{
+  "version": 384,
+  "date": "2026-12-08",
+  "nativeStoreAndReload": true,
+  "artistChatAndInlineBroadcastQuote": true,
+  "sourceFanMessageUnchanged": true,
+  "nativeFanGeneration": true,
+  "replyRulesAndSevenDayReset": true,
+  "emojiAccounting": true,
+  "cancelCounts": true,
+  "draftsIsolated": true,
+  "bilingual": true,
+  "mediaAndLetters": true,
+  "originalEntrances": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

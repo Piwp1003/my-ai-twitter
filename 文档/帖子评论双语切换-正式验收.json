@@ -1,0 +1,22 @@
+{
+  "version": 381,
+  "date": "2026-12-08",
+  "defaultChinese": true,
+  "screenshotJapaneseHashtagFixed": true,
+  "underNickname10px": true,
+  "postDetailAndNestedComments": true,
+  "legacyLikedCommentsIsolated": true,
+  "chatRenderingUnchanged": true,
+  "hiddenRepliesAndAnon": true,
+  "tagFieldSlashParenthesesAndLabelFormats": true,
+  "plainChineseAndUrlsUnchanged": true,
+  "noTranslationRequests": true,
+  "likeReplyAndDraftsPreserved": true,
+  "rawTextUnchangedAndReload": true,
+  "widths": [
+    1440,
+    390,
+    320
+  ],
+  "errors": []
+}

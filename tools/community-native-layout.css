@@ -1,0 +1,91 @@
+html body #gys_community{--cb:#fff;--cc:#fff;--ct:#627487;--cs:#a5b4c0;--cl:#eaf0f4;--cf:#f2f6f8;--ck:#7d9fb5;--gys-accent:#7d9fb5;background:#fff!important;color:#334155!important;display:none;inset:3vh max(20px,calc((100vw - 1440px)/2));width:auto;height:auto;border-radius:12px;overflow:hidden;font-size:13px}
+html body #gys_community.on{display:grid;grid-template-columns:70px 235px minmax(0,1fr) 210px;grid-template-rows:76px minmax(0,1fr) auto auto}
+html body #gys_community>.rail{grid-column:1;grid-row:1/5}
+html body #gys_community>.cm-native-rooms{grid-column:2;grid-row:1/5;border-right:1px solid #eaf0f4;display:flex;flex-direction:column;background:#f9fbfc;min-height:0;overflow:hidden}
+html body #gys_community>.members{grid-column:4;grid-row:1/5}
+html body #gys_community>.gys-hd{grid-column:3;grid-row:1;min-width:0;background:#fff!important;padding:0 25px;border-bottom:1px solid #eaf0f4;gap:12px;color:#8196a7}
+html body #gys_community>.gys-hd>b{position:static;transform:none;max-width:75%;font-size:16px;white-space:normal;line-height:1.6;overflow:hidden}
+html body #gys_community>.gys-hd>b small{display:block;font-size:10px;font-weight:400;color:#a7b7c2}
+html body #gys_community .gys-bk{border:0!important;background:none!important;box-shadow:none!important;color:#9cadb9!important;border-radius:0!important;padding:0}
+html body #gys_community .gys-hr{display:flex;gap:15px;align-items:center;font-size:18px;margin-left:auto;color:#9aafbc}
+html body #gys_community .gys-hr button{padding:0}
+html body #gys_community>.gys-body{grid-column:3;grid-row:2;min-width:0;min-height:0;padding:24px;overflow:auto;background:#fff!important;animation:none!important;transform:none!important}
+html body #gys_community.cm-native-chat>.gys-body{padding:12px 24px 22px}
+html body #gys_community>.cm-native-composer{grid-column:3;grid-row:4;min-width:0}
+html body #gys_community>.cm-rpbar{grid-column:3;grid-row:3;background:#eff5f8;font-size:11px;color:#8fa5b5;padding:9px 24px}
+html body #gys_community>.gys-tabs,html body #gys_community>.gys-homebar,html body #gys_community>.gys-sb{display:none!important}
+html body #gys_community .brand{overflow:hidden}
+html body #gys_community .brand img{width:100%;height:100%;object-fit:cover}
+html body #gys_community .cm-native-mobile-list{display:none}
+html body #gys_community .cm-native-welcome{text-align:center;padding:12vh 20px;color:#92a9b8}
+html body #gys_community .cm-native-welcome h1{font-size:25px}
+html body #gys_community .cm-native-welcome p{font-size:12px;margin-top:15px}
+html body #gys_community .cm-native-rules{padding:20px}
+html body #gys_community .cm-native-rules p{white-space:pre-wrap;font-size:13px;line-height:2;color:#91a7b6;margin-top:20px}
+html body #gys_community .cm-av{border-radius:11px!important;box-shadow:none!important;flex-shrink:0;background-size:cover;background-position:center}
+html body #gys_community .member .cm-av{width:31px!important;height:31px!important;font-size:13px!important}
+html body #gys_community .cm-m{padding:0;gap:12px;margin:24px 0}
+html body #gys_community .cm-m .n{font-size:12px;color:#718797;gap:5px}
+html body #gys_community .cm-m .n small{font-size:9px;color:#b5c1cb}
+html body #gys_community .cm-m .t{font-size:13px;line-height:1.9;color:#627487;margin-top:6px}
+html body #gys_community .cm-m.pin .b{border:0;padding:0}
+html body #gys_community .cm-tag{font-size:8px;padding:1px 5px;border-radius:4px;line-height:15px;opacity:.8}
+html body #gys_community .cm-rp{font-size:11px;line-height:1.8;border-left:2px solid #cbdde9;background:#f6f9fb;padding:6px 10px;color:#97a9b7;margin:6px 0 9px;border-radius:0 5px 5px 0}
+html body #gys_community .cm-pinb{margin:0 -24px 23px;padding:11px 24px;background:#fbfcf9;border-bottom:1px solid #eef2e9;color:#96a18c;border-radius:0;font-size:11px}
+html body #gys_community .cm-card{display:flex;flex-direction:row;width:min(390px,100%);border:1px solid #e5edf1;border-radius:10px;background:#fafcfd;margin-top:13px}
+html body #gys_community .cm-cardcv{width:105px;flex-shrink:0;min-height:155px;height:auto;background-position:center 25%}
+html body #gys_community .cm-cardi{flex:1;min-width:0;padding:17px}
+html body #gys_community .cm-cardi b{font-size:16px}
+html body #gys_community .cm-cardi small{font-size:9px;letter-spacing:1px;color:#a8b8c1}
+html body #gys_community .cm-cardi p{font-size:11px;line-height:1.8;color:#99a9b4}
+html body #gys_community .cm-cardi span{display:inline-block;text-align:left;font-size:10px;font-weight:400;padding:4px 11px;border:1px solid #d3e1e8;border-radius:5px;background:#fff;color:#7c9baa;margin-top:12px}
+html body #gys_community .cm-img{max-width:min(240px,100%);max-height:230px;border-radius:8px}
+html body #gys_community .cm-seats{margin:0 -24px 20px;padding:17px 24px;border-bottom:1px solid #f0edf3;background:#fbfafc;gap:22px}
+html body #gys_community .cm-seats b{font-size:10px;color:#9b89aa}
+html body #gys_community .cm-seats small{font-size:8px;color:#baaaca}
+html body #gys_community .cm-sys{font-size:10px;color:#a8b8c3;padding:12px}
+html body #gys_community .cm-bar{background:#fff!important;border-top:1px solid #f0f4f7;padding:13px 22px 18px;gap:10px;flex-wrap:wrap}
+html body #gys_community .cm-bar textarea{width:100%;resize:none;height:57px;min-height:0;padding:12px 14px;border:1px solid #e5edf2;border-radius:9px;background:#fbfcfd!important;color:#627487;font-size:12px;order:-1}
+html body #gys_community .cm-bar .rb{width:auto;height:28px;padding:3px 7px;color:#9aacba;background:none;border-radius:5px;font-size:17px}
+html body #gys_community .cm-bar .cm-native-send{display:flex;gap:5px;align-items:center;color:white!important;background:#7d9fb5!important;margin-left:auto;padding:5px 12px;font-size:11px;border-radius:5px;white-space:nowrap}
+html body #gys_community .cm-native-send svg{width:13px;height:13px}
+html body #gys_community .cm-bar.ro{font-size:11px;justify-content:center;padding:20px}
+html body #gys_community .cm-dm{padding:5px 0;margin:8px 0}
+html body #gys_community .cm-dm>span{max-width:80%;padding:10px 14px;background:#f2f6f8;color:#627487;font-size:13px;line-height:1.9;border-radius:0 10px 10px 10px}
+html body #gys_community .cm-dm.me>span{background:#eaf2f7;border-radius:10px 0 10px 10px;color:#627487}
+html body #gys_community .cm-lt{font-size:24px;padding:0 0 24px}
+html body #gys_community .cm-grp{background:#fff;border:1px solid #eaf0f4;border-radius:9px;margin:0 0 18px}
+html body #gys_community .cm-r{font-size:12px;padding:16px;border-color:#eaf0f4;gap:12px}
+html body #gys_community .cm-r .t b{font-size:13px;font-weight:500}
+html body #gys_community .cm-r .t small{font-size:11px;color:#a5b3bf}
+html body #gys_community .cm-grp.cm-pad p{font-size:12px;line-height:1.9;color:#91a4b3}
+html body #gys_community .cm-gh{font-size:10px;padding:12px 5px}
+html body #gys_community .cm-row{padding:15px;font-size:12px;border-color:#edf2f5}
+html body #gys_community .cm-row input,html body #gys_community .cm-row textarea{font-size:12px;color:#627487}
+html body #gys_community .cm-row.col input,html body #gys_community .cm-row.col textarea{background:#f5f8fa!important;border:1px solid #e6edf2}
+html body #gys_community .cm-btn{font-size:12px;border-radius:6px;background:#7d9fb5;color:white;padding:10px 17px}
+html body #gys_community .cm-btn.ghost{background:#f1f6f9;color:#8aa5b6}
+html body #gys_community .cm-seg{background:#f3f7fa;margin:0 0 22px;gap:5px}
+html body #gys_community .cm-seg span{font-size:11px;font-weight:400;padding:9px 3px;color:#9aadb9}
+html body #gys_community .cm-seg span.on{color:#7196ae;background:white;box-shadow:0 1px 4px #2f4d6610}
+html body #gys_community .cm-pill,html body #gys_community .cm-2b span{font-size:11px;padding:7px 12px;background:#eef4f8;color:#8aa5b8;font-weight:400}
+html body #gys_community .cm-link,html body #gys_community .cm-foot{font-size:11px;color:#9eb1be;padding:15px;line-height:1.9}
+html body #gys_community .cm-mh{height:125px;border-radius:10px;margin-bottom:0}
+html body #gys_community .cm-mi{margin-top:-30px;padding-bottom:25px}
+html body #gys_community .cm-mi .cm-av{border:0!important;aspect-ratio:1}
+html body #gys_community .cm-mi b{font-size:22px;margin-top:15px}
+html body #gys_community .cm-mi small,html body #gys_community .cm-mi p{font-size:12px}
+html body #gys_community .cm-acts{margin:0 0 20px}
+html body #gys_community .cm-acts span{background:#f4f8fb;border:1px solid #e7eef3;font-size:11px;color:#8ba7ba}
+html body #gys_community .cm-join{padding:20px}
+html body #gys_community .cm-jlogo{background:linear-gradient(135deg,#dce9e5,#b6cdd6);color:#fff;border-radius:20px}
+html body #gys_community .cm-join b{font-size:24px}
+html body #gys_community .cm-join small,html body #gys_community .cm-join p{font-size:12px;line-height:1.9}
+html body #gys_community.cm-nojoin{grid-template-columns:minmax(0,1fr);grid-template-rows:64px minmax(0,1fr)}
+html body #gys_community.cm-nojoin>.gys-hd,html body #gys_community.cm-nojoin>.gys-body{grid-column:1}
+html body #gys_community.cm-nojoin>.gys-body{max-width:650px;width:100%;margin:auto}
+body:has(#gys_community.on) #mobileBottomNav{display:none!important}
+@media(max-width:1250px) and (min-width:761px){html body #gys_community.on{grid-template-columns:65px 215px minmax(0,1fr)}html body #gys_community>.members{display:none}}
+@media(max-width:760px){html body #gys_community.on{display:flex;inset:0;width:100%;height:100%;border-radius:0}html body #gys_community>.rail,html body #gys_community>.cm-native-rooms,html body #gys_community>.members{display:none}html body #gys_community>.gys-hd{height:62px;min-height:62px;padding:0 17px;flex-shrink:0}html body #gys_community>.gys-hd>b{font-size:15px}html body #gys_community>.gys-body{padding:21px 18px;flex:1;width:100%;min-height:0}html body #gys_community .cm-native-welcome{display:none}html body #gys_community .cm-native-mobile-list{display:block;height:100%}html body #gys_community .cm-native-mobile-list>.cm-native-rooms{display:flex;flex-direction:column;min-height:100%;background:white}html body #gys_community .cm-native-mobile-list .me-strip{display:none}html body #gys_community .cm-native-mobile-list .community-head{padding:0 3px 24px}html body #gys_community .cm-native-mobile-list .room-list{padding:0}html body #gys_community .cm-native-mobile-list .room-search{margin:0 0 20px}html body #gys_community .cm-native-mobile-list .community-head h2{font-size:24px}html body #gys_community>.gys-tabs{display:flex!important;position:static!important;transform:none!important;border-radius:0!important;margin:0!important;width:100%!important;flex-shrink:0;height:calc(60px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:#fff!important;border-top:1px solid #eaf0f4;box-shadow:none!important}html body #gys_community.cm-native-subpage>.gys-tabs,html body #gys_community.cm-nojoin>.gys-tabs{display:none!important}html body #gys_community .gys-tb{color:#b0bfca!important;background:none!important;border-radius:0!important}html body #gys_community .gys-tb.on{color:#7e9db2!important}html body #gys_community .gys-tb svg{width:21px;height:21px}html body #gys_community .gys-tb em{font-size:10px}html body #gys_community.cm-native-chat>.gys-body{padding:10px 17px 20px}html body #gys_community .cm-m{gap:10px;margin:23px 0}html body #gys_community .cm-m>.cm-av,html body #gys_community .cm-m>span>.cm-av{width:32px!important;height:32px!important;font-size:14px!important}html body #gys_community .cm-m .t{font-size:12px;line-height:1.9}html body #gys_community .cm-m .n{font-size:11px}html body #gys_community .cm-pinb{margin:0 -17px 20px;padding:10px 18px;font-size:10px}html body #gys_community .cm-seats{margin:0 -17px 20px;padding:17px 18px;gap:19px}html body #gys_community .cm-cardcv{width:80px;min-height:140px}html body #gys_community .cm-cardi{padding:13px}html body #gys_community .cm-cardi b{font-size:14px}html body #gys_community .cm-cardi p{font-size:10px}html body #gys_community .cm-rp{font-size:10px}html body #gys_community .cm-bar{padding:10px 13px calc(12px + env(safe-area-inset-bottom,0px));gap:7px;flex-shrink:0}html body #gys_community .cm-bar textarea{height:51px;font-size:12px}html body #gys_community .cm-dm>span{font-size:12px}html body #gys_community.cm-nojoin>.gys-body{margin:0;max-width:none}html body #gys_community .cm-native-rules{padding:0}html body #gys_community .cm-rpbar{padding:8px 15px;flex-shrink:0}html body #gys_community .cm-row{flex-wrap:wrap}html body #gys_community .cm-row input{min-width:0;max-width:100%}}
+body.dark-theme #gys_community{--cb:#1b252b;--cc:#202e36;--ct:#c7d4dc;--cs:#8199a8;--cl:#2b3b45;--cf:#25343d;background:#1b252b!important;color:#c7d4dc!important}body.dark-theme #gys_community>.gys-body,body.dark-theme #gys_community>.gys-hd,body.dark-theme #gys_community .cm-grp,body.dark-theme #gys_community .cm-bar{background:#1b252b!important;color:#c7d4dc}body.dark-theme #gys_community>.cm-native-rooms,body.dark-theme #gys_community .members,body.dark-theme #gys_community .rail{background:#172128}body.dark-theme #gys_community .cm-m .t{color:#b1c2cc}body.dark-theme #gys_community input,body.dark-theme #gys_community textarea{background:#25343d!important;color:#c7d4dc!important}body.dark-theme #gys_community .cm-card{background:#202e36;border-color:#2b3b45}
+

@@ -380,7 +380,8 @@ window.gysDouyinMicInvite = async id => { const l = liveOf(id); if (!l || l.end)
 function head(t) { return t === 'home' ? '' : `<div class="gys-hd dy-hd"><span class="gys-bk" onclick="GYS.close('douyin')">${G.ic('back', 22)}</span><b>${{ friend: '朋友', post: '发作品', msg: '消息', me: nameOf('me') }[t] || '抖音'}</b></div>`; }
 G.app(APP, {
     tabs: [['home', '首页', ''], ['friend', '朋友', ''], ['post', '＋', ''], ['msg', '消息', '', () => unread() || ''], ['me', '我', '']],
-    head, render: t => { setTimeout(bindSwipe, 30); return t === 'friend' ? friendTab() : t === 'post' ? postTab() : t === 'msg' ? msgTab() : t === 'me' ? profHtml('me') : homeHtml(); },
+    head: t => dyNativeHead(t), render: t => { setTimeout(bindSwipe, 30); return t === 'friend' ? friendTab() : t === 'post' ? postTab() : t === 'msg' ? msgTab() : t === 'me' ? profHtml('me') : homeHtml(); },
+    afterPage: (r,v) => dyNativeAfter(r,v),
     onOpen: () => { if (!D.vids.some(v => v.by !== 'me' && !G.charOf(v.by))) genFeed('rec'); }
 });
 window.gysDouyinOpen = tab => G.open(APP, tab);

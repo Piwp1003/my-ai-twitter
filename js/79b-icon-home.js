@@ -27,7 +27,7 @@
     const HUE = { hub_with: 140, game: 28, hub_ta: 280, hub_us: 345, hub_life: 45, hub_soft: 215, hub_world: 190, photo: 300, set: 235, other: 0 };
     // 搜索用的大白话
     const SYN = { gyxWake: '睡不着 失眠 起床 闹钟 晚安', gyxNight: '熬夜 睡不着 晚睡', gyxHug: '难过 安慰 累 哭', gyxMakeup: '吵架 冷战 生气 和好', gyxCoax: '哄 闹别扭', gysPhone: '锁抖音 锁软件 屏幕时间 管手机 玩手机', mcp: '工具 锁抖音 MCP', gysPdd: '买东西 购物 外卖 钱 砍一刀 商城', gyxBook: '钱 记账 花了多少', gyxJar: '钱 存钱', mall: '买东西 钱', gyxShop: '头像框 装扮 背景', gySkinBox: '换皮肤 主题 好看 颜色', gallery: '照片 头像 换头像 表情包 自拍', map: '天气 在哪 出门 城市 行程 约会', period: '大姨妈 月经 生理期', days: '纪念日 生日 多少天 节日', voice: '语音 声音 配音 念出来', '@allsw': '开关 关掉 打开 关闭', gyHelp: '帮助 怎么用 教程 报错 客服 不会', gyDownload: '下载 安装包 安卓 apk 电脑版 exe 更新 新版', gyxWalk: '走路 步数 运动 出去走走', gyxStudy: '学习 专注 番茄 工作', '@inner': '心里话 想什么 心声', '@phone': '查手机 偷看', gyx3dVoice: '声音 说话 小人', gameHall: '游戏 棋 牌 无聊 五子棋', gyxSecret: '心事 倾诉 悄悄话', gyxStill: '安静 白噪音 雨声', gyxDream: '梦 做梦', gyxLetter: '信 写信 情书', gyxPromise: '约定 答应 承诺', gyxWish: '愿望 想要', gyxHome: '小屋 家 房间', gyx3dRoom: '小屋 家 3D 房间', gysMap3d: '地图 出门 3D', gyxPet: '桌宠 小人', gyx3d: '小人 捏 3D', gyxBubble: '气泡 聊天背景', gyxCall: '电话 铃声 来电', npc: '路人 朋友 NPC', web_explore: '上网 搜索 新闻', gyxHot: '热搜 新闻', gyxCare: '吃饭 照顾我 管我', moodbook: '心情 情绪' };
-    const FILL = ['gameHall', '@letters', '@inner', 'gysWechat', 'gysPdd', 'gysDouyin', 'gysMusic', 'gyxHome', 'days', 'gyxWalk', 'gyxWake', 'gyxHug', 'gyxPromise', 'gallery', 'map', 'gySkinBox', '@allsw', 'gyHelp', 'gysPhone', 'mcp', 'gysWeibo', 'gysRed', 'gyxDream', 'gyxStudy', 'gysMap3d', 'voice'];
+    const FILL = ['stories', 'letters-diary', 'anonymous-forum', 'gameHall', '@inner', 'gysWechat', 'gysPdd', 'gysDouyin', 'gysMusic', 'gyxHome', 'days', 'gyxWalk', 'gyxWake', 'gyxHug', 'gyxPromise', 'gallery', 'map', 'gySkinBox', '@allsw', 'gyHelp', 'gysPhone', 'mcp', 'gysWeibo', 'gysRed', 'gyxDream', 'gyxStudy', 'gysMap3d', 'voice'];
 
     /* ---------------- 有哪些功能、默认怎么分页 ---------------- */
     let IT = {};   // id → { id, icon, title, desc, grp, color }
@@ -45,7 +45,7 @@
         ['gallery', 'gyxAlbum', 'gyxDuo', 'gyxAvatar', 'gyxMoment', 'gyxMeme', 'emoticon', 'charPhoto'].forEach(id => put(item(id), 'photo'));
         ['gyHelp', 'gyDownload', '@play', 'gyxIntro'].forEach(id => put(item(id), 'set'));
         // 剩下还看得见的（别人写的插件之类）
-        try { const hid = typeof window.gyHubHideIds === 'function' ? window.gyHubHideIds() : new Set(); (typeof GY_MINI_FEATURES !== 'undefined' ? GY_MINI_FEATURES : []).forEach(f => { if (f && f.id && !f.hub && !hid.has(f.id)) put(item(f.id) || f, 'other'); }); } catch (e) {}
+        try { const hid = typeof window.gyHubHideIds === 'function' ? window.gyHubHideIds() : new Set(); (typeof GY_MINI_FEATURES !== 'undefined' ? GY_MINI_FEATURES : []).forEach(f => { if (f && f.id && !f.hub && !hid.has(f.id)) put(item(f.id) || f, ({stories:'hub_us','letters-diary':'hub_us','anonymous-forum':'hub_world'})[f.id] || 'other'); }); } catch (e) {}
         return def;
     }
     // 页：[{ t, g, ids }]。存过自己排的就用自己的（新出来的功能补到它那一类的最后一页）
@@ -79,6 +79,7 @@
     const sq = it => it.color ? `background:linear-gradient(150deg,${it.color[0]},${it.color[1]})` : `--h:${HUE[it.grp] != null ? HUE[it.grp] : 0}`;
     const ico = (id, fixed) => { const it = IT[id]; if (!it) return ''; const st = rd(KS, []).includes(id); return `<button type="button" class="gyih-i${fixed ? ' fx' : ''}" data-id="${esc(id)}" title="${esc(it.desc)}"><span class="sq${it.color ? ' app' : ''}" style="${sq(it)}">${it.icon}</span><span class="nm">${esc(it.title)}</span><i class="st${st ? ' on' : ''}" data-st="${esc(id)}">${st ? '★' : '☆'}</i></button>`; };
     function paint() {
+        if(window.gyBlueMiniRender){window.gyBlueMiniRender();return;}
         const box = document.getElementById('miniFeatureList'); if (!box) return;
         let el = document.getElementById('gyIh'), foot = document.getElementById('gyIhFoot');
         if (!on()) {

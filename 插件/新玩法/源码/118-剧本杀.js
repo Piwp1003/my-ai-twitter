@@ -4,7 +4,7 @@ X.feat('gyxCase', { n: '🔍 剧本杀', desc: '角色们各演一个嫌疑人�
 const S = X.store('case');
 let D = { cases: [] };   // {id, cids, at, title, setting, victim, roles:[{cid, role, pub, secret, alibi, killer}], spots:[{name, clue, found}], truth, ask:[{cid,q,a}], vote, ok, done, epilogue}
 let busy = false, PICK = [];
-const save = () => S.set('d', D), SEARCH = 4, ASKS = 8;
+const save = () => S.set('d', D), SEARCH = Infinity, askLimit = () => window.gyGameRules?.limit('gyxCase') || Infinity;
 const live = () => D.cases.find(x => !x.done);
 const nm = id => X.name(X.char(id));
 const FALLBACK = cids => ({ title: '雨夜山庄', setting: '暴雨封山，山庄主人在书房里倒下了。门从里面反锁，桌上的红茶还是温的。', victim: '山庄主人·林先生',
@@ -35,9 +35,10 @@ async function vote(k, cid, why) {
 window.gyxCasePick = id => { const i = PICK.indexOf(id); i >= 0 ? PICK.splice(i, 1) : PICK.length < 5 && PICK.push(id); window.gyxCaseOpen(); };
 window.gyxCaseNew = () => PICK.length < 3 ? X.toast('至少要 3 个嫌疑人', '凶手才藏得住') : go(() => make(PICK.splice(0)));
 window.gyxCaseSearch = async i => { const k = live(); if (!k || k.spots.filter(s => s.found).length >= SEARCH || k.spots[i].found) return; k.spots[i].found = true; await save(); window.gyxCaseOpen(); };
-window.gyxCaseAsk = cid => { const k = live(), el = document.getElementById('gyxCsQ'), q = el && el.value.trim(); if (!k || !q || k.ask.length >= ASKS) return; go(() => interrogate(k, String(cid), q)); };
-window.gyxCaseVote = cid => { const k = live(), el = document.getElementById('gyxCsWhy'); if (!k) return; go(() => vote(k, String(cid), el ? el.value.trim() : '')); };
+window.gyxCaseAsk = cid => { const k = live(), el = document.getElementById('gyxCsQ'), q = el && el.value.trim(); if (!k || !q || k.ask.length >= askLimit()) return; return go(() => interrogate(k, String(cid), q)); };
+window.gyxCaseVote = cid => { const k = live(), el = document.getElementById('gyxCsWhy'); if (!k) return; return go(() => vote(k, String(cid), el ? el.value.trim() : '')); };
 window.gyxCaseDel = async id => { D.cases = D.cases.filter(x => x.id !== id); await save(); window.gyxCaseOpen(); };
+window.gyxCaseStop = async () => { const k = live(); if (!k || busy) return; k.done = true; k.stopped = true; k.doneAt = Date.now(); k.ok = false; k.epilogue = []; await save(); window.gyxCaseOpen(); };
 window.gyxCaseData = () => D; window.gyxCaseStage = s => { const k = live(); if (k) { k.stage = s; window.gyxCaseOpen(); } };
 async function go(fn) { if (busy) return; busy = true; window.gyxCaseOpen(); try { await fn(); } finally { busy = false; } window.gyxCaseOpen(); }
 const caseCard = k => `<div class="gyx-card cs-hd"><b>🔍 《${X.esc(k.title)}》</b><div class="cs-set">${X.esc(k.setting)}</div>${k.victim ? `<div class="gyx-tip">死者：${X.esc(k.victim)}</div>` : ''}</div>`;
@@ -46,13 +47,13 @@ window.gyxCaseOpen = function () {
     if (busy) h = `<div class="sh-busy">🕯️ ${X.v('编剧在写剧本……', '有人在说谎……', '空气突然安静……')}</div>`;
     else if (!k) {
         h = `<div class="gyx-tip">${X.v('选 3~5 个角色来演嫌疑人，你来当侦探。', '凶手就在他们中间。', '每个人都有秘密。')}</div><div class="gyx-row">${X.chars().map(c => `<span class="gyx-chip${PICK.includes(String(c.id)) ? ' on' : ''}" onclick="gyxCasePick('${c.id}')">${X.esc(X.name(c))}</span>`).join('')}</div><button class="gyx-btn" onclick="gyxCaseNew()">开本（${PICK.length} 人）</button>`;
-        h += D.cases.filter(x => x.done).map(x => `<div class="gyx-card">${caseCard(x).replace('gyx-card', '')}<div>你指认了 <b>${X.esc(nm(x.vote))}</b> —— ${x.ok ? '✅ 破案了' : '❌ 凶手是 ' + X.esc(nm(x.roles.find(r => r.killer).cid))}</div><details><summary class="gyx-tip">真相和复盘</summary><div class="cs-set">${X.esc(x.truth)}</div>${(x.epilogue || []).map(l => `<div class="sh-l"><b>${X.esc(nm(l.cid))}</b>${X.esc(l.t)}</div>`).join('')}</details><div class="gyx-tip" style="text-align:right"><span style="cursor:pointer" onclick="gyxCaseDel('${x.id}')">删</span></div></div>`).join('');
+        h += D.cases.filter(x => x.done).map(x => `<div class="gyx-card">${caseCard(x).replace('gyx-card', '')}<div>${x.stopped ? '你主动结束了本次游戏' : '你指认了 <b>' + X.esc(nm(x.vote)) + '</b>'} —— ${x.ok ? '✅ 破案了' : '❌ 凶手是 ' + X.esc(nm(x.roles.find(r => r.killer).cid))}</div><details><summary class="gyx-tip">真相和复盘</summary><div class="cs-set">${X.esc(x.truth)}</div>${(x.epilogue || []).map(l => `<div class="sh-l"><b>${X.esc(nm(l.cid))}</b>${X.esc(l.t)}</div>`).join('')}</details><div class="gyx-tip" style="text-align:right"><span style="cursor:pointer" onclick="gyxCaseDel('${x.id}')">删</span></div></div>`).join('');
     } else {
         const st = k.stage || 'read', nf = k.spots.filter(s => s.found).length;
-        h = caseCard(k) + `<div class="gyx-row cs-tabs">${[['read', '📜 人物'], ['search', `🔦 搜证 ${nf}/${SEARCH}`], ['ask', `💬 盘问 ${k.ask.length}/${ASKS}`], ['vote', '☝️ 指认']].map(([s, n]) => `<span class="gyx-chip${st === s ? ' on' : ''}" onclick="gyxCaseStage('${s}')">${n}</span>`).join('')}</div>`;
+        h = caseCard(k) + `<div class="gyx-row cs-tabs">${[['read', '📜 人物'], ['search', `🔦 搜证 ${nf}/${k.spots.length}`], ['ask', `💬 盘问 ${k.ask.length}/${Number.isFinite(askLimit()) ? askLimit() : '不限'}`], ['vote', '☝️ 指认']].map(([s, n]) => `<span class="gyx-chip${st === s ? ' on' : ''}" onclick="gyxCaseStage('${s}')">${n}</span>`).join('')}</div>`;
         if (st === 'read') h += k.roles.map(r => `<div class="cs-r"><b>${X.esc(nm(r.cid))}</b><em>饰 ${X.esc(r.role)}</em><div>${X.esc(r.pub)}</div><div class="gyx-tip">自称：${X.esc(r.alibi)}</div></div>`).join('');
-        if (st === 'search') h += `<div class="gyx-tip">只能搜 ${SEARCH} 处，选好再搜。</div><div class="cs-spots">${k.spots.map((s, i) => `<div class="${s.found ? 'on' : ''}" onclick="gyxCaseSearch(${i})"><b>${X.esc(s.name)}</b><span>${s.found ? X.esc(s.clue) : nf >= SEARCH ? '没时间了' : '点一下搜证'}</span></div>`).join('')}</div>`;
-        if (st === 'ask') h += `<div class="cs-log">${k.ask.map(a => `<div class="sh-l"><b>你 → ${X.esc(nm(a.cid))}</b>${X.esc(a.q)}</div><div class="sh-l cs-a"><b>${X.esc(nm(a.cid))}</b>${X.esc(a.a)}</div>`).join('') || '<div class="gyx-tip">还没问过谁。</div>'}</div>${k.ask.length < ASKS ? `<input id="gyxCsQ" class="gyx-in" placeholder="问一个问题（那晚你在哪？你和死者什么关系？）"><div class="gyx-row">${k.roles.map(r => `<button class="gyx-btn lite" onclick="gyxCaseAsk('${r.cid}')">问 ${X.esc(nm(r.cid))}</button>`).join('')}</div>` : '<div class="gyx-tip">盘问次数用完了，该指认了。</div>'}`;
+        if (st === 'search') h += `<div class="gyx-tip">所有地点都可以搜证，盘问结束时再决定是否指认。</div><div class="cs-spots">${k.spots.map((s, i) => `<div class="${s.found ? 'on' : ''}" onclick="gyxCaseSearch(${i})"><b>${X.esc(s.name)}</b><span>${s.found ? X.esc(s.clue) : nf >= SEARCH ? '没时间了' : '点一下搜证'}</span></div>`).join('')}</div>`;
+        if (st === 'ask') h += `<div class="cs-log">${k.ask.map(a => `<div class="sh-l"><b>你 → ${X.esc(nm(a.cid))}</b>${X.esc(a.q)}</div><div class="sh-l cs-a"><b>${X.esc(nm(a.cid))}</b>${X.esc(a.a)}</div>`).join('') || '<div class="gyx-tip">还没问过谁。</div>'}</div>${k.ask.length < askLimit() ? `<input id="gyxCsQ" class="gyx-in" placeholder="问一个问题（那晚你在哪？你和死者什么关系？）"><div class="gyx-row">${k.roles.map(r => `<button class="gyx-btn lite" onclick="gyxCaseAsk('${r.cid}')">问 ${X.esc(nm(r.cid))}</button>`).join('')}</div>` : '<div class="gyx-tip">盘问次数用完了，该指认了。</div>'}`;
         if (st === 'vote') h += `<div class="gyx-tip">已找到的线索：</div>${k.spots.filter(s => s.found).map(s => `<div class="sh-l">🔎 ${X.esc(s.clue)}</div>`).join('') || '<div class="gyx-tip">一条都没有……</div>'}<input id="gyxCsWhy" class="gyx-in" placeholder="你的推理（可以不写）"><div class="gyx-row">${k.roles.map(r => `<button class="gyx-btn" onclick="gyxCaseVote('${r.cid}')">☝️ ${X.esc(nm(r.cid))}</button>`).join('')}</div>`;
     }
     X.panel('gyxCaseOv', '🔍 剧本杀', h, 'dark');

@@ -8,10 +8,10 @@
 if (window.__gysMap3d) return; window.__gysMap3d = 1;
 const G = window.GYS, FID = 'gysMap3d';
 X.feat(FID, { n: '🗺️ 3D 地图', desc: '「行程与天气」里的地点搭成一座 3D 小城：和 TA 走过去、骑大鹅、坐火箭……TA 也会自己出门、约你出去' });
-G.APPS.map3d = { n: '3D 地图', ico: '🗺️', feat: FID };
+G.APPS.map3d = { n: '家与世界', ico: '🗺️', feat: FID };
 const ST = X.store('gysmap3d');
-let D = { me: '', home: '', style: 'toy', av: 'auto', fac: '', wx: '', ways: {}, custom: [], cwx: [], trips: [], invite: null, last: {}, demo: false, low: false };
-let READY = ST.get('d').then(d => { if (d && typeof d === 'object') D = Object.assign(D, d); if (!Array.isArray(D.trips)) D.trips = []; if (!Array.isArray(D.custom)) D.custom = []; if (!Array.isArray(D.cwx)) D.cwx = []; });
+let D = { me: '', home: '', style: 'miniature', av: 'auto', fac: '', wx: '', ways: {}, custom: [], cwx: [], trips: [], invite: null, last: {}, demo: false, low: false };
+let READY = ST.get('d').then(d => { if (d && typeof d === 'object') D = Object.assign(D, d); D.style='low';if (!Array.isArray(D.trips)) D.trips = []; if (!Array.isArray(D.custom)) D.custom = []; if (!Array.isArray(D.cwx)) D.cwx = []; });
 const saveD = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => ST.set('d', D), 300); }; })();
 
 /* ---------------- 出行方式 ---------------- */
@@ -79,20 +79,21 @@ const DEMO = [
     ['县政府大院', '大院里一条梧桐甬道，晚上十点还有几扇窗亮着。', 56, 30, 'work'], ['县中心医院', '急诊大厅晚上八点以后全是来苏水味。', 76, 44, 'work'], ['滨江原公寓', '新城和老城交界的高层，能看到江和老街夜市的光。', 46, 72, 'life'],
     ['滨江夜市', '防洪堤前半段，烧烤摊一路排开，烟火气重。', 34, 88, 'fun'], ['柳树堤坝', '防洪堤后半段，柳树底下没什么人。', 66, 88, 'quiet'], ['青云山净慈寺', '山上的老寺。偏殿台阶上坐一会儿，不求神。', 16, 14, 'quiet'], ['砂石厂建材市场', '开发区里正在整改的老厂区。', 92, 20, 'work']
 ].map((a, i) => ({ id: 'demo' + i, name: a[0], desc: a[1], x: a[2], y: a[3], cat: a[4], faction: '示例', mapName: '示例：临安县' }));
+function decorate(v){return window.gyWorldMapData?window.gyWorldMapData(v,D):v;}
 function data() {
     const d = window.gymap3dData ? window.gymap3dData() : null;
     const real = d && d.spots && d.spots.length ? d.spots : [];
-    if (D.demo || !real.length) return { demo: true, real: real.length, spots: DEMO, charLoc: demoLoc(), wdesc: d && d.wdesc || '', wcode: d ? d.wcode : null, city: d && d.city || '', factions: ['示例'] };
+    if (D.demo || !real.length) return decorate({ demo: true, real: real.length, spots: DEMO, charLoc: demoLoc(), wdesc: d && d.wdesc || '', wcode: d ? d.wcode : null, city: d && d.city || '', factions: ['示例'] });
     const facs = [...new Set(real.map(s => s.faction))];
     const spots = D.fac && facs.includes(D.fac) ? real.filter(s => s.faction === D.fac) : real;
-    return { demo: false, real: real.length, spots, charLoc: d.charLoc || {}, wdesc: d.wdesc || '', wcode: d.wcode, city: d.city || '', factions: facs };
+    return decorate({ demo: false, real: real.length, spots, charLoc: d.charLoc || {}, wdesc: d.wdesc || '', wcode: d.wcode, city: d.city || '', factions: facs });
 }
 let DEMOLOC = null;
 function demoLoc() { if (DEMOLOC) return DEMOLOC; DEMOLOC = {}; X.chars().forEach((c, i) => { DEMOLOC[String(c.id)] = DEMO[[3, 4, 5, 2, 1, 7][i % 6]].id; }); return DEMOLOC; }
 const spotName = id => { const s = data().spots.find(s => s.id === id) || DEMO.find(s => s.id === id); return s ? s.name : ''; };
 function homeSpot(dd) { dd = dd || data(); if (dd.spots.some(s => s.id === D.home)) return D.home; const h = dd.spots.find(s => /家|住|宿舍|屋/.test(s.name)); return h ? h.id : ''; }
 function meAt(dd) { dd = dd || data(); if (dd.spots.some(s => s.id === D.me)) return D.me; const h = dd.spots.find(s => /家|宿舍|住/.test(s.name)) || dd.spots[0]; return h ? h.id : ''; }
-async function setLoc(cid, sid) { if (data().demo) { demoLoc()[String(cid)] = sid; return; } if (window.gymap3dSetLoc) await window.gymap3dSetLoc(cid, sid); }
+async function setLoc(cid, sid) { if(window.gyWorldSetLoc&&window.gyWorldSetLoc(cid,sid,D)){saveD();return;} if (data().demo) { demoLoc()[String(cid)] = sid; return; } if (window.gymap3dSetLoc) await window.gymap3dSetLoc(cid, sid); }
 const nowTxt = () => { const d = new Date(); return `${d.getHours()} 点 ${d.getMinutes()} 分`; };
 const wxTxt = () => { const w = D.wx && wxOf(D.wx); if (w) return w.n + (w.desc ? '（' + w.desc + '）' : ''); const d = data(); return d.wdesc ? (d.city ? d.city + '，' : '') + d.wdesc : '天气不知道'; };
 const rare = (c, k, h) => Date.now() - (D.last[k + (c ? c.id : '')] || 0) > h * 3600e3;
@@ -101,6 +102,7 @@ const findSpot = (dd, name) => { name = String(name || '').trim(); return dd.spo
 
 /* ---------------- 给 3D 那边用的 ---------------- */
 const API = {
+    enterHome:id=>window.gyWorldEnterHome?.(id)||false,onSheet:(root,sc)=>window.gyWorldMapSheet?.(API,root,sc),onReady:b=>window.gyWorldMapReady?.(API,b),
     get D() { return D; }, save: saveD, data, WX, FX, allWx, wxOf, homeSpot, meAt, setLoc, spotName, ways, allWays, wayOf, minsOf, costOf, customWay, CANNED, LOOKS, KINDS, SPEED, BUILTIN,
     chars: () => X.chars(), char: id => X.char(id), name: c => X.name(c), esc: X.esc, toast: (a, b) => X.toast(a, b), bailu: () => X.bailu(), auto: c => X.auto(c),
     hasAv: () => typeof window.gyx3dAvFor === 'function' && (!X.FEATS.some(f => f.id === 'gyx3d') || X.on('gyx3d')),
@@ -153,12 +155,12 @@ function loadMap() {
     const V = typeof GY_VERSION !== 'undefined' ? GY_VERSION : Date.now();
     const lib = () => typeof window.gyx3dLib === 'function' ? window.gyx3dLib() : new Promise((ok, no) => { if (window.GY3D) return ok(window.GY3D); const s = document.createElement('script'); s.src = 'js/vendor/gy3d.min.js?v=9'; s.onload = () => window.GY3D ? ok(window.GY3D) : no(new Error('3D 引擎没加载出来')); s.onerror = () => no(new Error('3D 引擎没加载出来（缺 js/vendor/gy3d.min.js）')); document.head.appendChild(s); });
     const own = () => new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/map3d.js?v=' + V; s.onload = () => window.gysMap3dBoot ? ok() : no(new Error('地图没加载出来')); s.onerror = () => { s.remove(); no(new Error('地图没加载出来（缺 js/map3d.js）')); }; document.head.appendChild(s); });
-    loadP = lib().then(own).catch(e => { loadP = null; throw e; });
+    loadP = lib().then(()=>new Promise((ok,no)=>{if(window.gyMakeMicroTown)return ok();const s=document.createElement('script');s.src='js/micro-town.js?v='+V;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('微缩街区没加载出来'));};document.head.appendChild(s);})).then(own).catch(e => { loadP = null; throw e; });
     return loadP;
 }
 window.gysMap3dOpen = async (opt) => {
     if (!X.on(FID)) return X.toast('「🗺️ 3D 地图」关着', '在全部开关里打开');
-    await READY;
+    await READY;window.gyWorldInit?.(API);
     X.toast('🗺️ 正在搭小城…', '');
     try { await loadMap(); } catch (e) { return X.toast('3D 地图打不开', e.message + '。可以先用「行程与天气」的 2D 地图'); }
     try { window.gysMap3dBoot(API, opt || {}); } catch (e) { console.error('[3D 地图]', e); X.toast('3D 地图出错了', String(e.message || e)); }
@@ -167,8 +169,8 @@ window.gysMap3dFocus = who => window.gysMap3dOpen({ focus: String(who) });
 window.gysMap3dInvite = () => window.gysMap3dOpen({ invite: true });
 window.gysMap3dState = () => D;
 // 🏠 跟 3D 小屋连起来：地图上的「家」就是小屋。TA 在地图上别的地方 = 不在小屋里；TA 去了小屋 = 地图上回家了
-window.gysMap3dAway = cid => { const dd = data(); if (dd.demo) return ''; const h = homeSpot(dd), at = dd.charLoc[String(cid)]; if (!h || !at || at === h || !dd.spots.some(s => s.id === at)) return ''; return spotName(at); };
-window.gysMap3dGoHome = async cid => { const dd = data(); if (dd.demo) return false; const h = homeSpot(dd); if (!h) return false; await setLoc(cid, h); return true; };
+window.gysMap3dAway = cid => { const dd = data(); if (dd.demo) return ''; const h = window.gyWorldHomeSpot?.(cid,dd)||homeSpot(dd), at = dd.charLoc[String(cid)]; if (!h || !at || at === h || !dd.spots.some(s => s.id === at)) return ''; return spotName(at); };
+window.gysMap3dGoHome = async cid => { const dd = data(); if (dd.demo) return false; const h = window.gyWorldHomeSpot?.(cid,dd)||homeSpot(dd); if (!h) return false; await setLoc(cid, h); return true; };
 window.gysMap3dHomeName = () => { const dd = data(); return dd.demo ? '' : spotName(homeSpot(dd)); };
 
 /* ---------------- 谷雨这边：入口、自主、今天、小组件、记忆、聊天里 ---------------- */

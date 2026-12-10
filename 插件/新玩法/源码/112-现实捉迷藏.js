@@ -35,7 +35,8 @@ window.gyxSeekStart = (cid, mode) => {
 };
 window.gyxSeekRoom = i => {
     if (!G || G.mode !== 'room' || G.room.seen.includes(i)) return; G.room.seen.push(i);
-    if (i === G.room.t) return found();
+    G.turns = (G.turns || 0) + 1; if (i === G.room.t) return found();
+    if (window.gyGameRules?.reached('gyxSeek', G.turns)) return window.gyxSeekQuit();
     const r = a => [Math.floor(a / 3), a % 3], [a, b] = r(i), [x, y] = r(G.room.t), d = Math.abs(a - x) + Math.abs(b - y);
     say(d === 1 ? X.v('很近了！就在隔壁。', '热热热！', '你差点踩到我了。') : d === 2 ? X.v('有点热了。', '方向对了一半。') : X.v('冷冰冰～', '离我好远哦。', '我在家里的另一头。'));
 };

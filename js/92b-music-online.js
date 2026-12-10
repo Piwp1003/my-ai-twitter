@@ -18,15 +18,23 @@
     let ST = { src: 'ne', q: '', list: [], busy: '', err: '', qr: null };
     try { const o = JSON.parse(localStorage.getItem('gyMuUi') || '{}'); if (o.src) ST.src = o.src; } catch (e) {}
 
-    async function api(path, body, src) {
+    async function api(path, body, src, options = {}) {
         if (!base()) throw new Error('要先连上社区（开屏登录用的那个）才能用在线曲库');
         const h = { 'Content-Type': 'application/json' };
         if (window.gyGate.tok) h['X-Gy-Token'] = window.gyGate.tok;
         const a = acc(src || body.src); if (a && a.ck) h['X-Mu-Ck'] = a.ck;
-        const r = await window.gyGate.fetch(path, { method: 'POST', headers: h, body: JSON.stringify(body || {}) });   /* 291：连不上会自动换备用地址 */
-        const j = await r.json().catch(() => ({}));
-        if (!j.ok) throw new Error(j.err || ('服务器返回 ' + r.status));
-        return j;
+        const ctl = options.controller || new AbortController();
+        let timer;
+        try {
+            // 覆盖获取响应与读取正文两个阶段；仅 fetch 的超时无法处理正文一直未结束。
+            return await Promise.race([(async () => {
+                const r = await window.gyGate.fetch(path, { method: 'POST', headers: h, body: JSON.stringify(body || {}), signal: ctl.signal, __ms: options.lineTimeout || 7000 });
+                const j = await r.json().catch(() => ({}));
+                if (r.status === 401) throw new Error('谷雨社区登录已失效，请重新登录谷雨后再获取二维码');
+                if (!j.ok) throw new Error(j.err || ('社区服务返回异常（HTTP ' + r.status + '）'));
+                return j;
+            })(), new Promise((_, reject) => { timer = setTimeout(() => { reject(new Error(options.timeoutMessage || '音乐服务连接超时，请重试')); ctl.abort(); }, options.timeout || 25000); })]);
+        } finally { clearTimeout(timer); }
     }
     const M = window.gyMu = {
         on: () => !window.GYX || !window.GYX.on || window.GYX.on('gyMuOnline'),
@@ -71,7 +79,16 @@
           ${ST.busy ? '<div class="gymu-tip">⏳ 在找…</div>' : ST.list.length ? ST.list.map(rowHtml).join('') : `<div class="gymu-tip">${ST.q ? '没搜到' : '搜到的歌点一下就放进音乐盒开始放；在一起听的话，TA 会跟着一起听、跟着歌词说话。'}</div>`}
           <div class="gymu-foot">登录信息只存在这台手机里，换手机要重新登录。歌和歌词来自${esc(SRC[ST.src])}。</div>`;
     }
-    function paint() { const b = document.getElementById('gyMuBody'); if (b) { b.classList.add('gymu-in'); b.innerHTML = body(); } }
+    function paint() {
+        const b = document.getElementById('gyMuBody');
+        if (!b) return;
+        b.classList.add('gymu-in'); b.innerHTML = body();
+        const q = ST.qr, img = b.querySelector('.gymu-qrim img');
+        if (q && img) img.onerror = () => {
+            if (ST.qr !== q) return;
+            clearTimeout(QT); q.st = 'fail'; q.msg = '二维码图片无法显示，请重新获取'; q.img = ''; paint();
+        };
+    }
     // 287：在网易云里打开（网易云 → 我的 →「能真的放的歌」/ 搜索页里「去登录」）
     window.gyMuMount = (q, src) => { if (src && src !== ST.src) { ST.src = src; ST.list = []; } paint(); if (q && q !== ST.q) window.gyMuGo(q); };
     window.gyMuOpen = function (q, src) {
@@ -97,26 +114,50 @@
 
     /* ---------------- 扫码登录 ---------------- */
     let QT = null;
-    function stopQr() { clearTimeout(QT); QT = null; ST.qr = null; }
-    function loadQrLib() { return new Promise(res => { if (window.qrcode) return res(true); const s = document.createElement('script'); s.src = './js/vendor/qrcode.min.js'; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
+    function stopQr() { clearTimeout(QT); QT = null; if (ST.qr) { clearTimeout(ST.qr.imageTimer); ST.qr.controller?.abort(); } ST.qr = null; }
+    let qrLibPromise;
+    function loadQrLib() {
+        if (typeof window.qrcode === 'function') return Promise.resolve(true);
+        if (qrLibPromise) return qrLibPromise;
+        qrLibPromise = new Promise(res => {
+            const s = document.createElement('script');
+            // 和离线预缓存使用同一个版本地址，首次离线登录也能加载。
+            s.src = './js/vendor/qrcode.min.js?v=' + (window.GY_VERSION || '0');
+            const done = ok => { clearTimeout(timer); s.onload = s.onerror = null; if (!ok) { s.remove(); qrLibPromise = null; } res(ok); };
+            const timer = setTimeout(() => done(false), 12000);
+            s.onload = () => done(typeof window.qrcode === 'function'); s.onerror = () => done(false);
+            document.head.appendChild(s);
+        });
+        return qrLibPromise;
+    }
     function qrHtml() {
-        const q = ST.qr, lab = { wait: '等你扫码', scanned: '扫到了，在手机上点「确认登录」', expired: '二维码过期了', fail: '没登录上', ok: '登录好了' }[q.st] || '';
+        const q = ST.qr, lab = { loading: q.stage === 'render' ? '正在绘制二维码…' : '正在向社区服务获取二维码…', wait: '等你扫码', scanned: '扫到了，在手机上点「确认登录」', expired: '二维码过期了', fail: '二维码加载失败', ok: '登录好了' }[q.st] || '';
         const how = q.src === 'qq' ? '用 <b>QQ</b>（或者 QQ 音乐）扫一扫' : '用 <b>网易云音乐 App</b> 扫一扫（首页左上角 ≡ 旁边的扫码）';
-        return `<div class="gymu-qr"><b>登录${SRC[q.src]}</b><div class="gymu-qrim">${q.img ? `<img src="${q.img}" alt="二维码">` : q.svg || '<div class="gymu-tip">⏳</div>'}</div><div>${how}</div><div class="gymu-st">${esc(lab)}${q.msg ? '：' + esc(q.msg) : ''}</div>
+        return `<div class="gymu-qr"><b>登录${SRC[q.src]}</b><div class="gymu-qrim">${q.img ? `<img src="${esc(q.img)}" alt="二维码">` : q.st === 'fail' ? '<div class="gymu-tip">请重新获取</div>' : '<div class="gymu-tip">⏳<small style="display:block">最长等待 18 秒</small></div>'}</div><div>${how}</div><div class="gymu-st" role="status">${esc(lab)}${q.msg ? '：' + esc(q.msg) : ''}</div>
           ${q.st === 'expired' || q.st === 'fail' ? `<span class="gymu-btn" onclick="gyMuLogin('${q.src}')">换一个二维码</span>` : ''}<span class="gymu-btn g" onclick="gyMuQrCancel()">先不登录了</span>
-          <div class="gymu-foot">手机上只有这一台手机时：截图保存二维码，再用 ${SRC[q.src]} / QQ 的扫一扫从相册里选这张图。</div></div>`;
+          <div class="gymu-foot">手机上只有这一台手机时：截图保存二维码，再用 ${SRC[q.src]} / QQ 的扫一扫从相册里选这张图。</div><details class="gymu-foot"><summary>连接诊断</summary>页面版本 ${esc(window.GY_VERSION || '未知')} · ${esc(base())}<br>当前阶段：${q.stage === 'render' ? '二维码绘制' : '社区取码请求'}</details></div>`;
     }
     window.gyMuQrCancel = () => { stopQr(); paint(); };
     window.gyMuLogin = async src => {
-        stopQr(); ST.qr = { src, st: 'wait' }; paint();
+        stopQr(); const q = ST.qr = { src, st: 'loading', stage: 'request', controller: new AbortController() }; paint();
         try {
-            const j = await api('/mu/qr', { src }, '__none');
-            ST.qr.key = j.key;
-            if (j.img) ST.qr.img = j.img;
-            else if (await loadQrLib() && window.qrcode) { const qr = window.qrcode(0, 'M'); qr.addData(j.text); qr.make(); ST.qr.svg = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true }); }
-            else { ST.qr.st = 'fail'; ST.qr.msg = '二维码画不出来'; }
+            const j = await api('/mu/qr', { src }, '__none', { controller: q.controller, timeout: 18000, lineTimeout: 5000, timeoutMessage: '获取二维码超时（18 秒），社区或网易云暂时没有响应，请重试' });
+            if (ST.qr !== q) return;
+            if (!j.key || (!j.img && !j.text)) throw new Error('没有收到完整二维码，请重新获取');
+            q.stage = 'render'; paint();
+            q.key = j.key;
+            if (j.img) q.img = j.img;
+            else if (await loadQrLib() && typeof window.qrcode === 'function') {
+                if (ST.qr !== q) return;
+                const qr = window.qrcode(0, 'M'); qr.addData(j.text); qr.make();
+                // 使用图片隔离播放器的 SVG 图标样式，并保留四模块扫码留白。
+                q.img = qr.createDataURL(5, 20);
+            }
+            else throw new Error('二维码组件加载失败，请检查网络后重试');
+            if (ST.qr !== q) return;
+            q.st = 'wait';
             paint(); poll();
-        } catch (e) { ST.qr = { src, st: 'fail', msg: e.message || String(e) }; paint(); }
+        } catch (e) { if (ST.qr !== q) return; q.st = 'fail'; q.msg = e.message || String(e); paint(); }
     };
     function poll() {
         clearTimeout(QT); const q = ST.qr; if (!q || !q.key) return;
@@ -124,6 +165,7 @@
             if (ST.qr !== q) return;
             try {
                 const j = await api('/mu/qrcheck', { src: q.src, key: q.key }, '__none');
+                if (ST.qr !== q) return;
                 q.st = j.st; q.msg = j.msg || (j.nick ? j.nick : '');
                 if (j.st === 'ok') {
                     const o = rd(); o[q.src] = { ck: j.ck, nick: j.nick || '', at: Date.now() }; wr(o);
@@ -133,7 +175,7 @@
                     return;
                 }
                 paint(); if (j.st === 'wait' || j.st === 'scanned') poll();
-            } catch (e) { q.st = 'fail'; q.msg = e.message || String(e); paint(); }
+            } catch (e) { if (ST.qr !== q) return; q.st = 'fail'; q.msg = e.message || String(e); paint(); }
         }, 2000);
     }
 

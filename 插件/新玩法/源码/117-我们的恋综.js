@@ -4,14 +4,14 @@ X.feat('gyxShow', { n: '💘 我们的恋综', desc: '角色们一起上恋综�
 const S = X.store('show');
 let D = { seasons: [] };   // {id, cids, at, hearts:{cid:n}, eps:[{open:[{cid,t}], date:{cid,scene,opts,pick,react}, texts:[{from,to,t}], mine, back}], final, finalLines, done}
 let busy = false, PICK = [];
-const EPS = 6, save = () => S.set('d', D);
+const episodeLimit = () => window.gyGameRules?.limit('gyxShow') || 0, save = () => S.set('d', D);
 const live = () => D.seasons.find(s => !s.done);
 const nm = id => X.name(X.char(id));
 const cast = s => s.cids.map(id => `${nm(id)}：${X.persona(X.char(id)).slice(0, 120)}`).join('\n');
 const hearts = s => s.cids.map(id => `${nm(id)} ${s.hearts[id] || 0}`).join('、');
 async function openEp(s) {
     const n = s.eps.length + 1;
-    const o = X.bailu() ? null : X.json(await X.ask(`你在写一档恋爱综艺的第 ${n}/${EPS} 集。她是唯一的女嘉宾，男嘉宾是：\n${cast(s)}\n到目前为止她的心动值：${hearts(s)}。上一集：${s.eps.length ? JSON.stringify(s.eps[s.eps.length - 1].back || '') : '这是第一集'}\n写这一集的开场：每个男嘉宾对着镜头的一句采访（要符合各自的性格，可以提到她、提到别人、吃醋或嘴硬）。\n只输出 JSON：{"theme":"这一集的主题，8字内","open":[{"name":"名字","t":"采访，30字内"}]}`));
+    const o = X.bailu() ? null : X.json(await X.ask(`你在写一档恋爱综艺的第 ${n}${episodeLimit() ? '/' + episodeLimit() : ''} 集。她是唯一的女嘉宾，男嘉宾是：\n${cast(s)}\n到目前为止她的心动值：${hearts(s)}。上一集：${s.eps.length ? JSON.stringify(s.eps[s.eps.length - 1].back || '') : '这是第一集'}\n写这一集的开场：每个男嘉宾对着镜头的一句采访（要符合各自的性格，可以提到她、提到别人、吃醋或嘴硬）。\n只输出 JSON：{"theme":"这一集的主题，8字内","open":[{"name":"名字","t":"采访，30字内"}]}`));
     const open = s.cids.map(id => { const x = o && (o.open || []).find(y => y && y.name === nm(id)); return { cid: id, t: X.plain((x && x.t) || X.pick(['我来这里，只为了一个人。', '其他人？我没放在眼里。', '……她今天穿得很好看。', '我不会输的。'])) }; });
     s.eps.push({ theme: X.plain((o && o.theme) || X.pick(['初次见面', '心动信号', '吃醋', '雨天约会', '秘密', '告白前夜'])), open }); await save();
 }
@@ -30,8 +30,8 @@ async function texts(s, to) {
 }
 async function finale(s, pick) {
     s.final = pick; s.done = true; s.doneAt = Date.now();
-    const o = X.bailu() ? null : X.json(await X.ask(`恋综告白夜。男嘉宾：\n${cast(s)}\n六集下来她的心动值：${hearts(s)}。最后她选择了${nm(pick)}。\n写每个人此刻的一句话（被选中的人的告白回应；没被选中的人的反应——要符合性格：祝福、不甘、嘴硬、偷偷难过……）。\n只输出 JSON：{"lines":[{"name":"名字","t":"30字内"}]}`));
-    s.finalLines = s.cids.map(id => { const x = o && (o.lines || []).find(y => y && y.name === nm(id)); return { cid: id, t: X.plain((x && x.t) || (id === pick ? '我等这一刻，等了六集。' : X.pick(['……恭喜。', '没关系，我会一直在。', '是我输了。']))) }; });
+    const o = X.bailu() ? null : X.json(await X.ask(`恋综告白夜。男嘉宾：\n${cast(s)}\n${s.eps.length} 集下来她的心动值：${hearts(s)}。最后她选择了${nm(pick)}。\n写每个人此刻的一句话（被选中的人的告白回应；没被选中的人的反应——要符合性格：祝福、不甘、嘴硬、偷偷难过……）。\n只输出 JSON：{"lines":[{"name":"名字","t":"30字内"}]}`));
+    s.finalLines = s.cids.map(id => { const x = o && (o.lines || []).find(y => y && y.name === nm(id)); return { cid: id, t: X.plain((x && x.t) || (id === pick ? '我等这一刻，等了 ${s.eps.length} 集。' : X.pick(['……恭喜。', '没关系，我会一直在。', '是我输了。']))) }; });
     await save(); const c = X.char(pick); if (c) X.say(c, X.v('节目结束了，可我不想让这件事只是个节目。', '镜头关了。现在我可以好好跟你说了。', '你选了我。……谢谢。'));
 }
 window.gyxShowPick = id => { const i = PICK.indexOf(id); i >= 0 ? PICK.splice(i, 1) : PICK.length < 5 && PICK.push(id); window.gyxShowOpen(); };
@@ -39,28 +39,29 @@ window.gyxShowNew = async () => { if (PICK.length < 2) return X.toast('至少选
 window.gyxShowDate = cid => go(() => date(live(), String(cid)));
 window.gyxShowReply = async i => { const s = live(), e = s.eps[s.eps.length - 1]; if (!e.date || e.date.pick != null) return; e.date.pick = i; s.hearts[e.date.cid] = (s.hearts[e.date.cid] || 0) + e.date.opts[i].h; await save(); window.gyxShowOpen(); };
 window.gyxShowText = cid => go(() => texts(live(), String(cid)));
-window.gyxShowNext = () => { const s = live(); return s.eps.length >= EPS ? (s.toFinal = 1, window.gyxShowOpen()) : go(() => openEp(s)); };
+window.gyxShowNext = () => { const s = live(); return !!episodeLimit() && s.eps.length >= episodeLimit() ? (s.toFinal = 1, window.gyxShowOpen()) : go(() => openEp(s)); };
 window.gyxShowFinal = cid => go(() => finale(live(), String(cid)));
 window.gyxShowDel = async id => { D.seasons = D.seasons.filter(s => s.id !== id); await save(); window.gyxShowOpen(); };
+window.gyxShowStop = () => { const s = live(); if (!s || busy) return; s.toFinal = 1; return window.gyxShowOpen(); };
 window.gyxShowData = () => D;
 async function go(fn) { if (busy) return; busy = true; window.gyxShowOpen(); try { await fn(); } finally { busy = false; } window.gyxShowOpen(); }
 window.gyxShowOpen = function () {
     const s = live(); let h = '';
     if (busy) h = `<div class="sh-busy">🎬 ${X.v('导演在剪片子……', '正在录制……', '镜头转过来了……')}</div>`;
     else if (!s) {
-        h = `<div class="gyx-tip">${X.v('选 2~5 个男嘉宾，你是唯一的女嘉宾。', '他们会为你较劲。', '六集之后，告白夜。')}</div><div class="gyx-row">${X.chars().map(c => `<span class="gyx-chip${PICK.includes(String(c.id)) ? ' on' : ''}" onclick="gyxShowPick('${c.id}')">${X.esc(X.name(c))}</span>`).join('')}</div><button class="gyx-btn" onclick="gyxShowNew()">开拍（${PICK.length} 人）</button>`;
+        h = `<div class="gyx-tip">${X.v('选 2~5 个男嘉宾，你是唯一的女嘉宾。', '他们会为你较劲。', '想录多久都可以，告白夜由你决定。')}</div><div class="gyx-row">${X.chars().map(c => `<span class="gyx-chip${PICK.includes(String(c.id)) ? ' on' : ''}" onclick="gyxShowPick('${c.id}')">${X.esc(X.name(c))}</span>`).join('')}</div><button class="gyx-btn" onclick="gyxShowNew()">开拍（${PICK.length} 人）</button>`;
         h += D.seasons.filter(x => x.done).map(x => `<div class="gyx-card"><b>💘 第 ${D.seasons.length - D.seasons.indexOf(x)} 季</b> · 你选了 <b>${X.esc(nm(x.final))}</b><div class="gyx-tip">${x.cids.map(nm).map(X.esc).join('、')} · ${new Date(x.at).toLocaleDateString()}</div>${(x.finalLines || []).map(l => `<div class="sh-l"><b>${X.esc(nm(l.cid))}</b>${X.esc(l.t)}</div>`).join('')}<div class="gyx-tip" style="text-align:right"><span style="cursor:pointer" onclick="gyxShowDel('${x.id}')">删</span></div></div>`).join('');
     } else {
         const e = s.eps[s.eps.length - 1], bar = `<div class="sh-hearts">${s.cids.map(id => `<span><b>${X.esc(nm(id))}</b>💗 ${s.hearts[id] || 0}</span>`).join('')}</div>`;
-        h = bar + `<div class="sh-ep">第 ${s.eps.length} / ${EPS} 集 ·「${X.esc(e.theme)}」</div>`;
-        if (s.toFinal) h += `<div class="gyx-card sh-fin"><b>🌹 告白夜</b><div class="gyx-tip">六集结束了。你要把玫瑰给谁？</div><div class="gyx-row">${s.cids.map(id => `<button class="gyx-btn lite" onclick="gyxShowFinal('${id}')">🌹 ${X.esc(nm(id))}</button>`).join('')}</div></div>`;
+        h = bar + `<div class="sh-ep">第 ${s.eps.length} 集${episodeLimit() ? ' / 共 ' + episodeLimit() + ' 集' : ' · 不限集数'} ·「${X.esc(e.theme)}」</div>`;
+        if (s.toFinal) h += `<div class="gyx-card sh-fin"><b>🌹 告白夜</b><div class="gyx-tip">准备结束这一季了。你要把玫瑰给谁？</div><div class="gyx-row">${s.cids.map(id => `<button class="gyx-btn lite" onclick="gyxShowFinal('${id}')">🌹 ${X.esc(nm(id))}</button>`).join('')}</div></div>`;
         else {
             h += `<div class="sh-sec"><h4>🎤 开场采访</h4>${e.open.map(o => `<div class="sh-l"><b>${X.esc(nm(o.cid))}</b>${X.esc(o.t)}</div>`).join('')}</div>`;
             if (!e.date) h += `<div class="sh-sec"><h4>💌 这一集你想和谁约会？</h4><div class="gyx-row">${s.cids.map(id => `<button class="gyx-btn lite" onclick="gyxShowDate('${id}')">${X.esc(nm(id))}</button>`).join('')}</div></div>`;
             else {
                 h += `<div class="sh-sec"><h4>☕ 和 ${X.esc(nm(e.date.cid))} 的约会</h4><div class="sh-scene">${X.esc(e.date.scene)}</div>${e.date.pick == null ? e.date.opts.map((o, i) => `<button class="gyx-btn lite sh-o" onclick="gyxShowReply(${i})">${X.esc(o.t)}</button>`).join('') : `<div class="sh-l"><b>你</b>${X.esc(e.date.opts[e.date.pick].t)}</div><div class="sh-l"><b>${X.esc(nm(e.date.cid))}</b>${X.esc(e.date.opts[e.date.pick].react)}</div>`}</div>`;
                 if (e.date.pick != null && !e.texts) h += `<div class="sh-sec"><h4>📱 今晚的心动短信发给谁？</h4><div class="gyx-row">${s.cids.map(id => `<button class="gyx-btn lite" onclick="gyxShowText('${id}')">${X.esc(nm(id))}</button>`).join('')}</div></div>`;
-                if (e.texts) h += `<div class="sh-sec"><h4>📱 你收到的匿名心动短信</h4>${e.texts.map(t => `<div class="sh-sms" onclick="this.classList.add('rev')"><span>${X.esc(t.t)}</span><em>${X.esc(nm(t.from))}</em></div>`).join('')}<div class="gyx-tip">猜猜是谁写的，点一下揭晓</div></div><div class="sh-sec"><h4>🎥 镜头外</h4><div class="sh-scene">${X.esc(e.back)}</div></div><button class="gyx-btn" onclick="gyxShowNext()">${s.eps.length >= EPS ? '🌹 进入告白夜' : '下一集 →'}</button>`;
+                if (e.texts) h += `<div class="sh-sec"><h4>📱 你收到的匿名心动短信</h4>${e.texts.map(t => `<div class="sh-sms" onclick="this.classList.add('rev')"><span>${X.esc(t.t)}</span><em>${X.esc(nm(t.from))}</em></div>`).join('')}<div class="gyx-tip">猜猜是谁写的，点一下揭晓</div></div><div class="sh-sec"><h4>🎥 镜头外</h4><div class="sh-scene">${X.esc(e.back)}</div></div><button class="gyx-btn" onclick="gyxShowNext()">${!!episodeLimit() && s.eps.length >= episodeLimit() ? '🌹 进入告白夜' : '下一集 →'}</button>`;
             }
         }
     }

@@ -43,6 +43,7 @@ async function items(cid) {
     try { const P = window.gyxPostData && window.gyxPostData(); (P && P.list || []).filter(p => p.cid === cid && p.arrived).forEach(p => out.push({ k: 'post', at: p.at, src: '', cap: '明信片 · ' + p.place, emo: '🏞️', bg: ['#a0c4ff', '#caffbf'] })); } catch (e) {}
     return out.sort((a, b) => b.at - a.at);
 }
+window.gyxAlbumItems = items;
 window.gyxAlbumOpen = async function (who) {
     const c = X.char(who) || X.cur(); if (!c) return; const cid = String(c.id); window.__gyxAlCid = cid; let L = await items(cid); if (window.__gyxAlOnly) L = L.filter(x => x.self);
     const byM = {}; L.forEach(x => { const d = new Date(x.at), k = d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月'; (byM[k] = byM[k] || []).push(x); });

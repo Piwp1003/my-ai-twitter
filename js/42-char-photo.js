@@ -785,10 +785,20 @@ ${persona}`;
         m.addEventListener('click', e => { if (e.target === m) window.gyPhotoClose(); });
         document.body.appendChild(m);
     }
+    window.gyPhotoSettingsRender = render;
     window.gyPhotoOpen = function () { mount(); document.getElementById('gyPhotoModal').classList.add('on'); render(); };
     window.gyPhotoClose = function () { const m = document.getElementById('gyPhotoModal'); if (m) m.classList.remove('on'); };
 
     window.gyPhotoSet = async function (k, v) { S[k] = v; await save(); render(); };
+    window.gyPhotoApiProfileRead = async function () { await window.gyPhotoReady; return { url: S.url, key: S.key, model: S.model, kind: 'image' }; };
+    window.gyPhotoApiProfileApply = async function (profile) {
+        await window.gyPhotoReady;
+        S.url = profile.url; S.key = profile.key;
+        if (profile.model) { S.model = profile.model; if (!S.models.includes(profile.model)) S.models.push(profile.model); }
+        // Select the entered API channel; the user's image mode is left as chosen.
+        S.chan = 'openai'; await save(); render();
+    };
+
     window.gyPhotoSetNum = async function (k, v, lo, hi, dft) {
         S[k] = gyNum(v, dft); await save();   // 不设上下限
     };
@@ -1057,7 +1067,7 @@ ${persona}`;
     const st = document.createElement('style'); st.textContent = CSS;
     (document.head || document.documentElement).appendChild(st);
 
-    (async () => {
+    window.gyPhotoReady = (async () => {
         await load();
         addEntry(); hookCtx();
         setTimeout(() => { addEntry(); hookCtx(); }, 1500);

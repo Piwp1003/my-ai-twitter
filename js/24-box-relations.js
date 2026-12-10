@@ -132,6 +132,27 @@
         score, stage: id => stageOf(score(id)),
         book: id => book(id).slice()
     };
+    // Unified relationship page edits this store; no second copy of the ledger.
+    window.gyRelHubStore = {
+        read: id => ({score:score(id),stage:stageOf(score(id)),base:baseOf(id),entries:book(id).map(x=>({...x})),settings:{...S,led:undefined,seen:undefined,seenMood:undefined,base:undefined},stages:stages().map(x=>({...x}))}),
+        async entry(cid, id, delta, why, src) {
+            const n=Number(delta);if(!Number.isFinite(n)||!n)throw Error('请输入不等于 0 的有效变化数值');
+            if(!id)return add(cid,n,why,src||'手动');
+            const e=book(cid).find(e=>String(e.id)===String(id));if(!e)throw Error('记录已被删除，请重新打开');
+            Object.assign(e,{d:Math.round(n*10)/10,why:String(why),src:String(src||e.src||'手动')});syncOne(cid);await save();
+        },
+        async remove(cid, ids) {S.led[String(cid)]=book(cid).filter(e=>!ids.includes(String(e.id)));syncOne(cid);await save();},
+        async score(cid,n){if(!Number.isFinite(n))throw Error('请输入有效分数');S.base[String(cid)]=Math.round((n-book(cid).reduce((a,e)=>a+(Number(e.d)||0),0))*10)/10;syncOne(cid);await save();},
+        async configure(values, list) {
+            const next={};
+            for(const k of ['fromMood','askModel','fromEvents','syncAffinity','showNumber'])if(k in values)next[k]=!!values[k];
+            for(const k of ['keep','inject'])if(k in values){const v=Number(values[k]);if(!Number.isSafeInteger(v)||v<0)throw Error('数量须为 0 或正整数');next[k]=v;}
+            if(list){if(!list.length||list.some(x=>!Number.isFinite(x.at)||!String(x.name).trim()))throw Error('请填写有效阶段名称及分数线');next.stages=list.map(x=>({at:x.at,name:String(x.name).trim()})).sort((a,b)=>a.at-b.at);}
+            Object.assign(S,next);syncAll();await save();
+        },
+        async scan(){scanMood();await scanEvents();await save();},
+        context:id=>window.__gyRelCtxFor?.(id)||''
+    };
 
     // 跟主程序的好感度系统对上，关系网那边的 💗 徽章和线粗细就会跟着动
     //
@@ -656,13 +677,14 @@ body.dark-theme .gyrel-av{background:#2f3336;color:#e7e9ea;}
         } catch (e) { console.warn('[关系账本] 挂记忆总览失败：', e); }
     }
 
-    (async function init() {
+    window.gyRelReady = (async function init() {
         await load();
         mount();
         addEntries();
         hookMemHub();
         syncAll();
         regRecall(); setTimeout(regRecall, 3000);
+        const registerLedgerMemory=()=>{if(!window.gyMemExAdd)return false;window.gyMemExAdd({k:'gyRelationshipLedger',n:'关系账本流水',subjects:()=>Object.keys(S.led),items:c=>book(c.id),text:x=>x.why||'',meta:x=>(x.src||'账本')+' · '+(x.d>0?'+':'')+x.d,edit:(x,v)=>{x.why=String(v)},del:(c,i)=>{book(c.id).splice(i,1);syncOne(c.id)},save:async c=>{syncOne(c.id);await save()}});return true};if(!registerLedgerMemory()){let tries=0;const timer=setInterval(()=>{if(registerLedgerMemory()||++tries>80)clearInterval(timer)},250)}
         { const base = window.__gyRelCtxFor; if (base && !base.__nudge) { const w = function (id) { const n = RNUDGE[String(id)]; return (n ? `\n【这次主动找她的由头】${n}\n` : '') + (base.apply(this, arguments) || ''); }; w.__nudge = true; window.__gyRelCtxFor = w; } }
         const sw = window.switchMainView;
         if (typeof sw === 'function' && !sw.__gyrelPatched) {

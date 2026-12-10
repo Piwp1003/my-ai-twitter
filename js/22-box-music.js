@@ -24,7 +24,7 @@
    =========================================================================== */
 (function () {
     if (window.__gyMusicBoxLoaded) {
-        try { document.getElementById('gymRoot').style.display = 'block'; } catch (e) {}
+        try { if (window.gymDisplay && window.gymSetDisplay) window.gymSetDisplay(window.gymDisplay()); } catch (e) {}
         return;
     }
     window.__gyMusicBoxLoaded = true;
@@ -51,6 +51,7 @@
         loop: 'list',
         pos: null,
         hidden: false,
+        display: 'inline',
         // 🎧 一起听
         listen: {
             chars: [],          // 正在一起听的角色 id（可以拉好几个）
@@ -67,6 +68,7 @@
     };
     let audio = null, blobUrls = {}, lrcLines = [], lrcIdx = -1, dragging = false;
     let wxHid = false;          // 💬 微信模式里临时收起的（不写存档）
+    let musicPageActive = false, musicFullPlayer = false;
     let editingId = null;        // 正在编辑哪首歌（管理面板里的表单）
 
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -114,6 +116,8 @@
             const MAP = { mini: 'mini-round', vinyl: 'vinyl-classic', card: 'card-classic', capsule: 'capsule-dot' };
             if (d.skin && MAP[d.skin]) d.skin = MAP[d.skin];
             S = Object.assign(S, d);
+            if (!['inline', 'float', 'hidden'].includes(d.display)) S.display = d.hidden ? 'hidden' : 'inline';
+            S.hidden = S.display === 'hidden';
             if (!Array.isArray(S.lists) || !S.lists.length) S.lists = [{ id: 'all', name: '全部歌曲', ids: null }];
             if (!S.lists.some(l => l.id === 'all')) S.lists.unshift({ id: 'all', name: '全部歌曲', ids: null });
         } catch (e) { console.warn('[音乐盒] 读档失败', e); }
@@ -704,7 +708,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
         audio.addEventListener('timeupdate', onTime);
         audio.addEventListener('ended', onEnded);
         audio.addEventListener('play', paint);
-        audio.addEventListener('play', () => { if (wxHid) { wxHid = false; if (!S.hidden) { const r = document.getElementById('gymRoot'); if (r) r.style.display = 'block'; } } });
+        audio.addEventListener('play', () => { wxHid=false; applyDisplay(); });
         audio.addEventListener('pause', paint);
         audio.addEventListener('loadedmetadata', () => { const t = cur(); if (t) t.dur = audio.duration; paint(); });
         audio.addEventListener('error', () => {
@@ -715,7 +719,8 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
         });
 
         if (S.pos) { root.style.left = S.pos.x + 'px'; root.style.top = S.pos.y + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto'; }
-        if (S.hidden) root.style.display = 'none';
+        applyDisplay();
+        window.addEventListener('resize', clampPosition);
         // 💬 微信模式里播放条默认收着（只是这次不露出来，不改你在谷雨里的设置）；一放歌就自己出来
         try { if (localStorage.getItem('gyWxMode') === '1' && typeof window.gyWxIsOn === 'function') window.gymWxCollapse(); } catch (e) {}
         bindDrag(root);
@@ -770,6 +775,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
     }
 
     function paint() {
+        requestAnimationFrame(applyDisplay);
         const box = document.getElementById('gymBox');
         if (!box) return;
         const t = cur();
@@ -953,6 +959,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
             box.ondblclick = () => gymOpenMgr();
             box.title = (t ? (t.title || '未命名') + ' — ' + (t.artist || '') : '还没有歌') + '（双击打开音乐盒）';
         }
+        if (t && !K.startsWith('capsule')) box.insertAdjacentHTML('beforeend','<button class="gym-music-open" onclick="if(window.gysMusicOpenPlayer)gysMusicOpenPlayer()" title="打开完整播放页" aria-label="打开完整播放页">↗</button>');
         paintLyr();
         paintWith();
         paintChat();
@@ -1201,18 +1208,46 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
     };
     window.gymWxRestore = function () {
         if (!wxHid) return; wxHid = false;
-        const r = document.getElementById('gymRoot'); if (r && !S.hidden) r.style.display = 'block';
+        applyDisplay();
     };
-    window.gymHide = function () { S.hidden = true; document.getElementById('gymRoot').style.display = 'none'; save(); toast('播放器收起来了', '想再打开：设置 → 🧩 小功能 → 音乐盒（进去就会自动放出来），或者那一页顶上的「🎚️ 播放器」。'); };
-    window.gymShow = function () { S.hidden = false; const r = document.getElementById('gymRoot'); if (r) r.style.display = 'block'; save(); };
+    function clampPosition() {
+        const r = document.getElementById('gymRoot'); if (!r || r.style.display === 'none') return;
+        const b = r.getBoundingClientRect();
+        if (b.left < 4 || b.top < 4 || b.right > innerWidth - 4 || b.bottom > innerHeight - 4) {
+            const x = Math.max(4, Math.min(b.left, innerWidth - b.width - 4)), y = Math.max(4, Math.min(b.top, innerHeight - b.height - 4));
+            Object.assign(r.style, {left:x+'px', top:y+'px', right:'auto', bottom:'auto'}); S.pos = {x,y};
+        }
+    }
+    function applyDisplay() {
+        const r = document.getElementById('gymRoot'); if (!r) return;
+        r.classList.remove('gypl-empty'); r.querySelector('.gypl-mball')?.remove();
+        const mode = S.display || (S.hidden ? 'hidden' : 'float');
+        r.style.display = mode === 'float' && !wxHid && !musicFullPlayer ? 'block' : 'none';
+        let chip = document.getElementById('gymRestoreChip');
+        if (!chip) { chip = document.createElement('button'); chip.id = 'gymRestoreChip'; chip.textContent = '♫ 展开播放器'; chip.onclick = () => gymSetDisplay('float'); document.body.appendChild(chip); }
+        chip.hidden = mode === 'float' || musicFullPlayer || (mode === 'inline' && musicPageActive);
+        document.querySelectorAll('[data-gym-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.gymMode===mode);b.setAttribute('aria-pressed',String(b.dataset.gymMode===mode));});
+        const status = document.getElementById('gymDisplayStatus'); if (status) status.textContent = {inline:'页面内',float:'悬浮窗',hidden:'收起'}[mode];
+        clampPosition();
+    }
+    window.gymSetDisplay = function (mode) {
+        if (!['inline','float','hidden'].includes(mode)) return;
+        S.display=mode; S.hidden=mode==='hidden'; wxHid=false; applyDisplay(); save();
+        if (window.gysMu && window.gysMu.displayChanged) window.gysMu.displayChanged();
+    };
+    window.gymSetMusicContext = function (active, full) { musicPageActive=!!active; musicFullPlayer=!!full; applyDisplay(); };
+    window.gymDisplay = () => S.display || (S.hidden ? 'hidden' : 'float');
+    window.gymSetVolume = function(v) { S.volume=Math.max(0,Math.min(1,Number(v)||0)); if(audio)audio.volume=S.volume; save(); };
+    window.gymResetPosition = function() { S.pos=null; const r=document.getElementById('gymRoot'); if(r)Object.assign(r.style,{left:'auto',top:'auto',right:'16px',bottom:innerWidth<761?'80px':'24px'}); clampPosition();save(); };
+    window.gymHide = () => gymSetDisplay('hidden');
+    window.gymShow = () => gymSetDisplay('float');
     // 悬浮播放器的显示/收起。收起之后一定要有地方能放回来，否则就是"再也打不开"。
     window.gymTogglePlayer = function () {
-        if (wxHid) { window.gymWxRestore(); toast('播放器出来了', '右下角那个就是。'); }
-        else if (S.hidden) { gymShow(); toast('播放器出来了', '右下角那个就是。'); }
-        else { gymHide(); }
+        if (wxHid || gymDisplay() !== 'float' || document.getElementById('gymRoot')?.style.display === 'none') gymShow();
+        else gymHide();
         try { renderMgr(); } catch (e) {}
     };
-    window.gymOpenMgr = function () { document.getElementById('gymMgr').classList.add('on'); renderMgr(); };
+    window.gymOpenMgr = function () { if (window.gysMusicOpenBox) return window.gysMusicOpenBox(); document.getElementById('gymMgr').classList.add('on'); renderMgr(); };
     window.gymCloseMgr = function () { document.getElementById('gymMgr').classList.remove('on'); editingId = null; };
     window.gymSetLoop = function (m) { S.loop = m; paint(); renderMgr(); save(); };
 
@@ -1232,10 +1267,18 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
     window.gymSetSkin = function (k) { if (skinInfo(k).k === k) { S.skin = k; paint(); renderMgr(); save(); } };
 
     // ---------- 管理面板 ----------
-    let mgrTab = 'play';
+    let mgrTab = 'lib';
     window.gymTab = function (t) { mgrTab = t; editingId = null; renderMgr(); };
 
+    function managerHtml() {
+        const mode=window.gymDisplay();
+        return `<div class="mode-strip"><div class="mode-copy"><b>播放器显示方式</b><small>当前：<span id="gymDisplayStatus">${{inline:'页面内',float:'悬浮窗',hidden:'收起'}[mode]}</span> · 切换显示不会停止播放</small></div><div class="mode-switch">${[['inline','页面内'],['float','悬浮窗'],['hidden','收起']].map(([k,n])=>`<button data-gym-mode="${k}" class="${mode===k?'active':''}" aria-pressed="${mode===k}" onclick="gymSetDisplay('${k}')">${n}</button>`).join('')}</div></div><div class="tabs gym-native-tabs">${[['lib','曲库 / 添加'],['play','歌单 / 队列'],['skin','播放器外观'],['listen','一起听']].map(([k,n])=>`<button class="${mgrTab===k?'active':''}" onclick="gymTab('${k}')">${n}</button>`).join('')}</div><div class="gym-native-content">${mgrTab==='play'?tabPlay():mgrTab==='lib'?tabLib():mgrTab==='listen'?tabListen():tabSkin()}</div>`;
+    }
+    window.gymManagerHtml = function(t) { if(t)mgrTab=t; document.getElementById('gymMgrBody')?.replaceChildren(); return managerHtml(); };
+
     function renderMgr() {
+        const embedded=document.getElementById('gymEmbedded');
+        if (embedded && document.getElementById('gys_music')?.classList.contains('on')) { embedded.innerHTML=managerHtml(); return; }
         const mgr = document.getElementById('gymMgr');
         if (!mgr || !mgr.classList.contains('on')) return;
         ['play', 'lib', 'skin', 'listen'].forEach(t => {
@@ -1383,16 +1426,16 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
             c.variants.map(v => `<button class="gym-chip ${v.k === S.skin ? 'on' : ''}" onclick="gymSetSkin('${v.k}')">${v.n} ${v.d}</button>`).join('')
         }</div></div>`).join('');
 
-        return `
+        return `<div class="skin-grid">${[['mini-round','mini','迷你条','轻巧，不遮挡内容'],['vinyl-classic','vinyl','黑胶唱片','把旋律留在桌面上'],['card-classic','card','封面卡片','封面与歌词一起展示'],['capsule-pill','capsule','胶囊','只留下最必要的控制']].map(([key,cls,name,desc])=>`<button class="skin-card ${S.skin===key?'active':''}" onclick="gymSetSkin('${key}')"><div class="skin-demo ${cls}"><span class="cover" style="background:linear-gradient(140deg,#bac1b1,#6e8e82)"></span><span class="demo-lines"><i></i><i></i></span></div><div>${name}<small>${S.skin===key?'已选中':'选择'}</small></div><p class="small-note">${desc}</p></button>`).join('')}</div><div class="setting-row"><span>悬浮窗位置<small>拖动播放器移动位置，切换显示方式不会停止播放</small></span><button class="text-btn" onclick="gymResetPosition()">恢复默认</button></div><details class="gym-advanced"><summary>更多款式与变体（保留全部原有皮肤）</summary>
         <div class="gym-sec">
-          <h4>🎨 款式（点一个款式就在它的样式之间轮换）</h4>
+          <h4>款式（点同一个款式切换变体）</h4>
           <div class="gym-cats">${cats}</div>
           <div class="gym-hint" style="margin-top:10px;">现在用的是 <b>${curInf.n}　${curInf.d}</b>。播放器可以直接拖到任何位置，位置会记住；胶囊款双击打开这个面板。</div>
         </div>
         <div class="gym-sec">
           <h4>🔎 直接挑一个样式</h4>
           ${all}
-        </div>
+        </div></details>
         <div class="gym-sec">
           <h4>📃 歌词</h4>
           <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
@@ -2025,7 +2068,7 @@ ${log}`;
         if (!menu || document.getElementById('gymSetEntry')) return;
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'set-entry'; btn.id = 'gymSetEntry';
-        btn.onclick = () => { gymShow(); gymOpenMgr(); };
+        btn.onclick = () => { gymOpenMgr(); };
         btn.innerHTML = '<span class="set-entry-ico">🎵</span><span class="set-entry-main"><span class="set-entry-title">音乐盒</span><span class="set-entry-desc">悬浮播放器：歌单、曲库、皮肤、歌词</span></span><span class="set-entry-arrow">›</span>';
         const sep = menu.querySelector('.set-menu-sep');
         if (sep) menu.insertBefore(btn, sep); else menu.appendChild(btn);

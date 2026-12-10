@@ -98,7 +98,7 @@ let SEL = '';
 function paint() {
     const b = document.getElementById('gyxGrBody'); if (!b) return;
     if (!D.list.length) {
-        b.innerHTML = `<div class="gyx-tip">和谁一起养？</div><div class="gyx-row">${X.whoSel((X.cur() || {}).id, 'gyxGrowWho')}</div>
+        b.innerHTML = `<div class="gyx-tip">和谁一起养？</div><div class="gyx-row">${X.whoSel(window.GYX_GROW_WHO || (X.cur() || {}).id, 'gyxGrowWho')}</div>
         ${pickHtml()}`; return;
     }
     const p = D.list.find(x => x.id === SEL) || D.list[0]; SEL = p.id; decay(p);
@@ -114,7 +114,7 @@ function paint() {
 window.GYX_GROW_WHO = '';
 window.gyxGrowWho = v => { window.GYX_GROW_WHO = v; };
 window.gyxGrowSel = id => { SEL = id; paint(); };
-window.gyxGrowAdd = () => { const b = document.getElementById('gyxGrBody'); b.innerHTML = `<div class="gyx-row">${X.whoSel((X.cur() || {}).id, 'gyxGrowWho')}</div>${pickHtml()}`; };
+window.gyxGrowAdd = () => { const b = document.getElementById('gyxGrBody'); b.innerHTML = `<div class="gyx-row">${X.whoSel(window.GYX_GROW_WHO || (X.cur() || {}).id, 'gyxGrowWho')}</div>${pickHtml()}`; };
 // 选养什么：内置的 + 你自己定的 + 「自己定一种」
 function pickHtml() {
     const all = Object.entries(KINDS).concat(Object.entries(D.custom || {}));

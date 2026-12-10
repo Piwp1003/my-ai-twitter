@@ -37,6 +37,10 @@
     async function save() { try { if (LF) await LF.setItem('d', D); } catch (e) {} try { window.dispatchEvent(new CustomEvent('gy:period')); } catch (e) {} }
     const ready = load();
     window.gyPeriodData = () => D;
+    window.gyPeriodReady = () => ready;
+    window.gyPeriodSave = async function () { await ready; await save(); paintAll(); onChange('edit', todayK()); };
+    window.gyPeriodSummary = () => ({ status:status(), cycle:avgCycle(), len:avgLen() });
+
 
     /* =================== 计算 =================== */
     const sorted = () => D.periods.filter(p => p && p.start).sort((a, b) => a.start < b.start ? -1 : 1);

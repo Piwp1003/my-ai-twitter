@@ -17,7 +17,7 @@ async function gm(R, ask) {
     if (X.bailu()) return { t: X.pick(['你推开那扇门，里面很暗。', '远处传来脚步声。', '骰子落定，命运往前走了一步。']), need: 'd20' };
     const sheet = `${me}的角色「${R.me.name}」：${STATS.map(s => s + R.me.st[s]).join(' ')}，HP ${R.me.hp}/${R.me.max}`;
     const who = R.role === 'gm' ? `你是这场跑团的主持人（KP/DM），用你自己的说话方式带团（你是${X.name(c)}，可以偶尔夹带私心偏向她，但规则要公正）。` : `这场跑团由一个旁白主持人带，你（${X.name(c)}）是她的队友，你也有自己的角色，会跟她商量、护着她、也会自己行动。旁白和你的话都由你来写，旁白写在 gm，你自己的台词写在 ta。`;
-    const r = X.json(await X.ask(`${X.who(c)}\n${who}\n题材：${GEN[R.genre] || R.genre}。团名《${R.title}》。\n${sheet}\n规则：她行动时如果有风险，要求她掷骰（d20 + 对应属性修正，难度 DC 10~18）；你只叙述结果，不替她决定行动；HP 降到 0 就是倒下。\n最近：\n${hist || '（刚开团）'}\n${ask}\n输出 JSON：{"gm":"主持人叙述（80~180 字，第二人称对她说）","ta":"${R.role === 'mate' ? '你作为队友说的一句话（可空）' : ''}","need":"下一步要她掷的骰子，如 d20 / 2d6；不需要就空","stat":"这次判定用哪项属性（力量/敏捷/智力/魅力，可空）","dc":难度数字或 null,"hp":这一步她 HP 的变化（负数是受伤，0 是没变）,"end":true/false 这一团是否结束}`));
+    const r = X.json(await X.ask(`${X.who(c)}\n${who}\n题材：${GEN[R.genre] || R.genre}。团名《${R.title}》。\n${sheet}\n规则：她行动时如果有风险，要求她掷骰（d20 + 对应属性修正，难度 DC 10~18）；你只叙述结果，不替她决定行动；HP 降到 0 就是暂时倒下，接着写救援或恢复情节；不要擅自结束团。用户主动结束或达到用户设定的轮数才收尾。\n最近：\n${hist || '（刚开团）'}\n${ask}\n输出 JSON：{"gm":"主持人叙述（80~180 字，第二人称对她说）","ta":"${R.role === 'mate' ? '你作为队友说的一句话（可空）' : ''}","need":"下一步要她掷的骰子，如 d20 / 2d6；不需要就空","stat":"这次判定用哪项属性（力量/敏捷/智力/魅力，可空）","dc":难度数字或 null,"hp":这一步她 HP 的变化（负数是受伤，0 是没变）,"end":true/false 这一团是否结束}`));
     return r;
 }
 function apply(R, r) {
@@ -26,7 +26,7 @@ function apply(R, r) {
     if (r.ta) R.log.push({ who: 'ta', t: X.plain(r.ta), at: Date.now() });
     const hp = +r.hp || 0; if (hp) { R.me.hp = Math.max(0, Math.min(R.me.max, R.me.hp + hp)); R.log.push({ who: 'sys', t: `HP ${hp > 0 ? '+' : ''}${hp} → ${R.me.hp}/${R.me.max}`, at: Date.now() }); }
     R.need = r.need ? String(r.need).trim().toLowerCase() : ''; R.stat = STATS.includes(r.stat) ? r.stat : ''; R.dc = +r.dc || null;
-    if (r.end || R.me.hp <= 0) R.end = R.end || Date.now();
+    if (window.gyGameRules?.reached('gyxTrpg', R.turns || 0)) R.end = R.end || Date.now();
 }
 let BUSY = false;
 async function act(R, text, rollRes) {
@@ -34,7 +34,7 @@ async function act(R, text, rollRes) {
     try {
         if (text) R.log.push({ who: 'me', t: text, at: Date.now(), roll: rollRes ? `${rollRes.expr}=${rollRes.total}${rollRes.g ? ' ' + rollRes.g : ''}` : '' });
         const ask = rollRes ? `她的行动：「${text || '（直接掷骰）'}」，掷了 ${rollRes.expr}：${rollRes.rs.join('+')}${rollRes.add ? (rollRes.add > 0 ? '+' : '') + rollRes.add : ''} = ${rollRes.total}${rollRes.g ? '（' + rollRes.g + '）' : ''}${R.dc ? `，难度 ${R.dc}` : ''}。按结果叙述。` : `她的行动：「${text}」。需要判定就叫她掷骰，不需要就直接叙述。`;
-        apply(R, await gm(R, ask));
+        R.turns = (R.turns || 0) + 1; apply(R, await gm(R, ask));
         if (R.end && !R.sum) R.sum = X.plain(X.bailu() ? '' : (await X.ask(`${X.who(X.char(R.cid))}\n你们刚跑完一团《${R.title}》。经过：\n${R.log.slice(-20).map(x => x.t).join('\n')}\n用一句话（30 字以内）写这团最难忘的一刻。只输出这一句。`)) || '') || `跑完了《${R.title}》`;
         await saveD();
     } finally { BUSY = false; paint(); }
@@ -92,6 +92,7 @@ window.gyxTrpgOpen = function (id, who) {
     paint();
 };
 window.gyxTrpgWho = cid => window.gyxTrpgOpen(null, cid);
+window.gyxTrpgStop = async () => { const R = CUR && run(CUR); if (!R || BUSY || R.end) return; R.end = Date.now(); R.stopped = true; R.sum = '由你主动结束 · 共 ' + (R.turns || 0) + ' 轮'; await saveD(); window.gyxTrpgOpen(R.id); };
 window.gyxTrpgData = () => D;
 X.ctx(id => { const R = D.runs.find(x => x.cid === String(id)); if (!R) return ''; return !R.end ? `【你们正在跑团】《${R.title}》（${GEN[R.genre] || R.genre}，${R.role === 'gm' ? '你是主持人' : '你是她的队友'}），她的角色 HP ${R.me.hp}/${R.me.max}。` : Date.now() - R.end < 2 * 864e5 && R.sum ? `【你们刚跑完一团《${R.title}》】${R.sum}` : ''; }, 'gyxTrpg');
 X.action({ key: 'gyx_trpg', label: '想和她跑一团（你来当主持人，或者当她的队友）', hint: '挑个她可能喜欢的题材', need: c => !D.runs.some(x => x.cid === String(c.id) && (!x.end || Date.now() - x.at < 3 * 864e5)),

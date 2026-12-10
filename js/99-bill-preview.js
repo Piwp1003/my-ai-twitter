@@ -43,7 +43,8 @@
         let review = 0, duplicates = 0;
         for (const row of rows.slice(start+1)) {
             if (row.every(v=>!v)) continue;
-            const [time,kind,merchant,state,id] = indexes.map(i=>row[i] || '');
+            const [time,kind,merchant,state,rawId] = indexes.map(i=>row[i] || '');
+            const id = rawId.replace(/^[`'](?=[A-Za-z0-9])/,'');
             const value = (row[amount] || '').replace(/^[¥￥]/,'');
             const timestamp=normalizedTime(time);
             const refund=['退款成功','退款到账'].includes(state) && kind==='收入';
@@ -63,59 +64,118 @@
         }
         return {platform:wechat?'微信支付':'支付宝',items:[...accepted.values()],review,duplicates};
     }
-    function ledger(items,annotation) {
+    function ledger(items,annotation,allowed) {
         return new Promise((resolve,reject)=>{
             const open=indexedDB.open('gyRealLedger',1);
             open.onupgradeneeded=()=>open.result.createObjectStore('bills',{keyPath:['platform','id']});
             open.onerror=()=>reject(open.error);
             open.onsuccess=()=>{
                 const db=open.result,tx=db.transaction('bills',items?'readwrite':'readonly'),store=tx.objectStore('bills');
-                let result={added:0,duplicates:0,conflicts:0,newBills:[]};
+                let result={added:0,duplicates:0,conflicts:0,newBills:[],settled:[]};
                 tx.oncomplete=()=>{db.close();resolve(result)};
                 tx.onabort=()=>{db.close();reject(tx.error||Error('本地事务中断'))};
                 if(!items){const q=store.getAll();q.onsuccess=()=>{result=q.result};return}
                 for(const item of items){
                     const q=store.get([item.platform,item.id]);
                     q.onsuccess=()=>{
+                        if(allowed&&!allowed())return;
                         const old=q.result;
                         if(annotation){
                             if(old&&!old.annotation&&annotation.allowed()){store.put({...old,annotation:annotation.note});result.added++}
                         }
-                        else if(!old){store.add(item);result.added++;result.newBills.push(item)}
-                        else if((old.fromNotice||item.fromNotice)&&old.kind===item.kind&&old.cents===item.cents){
-                            if(old.fromNotice&&!item.fromNotice)store.put({...old,...item,fromNotice:false});
+                        else if(!old){store.add(item);result.added++;result.newBills.push(item);result.settled.push(item)}
+                        else if(item.receiptOrderId&&old.receiptOrderId&&item.receiptOrderId!==old.receiptOrderId)result.conflicts++;
+                        else if((old.fromNotice||old.fromReceipt||item.fromNotice||item.fromReceipt)&&old.kind===item.kind&&old.cents===item.cents){
+                            const priority=b=>b.fromNotice?0:b.fromReceipt?1:2;
+                            if(priority(item)>priority(old))store.put({...old,...item,fromNotice:!!item.fromNotice,fromReceipt:!!item.fromReceipt});
+                            else if(item.receiptOrderId&&!old.receiptOrderId)store.put({...old,receiptOrderId:item.receiptOrderId});
                             result.duplicates++;
+                            result.settled.push(item);
                         }
-                        else if(['time','kind','merchant','cents'].every(k=>old[k]===item[k]))result.duplicates++;
+                        else if(['time','kind','merchant','cents'].every(k=>old[k]===item[k])){result.duplicates++;result.settled.push(item)}
                         else result.conflicts++;
                     };
                 }
             };
         });
     }
+    // Called by the local order runtime only after it verifies the platform receipt against the order.
+    window.gyRealLedgerRecordReceipt=async function(receipt){
+        const {platform,transactionId,paidAt,cents,merchant,receiptOrderId}=receipt;
+        if(!['微信支付','支付宝'].includes(platform)||typeof transactionId!=='string'||!/^[A-Za-z0-9_-]{6,100}$/.test(transactionId)
+            ||typeof receiptOrderId!=='string'||!/^[A-Za-z0-9_-]{5,100}$/.test(receiptOrderId)
+            ||!Number.isSafeInteger(cents)||cents<=0||!Number.isSafeInteger(paidAt)||paidAt<=0||paidAt>Date.now())throw Error('付款回执缺少必要字段');
+        const date=new Date(paidAt);
+        const time=new Date(paidAt-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
+        const result=await ledger([{platform,id:transactionId,time,kind:'支出',cents,merchant:String(merchant||'').slice(0,80),
+            category:'购物与外卖',fromReceipt:true,receiptOrderId}]);
+        if(result.conflicts)return 'conflict';
+        window.dispatchEvent(new Event('gy-real-ledger-change'));
+        return 'recorded';
+    };
     function node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
     function mount() {
-        const anchor = document.getElementById('setVersionLine');
-        if (!anchor || document.getElementById('gyBillPreview')) return;
+        const host = document.querySelector('.main-content');
+        if (!host || document.getElementById('gyBillPreview')) return;
+        const view = document.createElement('div');
+        view.id = 'view-real-ledger';
+        view.style.display = 'none';
+        const header = node('header', '');
+        header.className = 'header-title';
+        const back = node('button', '‹ 小功能');
+        back.type = 'button';
+        back.className = 'btn-secondary';
+        back.onclick = () => {
+            if (viewHistory[viewHistory.length - 2] === 'miniHub') goBackToPreviousView();
+            else switchMainView('miniHub');
+        };
+        header.append(back, node('span', '现实账本'));
         const panel = document.createElement('details');
         panel.id='gyBillPreview';
-        panel.style.cssText='margin:12px auto;padding:8px;max-width:600px';
-        panel.innerHTML=`<summary>现实账本</summary><p>选择个人对账 CSV，勾选并确认后保存到这台设备。</p><input type="file" accept=".csv,text/csv" aria-label="选择个人对账 CSV"><p role="status"></p><ol></ol>
-            <button data-save hidden>确认所选入账</button> <button data-clear hidden>清除待处理</button>
-            <fieldset data-mobile hidden><legend>安卓支付提醒</legend><label><input type="checkbox" data-listen> 在本机识别微信支付、支付宝的支付提醒</label>
-            <button data-permission>通知读取设置</button><button data-check>核对待处理提醒</button><small data-mobile-status role="status"></small></fieldset>
-            <fieldset><legend>入账点评</legend><label>角色 <select data-writer></select></label>
-            <label><input type="checkbox" data-auto> 新账入账时附上角色点评</label>
-            <small style="display:block">开启后，每笔新账调用一次主 API，发送角色人设和该笔的收支类型、金额、分类。</small>
-            <small data-note-status aria-live="polite"></small></fieldset>
-            <section><h3>收支报表</h3><label>周期 <select data-period><option value="day">日结</option><option value="month" selected>月结</option><option value="year">年结</option></select></label>
-            <button data-prev aria-label="上一期">‹</button><input type="date" data-date aria-label="报表日期"><button data-next aria-label="下一期">›</button>
-            <p><label>平台 <select data-platform><option value="">全部平台</option><option>微信支付</option><option>支付宝</option></select></label>
-            <label>分类 <select data-category></select></label></p><strong data-heading></strong><div data-summary></div><p data-compare></p><div data-breakdown></div><div data-rows></div></section>
+        panel.innerHTML=`<summary>账本内容</summary>
+            <section class="gy-ledger-report" aria-label="收支报表">
+                <div class="gy-ledger-toolbar">
+                    <select data-period aria-label="报表周期"><option value="day">日结</option><option value="month" selected>月结</option><option value="year">年结</option></select>
+                    <div class="gy-ledger-period"><button data-prev aria-label="上一期">‹</button><input type="date" data-date aria-label="报表日期"><button data-next aria-label="下一期">›</button></div>
+                </div>
+                <div class="gy-ledger-balance">
+                    <div class="gy-ledger-balance-top"><span>本期结余</span><span data-heading></span></div>
+                    <div data-summary></div><p data-compare></p>
+                </div>
+                <div class="gy-ledger-toolbar gy-ledger-filter">
+                    <h3>收支明细</h3>
+                    <select data-platform aria-label="支付平台"><option value="">全部平台</option><option>微信支付</option><option>支付宝</option></select>
+                    <select data-category aria-label="交易分类"></select>
+                </div>
+                <div data-breakdown></div><div data-rows></div>
+            </section>
+            <details class="gy-ledger-option"><summary>导入账单</summary>
+                <p>选择微信支付或支付宝的个人对账 CSV，勾选后保存。</p>
+                <input type="file" accept=".csv,text/csv" aria-label="选择个人对账 CSV"><p role="status"></p><ol></ol>
+                <div class="gy-ledger-actions"><button data-save hidden>确认所选入账</button><button data-clear hidden>清除待处理</button></div>
+            </details>
+            <details class="gy-ledger-option" data-mobile hidden><summary>安卓支付提醒</summary>
+                <label class="gy-ledger-switch"><span>识别微信支付和支付宝提醒</span><input type="checkbox" data-listen></label>
+                <label class="gy-ledger-switch"><span>自动入账</span><input type="checkbox" data-auto-post></label>
+                <p>金额、收支类型和交易单号齐全时自动保存，其余提醒留待核对。</p>
+                <small data-mobile-status role="status"></small>
+                <div class="gy-ledger-actions"><button data-permission>通知读取设置</button><button data-check>核对待处理提醒</button></div>
+            </details>
+            <details class="gy-ledger-option"><summary>角色点评</summary>
+                <label class="gy-ledger-switch"><span>入账时附上角色点评</span><input type="checkbox" data-auto></label>
+                <label>执笔角色 <select data-writer></select></label>
+                <p>开启后，每笔新账调用一次主 API，发送角色人设、收支类型、金额和分类。</p>
+                <small data-note-status aria-live="polite"></small>
+            </details>
             <dialog data-ticket aria-label="记账小票"><small>谷雨账房 · 记账小票</small><h3></h3><dl></dl><button>关闭小票</button></dialog>`;
-        anchor.before(panel);
+        view.append(header, panel);
+        host.appendChild(view);
+        registerMiniFeature({
+            id: 'real-ledger', icon: '🧾', title: '现实账本', desc: '支付提醒、个人账单和日/月/年结',
+            onOpen: () => switchMainView('realLedger')
+        });
         const get=k=>panel.querySelector('[data-'+k+']');
-        const input=panel.querySelector('input'), status=panel.querySelector('p[role]'), list=panel.querySelector('ol');
+        const input=panel.querySelector('input[type=file]'), status=panel.querySelector('p[role]'), list=panel.querySelector('ol');
         let generation=0, records=[], pending=[];
         const prefKey='gyRealLedgerCommentV1';
         let prefVersion=0;
@@ -148,7 +208,7 @@
             return {roleId:String(role.id),name:role.name,text:content.trim().slice(0,500)};
         }
         async function annotate(bills,role,version){
-            const allowed=()=>version===prefVersion&&get('auto').checked&&preferences().enabled===true&&preferences().role===String(role.id)
+            const allowed=()=>version===prefVersion&&preferences().enabled===true&&preferences().role===String(role.id)
                 &&myCharacters.includes(role);
             let written=0;
             try{
@@ -163,6 +223,16 @@
                 get('note-status').textContent='已保存 '+written+' / '+bills.length+' 条点评。';
             }catch{get('note-status').textContent='账目已保存；点评中断，已完成 '+written+' 条。请检查主 API 设置。'}
         }
+        function noticeBill(row){
+            const fields=row.split('|');
+            const [platform,kind,value,stamp,id]=fields;
+            const cents=Number(value),date=new Date(Number(stamp));
+            if(fields.length!==5||!['微信支付','支付宝'].includes(platform)||!['支出','收入','退款'].includes(kind)
+                ||!Number.isSafeInteger(cents)||cents<=0||!Number.isFinite(date.getTime())||Number(stamp)<=0
+                ||(id&&!/^[A-Za-z0-9_-]{6,80}$/.test(id)))return null;
+            const time=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
+            return {platform,kind,cents,id,time,category:'未分类',merchant:'支付提醒',fromNotice:true};
+        }
         function connectMobile(){
             if(!window.plus?.android || !get('mobile').hidden)return;
             try{
@@ -170,21 +240,27 @@
                 const bridge=android.importClass('com.guyu.guard.BillReminder'),guard=android.importClass('com.guyu.guard.Guard');
                 if(typeof bridge?.enabled!=='function')return;
                 const hint=get('mobile-status'),check=get('check');
+                const autoPostKey='gyRealLedgerAutoPostV1';
+                const autoPost=get('auto-post');
+                let busy=false;
+                const enabled=()=>autoPost.checked&&localStorage.getItem(autoPostKey)==='1'&&bridge.enabled(ctx);
+                autoPost.checked=localStorage.getItem(autoPostKey)==='1';
                 function sync(){
                     const on=bridge.enabled(ctx);
                     get('listen').checked=on;
+                    autoPost.disabled=!on;
                     const rows=String(bridge.pending(ctx)||'').split('\n').filter(Boolean);
                     hint.textContent=on?(guard.notifyOn()?'待核对 '+rows.length+' 条':'请在系统设置中授权谷雨读取通知'):'已关闭';
                     check.disabled=!on||!rows.length;return rows;
                 }
                 async function inspect(){
-                    if(check.dataset.busy)return;
+                    if(busy)return;
                     const row=sync()[0];if(!row)return;
-                    check.dataset.busy='1';
+                    busy=true;
                     try{
-                        const [platform,kind,value,stamp,id]=row.split('|'),date=new Date(Number(stamp));
-                        const time=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
-                        const bill={platform,kind,cents:Number(value),id,time,category:'未分类',merchant:'支付提醒',fromNotice:true};
+                        const bill=noticeBill(row);
+                        if(!bill){hint.textContent='提醒格式不完整，请用账单核对。';return}
+                        const {platform,kind,id,time}=bill;
                         const version=prefVersion,setting=preferences();
                         const role=setting.enabled&&myCharacters.find(c=>String(c.id)===setting.role);
                         const permitted=()=>prefVersion===version&&preferences().enabled===true&&preferences().role===setting.role&&myCharacters.includes(role);
@@ -205,18 +281,57 @@
                             if(tally.conflicts){hint.textContent='同单号已有不同金额或方向，提醒已保留，请核对账单。';return}
                             bridge.dismiss(ctx,row);sync();hint.textContent=tally.added?'已记入账本':'已在账本中';get('date').value=time.slice(0,10);await refresh();
                         }else if(action===(id?2:1)){bridge.dismiss(ctx,row);sync()}
-                    }catch{hint.textContent='核对中断，请检查账本和待处理提醒。'}finally{delete check.dataset.busy}
+                    }catch{hint.textContent='核对中断，请检查账本和待处理提醒。'}finally{busy=false}
                 }
-                get('listen').onchange=()=>{bridge.enable(ctx,get('listen').checked);sync()};
+                async function autoRecord(){
+                    if(busy)return;
+                    busy=true;
+                    try{
+                        if(!enabled())return;
+                        const groups=new Map();
+                        for(const row of sync()){
+                            const bill=noticeBill(row);
+                            if(!bill?.id)continue;
+                            const key=bill.platform+'|'+bill.id;
+                            if(!groups.has(key))groups.set(key,{bill,rows:[],conflict:false});
+                            const group=groups.get(key);
+                            group.rows.push(row);
+                            if(group.bill.kind!==bill.kind||group.bill.cents!==bill.cents)group.conflict=true;
+                        }
+                        const candidates=new Map([...groups.values()].filter(group=>!group.conflict).map(group=>[group.bill,group.rows]));
+                        if(!candidates.size)return;
+                        const tally=await ledger([...candidates.keys()],null,enabled);
+                        // Acknowledge only after the IndexedDB transaction commits.
+                        for(const bill of tally.settled)for(const row of candidates.get(bill))bridge.dismiss(ctx,row);
+                        const remaining=sync().length;
+                        if(tally.added){
+                            hint.textContent='已自动入账 '+tally.added+' 笔，待核对 '+remaining+' 条';
+                            await refresh();
+                            const setting=preferences();
+                            const role=setting.enabled&&myCharacters.find(c=>String(c.id)===setting.role);
+                            if(role)void annotate(tally.newBills,role,prefVersion).then(refresh).catch(()=>{});
+                        }
+                    }catch{hint.textContent='自动入账暂停；待处理提醒已保留，请核对账本。'}finally{busy=false}
+                }
+                autoPost.onchange=()=>{
+                    try{localStorage.setItem(autoPostKey,autoPost.checked?'1':'0')}
+                    catch{autoPost.checked=false;hint.textContent='无法保存自动入账设置。';return}
+                    if(autoPost.checked)void autoRecord();
+                };
+                get('listen').onchange=()=>{bridge.enable(ctx,get('listen').checked);sync();void autoRecord()};
                 get('permission').onclick=()=>guard.openSettings(ctx,'notify');
                 check.onclick=inspect;get('mobile').hidden=false;sync();
-                function activated(){
+                async function activated(){
                     sync();
-                    if(bridge.takeLaunch(ctx)){loadWriter();inspect()}
+                    const launched=bridge.takeLaunch(ctx);
+                    if(launched){switchMainView('realLedger');loadWriter()}
+                    await autoRecord();
+                    if(launched)await inspect();
                 }
                 document.addEventListener('resume',activated);
                 document.addEventListener('newintent',activated);
-                panel.addEventListener('toggle',()=>{if(panel.open)sync()});
+                panel.addEventListener('toggle',()=>{if(panel.open){sync();void autoRecord()}});
+                setInterval(autoRecord,12000);
                 activated();
             }catch{}
         }
@@ -249,13 +364,30 @@
             const sum=(rows,k)=>rows.reduce((v,b)=>v+(b.kind===k?b.cents:0),0);
             const expense=sum(rows,'支出'),income=sum(rows,'收入'),refund=sum(rows,'退款');
             get('heading').textContent=key+' · '+rows.length+' 笔已入账';
-            get('summary').textContent='支出 '+money(expense)+'　收入 '+money(income)+'　退款 '+money(refund)+'　结余 '+money(income+refund-expense);
+            const net=node('strong',money(income+refund-expense));
+            net.className='gy-ledger-net';
+            const totals=node('div','');
+            totals.className='gy-ledger-totals';
+            for(const [label,amount] of [['支出',expense],['收入',income],['退款',refund]]){
+                const cell=node('div','');
+                cell.append(node('span',label+' '),node('strong',money(amount)));
+                totals.append(cell);
+            }
+            get('summary').replaceChildren(net,totals);
             const delta=expense-sum(prior,'支出');
             get('compare').textContent=prior.length?'较上期支出'+(delta===0?'持平':(delta>0?'增加 ':'减少 ')+money(Math.abs(delta))):'上期无匹配记录';
             const cats=new Map();
             for(const b of rows)if(b.kind==='支出')cats.set(b.category,(cats.get(b.category)||0)+b.cents);
             get('breakdown').replaceChildren(...[...cats].sort((a,b)=>b[1]-a[1]).map(([k,v])=>node('p',k+' · '+money(v)+'（'+Math.round(100*v/expense)+'%）')));
-            get('rows').replaceChildren(...rows.map(b=>{const btn=node('button',b.merchant+' · '+b.kind+' '+money(b.cents)+' ›');btn.onclick=()=>showTicket(b);return btn}));
+            get('rows').replaceChildren(...rows.map(b=>{
+                const button=node('button',''),title=node('span','');
+                title.append(node('strong',b.merchant||b.kind),node('small',b.time.slice(5,16)+' · '+b.platform+' · '+b.category));
+                const amount=node('span',(b.kind==='支出'?'−':'+')+money(b.cents)+' ›');
+                amount.dataset.kind=b.kind;
+                button.append(title,amount);
+                button.onclick=()=>showTicket(b);
+                return button;
+            }));
         }
         async function refresh(){
             const data=await ledger();
@@ -266,6 +398,7 @@
             if(categories.includes(category))get('category').value=category;
             report();
         }
+        window.addEventListener('gy-real-ledger-change',()=>{if(panel.open)void refresh().catch(()=>{})});
         for(const k of ['period','date','platform','category'])get(k).onchange=report;
         for(const [k,i] of [['prev',-1],['next',1]])get(k).onclick=()=>{if(get('date').value){get('date').value=shifted(i);report()}};
         function clear(){generation++;pending=[];input.value='';list.replaceChildren();status.textContent='';get('save').hidden=get('clear').hidden=true}

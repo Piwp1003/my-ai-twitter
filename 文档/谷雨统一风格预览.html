@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="ins">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谷雨 · 界面风格预览</title>
+<style>
+:root{--bg:#f6f3f8;--paper:#fff;--ink:#252038;--muted:#6f657d;--line:#e8e0ec;--accent:#694698;--soft:#f1e8fa;--wash:#f6e8ed;--radius:22px;--shadow:0 12px 40px #4630540b}
+:root[data-theme=twitter]{--bg:#eaf0f5;--paper:#fff;--ink:#172431;--muted:#52677b;--line:#d6e2ea;--accent:#075a93;--soft:#e3f1fb;--wash:#eef4f8;--radius:8px;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Microsoft YaHei",system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}h1,h2,h3,p{margin:0}.top{border-bottom:1px solid var(--line);background:var(--paper)}.bar{max-width:1250px;margin:auto;min-height:67px;display:flex;justify-content:space-between;align-items:center;padding:8px 24px;gap:12px}.brand{display:flex;gap:10px;align-items:center;font-size:20px;font-weight:bold}.logo{display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:var(--accent);color:white;font-size:21px}.switch{display:flex;background:var(--bg);border:1px solid var(--line);padding:3px;border-radius:24px;gap:3px}.switch button,.plain{border:0;background:transparent;padding:6px 11px;border-radius:20px}.switch button[aria-pressed=true]{background:var(--accent);color:white}
+.layout{max-width:1250px;margin:auto;display:grid;grid-template-columns:176px minmax(0,1fr) 255px;gap:22px;padding:28px 24px 44px;align-items:start}.pane,.card,.rail section{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}nav{display:grid;gap:5px;padding:10px}nav button{background:none;border:0;text-align:left;padding:10px 12px;border-radius:calc(var(--radius)/1.6);display:flex;gap:12px;align-items:center;white-space:nowrap}nav button[aria-current=page]{background:var(--soft);color:var(--accent);font-weight:bold}nav button:hover,.plain:hover{background:var(--soft)}.symbol{width:21px;text-align:center;font-size:19px}.rail{display:grid;gap:14px}.rail section,.card{padding:18px}.rail h2{font-size:16px;margin-bottom:12px}.rail button{text-align:left;width:100%;display:flex;justify-content:space-between;gap:8px;color:var(--accent)}.person,.between{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.face{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:50%;background:var(--wash);color:var(--accent);font-weight:bold}.face.alt{background:var(--soft)}small,.muted{color:var(--muted)}small{display:block}.rail .person+.person{margin-top:12px}.heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.heading h1{font-size:32px;line-height:1.2;letter-spacing:-.03em}.primary{background:var(--accent);border:1px solid transparent;border-radius:calc(var(--radius)/1.5);color:white;padding:8px 14px;font-weight:bold}.stack{display:grid;gap:12px}.post p{margin:12px 0}.photo{background:var(--soft);height:310px;overflow:hidden;border-radius:calc(var(--radius)/1.4);display:grid;grid-template-columns:minmax(0,1fr) 35%;align-items:stretch}.photo img{width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 37%;filter:sepia(.16)}.photo blockquote{margin:0;padding:17px;display:grid;place-content:center;font:22px/1.5 SimSun,serif;color:var(--accent);writing-mode:vertical-rl;justify-self:center;letter-spacing:.09em}.post footer{display:flex;gap:16px;margin-top:8px;color:var(--muted)}.post footer button[aria-pressed=true]{color:var(--accent);background:var(--soft)}.stories{display:flex;gap:21px;flex-wrap:wrap}.stories .face{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--line);margin:4px 4px 7px}.stories button{border:0;background:none;color:var(--muted);padding:0;display:grid;justify-items:center;font-size:12px}
+.bubble{background:var(--soft);border-radius:var(--radius);padding:12px 16px;width:fit-content;max-width:90%;overflow-wrap:anywhere}.mine{justify-self:end;background:var(--accent);color:white}.compose{display:flex;gap:8px}.compose input{min-width:0;flex:1;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--line)}.book{display:grid;grid-template-columns:1fr 1.5fr;overflow:hidden;padding:0}.cover{background:var(--accent);color:white;padding:32px 20px;display:grid;align-content:center;border-left:7px solid #0002}.page{padding:25px;background:repeating-linear-gradient(transparent 0 30px,var(--line) 30px 31px);line-height:31px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stats strong{font-size:clamp(16px,3vw,25px);font-variant-numeric:tabular-nums}.total{background:var(--soft)}.ledger-row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);padding:11px 0;background:none;color:var(--accent)}dialog{width:min(390px,calc(100% - 32px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:24px}dialog::backdrop{background:#14233799}dialog p{margin:12px 0}
+[data-theme=twitter] .photo{grid-template-columns:1fr;height:205px}[data-theme=twitter] .photo blockquote,[data-theme=twitter] .stories{display:none}
+@media(max-width:970px){.layout{grid-template-columns:145px minmax(0,1fr)}.rail{display:none}}
+@media(max-width:640px){.bar{padding:8px 14px;min-height:59px}.brand{font-size:18px}.logo{width:32px;height:32px}.layout{display:block;padding:17px 12px 90px}nav.pane{position:fixed;bottom:0;left:0;right:0;z-index:2;display:flex;justify-content:space-around;gap:0;border-radius:0;padding:4px 0 max(4px,env(safe-area-inset-bottom))}nav button{display:grid;justify-items:center;gap:1px;padding:5px 6px;font-size:11px}.heading h1{font-size:26px}.card{padding:14px}.book{padding:0;grid-template-columns:1fr}.photo{height:247px}.photo blockquote{font-size:17px}.rail{display:none}}
+/* The same destinations use different layouts in the gallery and timeline. */
+:root[data-theme=ins]{--bg:#faf9f8;--paper:#fff;--ink:#222124;--muted:#66616a;--line:#e6e2e3;--accent:#75466f;--soft:#f5edf2;--wash:#f3e8eb;--radius:13px;--shadow:none}
+:root[data-theme=twitter]{--bg:#f8fafc;--ink:#14212c;--accent:#126299;--line:#dfe7ee;--radius:10px}
+.top{position:sticky;top:0;z-index:3}.layout{padding-top:0;gap:0;grid-template-columns:196px minmax(0,1fr) 270px}
+nav.pane{position:sticky;top:78px;margin-top:14px;margin-right:16px;box-shadow:none;background:transparent;border:0;padding:3px}
+nav button{padding:12px 13px;font-size:16px}.rail{padding:22px 0 0 20px}
+#content{min-width:0;padding:20px}.feed-heading{margin-bottom:12px}.feed-tabs{display:none}
+.gallery-caption{display:none}.post footer{margin-top:8px}
+[data-theme=ins] .layout{grid-template-columns:196px minmax(0,1fr) 240px}
+[data-theme=ins] #content{border-left:1px solid var(--line);min-height:calc(100vh - 67px)}
+[data-theme=ins] .feed-stack{max-width:520px;margin:auto;gap:14px}
+[data-theme=ins] .feed-heading{max-width:520px;margin-inline:auto}
+[data-theme=ins] .stories{border:0;background:transparent;padding:8px 4px 14px;gap:22px}
+[data-theme=ins] .stories .face{width:52px;height:52px;background:var(--wash);box-shadow:0 0 0 2px var(--paper),0 0 0 4px #b06b91}
+[data-theme=ins] .photo-post{padding:0;overflow:hidden}
+[data-theme=ins] .photo-post>.between,[data-theme=ins] .photo-post>footer,[data-theme=ins] .gallery-caption{padding:11px 14px}
+[data-theme=ins] .photo-post>.lead{display:none}
+[data-theme=ins] .photo{display:block;height:auto;aspect-ratio:1;margin:0;border-radius:0}
+[data-theme=ins] .photo img{display:block;object-position:50% 40%}
+[data-theme=ins] .photo blockquote{display:none}
+[data-theme=ins] .gallery-caption{display:block;margin:0!important;padding-top:0}
+[data-theme=twitter] #content{padding:0;border-inline:1px solid var(--line);background:var(--paper);min-height:calc(100vh - 67px)}
+[data-theme=twitter] #content>.heading{padding:17px 18px;margin:0}
+[data-theme=twitter] #content>.heading h1{font-size:23px}
+[data-theme=twitter] #content>.stack:not(.feed-stack),[data-theme=twitter] #content>.card{margin:0 15px 15px}
+[data-theme=twitter] .feed-tabs{display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line)}
+.feed-tabs button{border:0;background:none;padding:10px 2px;color:var(--muted);border-bottom:3px solid transparent}
+.feed-tabs button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--ink);font-weight:bold}
+[data-theme=twitter] .feed-stack{gap:0}
+[data-theme=twitter] .post{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px}
+[data-theme=twitter] .post .lead,[data-theme=twitter] .post footer,[data-theme=twitter] .photo{margin-left:49px}
+[data-theme=twitter] .photo{height:170px;border:1px solid var(--line)}
+[data-theme=twitter] .photo img{object-position:50% 30%}
+[data-theme=twitter] .post>p{margin:6px 0 9px 49px}
+[data-theme=twitter] .rail section{border:0;background:var(--wash)}
+@media(max-width:970px){.layout,[data-theme=ins] .layout{grid-template-columns:145px minmax(0,1fr)}}
+@media(max-width:640px){.layout,[data-theme=ins] .layout{padding:0 0 82px}nav.pane{top:auto;margin:0;padding:4px 0 max(4px,env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}nav button{padding:5px 8px;font-size:11px}#content,[data-theme=ins] #content{padding:12px;border:0}.heading{margin-bottom:12px}[data-theme=ins] .photo-post{margin-inline:-12px;border-inline:0;border-radius:0}[data-theme=ins] .stories{gap:17px}[data-theme=ins] .stories .face{width:46px;height:46px}[data-theme=twitter] .photo{height:134px}}
+</style>
+<header class="top"><div class="bar"><div class="brand"><span class="logo" aria-hidden="true">谷</span>谷雨</div><div class="switch" aria-label="界面主题"><button data-theme="ins" aria-pressed="true">INS 风</button><button data-theme="twitter" aria-pressed="false">推特风</button></div></div></header>
+<main class="layout">
+<nav class="pane" aria-label="主要功能">
+<button data-page="feed"><span class="symbol" aria-hidden="true">⌂</span>动态</button>
+<button data-page="chat"><span class="symbol" aria-hidden="true">◎</span>聊天</button>
+<button data-page="diary"><span class="symbol" aria-hidden="true">▤</span>日记</button>
+<button data-page="ledger"><span class="symbol" aria-hidden="true">◫</span>账本</button>
+<button data-page="settings"><span class="symbol" aria-hidden="true">⚙</span>设置</button>
+</nav>
+<section id="content" aria-label="当前页面"></section>
+<aside class="rail"><section><h2>最近联系</h2><div class="person"><span class="face">云</span><div><b>云昭</b><small>给你留了窗边那一桌。</small></div></div><div class="person"><span class="face alt">谢</span><div><b>谢医生</b><small>今天记得按时吃饭。</small></div></div></section>
+<section><h2>继续上次</h2><button class="plain" data-jump="diary">翻开林间拾叶 <span aria-hidden="true">›</span></button><button class="plain" data-jump="ledger">查看本月账单 <span aria-hidden="true">›</span></button></section></aside>
+</main>
+<template id="feedTabs"><div class="feed-tabs" aria-label="动态筛选"><button data-filter="all" aria-pressed="true">全部动态</button><button data-filter="text" aria-pressed="false">文字动态</button></div></template>
+<dialog id="ticket" aria-labelledby="ticketTitle"><h2 id="ticketTitle">街角咖啡 · 小票</h2><p>微信支付　·　11 月 25 日 15:42</p><div class="between"><span>支出</span><strong>¥18.50</strong></div><p class="muted">云昭：给下午留了一点暖意。</p><form method="dialog"><button class="primary">关闭</button></form></dialog>
+<script>
+const root=document.documentElement, content=document.getElementById('content');
+const heading=(title,action='')=>'<div class="heading"><h1 tabindex="-1">'+title+'</h1>'+action+'</div>';
+const pages={
+ feed: heading('动态')+'<div class="stack"><section class="card stories" aria-label="最近联系"><button data-jump="chat"><span class="face">云</span>云昭</button><button data-jump="chat"><span class="face alt">谢</span>谢医生</button><button data-jump="diary"><span class="face">玉</span>玉卿</button></section><article class="post card"><div class="between"><div class="person"><span class="face">云</span><div><b>云昭</b><small>今天 15:42</small></div></div><small>街角咖啡</small></div><p>太阳在桌上停了一会儿。给你留了窗边那一桌。</p><div class="photo"><img src="../img/mag/wp_coffee.jpg" alt="桌上的一杯咖啡"><blockquote>今天，慢一点也好。</blockquote></div><footer><button class="plain" id="like" aria-pressed="false">♡ 喜欢</button><button class="plain" data-jump="chat">去聊天</button></footer></article><article class="post card"><div class="person"><span class="face alt">谢</span><div><b>谢医生</b><small>今天 12:08</small></div></div><p>午休从一杯温水开始。今天记得按时吃饭。</p></article></div>',
+ chat: heading('聊天')+'<section class="card stack"><div class="person"><span class="face">云</span><div><b>云昭</b><small>今天 15:42</small></div></div><p class="bubble">下午的咖啡还有余温。</p><p class="bubble mine">那我晚点过去，窗边见。</p><div class="stack" id="messages"></div><form class="compose"><input aria-label="示例消息" placeholder="写一条示例消息…" required><button class="primary">发送</button></form></section>',
+ diary: heading('日记')+'<article class="card book"><div class="cover"><small style="color:inherit">云昭的日记本</small><h2>林间拾叶</h2></div><div class="page"><small>11 月 25 日</small><h2>窗边的下午</h2><p>杯子旁叠着一本书，快读到最后一页。等人来的时候，连光都慢了下来。</p></div></article>',
+ ledger: heading('现实账本')+'<div class="stack"><section class="card total"><h2>十一月收支</h2><div class="stats"><div><small>支出</small><strong>¥86.00</strong></div><div><small>收入</small><strong>¥320.00</strong></div><div><small>退款</small><strong>¥8.00</strong></div></div></section><section class="card"><h2>已入账</h2><button class="ledger-row" id="openTicket">街角咖啡 · ¥18.50　›</button></section></div>',
+ settings: heading('设置')+'<section class="card stack"><h2>外观</h2><div class="between"><span>非小手机模式主题</span><b id="activeTheme"></b></div><p class="muted">用页面顶部的主题切换对照各页效果。</p></section>'
+};
+const state={page:'feed',liked:false,messages:[]};
+function renderPage(focus=false){
+ content.innerHTML=pages[state.page];
+ if(state.page==='feed'){
+  const feed=content.querySelector('.stack');feed.classList.add('feed-stack');
+  content.querySelector('.heading').classList.add('feed-heading');
+  feed.before(document.getElementById('feedTabs').content.cloneNode(true));
+  const photo=feed.querySelector('.post');
+  photo.classList.add('photo-post');
+  const lead=photo.querySelector('p');lead.classList.add('lead');
+  const caption=lead.cloneNode(true);caption.className='gallery-caption';photo.append(caption);
+  content.querySelectorAll('[data-filter]').forEach(button=>{
+   button.setAttribute('aria-pressed',String((state.filter||'all')===button.dataset.filter));
+   button.onclick=()=>{state.filter=button.dataset.filter;renderPage();content.querySelector('[data-filter="'+state.filter+'"]').focus()};
+  });
+  photo.hidden=root.dataset.theme==='twitter'&&state.filter==='text';
+ }
+ document.querySelectorAll('[data-page]').forEach(b=>b.getAttribute('data-page')===state.page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const like=document.getElementById('like');
+ if(like){like.setAttribute('aria-pressed',String(state.liked));like.textContent=state.liked?'♥ 已喜欢':'♡ 喜欢';like.onclick=()=>{state.liked=!state.liked;renderPage();document.getElementById('like').focus()}}
+ const box=document.getElementById('messages');
+ if(box){
+  function append(text){const p=document.createElement('p');p.className='bubble mine';p.textContent=text;box.append(p)}
+  state.messages.forEach(append);
+  const form=content.querySelector('form');form.onsubmit=e=>{e.preventDefault();const input=form.querySelector('input');const text=input.value.trim();if(text){state.messages.push(text);append(text);form.reset()}};
+ }
+ const ticket=document.getElementById('openTicket');if(ticket)ticket.onclick=()=>document.getElementById('ticket').showModal();
+ const theme=document.getElementById('activeTheme');if(theme)theme.textContent=root.dataset.theme==='ins'?'INS 风':'推特风';
+ if(focus)content.querySelector('h1').focus({preventScroll:true});
+}
+document.addEventListener('click',e=>{
+ const target=e.target.closest('button');if(!target)return;
+ const page=target.dataset.page||target.dataset.jump;
+ if(page){state.page=page;renderPage(true);window.scrollTo(0,0)}
+ if(target.dataset.theme){
+  root.dataset.theme=target.dataset.theme;
+  document.querySelectorAll('button[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b===target)));
+  const label=document.getElementById('activeTheme');if(label)label.textContent=target.textContent;
+  if(state.page==='feed')renderPage();
+ }
+});
+renderPage();
+</script>
+</html>

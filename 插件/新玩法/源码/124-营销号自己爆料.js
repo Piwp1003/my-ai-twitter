@@ -27,7 +27,7 @@ const MODES = { user: '只爆你和角色', char: '只爆角色之间', all: '�
 // 挑这次爆谁：人数随机
 // 人数：随机＝爆角色时 1~3 个、爆到你时你 + 1~2 个；自己定＝一共 N 个人（爆到你时你也算一个）
 function pickWho(mode, force) {
-    const cs = shuf(X.chars()); if (!cs.length) return null;
+    const cs = shuf(X.chars().filter(c=>!D.cfg.gipCast||D.cfg.gipCast==='all'||String(c.id)===String(D.cfg.gipCast))); if (!cs.length) return null;
     mode = mode === 'all' ? (Math.random() < .45 ? 'user' : 'char') : mode;
     if (force) mode = force;
     const fix = D.cfg.cnt === 'fix' ? Math.max(1, Math.min(8, Math.round(+D.cfg.num || 2))) : 0;
@@ -66,7 +66,7 @@ async function scoop(opt) {
     const A = acct(), who = w.chars.map(c => `${X.name(c)}（${X.persona(c).slice(0, 80)}）`);
     if (w.me) who.unshift(`博主「${meName()}」（就是正在看这条帖子的她本人；只写公开能看到的东西）`);
     const material = dig(w).concat(opt.tip ? [`有人匿名递料：${opt.tip}`] : []);
-    const want = String(D.cfg.want || '').trim(), req = want ? `看帖的她对这次爆料的要求（照着来，比上面的料优先）：${want}` : '';
+    const want = [D.cfg.want,D.cfg.gipStyle?'文风：'+D.cfg.gipStyle:''].filter(Boolean).join('；').trim(), req = want ? `看帖的她对这次爆料的要求（照着来，比上面的料优先）：${want}` : '';
     let pr = P('scoop.post', DEF_POST, { 账号: A.name, 账号人设: A.persona || '', 人物: who.join('\n'), 料: material.map(x => '· ' + x).join('\n') || '（没挖到具体的，按她的要求写）', 要求: req });
     if (req && !pr.includes(want)) pr += '\n' + req;   // 你改过提示词、删了 {{要求}} 也照样带上
     let text = X.bailu() ? null : await X.ask(pr);
@@ -103,10 +103,10 @@ setInterval(() => { try {
     if (!D.next) return planNext();
     const h = new Date().getHours(); if (!D.cfg.night && h < 8) return;
     if (D.day !== X.day()) { D.day = X.day(); D.n = 0; }
-    if (Date.now() < D.next || (D.cfg.freq === 'custom' && D.n >= (+D.cfg.max || 3))) return;
+    if (D.cfg.freq === 'off') return; if (Date.now() < D.next || (D.cfg.freq === 'custom' && D.n >= (+D.cfg.max || 3))) return;
     D.n++; planNext(); scoop();
 } catch (e) {} }, 5 * 60000);
-window.gyxScoopNow = async (force, btn) => { if (btn) { btn.disabled = true; btn.textContent = '营销号正在疯狂编造… ⏳'; } const w = force ? pickWho(D.cfg.mode, force) : null; const r = await scoop(w ? { who: w } : {}); if (btn) { btn.disabled = false; btn.textContent = '现在爆一条'; } if (!r) X.toast('没爆成', '还没有角色，或者接口没接上'); window.gyxScoopOpen(); return r; };
+window.gyxScoopNow = async (force, btn) => { if (btn) { btn.disabled = true; btn.textContent = '营销号正在疯狂编造… ⏳'; } const w = force ? pickWho(D.cfg.mode, force) : null; const r = await scoop(w ? { who: w } : {}); if (btn) { btn.disabled = false; btn.textContent = '现在爆一条'; } if (!r) X.toast('没爆成', '还没有角色，或者接口没接上'); if(window.GYInteractionData?.current==='scoop')window.GYInteractionData.refresh?.();else window.gyxScoopOpen(); return r; };
 window.gyxScoopCfg = (k, v) => { D.cfg[k] = v; if (k === 'freq' || k === 'hours') planNext(); save(); window.gyxScoopOpen(); };
 window.gyxScoopSrc = (k, v) => { D.cfg.src[k] = !!v; save(); };
 window.gyxScoopDel = async id => { D.list = D.list.filter(x => x.id !== id); await save(); window.gyxScoopOpen(); };

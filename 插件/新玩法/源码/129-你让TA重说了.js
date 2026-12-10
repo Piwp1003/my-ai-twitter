@@ -20,7 +20,7 @@ X.wrapFn('contextActionRegenerateChat', 'regen', () => {
     const old = X.plain(m.text).slice(0, 80);
     if (streak.n >= (+D.cfg.need || 1) && Math.random() < RATE[D.cfg.rate || 'low'][1]) {
         NOTE[String(c.id)] = { n: streak.n, old: D.cfg.old ? old : '' };
-        D.log.unshift({ id: 'rg' + Date.now().toString(36), cid: String(c.id), at: Date.now(), n: streak.n, old }); D.log = D.log.slice(0, 200);
+        D.log.unshift({ id: 'rg' + Date.now().toString(36), cid: String(c.id), at: Date.now(), n: streak.n, old }); if (+D.cfg.keep > 0) D.log = D.log.slice(0, +D.cfg.keep);
     }
     save(); return String(c.id);
 }, cid => { if (cid) delete NOTE[cid]; });
@@ -47,3 +47,6 @@ X.memArr({ k: 'gyxRegen', ico: '🔁', n: 'TA 察觉你让 TA 重说', d: '哪�
 X.css('gyxRegenCss', `.rg-h{font-size:14px;margin:14px 0 4px}.rg-r{position:relative;padding:9px 26px 9px 0;border-bottom:1px solid #f2f2f4;font-size:13.5px}.rg-r span{display:block;color:#666;margin-top:2px}.rg-r small{color:#aaa}.rg-r i{position:absolute;right:0;top:10px;font-style:normal;font-size:11px;color:#aaa;cursor:pointer}`);
 X.mini({ id: 'gyxRegen', icon: '🔁', title: '你让TA重说了', desc: '重新生成多了，TA 偶尔会察觉', cat: '陪伴', onOpen: () => window.gyxRegenOpen() });
 (async () => { D = Object.assign(D, await S.get('d', {})); D.log = D.log || []; D.days = D.days || {}; D.talked = D.talked || {}; D.cfg = Object.assign({ rate: 'low', need: 2, old: true }, D.cfg || {}); })();
+
+/* Confirmed interaction page bridge. */
+window.gyxRegenData=()=>D; window.gyxRegenNativeOpen=window.gyxRegenOpen;

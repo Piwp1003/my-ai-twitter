@@ -1,0 +1,26 @@
+{
+  "version": 370,
+  "date": "2026-12-04",
+  "nativeLetterReplyJob": true,
+  "userDiarySave": true,
+  "anchoredAnnotations": true,
+  "tokenAggregateLogConfig": true,
+  "npcAddReload": true,
+  "webNativeSettings": true,
+  "storyReadManualSaveReload": true,
+  "forumNativeThreadAndIdentity": true,
+  "mobileWidths": [
+    390,
+    320
+  ],
+  "pageErrors": [],
+  "nativeLetterGenerationKeep": true,
+  "exactAndInvalidQuoteHandling": true,
+  "nativeStoryGenerationKeep": true,
+  "realTxtDownload": true,
+  "sourceBackReturn": true,
+  "realHotCanonicalRoute": true,
+  "mobileBottomNavigation": true,
+  "storyDraftAndPerspectivePersistence": true,
+  "entryScripts": 172
+}

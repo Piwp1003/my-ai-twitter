@@ -12,7 +12,7 @@ function toggleMemoryStar(event, type, refId) {
         memoryAlbum.splice(idx, 1);
     } else if (type === 'post') {
         const post = globalPosts.find(p => p.id === refId); if (!post) return;
-        memoryAlbum.unshift({ id: 'mem_' + Date.now(), type: 'post', refId, charId: post.char.id, charName: post.char.name, text: post.text, timestamp: post.timestamp, savedAt: Date.now() });
+        memoryAlbum.unshift({ id: 'mem_' + Date.now(), type: 'post', refId, charId: post.char?.id || post.charId || 'unknown', charName: post.char?.name || '未知用户', text: post.text, timestamp: post.timestamp, savedAt: Date.now() });
         isStarred = true;
     }
     
@@ -131,7 +131,7 @@ function renderSearchPosts(keyword) {
         html += `<div class="search-section-title">📰 营销号爆料 (${tabloidRes.length})</div>` + tabloidRes.map(p => `
             <div class="post-placeholder" onclick="switchMainView('postDetail', '${p.id}')">
                 <div class="post-content" style="min-width:0; flex:1;">
-                    <div class="post-body">${namespaceInjectedIds(formatPostText(p.text, p.char && p.char.id, { statusContext: 'post' }), p.id)}</div>
+                    ${GYPostBilingual.control(p,'post:'+p.id)}<div class="post-body">${GYPostBilingual.body(p,'post:'+p.id,p.char&&p.char.id,'post',p.id)}</div>
                 </div>
             </div>`).join('');
     }
@@ -182,10 +182,12 @@ function renderSinglePostDetail(postId) {
     // 毫无关系，只是复用了同一个变量名占位，实际传进来的 postId 是 undefined/null。之前没有提前
     // 判空就直接调用 .startsWith，一遇到这种情况就会直接崩溃报错（Cannot read properties of null）。
     // 这里提前判空并安全跳过：不是"这条帖子"的更新，本来就不需要刷新，什么都不做即可。
-    if (!postId) return;
+    if (postId == null || postId === '') return;
+    postId = String(postId);
     let isTabloid = postId.startsWith('tb_');
     let post = isTabloid ? tabloidPosts.find(p => p.id === postId) : globalPosts.find(p => p.id == postId);
     if(!post) return;
+    if (!post.stats) post.stats = { comments: 0, retweets: 0, likes: 0, views: 0 };
     let char = post.char || { name: '未知' };
 
     let actionAttr = isTabloid ? '' : `ondblclick="editPost('${post.id}', this); event.stopPropagation();" title="双击可直接修改此帖子"`;
@@ -246,9 +248,10 @@ function renderSinglePostDetail(postId) {
                         <span class="reply-dot">·</span>
                         <span class="time-updater" data-timestamp="${r.timestamp}">${timeAgo(r.timestamp)}</span>
                     </div>
+                    ${GYPostBilingual.control(r,GYPostBilingual.replyKey(postId,r))}
                     ${r.replyTo ? `<div class="reply-to-line">回复给 <b>@${escapeHtml(r.replyTo)}</b></div>` : ''}
                     <div class="reply-text-body">
-                        ${namespaceInjectedIds(formatPostText(r.text, r.charId || (r.char && r.char.id) || null, { statusContext: 'comment' }), r.id || (postId + '_' + idx))}
+                        ${GYPostBilingual.body(r,GYPostBilingual.replyKey(postId,r),r.charId||(r.char&&r.char.id)||null,'comment',r.id||(postId+'_'+idx))}
                     </div>
                     ${r.mediaUrl ? `<div class="post-media" style="margin-top:8px;"><img src="${r.mediaUrl}" style="max-height:200px; border-radius:8px;"></div>` : ''}
                     ${getActionIconsHTML(r.likes || 0, isLiked, idx, postId, depth > 0, isFavorited)}
@@ -304,6 +307,7 @@ function renderSinglePostDetail(postId) {
                     <div>
                         <div class="detail-author-name">${char.name}</div>
                         <div class="detail-author-handle">${isTabloid ? '@tabloid_news' : char.handle}</div>
+                        ${GYPostBilingual.control(post,'post:'+post.id)}
                     </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:4px;">
@@ -311,7 +315,7 @@ function renderSinglePostDetail(postId) {
                     <button class="post-more-btn" onclick="gyPostMenu(event, '${postId}')" title="更多">${typeof moreDotsSVG !== 'undefined' ? moreDotsSVG : '⋮'}</button>
                 </div>
             </div>
-            <div class="post-body detail-post-body" ${actionAttr}>${namespaceInjectedIds(formatPostText(post.text, isTabloid ? null : char.id, { statusContext: 'post' }), post.id)}</div>
+            <div class="post-body detail-post-body" ${actionAttr}>${GYPostBilingual.body(post,'post:'+post.id,isTabloid?null:char.id,'post',post.id)}</div>
             ${locationHTML}
             ${mediaHTML}
             ${quotedHTML}

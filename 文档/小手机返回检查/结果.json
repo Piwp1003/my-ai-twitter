@@ -1,0 +1,776 @@
+[
+  {
+    "name": "1440:home实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 555,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:chat实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 555,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:chars实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:set实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 559.9623718261719,
+        "y": 105.25936889648438,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:calendar实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:kit实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554.2122192382812,
+        "y": 91.50749206542969,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:days实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 563,
+        "y": 99,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:now实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 566,
+        "y": 102.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:book实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 563,
+        "y": 99,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:mem实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554.8318786621094,
+        "y": 92.98957061767578,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:photos实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 567,
+        "y": 103.5,
+        "cls": "gih-back",
+        "fn": null
+      }
+    ]
+  },
+  {
+    "name": "1440:wallet实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 581.40625,
+        "y": 383,
+        "cls": "pm-bill-back",
+        "fn": "gyBillClose()"
+      }
+    ]
+  },
+  {
+    "name": "1440:diary实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 566,
+        "y": 102.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:forum实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 566,
+        "y": 102.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:anon实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 566,
+        "y": 102.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:gossip实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 567,
+        "y": 103.5,
+        "cls": "icon gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:theater实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 563,
+        "y": 99,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:today实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 567.515625,
+        "y": 34,
+        "cls": "icon gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 554,
+        "y": 91,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:map实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554.0680847167969,
+        "y": 91.16291046142578,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "1440:music实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 555,
+        "y": 98.5,
+        "cls": "back-btn gy-unified-back",
+        "fn": "GYS.close('music')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysWechat实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 554,
+        "y": 97,
+        "cls": "gys-bk",
+        "fn": "GYS.close('wechat')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysImsg实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 566,
+        "y": 94.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('imsg')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysBubble实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 563,
+        "y": 101,
+        "cls": "gys-bk",
+        "fn": "GYS.close('bubble')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysDouban实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 552,
+        "y": 99.5,
+        "cls": "db-close",
+        "fn": "GYS.close('douban')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysRed实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 560,
+        "y": 97.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('red')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gysDouyin实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 548,
+        "y": 88,
+        "cls": "",
+        "fn": "GYS.close('douyin')"
+      }
+    ]
+  },
+  {
+    "name": "1440:mf_gyComm实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 565,
+        "y": 99.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('community')"
+      }
+    ]
+  },
+  {
+    "name": "1440:通知不遮挡返回",
+    "ok": true
+  },
+  {
+    "name": "1440:没有脚本异常",
+    "ok": true,
+    "errors": []
+  },
+  {
+    "name": "320:home实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 25,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:chat实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 25,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:chars实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24.175729751586914,
+        "y": 22.385055541992188,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:set实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24.17416286468506,
+        "y": 22.38161849975586,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:calendar实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24.681001663208008,
+        "y": 23.49219512939453,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:kit实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24.05497980117798,
+        "y": 22.12047004699707,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:days实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 33,
+        "y": 30,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:now实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 36,
+        "y": 33.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:book实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 33,
+        "y": 30,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:mem实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24.004189491271973,
+        "y": 22.009180068969727,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:photos实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 37,
+        "y": 34.5,
+        "cls": "gih-back",
+        "fn": null
+      }
+    ]
+  },
+  {
+    "name": "320:wallet实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 56,
+        "y": 215,
+        "cls": "pm-bill-back",
+        "fn": "gyBillClose()"
+      }
+    ]
+  },
+  {
+    "name": "320:diary实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 36,
+        "y": 33.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:forum实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 36,
+        "y": 33.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:anon实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 36,
+        "y": 33.5,
+        "cls": "icon",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:gossip实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 37,
+        "y": 34.5,
+        "cls": "icon gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:theater实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 33,
+        "y": 30,
+        "cls": "gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:today实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 37,
+        "y": 34,
+        "cls": "icon gy-unified-back",
+        "fn": null
+      },
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:map实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24,
+        "y": 22,
+        "cls": "l",
+        "fn": "gyPmBack()"
+      }
+    ]
+  },
+  {
+    "name": "320:music实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 25,
+        "y": 29.5,
+        "cls": "back-btn gy-unified-back",
+        "fn": "GYS.close('music')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysWechat实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 24,
+        "y": 28,
+        "cls": "gys-bk",
+        "fn": "GYS.close('wechat')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysImsg实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 36,
+        "y": 25.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('imsg')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysBubble实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 33,
+        "y": 32,
+        "cls": "gys-bk",
+        "fn": "GYS.close('bubble')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysDouban实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 22,
+        "y": 30.5,
+        "cls": "db-close",
+        "fn": "GYS.close('douban')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysRed实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 30,
+        "y": 28.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('red')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gysDouyin实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 18,
+        "y": 19,
+        "cls": "",
+        "fn": "GYS.close('douyin')"
+      }
+    ]
+  },
+  {
+    "name": "320:mf_gyComm实际点击返回",
+    "ok": true,
+    "steps": [
+      {
+        "x": 35,
+        "y": 30.5,
+        "cls": "gys-bk",
+        "fn": "GYS.close('community')"
+      }
+    ]
+  },
+  {
+    "name": "320:通知不遮挡返回",
+    "ok": true
+  },
+  {
+    "name": "320:没有脚本异常",
+    "ok": true,
+    "errors": []
+  }
+]

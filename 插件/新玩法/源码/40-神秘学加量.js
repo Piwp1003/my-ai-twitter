@@ -59,7 +59,7 @@ function text(k, x) {
     if (k === 'love') return `恋爱运 ${x.s} 分：${x.tip}`;
     return '';
 }
-window.gyxMysticDo = async function (k) { if (!DO[k]) return null; const x = DO[k](); D.cur[k] = Object.assign(x, { at: Date.now() }); D.log.unshift({ k, t: text(k, x), at: Date.now() }); D.log = D.log.slice(0, 200); await S.set('d', D); X.repaint(); if (document.getElementById('gyxMyOv')) window.gyxMysticOpen(k); return x; };
+window.gyxMysticDo = async function (k) { if (!DO[k]) return null; const x = DO[k](); D.cur[k] = Object.assign(x, { at: Date.now() }); D.log.unshift({ k, t: text(k, x), at: Date.now() }); if (+D.keep > 0) D.log = D.log.slice(0, +D.keep); await S.set('d', D); X.repaint(); if (document.getElementById('gyxMyOv')) window.gyxMysticOpen(k); return x; };
 const cur = k => D.cur[k] || (AUTO.includes(k) ? DO[k]() : null);
 // 让 TA 解读
 async function read(c, k) {
@@ -105,3 +105,9 @@ X.css('gyxMyCss', `.my-res{padding:14px;border-radius:18px;background:linear-gra
 X.mini({ id: 'gyxMystic', icon: '🔮', title: '神秘学加量', desc: '塔罗、月相、水晶球、天使数字、花语签、守护动物、月老灵签……也都能放到小手机桌面', cat: '生活', onOpen: () => window.gyxMysticOpen() });
 X.mem({ k: 'gyxMystic', ico: '🔮', n: '抽过的牌和签', d: '（大家共用一份）', items: () => D.log, text: x => x.t, meta: x => NAMES[x.k] + ' · ' + new Date(x.at).toLocaleString(), edit: (x, v) => { x.t = v; }, del: (c, i) => { D.log.splice(i, 1); }, save: () => S.set('d', D) }, 'gyxMystic');
 (async () => { D = Object.assign(D, await S.get('d', {})); D.cur = D.cur || {}; D.log = D.log || []; })();
+
+/* Confirmed interaction page bridge. */
+window.gyxMysticData=()=>D; window.gyxMysticText=text; window.gyxMysticCurrent=cur; window.gyxMysticNativeOpen=window.gyxMysticOpen;
+
+/* Include collected results in the existing memory overview and clear actions. */
+X.mem({k:'gyxMysticCollection',ico:'🔮',n:'收藏的神秘学灵感',d:'大家共用；与原抽签记录一起纳入记忆管理',items:()=>D.gipCollection||[],text:x=>x.result||'',meta:x=>[x.kind,x.date].filter(Boolean).join(' · '),edit:(x,v)=>{x.result=String(v)},del:(c,i)=>{D.gipCollection.splice(i,1)},clear:()=>{D.gipCollection=[]},save:()=>S.set('d',D)},'gyxMystic');

@@ -1,0 +1,35 @@
+/* The approved phone layout, displayed in its own viewport, without a nested site shell. */
+html:root,html:root body.rain-phone-preview{width:100%;height:100%;min-height:0!important;margin:0!important;overflow:hidden!important;background:#eff2f4!important}
+body.rain-phone-preview>.preview-label,body.rain-phone-preview .intro-panel,body.rain-phone-preview .preview-controls,body.rain-phone-preview .device-caption,body.rain-phone-preview>.cat-page-sticker{display:none!important}
+body.rain-phone-preview .studio{height:100dvh!important;min-height:0!important;width:100%;display:flex!important;align-items:center;justify-content:center;gap:0!important;padding:20px!important;overflow:hidden;background:radial-gradient(ellipse at 10% 15%,#cad4dd70,transparent 45%),radial-gradient(ellipse at 85% 80%,#d6dee559,transparent 40%)}
+body.rain-phone-preview .phone-holder{width:auto!important;height:auto!important;flex:none;display:flex;justify-content:center;align-items:center}
+body.rain-phone-preview .device{width:min(390px,calc((100dvh - 40px)*.462))!important;height:min(844px,calc(100dvh - 40px))!important;min-height:0!important;max-height:none!important;max-width:none!important;border:7px solid #3f4958!important;border-radius:47px!important;box-shadow:0 20px 65px #53607225,0 3px 9px #53607227!important;--ink:#5f6e83;--muted:#8593a6;--accent:#78879d;--tile:#f6f8f9ce;--tile-border:#f8fafb;--wall:linear-gradient(150deg,#f0f3f5,#e3e9ed 62%,#e2e8ed)}
+body.rain-phone-preview .phone-screen{height:100%;width:100%;min-height:0;overflow:hidden}
+body.rain-phone-preview #screen{min-height:0}
+body.rain-phone-preview #status,body.rain-phone-preview .home-indicator,body.rain-phone-preview .island{display:none!important}
+body.rain-phone-preview .home{overflow:hidden!important;min-height:0;touch-action:pan-x}
+body.rain-phone-preview .home-scroll{overflow-y:hidden!important;overscroll-behavior-y:none}
+body.rain-phone-preview .home-greeting{display:none!important}
+body.rain-phone-preview .device.cat-theme:not(.dark):not(.custom-wall) .wallpaper{background:linear-gradient(145deg,#f1f4f6,#e8ecf0 60%,#e2e8ed)!important}
+body.rain-phone-preview .device.cat-theme:not(.dark):not(.custom-wall) .wallpaper::after{background-size:70px,58px,36px,24px 24px,24px 24px!important;opacity:.25!important;background-position:right 13px bottom 165px,left 22px bottom 244px,right 40px top 52%,0 0,0 0!important}
+body.rain-phone-preview .cat-theme:not(.dark) .widget,body.rain-phone-preview .cat-theme:not(.dark) .material-widget{background:linear-gradient(140deg,#fafbfbe8,#ebeff2dd)!important;border:1px solid #f9fafb!important;border-radius:22px!important;box-shadow:0 4px 12px #7a899e0c!important;color:#6c7d94!important}
+body.rain-phone-preview .cat-theme :is(.collage-paper,.collage-note,.collage-card){background:#f8fafbeb!important;border-color:#c0cdd7!important;box-shadow:0 3px 10px #808fa320!important}
+body.rain-phone-preview .cat-theme:not(.dark) .widget-collage::after{background:repeating-linear-gradient(90deg,#acbcca59,#acbcca59 3px,#e7ebef75 3px,#e7ebef75 7px)!important}
+body.rain-phone-preview .cat-theme:not(.dark) .app-icon{background:linear-gradient(145deg,#fafbfcf2,#e8edf1be)!important;border-color:#fafbfb!important;border-radius:16px!important;box-shadow:0 2px 7px #74849a10!important}
+body.rain-phone-preview .cat-theme:not(.dark) .app-name{color:#6c7d95!important}
+body.rain-phone-preview .cat-theme:not(.dark) .dock{background:#f7f9fac2!important;border-color:#f9fafb!important;box-shadow:0 6px 15px #7b8a9f0a!important;flex-shrink:0}
+body.rain-phone-preview .cat-theme:not(.dark) .app-badge{background:#a5afbe!important;color:#fafbfb!important}
+body.rain-phone-preview .cat-theme:not(.dark) .page-dots .on{background:#8392a6!important}
+body.rain-phone-preview .cat-theme:not(.dark) .character-home{background:linear-gradient(145deg,#f6f8f9f5,#e6ebeff0)!important}
+body.rain-phone-preview .cat-theme:not(.dark) .character-caption span,body.rain-phone-preview .cat-theme:not(.dark) .character-top{color:#6c7d95!important}
+body.rain-phone-preview .cat-theme:not(.dark) .character-primary{color:#6d7e96!important}
+body.rain-phone-preview .cat-theme:not(.dark) .character-hero{border:0!important;box-shadow:0 6px 23px #6c7d9414!important}
+body.rain-phone-preview .character-title h1{color:#f6f8f9!important;text-shadow:0 2px 8px #14171c35}
+body.rain-phone-preview .character-title :is(p,span){color:#f1f4f6cc!important}
+body.rain-phone-preview .character-index{color:#f1f4f6dc!important}
+body.rain-phone-preview .character-top>span[role=button]{cursor:pointer}
+body.rain-phone-preview .character-top>span[role=button]:focus-visible{outline:1px dashed #8391a5;outline-offset:5px;border-radius:5px}
+body.rain-phone-preview .cat-theme:not(.dark) .sheet{background:#f7f9faf5!important;color:#65758c!important;border-color:#fbfcfc!important}
+body.rain-phone-preview .cat-theme:not(.dark) .control-tile.on{background:#aab7c1!important;color:#525f71!important}
+@media(max-width:600px){body.rain-phone-preview .studio{padding:0!important;background:#f0f3f5!important}body.rain-phone-preview .phone-holder{width:100%!important;height:100%!important}body.rain-phone-preview .device{width:100%!important;height:100%!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.rain-phone-preview .device::before{display:none!important}}
+@media(prefers-reduced-motion:reduce){body.rain-phone-preview *{animation:none!important;transition:none!important}}

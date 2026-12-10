@@ -27,7 +27,7 @@ async function judge(c, force) {
     await S.set('d', D); return n;
 }
 async function tick() { if (!X.on('gyxDual')) return; for (const c of X.chars()) { const s = stOf(c.id), n = msgsOf(c.id).length; if (s.seen == null) { s.seen = n; continue; } if (n - s.seen >= Math.max(6, +D.cfg.every || 20)) await judge(c); } await S.set('d', D); }
-window.gyxDualJudge = async cid => { const c = X.char(cid) || X.cur(); if (!c) return 0; const n = await judge(c, true); window.gyxDualOpen(c.id); return n; };
+window.gyxDualJudge = async cid => { const c = X.char(cid) || X.cur(); if (!c) return 0; const n = await judge(c, true); if(!window.GYInteractionData||window.GYInteractionData.current==='dual')window.gyxDualOpen(c.id); return n; };
 window.gyxDualSet = async (cid, layer, v, ev) => { move(cid, layer, +v, ev || '你手动调的', 'me'); await S.set('d', D); window.gyxDualOpen(cid); };
 window.gyxDualDel = async (cid, id) => { const s = stOf(cid), i = s.log.findIndex(x => x.id === id); if (i >= 0) s.log.splice(i, 1); await S.set('d', D); window.gyxDualOpen(cid); };
 window.gyxDualCfg = (k, v) => { D.cfg[k] = v; S.set('d', D); };
@@ -52,3 +52,6 @@ X.mem({ k: 'gyxDual', ico: '💞', n: '好感两层', d: '心里/面上每一次
 X.css('gyxDualCss', `.du-h{font-weight:700;margin:12px 0 6px;font-size:14px}.du-bar{display:flex;flex-wrap:wrap;gap:4px}.du-bar i{font-style:normal;font-size:12px;padding:5px 9px;border-radius:10px;background:#f2f2f4;cursor:pointer}.du-bar i.on{background:linear-gradient(135deg,#ff8fb1,#c86bff);color:#fff}.du-it{display:flex;flex-direction:column;padding:7px 2px;border-bottom:1px solid #f3f3f3;font-size:13.5px;position:relative}.du-it em{font-style:normal;font-size:12px;color:#888}.du-it i{position:absolute;right:2px;top:8px;font-style:normal;font-size:11px;color:#aaa;cursor:pointer}`);
 X.mini({ id: 'gyxDual', icon: '💞', title: '好感两层', desc: '心里怎么想、面上怎么表现，分开记', cat: '回忆', onOpen: () => window.gyxDualOpen() });
 (async () => { D = Object.assign(D, await S.get('d', {})); D.st = D.st || {}; D.cfg = Object.assign({ every: 20, show: true }, D.cfg || {}); setTimeout(tick, 25000); setInterval(tick, 60000); })();
+
+/* Confirmed interaction page bridge. */
+window.gyxDualNativeOpen=window.gyxDualOpen; window.gyxDualLevels={inner:IN,outer:OUT};

@@ -1,0 +1,50 @@
+{
+  "version": 375,
+  "date": "2026-12-04",
+  "results": [
+    {
+      "width": 1440,
+      "bodyHeight": 532,
+      "scrollHeight": 9442,
+      "inputTop": 933.5,
+      "inputBottom": 981,
+      "rootBottom": 1000,
+      "rootRight": 982.5,
+      "native": "static",
+      "classes": "gsu-help-embedded"
+    },
+    {
+      "width": 390,
+      "bodyHeight": 339,
+      "scrollHeight": 11759,
+      "inputTop": 725.5,
+      "inputBottom": 773,
+      "rootBottom": 788,
+      "rootRight": 390,
+      "native": "static",
+      "classes": "gsu-help-embedded"
+    },
+    {
+      "width": 320,
+      "bodyHeight": 113,
+      "scrollHeight": 13498,
+      "inputTop": 449.5,
+      "inputBottom": 497,
+      "rootBottom": 512,
+      "rootRight": 320,
+      "native": "static",
+      "classes": "gsu-help-embedded"
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "60条长历史消息",
+    "输入框可见",
+    "查看历史时保留位置",
+    "底部跟随新回复",
+    "四个帮助标签",
+    "返回及重复打开",
+    "三个合并功能页",
+    "内嵌开关配置"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "previewOnly": true,
+  "checks": [
+    {
+      "width": 1440,
+      "fullText": true,
+      "inlineThread": true
+    },
+    {
+      "width": 390,
+      "fullText": true,
+      "inlineThread": true
+    },
+    {
+      "width": 320,
+      "fullText": true,
+      "inlineThread": true
+    }
+  ],
+  "interaction": [
+    "动态正文进入详情",
+    "引用跳转原帖",
+    "展开对话",
+    "指定回复对象",
+    "发布回复",
+    "最新排序",
+    "点赞",
+    "返回动态流"
+  ],
+  "errors": []
+}
