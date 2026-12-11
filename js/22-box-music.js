@@ -791,7 +791,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
 
         const bar = `<div class="gym-bar" onclick="gymSeek(event)"><div class="gym-fill" style="width:${pct}%"></div><div class="gym-dot" style="left:${pct}%"></div></div>`;
         const mainBtn = `<button class="gym-b gym-main" onclick="gymToggle()" title="${playing ? '暂停' : '播放'}">${playing ? IC.pause : IC.play}</button>`;
-        const X = `<button class="gym-x" onclick="gymHide()" title="收起">×</button>`;
+        const X = `<button type="button" class="gym-x" onclick="event.stopPropagation();gymHide()" aria-label="收起播放器" title="收起">×</button>`;
         const HD = `<div class="gym-hd"></div>`;
         const bList = `<button class="gym-b" onclick="gymOpenMgr()" title="播放列表">${IC.list}</button>`;
         const bLyr = `<button class="gym-b" onclick="gymToggleLyr()" title="歌词" style="${S.showLyrics ? 'color:#1d9bf0' : ''}">${IC.lyr}</button>`;
@@ -959,6 +959,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
             box.ondblclick = () => gymOpenMgr();
             box.title = (t ? (t.title || '未命名') + ' — ' + (t.artist || '') : '还没有歌') + '（双击打开音乐盒）';
         }
+        if (!box.querySelector('.gym-x')) box.insertAdjacentHTML('beforeend', X);
         if (t && !K.startsWith('capsule')) box.insertAdjacentHTML('beforeend','<button class="gym-music-open" onclick="if(window.gysMusicOpenPlayer)gysMusicOpenPlayer()" title="打开完整播放页" aria-label="打开完整播放页">↗</button>');
         paintLyr();
         paintWith();

@@ -11,8 +11,8 @@ const SRC = path.join(__dirname, '..');      // 谷雨源码目录
 const DST = path.join(__dirname, 'app');     // 打进 exe 的那份
 
 // 要带进桌面版的东西。没列进来的（备份文件、控制台脚本、开发测试、.git 等）一律不打包。
-const FILES = ['index.html', 'style.css'];
-const DIRS = ['js', 'icons', 'media'];   // media：247 后台保活的声音
+const FILES = ['index.html', ...fs.readdirSync(SRC).filter(f => f.endsWith('.css') && !/[^\x00-\x7f]/.test(f)).sort()];
+const DIRS = ['js', 'icons', 'img', 'media'];
 // 有就带上，没有也不影响桌面版跑起来：
 //   pwa-manifest.json —— PWA 用的，index.html 只在 http/https 下才挂它，file:// 下根本不会加载
 //   liquid-glass-cat-theme.css —— 备用主题，index.html 没引用，留着方便你手动换皮
@@ -87,4 +87,6 @@ for (const m of mustExist) {
   }
 }
 const jsCount = fs.readdirSync(path.join(DST, 'js')).filter(f => f.endsWith('.js')).length;
+const referenced = [...html.matchAll(/["'](?:\.\/)?([^"'\s<>?]+\.(?:css|js))(?:\?[^"']*)?["']/g)].map(m=>m[1]).filter(f=>!f.includes(':')&&!f.startsWith('/'));
+for(const f of referenced){if(!fs.existsSync(path.join(DST,f)))throw new Error('打包资源缺失：'+f);}
 console.log(`[同步] 完成：js 模块 ${jsCount} 个`);

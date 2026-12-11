@@ -341,10 +341,19 @@ const GY_APP_DIR = path.join(__dirname, 'app');
 const gyHotDir = () => path.join(app.getPath('userData'), 'hot-www');
 const gyVerOf = f => { try { const m = fs.readFileSync(f, 'utf8').match(/GY_VERSION\s*=\s*(\d+)/); return m ? +m[1] : 0; } catch (e) { return 0; } };
 const GY_HOT = { done: 0, total: 0, busy: false };
+function gyMissingWebFiles(dir) {
+  try {
+    const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+    const refs=[...html.matchAll(/["'](?:\.\/)?([^"'\s<>?]+\.(?:css|js))(?:\?[^"']*)?["']/g)].map(m=>m[1]).filter(p=>!p.includes(':')&&!p.startsWith('/'));
+    return [...new Set(refs)].filter(p=>!fs.existsSync(path.join(dir,p)));
+  } catch(e) { return ['index.html']; }
+}
 function gyHotInstall() {
   const hv = gyVerOf(path.join(gyHotDir(), 'index.html')), bv = gyVerOf(path.join(GY_APP_DIR, 'index.html'));
   logBoot(`热更新：exe 自带 v${bv}，下载的 v${hv || '无'}`);
   if (!hv || hv <= bv) return;
+  const missing=gyMissingWebFiles(gyHotDir());
+  if(missing.length){logBoot('热更新资源不完整，使用安装包自带页面：'+missing.join(', '));return;}
   const base = path.normalize(GY_APP_DIR).toLowerCase() + path.sep;
   gyProtocol.handle('file', req => {
     try {
@@ -449,6 +458,8 @@ ipcMain.handle('gy-hot', async (e, op, a) => {
     const worker = async () => { while (qi < keys.length && !failed) { const k = keys[qi++]; try { await getOne(k); } catch (er) { failed = er; } } };
     await Promise.all(Array.from({ length: 6 }, worker));
     if (failed) throw failed;
+    const missing=gyMissingWebFiles(tmp);
+    if(missing.length)throw new Error('更新包缺少页面资源，已保留原版本：'+missing.join(', '));
     fs.rmSync(gyHotDir(), { recursive: true, force: true });
     fs.renameSync(tmp, gyHotDir());
     logBoot(`热更新：下好了 v${L.ver}（新下载 ${n} 个文件）`);

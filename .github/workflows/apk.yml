@@ -67,7 +67,7 @@ jobs:
           echo "AS=$AS" >> "$GITHUB_ENV"
           # 1) 网页：跟 HBuilderX 项目里那几样一致
           rm -rf "$D/src/main/assets/apps"; W="$D/src/main/assets/apps/$APPID/www"; mkdir -p "$W"
-          cp -r index.html style.css js icons img media "$W/"
+          cp -r index.html *.css js icons img media "$W/"
           cp android-build/www-manifest.json "$W/manifest.json"
           # 2) appid / Key / 包名 / 版本 / 应用名
           python3 android-build/patch.py "$D" "$APPID" "$PKG" "$APPKEY"

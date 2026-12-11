@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['main']
-    paths: ['.github/workflows/pc.yml', '桌面版/main.js', '桌面版/package.json']
+    paths: ['.github/workflows/pc.yml', '桌面版/main.js', '桌面版/package.json', '桌面版/sync.js']
 permissions:
   contents: write
 jobs:
