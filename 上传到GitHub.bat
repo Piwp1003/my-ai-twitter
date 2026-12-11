@@ -107,9 +107,10 @@ echo.
 echo [6/6] Push to origin/main ...
 echo       Syncing remote commits first ...
 powershell -NoProfile -ExecutionPolicy Bypass -File "tools\git_sync_before_push.ps1"
+if "!errorlevel!"=="2" goto NETWORKFAIL
 if errorlevel 1 goto SYNCFAIL
 echo       ^(a GitHub login window may pop up - that is normal^)
-git push -u origin main
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\git_network_command.ps1" -Operation push -TimeoutSeconds 300
 if errorlevel 1 goto PUSHFAIL
 
 echo.
@@ -134,7 +135,7 @@ exit /b 0
 :SYNCFAIL
 echo.
 echo [X] Sync stopped. Read the message above. Nothing was pushed.
-echo     Resolve any conflicts before rerunning this bat.
+echo     This can be a Git state or conflict issue. Follow the specific message above.
 echo.
 pause
 exit /b 1
@@ -161,6 +162,15 @@ echo.
 echo   * "could not read Username" / "terminal prompts disabled"
 echo     Install Git Credential Manager (comes with Git for Windows)
 echo     or run:  git config --global credential.helper manager
+echo.
+pause
+exit /b 1
+
+:NETWORKFAIL
+echo.
+echo [X] Cannot reach GitHub. This is a network issue, not a merge conflict.
+echo     Keep Clash running and turn on its System Proxy, then rerun this bat.
+echo     Local commits are safe. Nothing was merged or pushed.
 echo.
 pause
 exit /b 1

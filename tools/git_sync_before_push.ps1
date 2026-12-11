@@ -3,9 +3,9 @@ param([string]$Remote = 'origin', [string]$Branch = 'main',
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $RepositoryPath
 
-function Fail([string]$Message) {
+function Fail([string]$Message, [int]$Code = 1) {
     Write-Host "[X] $Message" -ForegroundColor Red
-    exit 1
+    exit $Code
 }
 
 $current = & git branch --show-current
@@ -24,8 +24,8 @@ if ($LASTEXITCODE -ne 0) { Fail 'Cannot inspect the working tree.' }
 if ($dirty) { Fail 'There are uncommitted changes. Commit them before syncing.' }
 
 Write-Host "Fetching $Remote/$Branch ..."
-& git -c http.connectTimeout=15 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 fetch $Remote
-if ($LASTEXITCODE -ne 0) { Fail 'Fetch failed. Check your network and GitHub login, then retry. Nothing was merged or pushed.' }
+& (Join-Path $PSScriptRoot 'git_network_command.ps1') -Operation fetch -Remote $Remote -RepositoryPath (Get-Location).Path
+if ($LASTEXITCODE -ne 0) { Fail 'Fetch failed. Check Clash system proxy and GitHub login, then retry. Nothing was merged or pushed.' 2 }
 & git rev-parse --verify "$Remote/$Branch" *> $null
 if ($LASTEXITCODE -ne 0) { Fail "Remote branch $Remote/$Branch does not exist." }
 
