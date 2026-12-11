@@ -26,10 +26,12 @@ for /f "tokens=4 delims= ;" %%V in ('findstr /c:"var GY_VERSION = " index.html')
 echo   version in index.html: !VER!
 echo.
 
-echo [1/6] Clearing stale lock file ...
+echo [1/6] Checking Git lock ...
 if exist ".git\index.lock" (
-  del /f /q ".git\index.lock"
-  echo       removed .git\index.lock
+  echo [X] .git\index.lock exists. Another Git operation may be running.
+  echo     Close Git tools and check that operation before retrying.
+  pause
+  exit /b 1
 ) else (
   echo       none found
 )
@@ -98,6 +100,9 @@ if errorlevel 1 (
 echo.
 
 echo [6/6] Push to origin/main ...
+echo       Syncing remote commits first ...
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\git_sync_before_push.ps1"
+if errorlevel 1 goto SYNCFAIL
 echo       ^(a GitHub login window may pop up - that is normal^)
 git push -u origin main
 if errorlevel 1 goto PUSHFAIL
@@ -121,6 +126,14 @@ pause
 exit /b 0
 
 
+:SYNCFAIL
+echo.
+echo [X] Sync stopped. Read the message above. Nothing was pushed.
+echo     Resolve any conflicts before rerunning this bat.
+echo.
+pause
+exit /b 1
+
 :PUSHFAIL
 echo.
 echo [X] Push failed. Read the git message above, then:
@@ -131,9 +144,8 @@ echo     opens in the browser, then rerun this bat. Nothing is lost.
 echo.
 echo   * "rejected" / "non-fast-forward"
 echo     The remote has commits you do not have locally.
-echo     Run these two lines in this folder, then rerun this bat:
-echo         git pull --rebase origin main
-echo         git push -u origin main
+echo     Rerun this bat to fetch and merge the latest remote commits.
+echo     If a conflict appears, resolve it first. Do not force-push.
 echo.
 echo   * asks for username / password
 echo     GitHub no longer accepts account passwords.
