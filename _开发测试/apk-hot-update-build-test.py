@@ -44,10 +44,21 @@ class BuildChecks(unittest.TestCase):
         with zipfile.ZipFile(file, 'w') as z:
             z.writestr('classes.dex', dex(defined, referenced))
             z.writestr('assets/apps/H5C498173/www/manifest.json', json.dumps({'id': appid, 'version': {'name': '1.63.318'}}))
+            z.writestr('assets/apps/H5C498173/www/index.html', '<link href="./phone-cat.css">')
+            z.writestr('assets/apps/H5C498173/www/phone-cat.css', 'body{}')
         return file
 
     def test_required_classes_are_defined(self):
         self.assertTrue(verify.verify(self.apk(sorted(verify.REQUIRED)))['zip4jDefined'])
+
+    def test_missing_stylesheet_rejected(self):
+        file=self.temp/'missing-css.apk'
+        with zipfile.ZipFile(file,'w') as z:
+            z.writestr('assets/apps/H5C498173/www/index.html', '<script>gyLoad(["./phone-cat.css", "./js/62-phone-mode.js"])</script>')
+            z.writestr('assets/apps/H5C498173/www/js/62-phone-mode.js', '')
+        with zipfile.ZipFile(file) as z:
+            with self.assertRaisesRegex(ValueError,'phone-cat.css'):
+                verify.verify_web_files(z)
 
     def test_reference_is_not_a_definition(self):
         missing = 'Lnet/lingala/zip4j/ZipFile;'

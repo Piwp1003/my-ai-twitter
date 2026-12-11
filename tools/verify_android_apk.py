@@ -1,5 +1,6 @@
 """Inspect DEX class definitions, not mere string references, before shipping an APK."""
 import json
+import re
 import struct
 import sys
 import zipfile
@@ -51,8 +52,21 @@ def verify(file):
         manifest = json.loads(archive.read('assets/apps/H5C498173/www/manifest.json'))
         if manifest.get('id') != 'H5C498173':
             raise ValueError('Unexpected WGT application ID')
+        verify_web_files(archive)
         return {'apk': str(file), 'resourceVersion': manifest['version']['name'],
                 'zip4jDefined': True, 'requiredNativeClassesDefined': True}
+
+
+def verify_web_files(archive):
+    prefix = 'assets/apps/H5C498173/www/'
+    if prefix+'index.html' not in archive.namelist():
+        raise ValueError('APK missing web entry: index.html')
+    html = archive.read(prefix+'index.html').decode('utf-8-sig')
+    required = set(re.findall(r'''["'](?:\./)?([^"'\s<>?]+\.(?:css|js))(?:\?[^"']*)?["']''', html))
+    required = {p for p in required if ':' not in p and not p.startswith('/')}
+    missing = sorted(p for p in required if prefix+p not in archive.namelist())
+    if missing:
+        raise ValueError('APK missing web resources: '+', '.join(missing))
 
 
 if __name__ == '__main__':

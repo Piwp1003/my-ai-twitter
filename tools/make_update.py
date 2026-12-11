@@ -5,7 +5,7 @@
 # 只用 Python 自带的库；文件名都是英文（安卓打包不能有中文文件名）。
 import hashlib, json, os, re, sys, zipfile, time, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = ['index.html', 'style.css']
+FILES = ['index.html'] + sorted(n for n in os.listdir(ROOT) if n.endswith('.css') and n.isascii())
 DIRS = ['js', 'icons', 'img', 'media']
 # 297：没有任何地方在用的旧文件不进更新包（黑白杂志风 220 就删了，图和脚本还留在文件夹里；多出来的图标）——包小 0.8MB 左右
 SKIP = ('img/mag/', 'js/93-phone-mag.js', 'icons/icon-512-1.png')
