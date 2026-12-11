@@ -3159,22 +3159,6 @@ input, select, textarea { font-size: var(--gy-fs); }
 #gyBillPreview dl {display:grid;grid-template-columns:auto 1fr;gap:8px;border-block:1px dashed #879ba6;padding:14px 0}
 #gyBillPreview dd {margin:0;text-align:right}
 
-<<<<<<< HEAD
-=======
-/* 购物推荐卡 */
-.gy-shopping-card {
-    width:min(100%,330px);margin:4px 0 10px;align-self:flex-start;
-    background:var(--gy-bg,#fff);color:inherit;border:1px solid var(--gy-line,#dce8f0);
-    border-radius:14px;padding:14px;overflow-wrap:anywhere
-}
-.gy-shopping-card header,.gy-shopping-card footer {display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gy-shopping-card header,.gy-shopping-card p,.gy-shopping-card small {margin:0;font-size:12px;color:var(--gy-sub,#536471)}
-.gy-shopping-card header strong {color:var(--gy-accent,#147dae);padding:3px 8px;border-radius:12px;background:var(--gy-accent-soft,#eef7fe)}
-.gy-shopping-card h4 {font-size:17px;margin:10px 0 3px}
-.gy-shopping-card footer {justify-content:flex-start;margin-top:11px;flex-wrap:wrap}
-.gy-shopping-card footer a {color:var(--gy-accent,#147dae);border:1px solid var(--gy-line,#dce8f0);padding:6px 10px;border-radius:8px;font-size:12px;text-decoration:none}
-
->>>>>>> origin/main
 .gy-order-card {
     width:min(100%,330px);margin:4px 0 10px;align-self:flex-start;
     background:var(--gy-bg,#fff);color:inherit;border:1px solid var(--gy-line,#dce8f0);border-radius:14px;
@@ -3194,7 +3178,6 @@ input, select, textarea { font-size: var(--gy-fs); }
 .gy-order-fees dd {margin:0;font-variant-numeric:tabular-nums}
 .gy-order-card button {cursor:pointer;font:inherit;font-size:12px;border:1px solid var(--gy-line,#dce8f0);padding:6px 10px;border-radius:8px;color:inherit;background:transparent}
 .gy-order-card button[data-gy-order-action="pay"] {background:#15679d;color:white;border-color:#15679d}
-<<<<<<< HEAD
 /* 购物推荐卡 */
 .gy-shopping-card {
     width:min(100%,330px);margin:4px 0 10px;align-self:flex-start;
@@ -3441,5 +3424,3 @@ body.gy-blue-chat-active #chatContextMenu .context-btn:hover { background:#f2faf
 @media(min-width:901px){body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer{display:block;position:fixed;top:0;bottom:0;left:-340px;width:320px;max-width:85vw;background:#fff;z-index:2100;overflow:auto;transition:left .2s}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer.open{left:0}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer-overlay.open{display:block;position:fixed;inset:0;z-index:2000;background:#18314233}}
 #view-mini-hub > .header-title{display:flex!important;top:0!important;background:#fff!important;border-bottom:1px solid #edf1f4;padding:18px 24px;box-shadow:none}
 @media(max-width:900px){body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-topbar{display:none!important}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .main-content{padding-top:0!important}}
-=======
->>>>>>> origin/main

@@ -21,6 +21,9 @@ if errorlevel 1 (
 )
 
 rem ---- version number from index.html (var GY_VERSION = 227;) ----
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\git_upload_preflight.ps1"
+if errorlevel 1 goto SYNCFAIL
+
 set VER=?
 for /f "tokens=4 delims= ;" %%V in ('findstr /c:"var GY_VERSION = " index.html') do set VER=%%V
 echo   version in index.html: !VER!
@@ -64,6 +67,8 @@ echo.
 echo [4/6] Staging files ...
 git add -A
 if errorlevel 1 goto ADDFAIL
+powershell -NoProfile -ExecutionPolicy Bypass -File "tools\git_upload_preflight.ps1" -Staged
+if errorlevel 1 goto SYNCFAIL
 echo       staged
 echo.
 
