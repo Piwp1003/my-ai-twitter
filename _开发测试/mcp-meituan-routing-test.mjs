@@ -11,6 +11,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     const opened=[];
     const queries=[];
     let text=0,chosen=0,repeat;
+    const picks=[];
     c.gysPh.__N.ok=()=>true;
     c.gysPh.__N.apps=()=>[{pkg:'com.taobao.taobao',label:'手机淘宝'},{pkg:'com.netease.cloudmusic',label:'网易云音乐'}];
     c.gysPh.__N.openApp=pkg=>{opened.push(pkg);return true};
@@ -26,7 +27,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
             if(b.messages?.some(m=>m.content.includes('选一家查看菜单')))return {ok:true,json:async()=>({choices:[{message:{content:'第 2 家'}}]})};
             if(b.messages?.some(m=>m.content.includes('仅输出从 1 开始的序号'))){chosen++;return {ok:true,json:async()=>({choices:[{message:{content:'2'}}]})};}
             if(b.messages?.some(m=>m.content.includes('仅输出一个简短的美团搜索词')))return {ok:true,json:async()=>({choices:[{message:{content:'牛肉面'}}]})};
-            if(b.messages?.some(m=>m.content.includes('从实际店名、菜名中选一份')))return {ok:true,json:async()=>({choices:[{message:{content:'1'}}]})};
+            if(b.messages?.some(m=>m.content.includes('从实际店名、菜名中选一份')))return {ok:true,json:async()=>({choices:[{message:{content:picks.shift()??'1'}}]})};
             if(b.tools)return {ok:false,status:400,json:async()=>({error:{message:'tools not supported'}})};
             text++;
             const calls=text===1?[{tool:'s0__'+tool,args}]:[];
@@ -94,6 +95,34 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         assert.match(note,/好太太粥铺.*页面已关闭/);
         assert.doesNotMatch(note,/尚未确认的步骤/);
         assert.equal(calls,1);
+        const requests=[], ordered=[];
+        c.gyMealWeb.menu=async ({exclude,merchant})=>{
+            requests.push([...exclude]);
+            return [{store:merchant,dish:exclude.length?'皮蛋瘦肉粥套餐':'多人餐',priceCents:2200}];
+        };
+        c.gyOrderCard.orderMeal=async req=>{ordered.push(req);return 'payment_card'};
+        const attempt=async (...values)=>{
+            picks.push(...values);
+            c.globalChats.c.push({sender:'me',text:exact,timestamp:Date.now()+requests.length+5});
+            return c.gyMcpDecide('c',exact,{});
+        };
+        await attempt('0','1');
+        assert.deepEqual(requests,[[],['多人餐']]);
+        assert.equal(ordered.length,1);
+        assert.equal(ordered[0].dish,'皮蛋瘦肉粥套餐');
+        c.plus.nativeUI={actionSheet:(_,cb)=>cb({index:0})};
+        await attempt('0','0');
+        assert.equal(ordered.length,1);
+        c.plus.nativeUI.actionSheet=(_,cb)=>cb({index:2});
+        await attempt('0','0');
+        assert.equal(ordered.length,2);
+        assert.equal(ordered[1].confirmMeal,true);
+        assert.equal(ordered[1].dish,'皮蛋瘦肉粥套餐');
+        c.gyMealPlan.load=()=>({enabled:true,limit:2100,avoid:''});
+        assert.equal((await attempt())[0].mealStatus,'menu_budget');
+        c.gyMealPlan.load=()=>({enabled:true,limit:3000,avoid:'多人餐、瘦肉'});
+        assert.equal((await attempt())[0].mealStatus,'menu_avoid');
+        assert.equal(ordered.length,2);
     }else if(browser==='choose'){
         const sent=[];
         const input={value:''};

@@ -85,6 +85,10 @@ try {
     assert.deepEqual(Array.from(found,m=>m.dish),['皮蛋瘦肉粥套餐']);
     assert.equal(found[0].minimumCents,2000);
     assert.equal(found[0].priceCents,2200);
+    await tab.evaluate(()=>document.querySelector('#list').insertAdjacentHTML('beforeend','<div class="spu_d"><span class="name_d">黑米粥套餐</span><span class="price_x">¥23</span></div>'));
+    const next=await c.window.gyMealWeb.menu({...args,exclude:['皮蛋瘦肉粥套餐']});
+    assert.deepEqual(Array.from(next,m=>m.dish),['黑米粥套餐']);
+    assert.equal(await tab.evaluate(()=>window.added),undefined);
     assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).addressReady,false);
     assert.equal(await tab.evaluate(()=>window.added),1);
     console.log('PASS menu to quote, submit once, verified pending receipt, reopen same cashier; no payment click');

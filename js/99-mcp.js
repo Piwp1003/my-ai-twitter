@@ -585,6 +585,9 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         const mealNote = meal && ({
+                menu_budget:'读到的餐品单价或起送价都超过了预算，没有下单。',
+                menu_avoid:'读到的菜名都含有你设置的忌口，没有下单。',
+                menu_limits:'读到的餐品都超出预算或包含忌口，没有下单。',
                 cart_occupied:'购物车已有商品，我没有修改或提交。',
                 dish_missing:'没能在菜单里唯一匹配这道菜，本轮未加购。',
                 quantity_required:'需要多份起购，我没有自动增加数量。',
@@ -598,7 +601,7 @@
                 menu_unreadable:'进入店铺后没能读到可选菜品，本轮未下单。',
                 store_choice_failed:'没能选定店铺，本轮未下单。',
                 meal_choice_failed:'已读到菜品，但没能识别选餐结果，本轮未下单。',
-                declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前可选的一份餐未达到起送要求，我没凑单，也没提交。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'菜单里没选到符合要求的餐品，本轮未下单。'}[meal.mealStatus] || '');
+                declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前可选的一份餐未达到起送要求，我没凑单，也没提交。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次没选定合适的单份餐，没有下单。'}[meal.mealStatus] || '');
         if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') + mealNote;
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
@@ -915,6 +918,7 @@
                 item.storeNames = result.data.stores.slice(0,5);
                 if (takeoutIntent(userText)?.meal) {
                     item.mealStatus = 'no_dish';
+                    let readBatch;
                     let meals = (result.data.meals || []).filter(m=>item.storeNames.includes(m.store));
                     if (window.gyMealWeb?.menu && result.data.webVisit) {
                         // Search previews can be stale or describe a different size than the menu.
@@ -933,25 +937,67 @@
                             item.selectedStore=stores[index];
                             item.mealStatus='menu_unreadable';
                             try {
-                                meals=await window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
-                                    report:reason=>{item.mealStatus=reason}}) || [];
+                                readBatch=exclude=>window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
+                                    exclude,report:reason=>{item.mealStatus=reason}});
+                                meals=await readBatch([]) || [];
                             } catch(e) {
                                 if(e.gyMcpStopped)throw e;
                                 item.mealStatus='page_closed';
                             }
                         }
                     }
-                    let choice;
-                    if (meals.length) {
-                        item.mealStatus='meal_choice_failed';
-                        try {
-                            const answer = await task.wait(()=>plainChat(api, [
-                                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只输出从1开始的序号。优先选一人份正餐或套餐，priceCents 和 minimumCents 均以分为单位。程序会在提交前按含配送费的实际总价拦截超预算订单，菜单缺价时可先选候选餐。不能确认明确的忌口或规格时输出0。'},
-                                {role:'user',content:JSON.stringify({request:userText,limits,options:meals})}
-                            ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
-                            if (answer.trim()==='0') item.mealStatus='no_dish';
-                            else choice=meals[choiceIndex(answer,meals.map(m=>m.dish))];
-                        } catch(e) { if(e.gyMcpStopped)throw e; }
+                    let choice, pickedByUser=false;
+                    const seen=new Set(), eligible=[];
+                    let overLimit=0, avoided=0;
+                    const avoid=(limits?.avoid||'').split(/[、，,；;\s]+/).filter(Boolean);
+                    for(let batch=0;batch<2 && meals.length;batch++){
+                        task.check();
+                        const options=[];
+                        for(const m of meals){
+                            if(seen.has(m.dish))continue;
+                            seen.add(m.dish);
+                            if(limits && Math.max(m.priceCents||0,m.minimumCents||0)>limits.maxCents){overLimit++;continue;}
+                            if(avoid.some(word=>m.dish.includes(word))){avoided++;continue;}
+                            options.push(m);
+                        }
+                        eligible.push(...options);
+                        item.mealStatus='no_dish';
+                        if(options.length){
+                            try {
+                                const answer=await task.wait(()=>plainChat(api,[
+                                    {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
+                                    {role:'user',content:JSON.stringify({request:userText,query:env.mealQuery,limits,options:options.map((m,i)=>({number:i+1,...m}))})}
+                                ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
+                                choice=options[choiceIndex(answer,options.map(m=>m.dish))];
+                                if(choice)break;
+                                if(answer.trim()!=='0')item.mealStatus='meal_choice_failed';
+                            } catch(e){
+                                if(e.gyMcpStopped)throw e;
+                                item.mealStatus='meal_choice_failed';break;
+                            }
+                        }
+                        if(batch || !readBatch)break;
+                        try {meals=await readBatch([...seen]) || [];}
+                        catch(e){if(e.gyMcpStopped)throw e;item.mealStatus='page_closed';break;}
+                    }
+                    if(!eligible.length && seen.size && item.mealStatus==='no_dish'){
+                        item.mealStatus=overLimit===seen.size?'menu_budget':avoided===seen.size?'menu_avoid':'menu_limits';
+                    }
+                    // A model abstention never authorizes a random order. A manual pick also needs a final quote confirmation.
+                    if(!choice && eligible.length && readBatch && !task.mealPlan && !avoid.length &&
+                        ['no_dish','meal_choice_failed'].includes(item.mealStatus) &&
+                        /^(?:请)?(?:你)?(?:帮我|给我|替我)点(?:个|一份|份)?外卖(?:[，, ]*(?:你决定吃什么|你选|随便|你自己选))?[。！!]*$/.test(userText) &&
+                        typeof window.plus?.nativeUI?.actionSheet==='function'){
+                        task.check();
+                        const candidates=eligible.slice(-6);
+                        const index=await task.wait(()=>new Promise(resolve=>window.plus.nativeUI.actionSheet({
+                            title:'没有选定餐品。你可以选一份，核价后再确认提交',cancel:'取消',
+                            buttons:candidates.map(m=>({title:m.dish+(m.priceCents?' · ¥'+(m.priceCents/100).toFixed(2):' · 待核价')}))
+                        },e=>resolve(e.index-1))),'等待选择餐品',60000);
+                        task.check();
+                        choice=candidates[index];
+                        pickedByUser=!!choice;
+                        if(!choice)item.mealStatus='declined';
                     }
                     if (choice) {
                         item.selectedStore=choice.store; item.meal=choice.dish;
@@ -959,11 +1005,11 @@
                         try {
                             item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
                                 id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
-                                instruction:userText,confirmMeal:followup,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                                instruction:userText,confirmMeal:followup || pickedByUser,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
-                    if (['dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
+                    if (['menu_budget','menu_avoid','menu_limits','no_dish','meal_choice_failed','dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
                         task.check();
                         window.gyShoppingCard?.continueMeal?.(result.data.webVisit,sessionId);
                     }

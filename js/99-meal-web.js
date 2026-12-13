@@ -92,15 +92,18 @@
             if(action==='menu'){
                 const list=rows();
                 if(!list.length)return null;
-                const choices=[], seen=new Set();
+                const choices=[], seen=new Set(args.exclude || []), counts=new Map();
+                for(const [,name] of list)counts.set(name,(counts.get(name)||0)+1);
                 for(const [row,name] of list){
-                    if(seen.has(name)||multiple(row))continue;
+                    if(seen.has(name)||multiple(row)||counts.get(name)!==1)continue;
                     const price=unitPrice(row);
                     if(minimum && price && price<minimum)continue;
                     seen.add(name);
                     choices.push({name,price});
                 }
-                choices.sort((a,b)=>Number(!!b.price)-Number(!!a.price));
+                const rank=({name,price})=>(/套餐|一人食|单人餐|盖饭|炒饭|汤面|粥$/.test(name)?4:0)
+                    +(price?2:0)-(/多人|双人|家庭|餐具|打包盒|加料|加购/.test(name)?8:0);
+                choices.sort((a,b)=>rank(b)-rank(a));
                 const options=choices.slice(0,10);
                 return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),minimum};
             }
@@ -227,12 +230,18 @@
             });
         }
         let menuBinding;
-        readMenu=async ({webVisit,merchant,query,check,report=()=>{}})=>{
+        readMenu=async ({webVisit,merchant,query,check,exclude=[],report=()=>{}})=>{
             const page=browser.current(webVisit);if(!page){report('page_closed');return [];}
             const guard=()=>{check();if(browser.current(webVisit)!==page)throw Error('网页已切换');};
-            menuBinding=null;
-            const args={merchant,query};
-            await call(page,'enter',args,guard);
+            const args={merchant,query,exclude};
+            if(exclude.length){
+                if(menuBinding?.page!==page || menuBinding.merchant!==merchant || menuBinding.webVisit!==webVisit){
+                    report('page_closed');return [];
+                }
+            } else {
+                menuBinding=null;
+                await call(page,'enter',args,guard);
+            }
             let menu=await waitFor(page,'menu',args,guard);
             // Lazy menus can start with a whole screen of discounted sides.
             for(let step=0;step<5 && menu?.dishes?.length===0;step++){
@@ -245,7 +254,7 @@
                 report(state?.reason || 'menu_unreadable');
                 return [];
             }
-            if(!menu.dishes.length){report(menu.minimum?'below_minimum':'quantity_required');return [];}
+            if(!menu.dishes.length){if(exclude.length)return [];report(menu.minimum?'below_minimum':'quantity_required');return [];}
             menuBinding={page,merchant,webVisit};
             return menu.dishes.slice(0,10).map((dish,i)=>({store:merchant,dish,priceCents:menu.prices?.[i],minimumCents:menu.minimum}))
                 .filter(({dish})=>typeof dish==='string' && dish.trim() && dish.length<=60 && !/[<>\x00-\x1f]/.test(dish));
