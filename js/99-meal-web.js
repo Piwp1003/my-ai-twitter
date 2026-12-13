@@ -135,6 +135,34 @@
                 if(price)return money('¥'+price.innerText.replace(/[¥￥\s]/g,''));
                 return money(row.innerText.match(/(?:^|\n)\s*([¥￥]\s*\d+(?:\.\d{1,2})?)(?![\d.])/)?.[1]);
             };
+            // Only accept one explicit action in this dish. A nested icon and its
+            // button are one control. Never infer a tap from the row coordinates.
+            const control=row=>{
+                const hits=[];
+                for(const el of row.querySelectorAll('button,span,div,i,b,a,img,[role="button"],[aria-label],[class],svg,use')){
+                    const label=(el.innerText||el.textContent||'').trim();
+                    if(label && !/^(?:[+＋]|加购|加入购物车|添加到购物车|选规格|选择规格)$/.test(label))continue;
+                    const hint=el.getAttribute('aria-label')||el.getAttribute('title')||el.getAttribute('alt')||'';
+                    const spec=/^(?:选规格|选择规格)$/.test(label||hint);
+                    if(!spec && !/^(?:[+＋]|加购|加入购物车|添加到购物车|增加|增加数量|添加商品)$/.test(label||hint)){
+                        if(hint)continue;
+                        const icon=el.getAttribute('class')||'';
+                        const ref=el.localName==='use' && (el.getAttribute('href')||el.getAttribute('xlink:href'));
+                        if(!/(?:^|[\s_-])(?:icon[-_]?|cart[-_]?|sku|spu|food|goods)?(?:plus|add)(?:[-_]?(?:to[-_]?cart|cart|btn|button|icon|food|goods))?(?:[\s_-]|$)/i.test(icon) &&
+                           !(ref && /^#(?:icon[-_])?(?:plus|add|addcart)$/i.test(ref)))continue;
+                    }
+                    if(el instanceof SVGElement && !visible(el.closest('svg')))continue;
+                    const btn=el instanceof SVGElement ? el.closest('svg')?.parentElement : el;
+                    if(btn!==el && btn?.innerText?.trim() && !/^[+＋]$/.test(btn.innerText.trim()))continue;
+                    if(!btn || btn===row || !row.contains(btn) || !visible(btn) || typeof btn.click!=='function' ||
+                       btn.closest('[disabled],[aria-disabled="true"],[inert],[class*="disabled" i],a[href]'))continue;
+                    hits.push({btn,spec});
+                }
+                const unique=hits.filter(({btn},i)=>hits.findIndex(h=>h.btn===btn)===i &&
+                    !hits.some(h=>h.btn!==btn && btn.contains(h.btn)));
+                if(unique.length!==1)return null;
+                return hits.find(h=>h.spec && h.btn.contains(unique[0].btn)) || unique[0];
+            };
             const multiple=row=>Number(row.innerText.match(/(\d+)\s*份起购/)?.[1]||1)>1;
             if(action==='moreMenu'){
                 const first=rows()[0]?.[0];
@@ -162,8 +190,13 @@
                     if(seen.has(name)||multiple(row)||counts.get(name)!==1)continue;
                     const price=unitPrice(row);
                     const rejected=excludeMeal(name,price,minimum,row.innerText);
+                    const target=control(row);
+                    if(!target){
+                        if(!reason || reason==='not_meal')reason='add_missing';
+                        continue;
+                    }
                     if(rejected){
-                        if(rejected==='below_minimum' && short.length<40)short.push([name,price,!!single(row,'选规格')]);
+                        if(rejected==='below_minimum' && short.length<40)short.push([name,price,target.spec]);
                         if(!reason || rejected==='below_minimum')reason=rejected;
                         continue;
                     }
@@ -190,7 +223,7 @@
                         const matched=list.filter(([,name])=>name===part.name);
                         if(matched.length!==1)return {reason:'pair_changed'};
                         const el=matched[0][0];
-                        if(unitPrice(el)!==part.price || multiple(el) || (part!==args.parts[0] && single(el,'选规格')) ||
+                        if(unitPrice(el)!==part.price || multiple(el) || (!args.side && !control(el)) || (part!==args.parts[0] && control(el)?.spec) ||
                             excludeMeal(part.name,part.price,null,el.innerText))return {reason:'pair_changed'};
                     }
                     if(!args.side && minimum!==args.minimum)return {reason:'pair_changed'};
@@ -202,12 +235,9 @@
                 if(rejected)return rejected==='below_minimum'?{minimumMet:false}:{reason:rejected};
                 if(multiple(row))return {reason:'quantity_required'};
                 row.scrollIntoView({block:'center',behavior:'instant'});
-                const icons=[...row.querySelectorAll('[aria-label="加购"],[aria-label="添加到购物车"],[aria-label="增加"],[aria-label="增加数量"],[class*="addCart_" i],[class*="addBtn_" i],[class*="plusBtn_" i],[class*="addIcon_" i],[class*="plusIcon_" i],[class*="addToCart_" i],[class^="plus_"],[class^="add_"]')]
-                    .filter(el=>visible(el)&&typeof el.click==='function'&&/^[+＋]?$/.test(el.innerText.trim()));
-                const targets=icons.filter(el=>!icons.some(other=>other!==el&&el.contains(other)));
-                const btn=single(row,'选规格') || single(row,'+') || single(row,'＋') || (targets.length===1 && targets[0]);
-                if(!btn || btn.closest('[disabled],[aria-disabled="true"]'))return {reason:'add_missing'};
-                const spec=btn.innerText.trim()==='选规格';btn.click();return {spec};
+                const target=control(row);
+                if(!target)return {reason:'add_missing'};
+                target.btn.click();return {spec:target.spec};
             }
             if(action==='specReady')return single(document.body,'加入购物车')?{ready:true}:null;
             if(action==='spec'){
@@ -352,6 +382,10 @@
                 await call(page,'enter',args,guard);
             }
             let menu=await waitFor(page,'menu',args,guard);
+            if(menu?.reason==='add_missing' && !menu.dishes.length && !menu.short.length){
+                await delay(400);
+                menu=await waitFor(page,'menu',args,guard);
+            }
             // Lazy menus can start with a whole screen of discounted sides.
             for(let step=0;step<5 && menu?.dishes?.length===0 && !pairs(menu,limits,exclude).length;step++){
                 if(!(await call(page,'moreMenu',args,guard))?.moved)break;
@@ -389,7 +423,12 @@
                     a.minimum=combo.minimumCents;
                     a.dish=a.parts[0].name;
                 }
-                const item=await call(page,'item',a,guard);
+                // Recheck only an explicit no-click result after scroll/lazy render.
+                let item=await call(page,'item',a,guard);
+                if(item?.reason==='add_missing'){
+                    await delay(350);
+                    item=await call(page,'item',a,guard);
+                }
                 if(item?.reason)return item;
                 if(!item)return {reason:'add_unverified'};
                 if(item.spec){

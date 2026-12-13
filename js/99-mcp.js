@@ -594,7 +594,7 @@
                 cart_occupied:'购物车已有商品，我没有修改或提交。',
                 dish_missing:'没能在菜单里唯一匹配这道菜，本轮未加购。',
                 quantity_required:'需要多份起购，我没有自动增加数量。',
-                add_missing:'没找到这份餐的加购按钮，本轮未下单。',
+                add_missing:'没能确认可用的加购按钮，本轮未下单。',
                 add_unverified:'没能确认加购数量，请检查购物车，避免重复添加。',
                 spec_required:'需要你在美团确认规格，本轮未下单。',
                 checkout_unverified:'没有核对到完整的结算明细，请检查地址、费用与支付方式。本轮未下单。',
@@ -949,7 +949,7 @@
                                     if(item.mealStatus==='switch_blocked')break;
                                     item.selectedStore=merchant;
                                     // Only a read-only, verified menu miss can trigger a switch. Never retry an order.
-                                    if(meals.length || !['below_minimum','not_meal','quantity_required'].includes(item.mealStatus))break;
+                                    if(meals.length || !['below_minimum','not_meal','quantity_required','add_missing'].includes(item.mealStatus))break;
                                     previous=merchant;
                                 }
                             } catch(e) {

@@ -104,9 +104,29 @@ try {
     await tab.evaluate(()=>document.querySelector('.spu_c .price_x').textContent='¥0');
     assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).reason,'not_meal');
     await tab.evaluate(()=>document.querySelector('.spu_c .price_x').textContent='¥22');
-    await tab.evaluate(()=>document.querySelector('#list').insertAdjacentHTML('beforeend','<div class="spu_d"><span class="name_d">黑米粥套餐</span><span class="price_x">¥23</span></div>'));
+    await tab.evaluate(()=>document.querySelector('#list').insertAdjacentHTML('beforeend','<div class="spu_d"><span class="name_d">黑米粥套餐</span><span class="price_x">¥23</span><button>+</button></div>'));
+    await tab.evaluate(()=>{
+        const list=document.querySelector('#list');
+        for(const [dish,html] of [['无按钮套餐',''],['禁用套餐','<button disabled>+</button>'],['重复套餐','<button>+</button><button>+</button>'],['荠菜鲜肉大馄饨','<button class="counter icon-add"><svg><use href="#icon-add"/></svg></button>'],['鸡汤馄饨','<button>选择规格</button>']]){
+            list.insertAdjacentHTML('beforeend','<div class="spu_case"><span class="name_a">'+dish+'</span><span class="price_x">¥21</span>'+html+'</div>');
+        }
+    });
     const next=await c.window.gyMealWeb.menu({...args,exclude:['皮蛋瘦肉粥套餐']});
-    assert.deepEqual(Array.from(next,m=>m.dish),['黑米粥套餐']);
+    assert.deepEqual(Array.from(next,m=>m.dish),['黑米粥套餐','荠菜鲜肉大馄饨','鸡汤馄饨']);
+    assert.equal((await adapter.quoteMeal({...args,dish:'重复套餐'})).reason,'add_missing');
+    await tab.evaluate(()=>{
+        const icon=document.querySelector('.icon-add');
+        icon.onclick=()=>{
+            window.wonton=(window.wonton||0)+1;
+            document.body.insertAdjacentHTML('beforeend','<div id="mockCart"><span class="cartCornerMark_x">1</span><button>去结算</button></div>');
+            document.querySelector('#mockCart button').onclick=()=>{
+                document.body.insertAdjacentHTML('beforeend','<div id="mockQuote"><div>提交订单</div><div>美团配送</div><div>新增收货地址</div></div>');
+            };
+        };
+    });
+    assert.equal((await adapter.quoteMeal({...args,dish:'荠菜鲜肉大馄饨'})).addressReady,false);
+    assert.equal(await tab.evaluate(()=>window.wonton),1);
+    await tab.evaluate(()=>document.querySelectorAll('#mockCart,#mockQuote').forEach(el=>el.remove()));
     assert.equal(await tab.evaluate(()=>window.added),undefined);
     assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).addressReady,false);
     assert.equal(await tab.evaluate(()=>window.added),1);
@@ -116,7 +136,7 @@ try {
             document.body.innerHTML='<div class="shopCard_demo"><div class="nameLine_demo"><span class="name_demo">第二粥铺</span></div></div>';
             document.querySelector('.name_demo').onclick=()=>{
                 history.pushState({},'', '/waimai/mindex/menu');
-                document.body.innerHTML='<h1>第二粥铺</h1><div class="spu_demo"><span class="name_demo">单人粥套餐</span><div class="price_x">¥21</div></div><div>¥20起送</div>';
+                document.body.innerHTML='<h1>第二粥铺</h1><div class="spu_demo"><span class="name_demo">单人粥套餐</span><div class="price_x">¥21</div><button>+</button></div><div>¥20起送</div>';
             };
         }
         window.onpopstate=results;
