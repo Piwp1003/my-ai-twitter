@@ -84,7 +84,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         await schedule('c','2026-12-15',p,()=>allowed);
         assert.equal(allowed,false);
         assert.equal(calls,1);
-        c.gyShoppingCard.searchTakeout=async()=>({ok:true,pageShown:true,stores:['良品粥铺','好太太粥铺','三米粥铺'],webVisit:7});
+        c.gyShoppingCard.searchTakeout=async()=>({ok:true,pageShown:true,stores:['良品粥铺','好太太粥铺','三米粥铺'],meals:[{store:'三米粥铺',dish:'招牌皮蛋瘦肉粥'}],webVisit:7});
         c.gyMealWeb={menu:async req=>{req.report('page_closed');return []}};
         const probe={};
         const exact='帮我点个外卖，你决定吃什么';

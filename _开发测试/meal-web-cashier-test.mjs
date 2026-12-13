@@ -65,5 +65,27 @@ try {
     let diagnostic;
     await c.window.gyMealWeb.menu({webVisit:9,merchant:'好太太粥铺',query:'粥',check(){},report:r=>diagnostic=r});
     assert.equal(diagnostic,'page_closed');
+    await tab.evaluate(()=>{
+        document.body.innerHTML='<h1>三米粥铺（平煤总医院店）</h1><div style="height:200px;overflow:auto" id="list"><div class="spu_a" style="height:300px"><div class="name_a">韭菜盒子</div><span class="price_x">¥2.5</span><s>¥5.8</s><button>+</button></div><div class="spu_b"><span class="name_a">小Q肠</span><div>5份起购</div></div></div><div>¥20起送</div>';
+        const list=document.querySelector('#list');
+        list.onscroll=()=>{
+            list.onscroll=null;
+            list.insertAdjacentHTML('beforeend','<div class="spu_c"><span class="name_c">皮蛋瘦肉粥套餐</span><span class="price_x">¥22</span><div class="addBtn_foo"><i class="plusIcon_x"></i></div></div>');
+            list.querySelector('.addBtn_foo').onclick=()=>{
+                window.added=(window.added||0)+1;
+                document.body.insertAdjacentHTML('beforeend','<span class="cartCornerMark_x">1</span><button id="pay">去结算</button>');
+                document.querySelector('#pay').onclick=()=>{
+                    document.body.innerHTML='<div>提交订单</div><div>美团配送</div><div>三米粥铺（平煤总医院店）</div><div>新增收货地址</div>';
+                };
+            };
+        };
+    });
+    const args={...req,merchant:'三米粥铺（平煤总医院店）',query:'粥'};
+    const found=await c.window.gyMealWeb.menu(args);
+    assert.deepEqual(Array.from(found,m=>m.dish),['皮蛋瘦肉粥套餐']);
+    assert.equal(found[0].minimumCents,2000);
+    assert.equal(found[0].priceCents,2200);
+    assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).addressReady,false);
+    assert.equal(await tab.evaluate(()=>window.added),1);
     console.log('PASS menu to quote, submit once, verified pending receipt, reopen same cashier; no payment click');
 } finally {await browser.close();}

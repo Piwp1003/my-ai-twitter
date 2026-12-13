@@ -192,6 +192,6 @@ try {
         await gyOrderCard.orderMeal({...request,id:'meal-second'}).catch(()=>{});
         return {offline,missingAddress,tooSmall,doubleDiscount,status,creates};
     });
-    assert.deepEqual(mealResult,{offline:'quote_unverified',missingAddress:'address_required',tooSmall:'below_minimum',doubleDiscount:'quote_unverified',status:'payment_card',creates:1});
+    assert.deepEqual(mealResult,{offline:'page_closed',missingAddress:'address_required',tooSmall:'below_minimum',doubleDiscount:'quote_unverified',status:'payment_card',creates:1});
 } finally {await browser.close()}
 console.log('PASS chat order card, order safeguards, paid receipt matching and CSV reconciliation');

@@ -53,7 +53,7 @@
             if(hits.length!==1)return null;
             hits[0].click();return {clicked:true};
         }
-        if(['menu','item','spec','cartReady','cart'].includes(action)){
+        if(['menu','moreMenu','item','spec','cartReady','cart'].includes(action)){
             const menuRoute=/\/(?:menu|shop|restaurant|store)(?:\/|$)/i.test(location.pathname);
             if(!menuRoute || !exact(document.body,args.merchant).length)return null;
             // Resolve the same dish row for reading and adding. Nested wrappers are common.
@@ -68,19 +68,54 @@
                 }
                 return [...found];
             };
+            const minimum=money(yen.match(/([¥￥]\s*\d+(?:\.\d{1,2})?)\s*起送/)?.[1]);
+            const unitPrice=row=>{
+                // Read the current price, not the crossed-out list price or a number in the name.
+                const price=[...row.querySelectorAll('[class*="price" i]')].find(el=>visible(el) &&
+                    !/origin|original|oldprice|market|strike/i.test(el.className) &&
+                    !el.closest('del,s') && !getComputedStyle(el).textDecorationLine.includes('line-through') &&
+                    /^[¥￥]?\s*\d+(?:\.\d{1,2})?$/.test(el.innerText.trim()));
+                if(price)return money('¥'+price.innerText.replace(/[¥￥\s]/g,''));
+                return money(row.innerText.match(/(?:^|\n)\s*([¥￥]\s*\d+(?:\.\d{1,2})?)(?![\d.])/)?.[1]);
+            };
+            const multiple=row=>Number(row.innerText.match(/(\d+)\s*份起购/)?.[1]||1)>1;
+            if(action==='moreMenu'){
+                const first=rows()[0]?.[0];
+                for(let list=first?.parentElement;list;list=list.parentElement){
+                    if(!/auto|scroll/.test(getComputedStyle(list).overflowY) || list.clientHeight<120 ||
+                       list.scrollHeight<=list.clientHeight+list.scrollTop+2)continue;
+                    list.scrollTop+=Math.max(120,Math.floor(list.clientHeight*.8));
+                    return {moved:true};
+                }
+                return {moved:false};
+            }
             if(action==='menu'){
-                const dishes=[...new Set(rows().map(([,name])=>name))].slice(0,8);
-                return dishes.length?{dishes}:null;
+                const list=rows();
+                if(!list.length)return null;
+                const choices=[], seen=new Set();
+                for(const [row,name] of list){
+                    if(seen.has(name)||multiple(row))continue;
+                    const price=unitPrice(row);
+                    if(minimum && price && price<minimum)continue;
+                    seen.add(name);
+                    choices.push({name,price});
+                }
+                choices.sort((a,b)=>Number(!!b.price)-Number(!!a.price));
+                const options=choices.slice(0,10);
+                return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),minimum};
             }
             if(action==='item'){
-                if(single(document.body,'去结算'))return null;
-                if(document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim().match(/[1-9]/))return null;
+                if(single(document.body,'去结算') || document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim().match(/[1-9]/))return {reason:'cart_occupied'};
                 const matches=rows().filter(([,name])=>name===args.dish);
-                if(matches.length!==1)return null;
+                if(matches.length!==1)return {reason:'dish_missing'};
                 const row=matches[0][0];
-                const icons=[...row.querySelectorAll('[aria-label="加购"],[aria-label="添加到购物车"],[aria-label="增加"]')].filter(visible);
-                const btn=single(row,'选规格') || single(row,'+') || single(row,'＋') || (icons.length===1 && icons[0]);
-                if(!btn || btn.closest('[disabled],[aria-disabled="true"]'))return null;
+                if(multiple(row))return {reason:'quantity_required'};
+                row.scrollIntoView({block:'center',behavior:'instant'});
+                const icons=[...row.querySelectorAll('[aria-label="加购"],[aria-label="添加到购物车"],[aria-label="增加"],[aria-label="增加数量"],[class*="addCart_" i],[class*="addBtn_" i],[class*="plusBtn_" i],[class*="addIcon_" i],[class*="plusIcon_" i],[class*="addToCart_" i],[class^="plus_"],[class^="add_"]')]
+                    .filter(el=>visible(el)&&typeof el.click==='function'&&/^[+＋]?$/.test(el.innerText.trim()));
+                const targets=icons.filter(el=>!icons.some(other=>other!==el&&el.contains(other)));
+                const btn=single(row,'选规格') || single(row,'+') || single(row,'＋') || (targets.length===1 && targets[0]);
+                if(!btn || btn.closest('[disabled],[aria-disabled="true"]'))return {reason:'add_missing'};
                 const spec=btn.innerText.trim()==='选规格';btn.click();return {spec};
             }
             if(action==='spec'){
@@ -95,7 +130,7 @@
             }
             const count=document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim();
             if(count!=='1')return null;
-            if(!single(document.body,'去结算'))return /[¥￥]\s*\d+(?:\.\d+)?\s*起送/.test(yen)?{minimumMet:false}:null;
+            if(!single(document.body,'去结算'))return minimum || /还差\s*[¥￥]?\s*\d+.*起送/.test(yen)?{minimumMet:false}:null;
             if(action==='cartReady')return {minimumMet:true};
             single(document.body,'去结算').click();return {minimumMet:true};
         }
@@ -198,36 +233,47 @@
             menuBinding=null;
             const args={merchant,query};
             await call(page,'enter',args,guard);
-            const menu=await waitFor(page,'menu',args,guard);
+            let menu=await waitFor(page,'menu',args,guard);
+            // Lazy menus can start with a whole screen of discounted sides.
+            for(let step=0;step<5 && menu?.dishes?.length===0;step++){
+                if(!(await call(page,'moreMenu',args,guard))?.moved)break;
+                await delay(450);
+                menu=await waitFor(page,'menu',args,guard);
+            }
             if(!Array.isArray(menu?.dishes)){
                 const state=await call(page,'menuState',args,guard);
                 report(state?.reason || 'menu_unreadable');
                 return [];
             }
+            if(!menu.dishes.length){report(menu.minimum?'below_minimum':'quantity_required');return [];}
             menuBinding={page,merchant,webVisit};
-            return menu.dishes.filter(d=>typeof d==='string' && d.trim() && d.length<=60 && !/[<>\x00-\x1f]/.test(d)).slice(0,8).map(dish=>({store:merchant,dish}));
+            return menu.dishes.slice(0,10).map((dish,i)=>({store:merchant,dish,priceCents:menu.prices?.[i],minimumCents:menu.minimum}))
+                .filter(({dish})=>typeof dish==='string' && dish.trim() && dish.length<=60 && !/[<>\x00-\x1f]/.test(dish));
         };
         cards.register('美团外卖',{
             async quoteMeal(request){
                 const {webVisit,merchant,dish,query,instruction,check}=request,page=browser.current(webVisit);
                 // The initial slice supports one default serving, with no unresolved user constraints.
-                if(!page || !/^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:一份|个|份|一下)?(?:美团)?外卖(?:[，,。！!\s]*(?:你决定吃什么|你选|你自己选|随便|你决定|你看着点|点完发我付款卡片?|我来付款|吧))*[。！!\s]*$/.test(instruction))return null;
+                if(!page)return {reason:'page_closed'};
+                if(!/^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:一份|个|份|一下)?(?:美团)?外卖(?:[，,。！!\s]*(?:你决定吃什么|你选|你自己选|随便|你决定|你看着点|点完发我付款卡片?|我来付款|吧))*[。！!\s]*$/.test(instruction))return null;
                 const guard=()=>{check();if(browser.current(webVisit)!==page)throw Error('网页已切换');};
                 const a={merchant,dish,query};
                 if(menuBinding?.page!==page || menuBinding.merchant!==merchant || menuBinding.webVisit!==webVisit){
                     await call(page,'enter',a,guard);
-                    if(!await waitFor(page,'menu',a,guard))return null;
+                    if(!await waitFor(page,'menu',a,guard))return {reason:'menu_unreadable'};
                 }
-                const item=await call(page,'item',a,guard);if(!item)return null;
+                const item=await call(page,'item',a,guard);
+                if(item?.reason)return item;
+                if(!item)return {reason:'add_unverified'};
                 if(item.spec){
                     const selection=await call(page,'spec',a,guard);
-                    if(!selection?.specs)return null;
+                    if(!selection?.specs)return {reason:'spec_required'};
                     a.specs=selection.specs;
                 }
-                const ready=await waitFor(page,'cartReady',a,guard);if(!ready?.minimumMet)return ready;
-                const cart=await call(page,'cart',a,guard);if(!cart?.minimumMet)return cart;
+                const ready=await waitFor(page,'cartReady',a,guard);if(!ready?.minimumMet)return ready || {reason:'add_unverified'};
+                const cart=await call(page,'cart',a,guard);if(cart?.minimumMet===false)return cart;
                 const q=await waitFor(page,'quote',a,guard);
-                if(!q?.addressReady)return q;
+                if(!q?.addressReady)return q || {reason:'checkout_unverified'};
                 const quoteId='web-'+Date.now().toString(36)+'-'+(++seq);
                 quotes.set(quoteId,{page,guard,attempted:false,specs:a.specs});
                 return {...q,merchant,dish,quantity:1,manualPayment:true,matchesRequest:true,quoteId,expiresAt:Date.now()+30000};

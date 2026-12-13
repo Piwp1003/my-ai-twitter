@@ -61,5 +61,16 @@ try {
     await app.evaluate(()=>testWeb.onClose());
     assert.equal(await card.getByText('去付款').count(),0);
     assert.match(await card.innerText(),/已付款/);
+    await web.evaluate(()=>{
+        document.body.innerHTML='<div>支付订单</div><div>交易剩余时间12:10</div><div>¥22.00</div><div>三米粥铺 -123456780001</div><button>确认交易</button>';
+        document.querySelector('button').onclick=()=>window.paid=true;
+    });
+    await app.evaluate(()=>{
+        gyShoppingCard.openTakeout('粥');
+        if(gyShoppingCard.continueMeal(-1,'meal-test'))throw Error('stale page');
+        if(!gyShoppingCard.continueMeal(1,'meal-test'))throw Error('handoff failed');
+    });
+    await app.waitForFunction(()=>globalChats['meal-test'].filter(m=>m.type==='realOrder').length===2);
+    assert.equal(await web.evaluate(()=>!!window.paid),false);
     console.log('PASS PDD manual checkout, automatic chat card, duplicate suppression, amount change and no payment click');
 } finally {await browser.close()}
