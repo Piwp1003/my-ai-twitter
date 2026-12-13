@@ -1,7 +1,19 @@
 // The page-side function is serialized into an isolated WebView. No native bridge or account data is exposed.
 (() => {
     'use strict';
-    function inspect(action, args) {
+    // Shared by the host and the serialized WebView reader. A missing price is not zero.
+    function exclusion(dish, price, minimum, details='') {
+        const name=String(dish||'').normalize('NFKC').replace(/\s+/g,'');
+        const tags=String(details).normalize('NFKC').split(/\n/).map(t=>t.trim());
+        const bundle=/套餐|一人食|单人餐|组合餐/.test(name);
+        const bonus=/免费(?:赠|送|领|得|品尝)|赠品|赠送专用|随单赠|买赠专用|白送|多点不送|不可单点|不单卖|凑单(?:品|专用)|(?:^|[^\d.])(?:0(?:\.0+)?|零)元(?:购|送|领|赠|尝|专享|$)/;
+        if(price===0 || tags.some(t=>/^(?:免费|赠品|赠送|随单赠|不可单点|不单卖|仅限加购|凑单专用)$/.test(t)) ||
+            (bonus.test(name) && (!bundle || /^[「【(]?(?:免费|赠品|随单赠|0元)/.test(name))))return 'not_meal';
+        if(!bundle && /餐具|打包盒|打包袋|补差价|单点不送|加料区|加购专享|小料包|调料包|^(?:香酥|现炸)?油条(?:\d+根)?$/.test(name))return 'not_meal';
+        if(price!=null && minimum!=null && price<minimum)return 'below_minimum';
+        return '';
+    }
+    function inspect(action, args, excludeMeal) {
         const food = location.origin === 'https://h5.waimai.meituan.com';
         const cashier = food || ['https://pay.meituan.com','https://mpay.meituan.com','https://wallet.meituan.com'].includes(location.origin);
         if (!cashier || (!food && action !== 'receipt')) return null;
@@ -92,12 +104,17 @@
             if(action==='menu'){
                 const list=rows();
                 if(!list.length)return null;
+                let reason='';
                 const choices=[], seen=new Set(args.exclude || []), counts=new Map();
                 for(const [,name] of list)counts.set(name,(counts.get(name)||0)+1);
                 for(const [row,name] of list){
                     if(seen.has(name)||multiple(row)||counts.get(name)!==1)continue;
                     const price=unitPrice(row);
-                    if(minimum && price && price<minimum)continue;
+                    const rejected=excludeMeal(name,price,minimum,row.innerText);
+                    if(rejected){
+                        if(!reason || rejected==='below_minimum')reason=rejected;
+                        continue;
+                    }
                     seen.add(name);
                     choices.push({name,price});
                 }
@@ -105,13 +122,15 @@
                     +(price?2:0)-(/多人|双人|家庭|餐具|打包盒|加料|加购/.test(name)?8:0);
                 choices.sort((a,b)=>rank(b)-rank(a));
                 const options=choices.slice(0,10);
-                return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),minimum};
+                return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),minimum,reason};
             }
             if(action==='item'){
                 if(single(document.body,'去结算') || document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim().match(/[1-9]/))return {reason:'cart_occupied'};
                 const matches=rows().filter(([,name])=>name===args.dish);
                 if(matches.length!==1)return {reason:'dish_missing'};
                 const row=matches[0][0];
+                const rejected=excludeMeal(args.dish,unitPrice(row),minimum,row.innerText);
+                if(rejected)return rejected==='below_minimum'?{minimumMet:false}:{reason:rejected};
                 if(multiple(row))return {reason:'quantity_required'};
                 row.scrollIntoView({block:'center',behavior:'instant'});
                 const icons=[...row.querySelectorAll('[aria-label="加购"],[aria-label="添加到购物车"],[aria-label="增加"],[aria-label="增加数量"],[class*="addCart_" i],[class*="addBtn_" i],[class*="plusBtn_" i],[class*="addIcon_" i],[class*="plusIcon_" i],[class*="addToCart_" i],[class^="plus_"],[class^="add_"]')]
@@ -129,6 +148,8 @@
                 if(!modal || modal===document.body)return null;
                 const specs=/已选规格[：:]\s*([^\n]{1,100})/.exec(modal.innerText)?.[1]?.trim();
                 if(!specs)return null;
+                const rejected=excludeMeal(args.dish,null,minimum,modal.innerText);
+                if(rejected)return {reason:rejected};
                 btn.click();return {specs};
             }
             const count=document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim();
@@ -172,7 +193,7 @@
         async function call(page,action,args,check){
             check?.();
             const token='gy-meal-'+(++seq)+'-'+Math.random().toString(36).slice(2)+':';
-            const source='(()=>{const r=('+inspect.toString()+')('+JSON.stringify(action)+','+JSON.stringify(args)+');if(r){const old=document.title,t='+JSON.stringify(token)+'+JSON.stringify(r);document.title=t;setTimeout(()=>{if(document.title===t)document.title=old},800)}})()';
+            const source='(()=>{const r=('+inspect.toString()+')('+JSON.stringify(action)+','+JSON.stringify(args)+',('+exclusion.toString()+'));if(r){const old=document.title,t='+JSON.stringify(token)+'+JSON.stringify(r);document.title=t;setTimeout(()=>{if(document.title===t)document.title=old},800)}})()';
             page.evalJS(source);
             for(let i=0;i<8;i++){
                 await delay(80);check?.();
@@ -254,7 +275,7 @@
                 report(state?.reason || 'menu_unreadable');
                 return [];
             }
-            if(!menu.dishes.length){if(exclude.length)return [];report(menu.minimum?'below_minimum':'quantity_required');return [];}
+            if(!menu.dishes.length){if(exclude.length)return [];report(menu.reason || 'quantity_required');return [];}
             menuBinding={page,merchant,webVisit};
             return menu.dishes.slice(0,10).map((dish,i)=>({store:merchant,dish,priceCents:menu.prices?.[i],minimumCents:menu.minimum}))
                 .filter(({dish})=>typeof dish==='string' && dish.trim() && dish.length<=60 && !/[<>\x00-\x1f]/.test(dish));
@@ -276,6 +297,8 @@
                 if(!item)return {reason:'add_unverified'};
                 if(item.spec){
                     const selection=await call(page,'spec',a,guard);
+                    if(selection?.reason==='below_minimum')return {minimumMet:false};
+                    if(selection?.reason)return selection;
                     if(!selection?.specs)return {reason:'spec_required'};
                     a.specs=selection.specs;
                 }
@@ -308,5 +331,5 @@
             }
         });
     }
-    window.gyMealWeb=Object.freeze({connect,menu:args=>readMenu?.(args)});
+    window.gyMealWeb=Object.freeze({connect,exclusion,menu:args=>readMenu?.(args)});
 })();

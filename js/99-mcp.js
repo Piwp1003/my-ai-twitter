@@ -585,6 +585,7 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         const mealNote = meal && ({
+                not_meal:'只读到赠品或加购配料，没有把它们当作正餐下单。',
                 menu_budget:'读到的餐品单价或起送价都超过了预算，没有下单。',
                 menu_avoid:'读到的菜名都含有你设置的忌口，没有下单。',
                 menu_limits:'读到的餐品都超出预算或包含忌口，没有下单。',
@@ -948,7 +949,7 @@
                     }
                     let choice, pickedByUser=false;
                     const seen=new Set(), eligible=[];
-                    let overLimit=0, avoided=0;
+                    let overLimit=0, avoided=0, unsuitable=0;
                     const avoid=(limits?.avoid||'').split(/[、，,；;\s]+/).filter(Boolean);
                     for(let batch=0;batch<2 && meals.length;batch++){
                         task.check();
@@ -956,6 +957,7 @@
                         for(const m of meals){
                             if(seen.has(m.dish))continue;
                             seen.add(m.dish);
+                            if(window.gyMealWeb?.exclusion?.(m.dish,m.priceCents,m.minimumCents)){unsuitable++;continue;}
                             if(limits && Math.max(m.priceCents||0,m.minimumCents||0)>limits.maxCents){overLimit++;continue;}
                             if(avoid.some(word=>m.dish.includes(word))){avoided++;continue;}
                             options.push(m);
@@ -981,7 +983,7 @@
                         catch(e){if(e.gyMcpStopped)throw e;item.mealStatus='page_closed';break;}
                     }
                     if(!eligible.length && seen.size && item.mealStatus==='no_dish'){
-                        item.mealStatus=overLimit===seen.size?'menu_budget':avoided===seen.size?'menu_avoid':'menu_limits';
+                        item.mealStatus=unsuitable===seen.size?'no_dish':overLimit===seen.size-unsuitable?'menu_budget':avoided===seen.size-unsuitable?'menu_avoid':'menu_limits';
                     }
                     // A model abstention never authorizes a random order. A manual pick also needs a final quote confirmation.
                     if(!choice && eligible.length && readBatch && !task.mealPlan && !avoid.length &&
@@ -1009,7 +1011,7 @@
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
-                    if (['menu_budget','menu_avoid','menu_limits','no_dish','meal_choice_failed','dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
+                    if (['not_meal','menu_budget','menu_avoid','menu_limits','no_dish','meal_choice_failed','dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
                         task.check();
                         window.gyShoppingCard?.continueMeal?.(result.data.webVisit,sessionId);
                     }

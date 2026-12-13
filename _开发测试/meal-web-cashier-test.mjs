@@ -68,6 +68,13 @@ try {
     await tab.evaluate(()=>{
         document.body.innerHTML='<h1>三米粥铺（平煤总医院店）</h1><div style="height:200px;overflow:auto" id="list"><div class="spu_a" style="height:300px"><div class="name_a">韭菜盒子</div><span class="price_x">¥2.5</span><s>¥5.8</s><button>+</button></div><div class="spu_b"><span class="name_a">小Q肠</span><div>5份起购</div></div></div><div>¥20起送</div>';
         const list=document.querySelector('#list');
+        list.insertAdjacentHTML('afterbegin',[
+            ['免费送，香酥油条1根（每单仅限1份多点不送）',''],
+            ['看似正餐的套餐','<span class="price_x">¥0.00</span><s>¥28</s>'],
+            ['赠品，香酥油条1根','<span class="price_x">¥22</span>'],
+            ['小菜','<div>赠品</div>']
+        ].map(([name,price])=>'<div class="spu_gift"><span class="name_gift">'+name+'</span>'+price+'<button>+</button></div>').join(''));
+        list.querySelectorAll('.spu_gift button').forEach(btn=>btn.onclick=()=>window.giftClicked=true);
         list.onscroll=()=>{
             list.onscroll=null;
             list.insertAdjacentHTML('beforeend','<div class="spu_c"><span class="name_c">皮蛋瘦肉粥套餐</span><span class="price_x">¥22</span><div class="addBtn_foo"><i class="plusIcon_x"></i></div></div>');
@@ -81,10 +88,22 @@ try {
         };
     });
     const args={...req,merchant:'三米粥铺（平煤总医院店）',query:'粥'};
+    const exclude=c.window.gyMealWeb.exclusion;
+    assert.equal(exclude('免费送，香酥油条1根（每单仅限1份多点不送）',null,2000),'not_meal');
+    assert.equal(exclude('鸡肉粥套餐',0,null),'not_meal');
+    assert.equal(exclude('鸡肉粥套餐',null,2000),'');
+    assert.equal(exclude('鸡肉粥套餐（免费送油条）',2200,2000),'');
+    assert.equal(exclude('鸡肉粥套餐',1999,2000),'below_minimum');
     const found=await c.window.gyMealWeb.menu(args);
     assert.deepEqual(Array.from(found,m=>m.dish),['皮蛋瘦肉粥套餐']);
     assert.equal(found[0].minimumCents,2000);
     assert.equal(found[0].priceCents,2200);
+    const blocked=await adapter.quoteMeal({...args,dish:'免费送，香酥油条1根（每单仅限1份多点不送）'});
+    assert.equal(blocked.reason,'not_meal');
+    assert.equal(await tab.evaluate(()=>!!window.giftClicked),false);
+    await tab.evaluate(()=>document.querySelector('.spu_c .price_x').textContent='¥0');
+    assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).reason,'not_meal');
+    await tab.evaluate(()=>document.querySelector('.spu_c .price_x').textContent='¥22');
     await tab.evaluate(()=>document.querySelector('#list').insertAdjacentHTML('beforeend','<div class="spu_d"><span class="name_d">黑米粥套餐</span><span class="price_x">¥23</span></div>'));
     const next=await c.window.gyMealWeb.menu({...args,exclude:['皮蛋瘦肉粥套餐']});
     assert.deepEqual(Array.from(next,m=>m.dish),['黑米粥套餐']);
