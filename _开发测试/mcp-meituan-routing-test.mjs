@@ -51,6 +51,18 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     if(browser==='meal'){
         const reply=c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply;
         assert.match(reply,/红烧牛肉面/);assert.match(reply,/本轮未下单/);
+        c.globalChats.c.push({sender:'c',text:'今天想吃什么外卖？',timestamp:Date.now()});
+        c.globalChats.c.push({sender:'me',text:'你帮我点',timestamp:Date.now()});
+        let follow;
+        c.gyOrderCard={orderMeal:async req=>{follow=req;return 'declined'}};
+        await c.gyMcpDecide('c','你帮我点',{});
+        assert.equal(follow?.confirmMeal,true);
+        assert.match(c.globalChats.c.at(-1).text,/美团外卖/);
+        assert.doesNotMatch(c.globalChats.c.at(-1).text,/<span|guyu_takeout_browser/);
+        c.globalChats.c=[{sender:'me',text:'你帮我点',timestamp:Date.now()}];
+        const ambiguous={};
+        await c.gyMcpDecide('c','你帮我点',ambiguous);
+        assert.match(c.gyMcpReplyFacts(ambiguous.receipt,'c','c').fixedReply,/想让我帮你点外卖/);
         let calls=0;
         c.gyOrderCard={orderMeal:async req=>{
             calls++;

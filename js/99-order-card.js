@@ -267,7 +267,7 @@
             ${ledgerNote?'<small class="gy-order-ledger-note">'+ledgerNote+'</small>':''}
             ${action||check||retry?'<footer>'+action+check+retry+'</footer>':''}</article>`;
     }
-    async function orderMeal({id,sessionId,merchant,dish,instruction,limits,check,webVisit,query}){
+    async function orderMeal({id,sessionId,merchant,dish,instruction,confirmMeal,limits,check,webVisit,query}){
         const platform='美团外卖', adapter=adapters.get(platform);
         if(!adapter || adapter.demo || typeof adapter.quoteMeal!=='function')return 'channel_unavailable';
         check();
@@ -285,10 +285,17 @@
             if(limits.avoid){
                 const words=limits.avoid.split(/[、，,；;\s]+/).filter(Boolean);
                 if(words.some(word=>dish.includes(word)))return 'dietary_review';
-                if(!window.confirm(`请先核对美团页面的配料和地址。\n${merchant} · ${dish} × 1\n总计 ¥${(quote.cents/100).toFixed(2)}，忌口：${limits.avoid}。\n无法仅凭菜名确认配料。确认符合要求并提交真实订单？`))return 'dietary_review';
-                check();
-                if(quote.expiresAt<=Date.now())return 'quote_unverified';
             }
+        }
+        if(confirmMeal || limits?.avoid){
+            const details = merchant+' · '+dish+' × 1\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
+                (limits?.avoid ? '\n忌口：'+limits.avoid+'。仅凭菜名不能确认配料。' : '')+
+                '\n请核对美团页面的规格、配料和收货地址。确认提交真实订单？付款需另行确认。';
+            const native = window.plus?.nativeUI;
+            const accepted = native?.confirm ? await new Promise(resolve=>native.confirm(details,e=>resolve(e.index===1),'确认本次点餐',['取消','提交订单'])) : window.confirm(details);
+            if(!accepted)return limits?.avoid?'dietary_review':'declined';
+            check();
+            if(quote.expiresAt<=Date.now())return 'quote_unverified';
         }
         const order=await submit({id,platform,sessionId,roleId:sessionId,cents:quote.cents,
             merchant,items:dish+' × 1',quoteId:quote.quoteId,quote:getQuote(quote.quote,quote.cents),check});

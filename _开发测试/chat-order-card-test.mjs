@@ -158,6 +158,11 @@ try {
     records=await ledgerRows();
     assert.equal(records.length,1);
     assert.equal(records[0].merchant,'账单商户');
+    await page.evaluate(()=>{
+        globalChats['role-10'].push({sender:'system',gyMcp:1,timestamp:Date.now(),text:'<span class="gymcp-sys" onclick="ignored()">🧰 测试 查了一下「guyu_takeout_browser」</span>'});
+        renderChatMessages();
+    });
+    assert.equal(await page.locator('.chat-system-msg .gymcp-sys').last().innerText(),'🧰 测试 查了一下「美团外卖」');
     const mealResult=await page.evaluate(async()=>{
         let creates=0;
         const fees={subtotal:1768,delivery:70,discount:442,packaging:260,discountIncluded:true};
@@ -177,6 +182,8 @@ try {
         fees.discountIncluded=false;
         const doubleDiscount=await gyOrderCard.orderMeal(request);
         fees.discountIncluded=invalidFee;
+        const follow=await gyOrderCard.orderMeal({...request,confirmMeal:true});
+        if(follow!=='declined'||creates)throw Error('unexpected submission');
         const over=await gyOrderCard.orderMeal({...request,limits:{maxCents:2097}});
         const avoid=await gyOrderCard.orderMeal({...request,limits:{maxCents:2098,avoid:'花生、牛肉'}});
         const declined=await gyOrderCard.orderMeal({...request,limits:{maxCents:2098,avoid:'花生'}});

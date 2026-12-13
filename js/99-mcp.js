@@ -198,6 +198,16 @@
         if (!window.gyMeituanCheckout) throw new Error('结算摘要模块未加载，请更新谷雨');
         return window.gyMeituanCheckout[name](args, env.check);
     };
+    // A short answer starts selection only. Submission needs a fresh confirmation.
+    function mealFollowup(sid, text) {
+        const parts = text.trim().split(/\n+/);
+        if (!/^(?:那|好[啊呀的]?[，, ]*)?(?:请)?(?:你)?(?:帮我|给我|替我)点(?:吧|一下|一份|个|餐)?[呀啊嘛呗。！!~～]*$/.test(parts.pop().trim())) return false;
+        const recent = lastMsgs(sid,10).filter(m => m.sender !== 'system' &&
+            m.timestamp > Date.now()-600000).slice(-5).map(m=>String(m.text));
+        const context = recent.concat(parts).join('\n');
+        return /外卖|美团|点餐|点份饭|点什么吃|吃什么|帮你点(?:饭|餐)/.test(context) &&
+            !/不要下单|别下单|先不下单|不许下单|只看看|别点了|不用点|不要点|已下单|待付款|待核实|避免重复下单|订单卡片/.test(context);
+    }
     function takeoutIntent(text) {
         const message = String(text || '').trim().replace(/[。！!]+$/, '');
         if (/^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:一份|个|份|一下)?(?:美团)?外卖(?:$|[，,。！!\s])/.test(message)) return {meal:true,choose:true};
@@ -565,7 +575,7 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') +
-            ({budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
+            ({declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -580,6 +590,9 @@
         else if (!receipt.attempts.length && receipt.state !== 'completed') fixedReply = receipt.state === 'not_sent'
             ? '本轮没有发出新的工具操作，不能确认新的操作成功。请查看最近任务状态，旧任务不会自动重试。'
             : '本轮工具判断未完成，没有确认任何外部操作成功。旧任务不会自动重试，请先查看任务状态。';
+        if (receipt.attempts.length && receipt.attempts.every(i=>i.code==='takeout_request_unclear')) {
+            fixedReply = '你是想让我帮你点外卖吗？可以发“帮我点个外卖，你选”。这次还没下单。';
+        }
         return { prompt: base + '\n以下为程序生成的本轮回执：' + JSON.stringify(facts), fixedReply };
     };
     window.__gyMcpCtxFor = function (charId) {
@@ -789,7 +802,9 @@
         (task.history || lastMsgs(String(sessionId), 12)).forEach(m => { if (m.sender === 'system') return; msgs.push({ role: m.sender === 'me' ? 'user' : 'assistant', content: String(m.text).slice(0, 800) }); });
         if (triggerText && !(msgs.length > 1 && msgs[msgs.length - 1].content === triggerText)) msgs.push({ role: 'user', content: String(triggerText).slice(0, 1500) });
         if (msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: '（她刚发了消息，看上面）' });
-        const userText = String(triggerText || (msgs.filter(m => m.role === 'user').slice(-1)[0] || {}).content || '');
+        const originalText = String(triggerText || (msgs.filter(m => m.role === 'user').slice(-1)[0] || {}).content || '');
+        const followup = !direct && mealFollowup(sessionId, originalText);
+        const userText = followup ? '帮我点个外卖，你选' : originalText;
         const plan = task.mealPlan?.p || (takeoutIntent(userText)?.meal && window.gyMealPlan?.load(sessionId));
         const limits = plan?.enabled ? {maxCents:plan.limit, avoid:plan.avoid} : undefined;
         const env = { check: task.check, cid: String(c.id), text: userText.slice(0, 500), backgroundShopping: !direct,
@@ -902,7 +917,7 @@
                         try {
                             item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
                                 id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
-                                instruction:userText,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                                instruction:userText,confirmMeal:followup,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
@@ -1004,11 +1019,10 @@
             const sid = String(sessionId);
             if (typeof globalChats !== 'undefined') {
                 globalChats[sid] = globalChats[sid] || [];
-                const names = Array.from(new Set(items.map(i => i.tool)));
+                const names = Array.from(new Set(items.map(i => i.name === 'guyu_takeout_browser' ? '美团外卖' : i.tool)));
                 const caption = items.some(i => i.code === 'shopping_backend_unavailable')
-                    ? '后台购物渠道尚未连接'
-                    : esc(c.name) + ' ' + pick(['用了', '查了一下', '翻了翻']) + '「' + names.map(esc).join('」「') + '」';
-                globalChats[sid].push({ sender: 'system', text: `<span class="gymcp-sys" onclick="gyMcpOpen('log')">🧰 ${caption}</span>`, timestamp: Date.now(), gyMcp: 1 });
+                    ? '后台购物渠道尚未连接' : c.name + ' · ' + names.join('、');
+                globalChats[sid].push({ sender: 'system', text: '🧰 ' + caption, timestamp: Date.now(), gyMcp: 1 });
                 if (sid === String(c.id) && TASK_LATEST.get(sid) === task.id) {
                     const products = inspectedProducts.size ? inspectedProducts : shoppingResults;
                     for (const shoppingItem of [...products.values()].slice(0, 3)) {

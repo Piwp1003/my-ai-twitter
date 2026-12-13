@@ -369,6 +369,11 @@ function renderChatMessages() {
     container.innerHTML = history.map((msg, idx) => {
         try {
             const __sep = sepHtml(msg.timestamp);
+            if (msg.sender === 'system' && msg.gyMcp) {
+                const caption = String(msg.text || '').replace(/^<span class="gymcp-sys"[^>]*>([\s\S]*)<\/span>$/, '$1')
+                    .replace(/guyu_takeout_browser/g, '美团外卖');
+                return __sep + '<div class="chat-system-msg"><span class="gymcp-sys" role="button" tabindex="0" onclick="gyMcpOpen(\'log\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \')this.click()" oncontextmenu="gySystemChatMenu(event,' + idx + ')">' + escapeHtml(caption) + '</span></div>';
+            }
             if (msg.sender === 'system') return __sep + `<div class="chat-system-msg"><span role="button" tabindex="0" title="点击或长按可编辑、删除系统提示" onclick="gySystemChatMenu(event, ${idx})" oncontextmenu="gySystemChatMenu(event, ${idx})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();gySystemChatMenu(event, ${idx})}" ontouchstart="gySystemChatTouchStart(event, ${idx})" ontouchend="gySystemChatTouchEnd()" ontouchcancel="gySystemChatTouchEnd()" ontouchmove="gySystemChatTouchEnd()">${escapeHtml(String(msg.text || ''))}</span></div>`;
             // 📨 邀请卡片（js/28）：一起看电影 / 一起听歌 / 一起阅读 / 约出去，
             //    都是聊天里的一张卡，不是气泡。谁发起的、答没答应、TA 说了什么，全在卡上。
