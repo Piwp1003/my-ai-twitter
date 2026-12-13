@@ -95,6 +95,16 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         assert.match(note,/好太太粥铺.*页面已关闭/);
         assert.doesNotMatch(note,/尚未确认的步骤/);
         assert.equal(calls,1);
+        const visits=[];
+        c.gyMealWeb.menu=async ({merchant,fromMerchant,report})=>{
+            visits.push([merchant,fromMerchant]);
+            report(visits.length===1?'below_minimum':'switch_blocked');
+            return [];
+        };
+        c.globalChats.c.push({sender:'me',text:exact,timestamp:Date.now()+4});
+        await c.gyMcpDecide('c',exact,{});
+        assert.deepEqual(visits,[['好太太粥铺',undefined],['良品粥铺','好太太粥铺']]);
+        assert.equal(calls,1);
         const requests=[], ordered=[];
         c.gyMealWeb.menu=async ({exclude,merchant})=>{
             requests.push([...exclude]);

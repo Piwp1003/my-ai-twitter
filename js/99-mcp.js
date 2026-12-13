@@ -585,6 +585,7 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         const mealNote = meal && ({
+                switch_blocked:'没找到合适搭配，也无法安全切换店铺，请核对美团页面。本轮未下单。',
                 pair_changed:'搭配、价格或购物车状态发生变化，我没有提交。请核对购物车。',
                 not_meal:'只读到赠品或加购配料，没有把它们当作正餐下单。',
                 menu_budget:'读到的餐品单价或起送价都超过了预算，没有下单。',
@@ -936,12 +937,21 @@
                         }
                         if(!stores[index]) item.mealStatus='store_choice_failed';
                         else {
-                            item.selectedStore=stores[index];
-                            item.mealStatus='menu_unreadable';
+                            const candidates=[stores[index],...stores.filter(n=>n!==stores[index])].slice(0,3);
                             try {
-                                readBatch=exclude=>window.gyMealWeb.menu({limits,webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
-                                    exclude,report:reason=>{item.mealStatus=reason}});
-                                meals=await readBatch([]) || [];
+                                let previous;
+                                for(const merchant of candidates){
+                                    task.check();
+                                    item.mealStatus='menu_unreadable';
+                                    readBatch=exclude=>window.gyMealWeb.menu({limits,webVisit:result.data.webVisit,merchant,query:env.mealQuery,check:task.check,
+                                        fromMerchant:exclude.length?undefined:previous,exclude,report:reason=>{item.mealStatus=reason}});
+                                    meals=await readBatch([]) || [];
+                                    if(item.mealStatus==='switch_blocked')break;
+                                    item.selectedStore=merchant;
+                                    // Only a read-only, verified menu miss can trigger a switch. Never retry an order.
+                                    if(meals.length || !['below_minimum','not_meal','quantity_required'].includes(item.mealStatus))break;
+                                    previous=merchant;
+                                }
                             } catch(e) {
                                 if(e.gyMcpStopped)throw e;
                                 item.mealStatus='page_closed';
@@ -968,7 +978,7 @@
                         if(options.length){
                             try {
                                 const answer=await task.wait(()=>plainChat(api,[
-                                    {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。带parts的选项是同店主餐搭配一份小食达到起送价，按组合总价比较；能单点且更便宜时优先单点。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
+                                    {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。带parts的选项是同店主餐搭配一到两份小食达到起送价，按组合总价比较；能单点且更便宜时优先单点。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
                                     {role:'user',content:JSON.stringify({request:userText,query:env.mealQuery,limits,options:options.map((m,i)=>({number:i+1,...m}))})}
                                 ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
                                 choice=options[choiceIndex(answer,options.map(m=>m.dish))];

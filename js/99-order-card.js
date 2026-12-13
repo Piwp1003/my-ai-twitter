@@ -289,12 +289,12 @@
             }
         }
         const parts=quote.parts;
-        if(parts && (!Array.isArray(parts) || parts.length!==2 ||
+        if(parts && (!Array.isArray(parts) || ![2,3].includes(parts.length) ||
             parts.some(p=>!p || !validAmount(p.price) || typeof p.name!=='string' || !p.name.trim()) ||
-            parts.map(p=>p.name).join(' ＋ ')!==dish || parts[0].price+parts[1].price!==quote.quote.subtotal))return 'quote_unverified';
+            parts.map(p=>p.name).join(' ＋ ')!==dish || parts.reduce((sum,p)=>sum+p.price,0)!==quote.quote.subtotal))return 'quote_unverified';
         const items=parts?parts.map(p=>p.name+' × 1 ¥'+(p.price/100).toFixed(2)).join(' ＋ '):dish+' × 1';
         if(confirmMeal || limits?.avoid || parts){
-            const details = merchant+' · '+(parts?'为达到起送价搭配一份小食\n':'')+items+'\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
+            const details = merchant+' · '+(parts?'为达到起送价搭配 '+(parts.length-1)+' 份小食\n':'')+items+(quote.specs?'\n主餐规格：'+quote.specs:'')+'\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
                 (limits?.avoid ? '\n忌口：'+limits.avoid+'。仅凭菜名不能确认配料。' : '')+
                 '\n请核对美团页面的规格、配料和收货地址。确认提交真实订单？付款需另行确认。';
             const native = window.plus?.nativeUI;

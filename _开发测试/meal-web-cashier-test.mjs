@@ -110,5 +110,25 @@ try {
     assert.equal(await tab.evaluate(()=>window.added),undefined);
     assert.equal((await adapter.quoteMeal({...args,dish:found[0].dish})).addressReady,false);
     assert.equal(await tab.evaluate(()=>window.added),1);
+    await tab.evaluate(()=>{
+        history.pushState({},'', '/waimai/mindex/searchresults?keyword=粥');
+        function results(){
+            document.body.innerHTML='<div class="shopCard_demo"><div class="nameLine_demo"><span class="name_demo">第二粥铺</span></div></div>';
+            document.querySelector('.name_demo').onclick=()=>{
+                history.pushState({},'', '/waimai/mindex/menu');
+                document.body.innerHTML='<h1>第二粥铺</h1><div class="spu_demo"><span class="name_demo">单人粥套餐</span><div class="price_x">¥21</div></div><div>¥20起送</div>';
+            };
+        }
+        window.onpopstate=results;
+        history.pushState({},'', '/waimai/mindex/menu');
+        document.body.innerHTML='<h1>第一粥铺</h1><div class="cartCornerMark_x">1</div>';
+    });
+    const change={...args,fromMerchant:'第一粥铺',merchant:'第二粥铺',report:r=>diagnostic=r};
+    assert.equal((await c.window.gyMealWeb.menu(change)).length,0);
+    assert.equal(diagnostic,'switch_blocked');
+    await tab.evaluate(()=>document.querySelector('.cartCornerMark_x').remove());
+    const another=await c.window.gyMealWeb.menu(change);
+    assert.deepEqual(Array.from(another,m=>m.dish),['单人粥套餐']);
+    assert.equal(await tab.evaluate(()=>window.submits),1);
     console.log('PASS menu to quote, submit once, verified pending receipt, reopen same cashier; no payment click');
 } finally {await browser.close();}

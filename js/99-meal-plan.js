@@ -110,6 +110,7 @@
                         dietary_review:'这份餐的配料还需要核对，我没提交。',
                         address_required:'需要先去美团选好收货地址，这次没下单。',
                         below_minimum:'没找到合适的起送搭配，我没下单。',
+                        switch_blocked:'这家店没选到合适的餐，也没能切换店铺，我没下单。',
                         pair_changed:'配餐或购物车有变化，请先核对，我没提交。',
                         not_meal:'只找到赠品或加购配料，没有下单。',
                         menu_budget:'这批餐品单价或起送价都超过预算了，我没下单。',
