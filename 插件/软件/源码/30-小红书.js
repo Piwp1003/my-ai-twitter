@@ -475,15 +475,16 @@ R.acts = k => {
 };
 const thOf = w => (D.dms[w] = D.dms[w] || { who: w, msgs: [], at: Date.now(), unread: 0 });
 R.dmNew = async () => { const L = cast(); const i = await chooser(L.map(nameOf), '私信谁？'); if (i != null) R.dm(L[i]); };
-R.dm = w => { const th = thOf(w); th.unread = 0; saveD(); G.push(APP, { id: 'dm_' + w, title: esc(nameOf(w)), cls: 'rd-dmb', html: () => `${thOf(w).msgs.map(m => `<div class="rd-dm${m.from === 'me' ? ' me' : ''}">${m.from === 'me' ? '' : G.av(APP, w, 32)}<span>${esc(m.t)}</span></div>`).join('') || '<div class="gys-empty">打个招呼吧</div>'}${BUSY['dm' + w] ? '<div class="gys-busy">对方正在输入…</div>' : ''}`, foot: () => `<div class="rd-bar"><input id="rdDm" placeholder="发私信…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysRd.dmSend('${w}')"><span class="rd-send" onclick="gysRd.dmSend('${w}')">发送</span></div>`, after: r => { const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; } }); };
-R.dmSend = async w => {
-    const inp = document.getElementById('rdDm'); if (!inp) return; const t = inp.value.trim(); if (!t) return;
-    const th = thOf(w); th.msgs.push({ from: 'me', t: t.slice(0, 500), at: Date.now() }); th.at = Date.now(); saveD(); G.repaint(APP);
+R.dm = w => { const th = thOf(w); th.unread = 0; saveD(); G.push(APP, { id: 'dm_' + w, title: esc(nameOf(w)), cls: 'rd-dmb', html: () => `${thOf(w).msgs.map(m => `<div class="rd-dm${m.from === 'me' ? ' me' : ''}">${m.from === 'me' ? '' : G.av(APP, w, 32)}<span>${G.messageHtml(m,m.t)}</span></div>`).join('') || '<div class="gys-empty">打个招呼吧</div>'}${BUSY['dm' + w] ? '<div class="gys-busy">对方正在输入…</div>' : ''}`, foot: () => `<div class="rd-bar">${G.stickerButton('gysRd.dmSend', w)}<input id="rdDm" placeholder="发私信…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysRd.dmSend('${w}')"><span class="rd-send" onclick="gysRd.dmSend('${w}')">发送</span></div>`, after: r => { const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; } }); };
+R.dmSend = async (w, sticker) => {
+    const inp = document.getElementById('rdDm'); if (!inp) return; const t = sticker ? '[表情包] ' + sticker.text : inp.value.trim(); if (!t) return; if (!sticker) inp.value = '';
+    const th = thOf(w); th.msgs.push({ from: 'me', t: t.slice(0, 500), sticker: sticker?.img, at: Date.now() }); th.at = Date.now(); saveD(); G.repaint(APP);
     if (!G.base(w)) return;
     BUSY['dm' + w] = 1; G.repaint(APP);
     try {
         const c = charOfW(w);
         const r = await X.ask(P('red.dm', DEF_DM, { 我是谁: whoAmI(w) + (c ? '' : `\n给你发私信的人在小红书上叫「${nameOf('me')}」`), 记录: th.msgs.slice(-12).map(m => (m.from === 'me' ? (c ? X.me(c) : nameOf('me')) : '你') + '：' + m.t).join('\n') }));
+        if (!r) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
         X.plain(r || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(s => th.msgs.push({ from: w, t: s.slice(0, 300), at: Date.now() }));
         th.at = Date.now(); saveD();
     } finally { BUSY['dm' + w] = 0; G.repaint(APP); }

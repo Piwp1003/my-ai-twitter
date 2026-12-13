@@ -27,8 +27,9 @@ const streamy = o => { try { return /"stream"\s*:\s*true/.test(String(o && o.bod
 function wrapBody(res, r) {
     try {
         if (!res || !res.body || !r.stream || typeof TransformStream === 'undefined') { done(r); return res; }
-        const ts = new TransformStream({ flush() { done(r); } });
-        const body = res.body.pipeThrough(ts);
+        const ts = new TransformStream();
+        res.body.pipeTo(ts.writable).then(() => done(r), () => done(r));
+        const body = ts.readable;
         r.ctrl.signal.addEventListener('abort', () => done(r), { once: true });
         const out = new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
         return out;
@@ -99,7 +100,7 @@ function paint() {
     if (islOn) { try { window.gyPmIsland.gen(null); } catch (e) {} islOn = false; }
     let b = bar; if (!b) { b = document.createElement('div'); b.id = 'gyxGenBar'; document.body.appendChild(b); drag(b); place(b); requestAnimationFrame(() => b.classList.add('on')); } else b.classList.add('on');
     b.classList.toggle('gg-compact', !!C.compact);
-    b.innerHTML = `<div class="gg-head"><i class="gg-sp"></i><span>${X.esc(txt)}</span><button type="button" onclick="gyxGenCompact()" aria-label="${C.compact ? '展开生成提示' : '收起生成提示'}">${C.compact ? '+' : '−'}</button></div><em>正在接收内容 · ${sec}</em><b onclick="gyxGenStop()" title="停止生成"><u></u>停止生成</b>`;
+    b.innerHTML = `<div class="gg-head"><i class="gg-sp"></i><span>${X.esc(txt)}</span><button type="button" onclick="gyxGenCompact()" aria-label="${C.compact ? '展开生成提示' : '收起生成提示'}">${C.compact ? '+' : '−'}</button></div><em>等待回复 · ${sec}</em><b onclick="gyxGenStop()" title="停止生成"><u></u>停止生成</b>`;
 }
 window.gyxGenCfg = (k, v) => { C[k] = v; saveC(); window.gyxGenOpen(); paint(); };
 window.gyxGenState = () => ({ run: [...RUN.values()].map(r => ({ label: r.label, mine: r.mine, stream: r.stream, ms: Date.now() - r.start })), cfg: C, log: LOG });

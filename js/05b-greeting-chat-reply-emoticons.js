@@ -1513,8 +1513,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 } catch (e) {
                     data = { error: { message: (e && e.message) || String(e) } };
                 }
-                finalizeReplies();
-                closeQueue();
+                try { finalizeReplies(); } finally { closeQueue(); }
             })();
 
             // 私聊是**另一条时间线**：真人一边在群里接话、一边私戳你，两边各按各的节奏，

@@ -15,6 +15,21 @@
         };
         const yen = lines.join('\n');
         const single = (root,text) => {const hits=exact(root,text); return hits.length===1 ? hits[0] : null;};
+        if (action === 'receipt' && args.manual) {
+            const matches=lines.map((line,i)=>({i,m:/^(.{1,80}?)\s*[-－]\s*(\d{8,32})$/.exec(line)})).filter(x=>x.m);
+            if(matches.length!==1)return null;
+            const {i,m}=matches[0], merchant=m[1].trim(), orderId=m[2];
+            const cents=money(lines[i-1]) ?? money((lines[i-2]||'')+(lines[i-1]||''));
+            if(!merchant || !cents || (args.orderId && (args.orderId!==orderId || args.merchant!==merchant || args.cents!==cents)))return null;
+            const terminal=['支付成功','订单已取消','交易已关闭'].filter(t=>lines.includes(t));
+            if(terminal.length){
+                if(!args.orderId || terminal.length!==1 || single(document.body,'确认交易'))return null;
+                return {orderId,cents,state:terminal[0]==='支付成功'?'paid':'cancelled'};
+            }
+            const timer=/交易剩余时间\s*(\d{1,2})\s*[:：]\s*([0-5]\d)/.exec(yen);
+            if(!timer || !lines.includes('支付订单') || !single(document.body,'确认交易'))return null;
+            return {merchant,orderId,cents,seconds:Number(timer[1])*60+Number(timer[2])};
+        }
         if (action === 'receipt') {
             const timer=/交易剩余时间\s*(\d{1,2})\s*[:：]\s*([0-5]\d)/.exec(yen);
             if (!timer || !lines.includes('支付订单') || !single(document.body,'确认交易')) return null;
@@ -106,7 +121,7 @@
         async function call(page,action,args,check){
             check?.();
             const token='gy-meal-'+(++seq)+'-'+Math.random().toString(36).slice(2)+':';
-            const source='(()=>{const r=('+inspect.toString()+')('+JSON.stringify(action)+','+JSON.stringify(args)+');if(r)document.title='+JSON.stringify(token)+'+JSON.stringify(r)})()';
+            const source='(()=>{const r=('+inspect.toString()+')('+JSON.stringify(action)+','+JSON.stringify(args)+');if(r){const old=document.title,t='+JSON.stringify(token)+'+JSON.stringify(r);document.title=t;setTimeout(()=>{if(document.title===t)document.title=old},800)}})()';
             page.evalJS(source);
             for(let i=0;i<8;i++){
                 await delay(80);check?.();
@@ -128,6 +143,40 @@
             if(!r || !/^\d{8,32}$/.test(r.orderId) || r.cents!==order.cents || !Number.isInteger(r.seconds) || r.seconds<=0 || r.seconds>3600 ||
                 (order.orderId && r.orderId!==order.orderId))return null;
             return {orderId:r.orderId,state:'pending',cents:r.cents,expiresAt:Date.now()+r.seconds*1000,quote:order.quote};
+        }
+        if(cards.importCashier){
+            const active=new Map();
+            async function inspectCashier(page, order){
+                if(!page || !browser.manual(page))return null;
+                const url=page.getURL();
+                if(!['https://h5.waimai.meituan.com','https://pay.meituan.com','https://mpay.meituan.com','https://wallet.meituan.com'].includes(new URL(url).origin))return null;
+                const args={manual:true};
+                if(order)Object.assign(args,{merchant:order.merchant,orderId:order.orderId,cents:order.cents});
+                const r=await call(page,'receipt',args,()=>{if(page.getURL()!==url)throw Error('页面已切换')});
+                if(!r || !order)return r;
+                if(r.orderId!==order.orderId || r.cents!==order.cents)return null;
+                if(['paid','cancelled'].includes(r.state))return r;
+                if(r.merchant!==order.merchant || !Number.isInteger(r.seconds) || r.seconds<=0 || r.seconds>3600)return null;
+                return {...r,state:'pending',expiresAt:Date.now()+r.seconds*1000};
+            }
+            cards.register('美团外卖 · 收银台',{
+                create(){throw Error('请在美团提交订单')},
+                readPending:page=>inspectCashier(page),
+                available:order=>active.has(order.id),
+                bind(order,page,onClose){
+                    if(!browser.manual(page))throw Error('页面已关闭');
+                    if(active.get(order.id)===page)return;
+                    active.set(order.id,page);
+                    browser.retain(page);
+                    page.addEventListener('close',()=>{if(active.get(order.id)===page){active.delete(order.id);onClose()}});
+                },
+                status:order=>inspectCashier(active.get(order.id),order),
+                async openCheckout(order){
+                    const page=active.get(order.id);
+                    if((await inspectCashier(page,order))?.state!=='pending' || active.get(order.id)!==page || order.expiresAt<=Date.now())throw Error('原收银台不可用');
+                    page.show();
+                }
+            });
         }
         let menuBinding;
         readMenu=async ({webVisit,merchant,query,check})=>{

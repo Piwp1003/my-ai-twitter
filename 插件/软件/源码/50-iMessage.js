@@ -45,10 +45,10 @@ function addMsg(t, m) {
     const k = Math.max(100, Number(D.cfg.keep) || 600); if (t.msgs.length > k) t.msgs.splice(0, t.msgs.length - k);
     saveD(); return x;
 }
-async function chooser(opts, title) {
+async function chooser(opts, title, stickers = []) {
     return new Promise(res => {
         const d = document.createElement('div'); d.className = 'im-sheet';
-        d.innerHTML = `<div class="im-sheet-in"><div class="im-sheet-g">${title ? `<p>${esc(title)}</p>` : ''}${opts.map((o, i) => `<div data-i="${i}">${esc(o)}</div>`).join('')}</div><div class="im-sheet-g"><div data-i="-1" class="c">取消</div></div></div>`;
+        d.innerHTML = `<div class="im-sheet-in"><div class="im-sheet-g">${title ? `<p>${esc(title)}</p>` : ''}${opts.map((o, i) => `<div data-i="${i}">${stickers[i] ? `<img loading="lazy" style="height:42px;vertical-align:middle;pointer-events:none" src="${esc(stickers[i].img)}" alt="">` : ''}${esc(o)}</div>`).join('')}</div><div class="im-sheet-g"><div data-i="-1" class="c">取消</div></div></div>`;
         d.onclick = e => { const i = e.target.getAttribute('data-i'); if (i == null && e.target !== d) return; d.remove(); res(i == null || i === '-1' ? null : Number(i)); };
         document.body.appendChild(d);
     });
@@ -268,6 +268,7 @@ function bubble(t, m) {
     const me = m.from === 'me', cls = `im-b ${me ? 'me' : 'ta'}${m.fx && ['slam', 'loud', 'gentle'].includes(m.fx) && !FX[m.id + 'p'] ? ' fx-' + m.fx : ''}${m.fx === 'ink' ? ' ink' : ''}`;
     if (m.fx && ['slam', 'loud', 'gentle'].includes(m.fx)) FX[m.id + 'p'] = 1;
     if (m.t === 'img') return `<div class="im-img" data-mid="${m.id}">${m.img ? `<img src="${m.img}" onclick="GYS.imgView(this.src)">` : `<div class="im-ph" style="background:${bg(m.desc)}"><em>📷 ${esc(m.desc || '照片')}</em></div>`}</div>`;
+    if (m.t === 'sticker' && m.img) return `<img data-mid="${m.id}" style="width:112px;max-height:140px;object-fit:contain" src="${esc(m.img)}" alt="${esc(m.text)}">`;
     if (m.t === 'sticker') return `<div class="im-stk" data-mid="${m.id}">${esc(m.text)}</div>`;
     if (m.t === 'loc') return `<div class="im-loc" data-mid="${m.id}"><div class="im-map"><i>📍</i></div><b>${esc(m.text)}</b><small>${me ? '我的位置' : esc(nameOf(m.from)) + '的位置'}</small></div>`;
     if (m.t === 'checkin') return ckCard(t, m);
@@ -384,7 +385,7 @@ M.act = async (id,k0) => {
     if (k0 === 'pic') G.pickImgs(4, L => { L.forEach(src => addMsg(t, { from: 'me', t: 'img', img: src })); G.repaint(APP); afterSend(t); });
     else if (k0 === 'loc') { const v = await G.input('你在哪？', G.prof(APP, 'me').loc || ''); if (!v) return; addMsg(t, { from: 'me', t: 'loc', text: X.plain(v).slice(0, 40) }); G.repaint(APP); afterSend(t); }
     else if (k0 === 'ck') M.checkin(id); else if (k0 === 'sched') M.sched(id); else if (k0 === 'memo') M.memoji(id); else if (k0 === 'hand') M.hand(id); else if (k0 === 'touch') M.touch(id); else if (k0 === 'rec') M.rec(id); else if (k0 === 'cash') M.cash(id); else if (k0 === 'share') M.share(id); else if (k0 === 'game') M.gamePick(id);
-    else { const k = await chooser(STICK, '贴纸'); if (k == null) return; addMsg(t, { from: 'me', t: 'sticker', text: STICK[k] }); G.repaint(APP); afterSend(t); }
+    else { const saved = G.stickers(); const k = await chooser([...saved.map(s => s.text), ...STICK], '贴纸', saved); if (k == null) return; addMsg(t, { from: 'me', t: 'sticker', ...(saved[k] || {text: STICK[k - saved.length]}) }); G.repaint(APP); afterSend(t); }
 };
 M.checkin = async id => {
     const t = thOf(id); const dest = await G.input('报平安：你要去哪？（比如：回家）', '回家'); if (!dest) return;

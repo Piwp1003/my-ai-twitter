@@ -146,6 +146,9 @@ ${list}
     S.paint = key => {
         const A = SHELL[key]; if (!A) return; const r = root(key); if (!r.classList.contains('on')) return;
         const v = A.stack[A.stack.length - 1];
+        const composer = r.__view === v && v && r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn');
+        const focused = composer && composer === document.activeElement;
+        r.__view = v;
         const keepScroll = r.querySelector('.gys-body'); const st = keepScroll && r.__last === (v ? v.id || v.title : A.tab) ? keepScroll.scrollTop : 0;
         let head, body, foot = '';
         if (v) {
@@ -160,11 +163,42 @@ ${list}
         r.classList.toggle('framed', S.framed()); r.classList.toggle('sbon', S.sbOn());
         const bd = document.getElementById('gysbd_' + key); if (bd) bd.classList.toggle('on', S.framed());
         r.innerHTML = (S.sbOn() ? S.sbHtml() : '') + head + `<div class="gys-body${v && v.cls ? ' ' + v.cls : ''}${S.__anim === key && S.ui.anim ? ' gys-pushin' : S.__anim === key + '<' && S.ui.anim ? ' gys-popin' : ''}">${body}</div>` + foot + (S.framed() ? '<i class="gys-homebar"></i>' : '');
+        if (composer) {
+            const next = r.querySelector('#' + composer.id);
+            if (next) {
+                next.value = composer.value;
+                if (focused && !next.disabled) {
+                    next.focus({preventScroll:true});
+                    next.setSelectionRange(composer.selectionStart, composer.selectionEnd);
+                }
+            }
+        }
         S.__anim = null; swipe(r, key);
         const nb = r.querySelector('.gys-body'); if (nb && st) nb.scrollTop = st;
         r.__last = v ? v.id || v.title : A.tab;
         if (v && v.after) try { v.after(r); } catch (e) {} else if (!v && A.after) try { A.after(r); } catch (e) {}
         if (A.afterPage) try { A.afterPage(r, v); } catch (e) { console.error('[软件布局]', key, e); }
+    };
+    S.stickers = () => (typeof globalEmoticons !== 'undefined' && Array.isArray(globalEmoticons) ? globalEmoticons : [])
+        .filter(e => e && typeof e.url === 'string' && e.url)
+        .map(e => ({ img: e.url, text: e.desc || '表情包' }));
+    S.stickerButton = (action, who) => `<button type="button" aria-label="表情包" style="flex:0 0 34px;width:34px;height:36px;padding:0;border:0;background:transparent;color:inherit;font-size:24px" onclick="GYS.pickSticker(s=>${action}(${S.esc(JSON.stringify(who))},s))">☺</button>`;
+    S.messageHtml = (m, text) => m.sticker ? `<img loading="lazy" style="width:104px;max-width:100%;max-height:128px;object-fit:contain" src="${S.esc(m.sticker)}" alt="${S.esc(text)}">` : S.esc(text);
+    S.pickSticker = send => {
+        const items = S.stickers();
+        if (!items.length) return X.toast('表情包库是空的', '请先在表情包管理中添加图片');
+        const d = document.createElement('dialog');
+        d.style.cssText = 'width:min(390px,92vw);max-height:65vh;overflow:auto;padding:14px;border:0;border-radius:18px;margin:auto;box-sizing:border-box;color-scheme:light dark';
+        d.innerHTML = `<header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>发送表情包</b><button type="button" style="border:0;background:none;color:inherit;padding:8px">取消</button></header>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${items.map((s,i)=>`<button type="button" data-index="${i}" style="border:0;padding:2px;background:none"><img loading="lazy" src="${S.esc(s.img)}" alt="${S.esc(s.text)}" style="width:100%;aspect-ratio:1;object-fit:contain"></button>`).join('')}</div>`;
+        d.onclose = () => d.remove();
+        d.onclick = e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            d.close();
+            if (b.dataset.index != null) send(items[b.dataset.index]);
+        };
+        document.body.appendChild(d); d.showModal();
     };
     S.repaint = key => { if (S.isOpen(key)) S.paint(key); };
 

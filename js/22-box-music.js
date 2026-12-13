@@ -1226,7 +1226,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
         r.style.display = mode === 'float' && !wxHid && !musicFullPlayer ? 'block' : 'none';
         let chip = document.getElementById('gymRestoreChip');
         if (!chip) { chip = document.createElement('button'); chip.id = 'gymRestoreChip'; chip.textContent = '♫ 展开播放器'; chip.onclick = () => gymSetDisplay('float'); document.body.appendChild(chip); }
-        chip.hidden = mode === 'float' || musicFullPlayer || (mode === 'inline' && musicPageActive);
+        chip.hidden = !musicPageActive || musicFullPlayer || mode !== 'hidden';
         document.querySelectorAll('[data-gym-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.gymMode===mode);b.setAttribute('aria-pressed',String(b.dataset.gymMode===mode));});
         const status = document.getElementById('gymDisplayStatus'); if (status) status.textContent = {inline:'页面内',float:'悬浮窗',hidden:'收起'}[mode];
         clampPosition();

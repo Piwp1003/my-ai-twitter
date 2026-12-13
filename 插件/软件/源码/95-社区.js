@@ -52,8 +52,18 @@ const pickVid = reviewFor => new Promise(res => {
 async function api(path, body, quiet) {
     if (!S.url) throw new Error('还没填社区地址');
     const o = { method: body ? 'POST' : 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, S.tok ? { 'X-Gy-Token': S.tok } : {}), body: body ? JSON.stringify(body) : undefined };
-    const r = window.gyGate && window.gyGate.fetch ? await window.gyGate.fetch(path, o) : await fetch(S.url.replace(/\/+$/, '') + path, o); S.url = gurl();
-    let j = null; try { j = await r.json(); } catch (e) {}
+    const ctrl = new AbortController();
+    o.signal = ctrl.signal;
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    let r, j;
+    try {
+        r = window.gyGate && window.gyGate.fetch ? await window.gyGate.fetch(path, o) : await fetch(S.url.replace(/\/+$/, '') + path, o);
+        S.url = gurl();
+        j = await r.json().catch(() => null);
+    } catch (err) {
+        if (!quiet) X.toast(ctrl.signal.aborted ? '社区请求超时' : '社区连接失败', '请检查网络后重试');
+        throw err;
+    } finally { clearTimeout(timer); }
     if (!j) throw new Error('社区服务器没回应（HTTP ' + r.status + '）');
     if (!j.ok) { if (r.status === 401 && S.tok) { try { window.gyGate && window.gyGate.clear(); } catch (e) {} } if (!quiet) X.toast(j.err || '出错了', ''); const e = new Error(j.err || 'error'); e.status = r.status; throw e; }
     return j;
@@ -197,12 +207,36 @@ C.send = async (ch, extra) => {
     const inp = document.getElementById('cmIn'); const text = inp ? inp.value.trim() : ''; if (!text && !extra) return;
     const as = AS && AS.ch === ch ? AS : null;
     const body = Object.assign({ ch, text, reply: REPLY ? REPLY.id : 0 }, as && !extra ? { chr: { name: as.name, avatar: as.avatar, cid: as.cid } } : {}, extra || {});
-    if (inp) inp.value = '';
+    if (inp && extra?.text !== '') inp.value = '';
     try { await api('/send', body); REPLY = null; PT = 0; await poll(); const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; } catch (e) { if (inp && text) inp.value = text; }
 };
+function communitySticker(send) {
+    const view = G.top(APP);
+    G.pickSticker(async sticker => {
+        try {
+            let data = sticker.img;
+            if (!/^data:image/i.test(data)) {
+                const res = await fetch(data, {signal: AbortSignal.timeout(30000)});
+                if (!res.ok) throw new Error();
+                const blob = await res.blob();
+                if (!blob.type.startsWith('image/')) throw new Error();
+                data = await new Promise((resolve,reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+            }
+            if (!G.isOpen(APP) || view !== G.top(APP)) return;
+            const img = await upload(data, 512);
+            if (img && G.isOpen(APP) && view === G.top(APP)) await send({img, text:''});
+        } catch (e) { X.toast('表情包上传失败', '请检查网络或换一张图片'); }
+    });
+}
 C.plus = async ch => {
     const c = B.channels.find(x => x.id === ch);
     const ops = [['🖼️ 发图片', async () => { const id = await pickUp(0, 1280); if (id) C.send(ch, { img: id, text: '' }); }]];
+    ops.push(['☺ 发表情包', () => communitySticker(extra => C.send(ch, extra))]);
     if (can('video')) ops.push(['🎬 发视频', async () => { const id = await pickVid(); if (id) C.send(ch, { img: id, text: '' }); }]);
     ops.push(['🪪 分享我的角色卡', async () => { const card = await makeCard(); if (card) C.send(ch, { card, text: '' }); }]);
     if (c && c.kind === 'table') ops.push(['🎭 带我的角色坐下', () => C.sit(ch)]);
@@ -210,7 +244,7 @@ C.plus = async ch => {
 };
 C.msgMenu = async (ch, id) => {
     const m = (MSGS[ch] || []).find(x => x.id === id); if (!m || m.del || m.kind) return; const mine = m.uid === me().id;
-    const ops = [['↩ 回复', () => { REPLY = { id, name: m.chr ? m.chr.name : U(m.uid).nick }; G.repaint(APP); setTimeout(() => { const i = document.getElementById('cmIn'); if (i) i.focus(); }, 30); }], ['📋 复制', () => { try { navigator.clipboard.writeText(m.text || ''); X.toast('复制了', ''); } catch (e) {} }]];
+    const ops = [['↩ 回复', () => { REPLY = { id, name: m.chr ? m.chr.name : U(m.uid).nick }; G.repaint(APP); document.getElementById('cmIn')?.focus(); }], ['📋 复制', () => { try { navigator.clipboard.writeText(m.text || ''); X.toast('复制了', ''); } catch (e) {} }]];
     if (can('pin')) ops.push([m.pin ? '📌 取消置顶' : '📌 置顶', async () => { await api('/pin', { id, on: !m.pin }); m.pin = m.pin ? 0 : 1; PT = 0; poll(); }]);
     if (mine || can('del')) ops.push(['🗑 删除', async () => { if (!(await G.confirm('删掉这条？'))) return; await api('/delmsg', { id }); m.del = 1; G.repaint(APP); }]);
     if (!mine) ops.push(['⚑ 举报', () => C.report('msg', String(id), m.uid, m.text)]);
@@ -346,8 +380,8 @@ C.dm = async id => {
     if (pairWith(id).length < 5) { try { const j = await api('/dmhistory?with=' + id); j.msgs.forEach(m => { if (!DMS.some(x => x.id === m.id)) DMS.push(m); }); G.repaint(APP); } catch (e) {} }
     setTimeout(() => { const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; }, 60);
 };
-C.dmSend = async (id, extra) => { const inp = document.getElementById('cmIn'); const text = inp ? inp.value.trim() : ''; if (!text && !extra) return; if (inp) inp.value = ''; try { await api('/dm', Object.assign({ to: id, text }, extra || {})); PT = 0; await poll(); const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; } catch (e) { if (inp) inp.value = text; } };
-C.dmPlus = async id => { const ops = ['🖼️ 发图片', '🪪 发我的角色卡'].concat(can('video') ? ['🎬 发视频'] : []); const i = await G.sheet(ops, ''); if (i === 2) { const v = await pickVid(); if (v) C.dmSend(id, { img: v }); return; } if (i === 0) { const f = await pickUp(0, 1280); if (f) C.dmSend(id, { img: f }); } else if (i === 1) { const card = await makeCard(); if (card) C.dmSend(id, { card }); } };
+C.dmSend = async (id, extra) => { const inp = document.getElementById('cmIn'); const text = inp ? inp.value.trim() : ''; if (!text && !extra) return; if (inp && extra?.text !== '') inp.value = ''; try { await api('/dm', Object.assign({ to: id, text }, extra || {})); PT = 0; await poll(); const b = document.querySelector('#gys_' + APP + ' .gys-body'); if (b) b.scrollTop = 1e7; } catch (e) { if (inp) inp.value = text; } };
+C.dmPlus = async id => { const ops = ['🖼️ 发图片', '🪪 发我的角色卡'].concat(can('video') ? ['🎬 发视频'] : []); const stickerIndex = ops.push('☺ 发表情包') - 1; const i = await G.sheet(ops, ''); if (i === stickerIndex) return communitySticker(extra => C.dmSend(id, extra)); if (i === 2) { const v = await pickVid(); if (v) C.dmSend(id, { img: v }); return; } if (i === 0) { const f = await pickUp(0, 1280); if (f) C.dmSend(id, { img: f }); } else if (i === 1) { const card = await makeCard(); if (card) C.dmSend(id, { card }); } };
 function frTab() {
     if (!B) return `<div class="gys-busy">⏳</div>`;
     const mid = me().id, F = B.friends || [];

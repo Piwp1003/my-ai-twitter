@@ -756,11 +756,11 @@ W.dmNew = async () => { const L = G.people().filter(w => w !== 'me').concat(Obje
 const thKey = (a, b) => [a, b].sort().join('|');
 W.dm = w => {
     const k = thKey(myAcc(), w); const th = D.dms[k] = D.dms[k] || { with: w, me: myAcc(), msgs: [], at: 0 }; th.unread = false; saveD();
-    G.push(APP, { title: nameOf(w), id: 'dm_' + k, cls: 'wb-dmb', html: () => `${!isFollow(w, myAcc()) && !G.base(w) ? '<div class="gys-empty" style="padding:8px">对方没有关注你，你的消息会进 TA 的「陌生人消息」</div>' : ''}${th.msgs.map(m => `<div class="wb-dm${m.from === w ? '' : ' me'}">${m.from === w ? G.av(APP, w, 34) : ''}<span>${esc(m.t)}</span></div>`).join('')}${BUSY['d' + k] ? '<div class="gys-busy">对方正在输入…</div>' : ''}`, foot: () => `<div class="wb-cin"><input id="wbDmIn" placeholder="发私信…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysWb.dmSend('${w}')"><span onclick="gysWb.dmSend('${w}')">发送</span></div>`, after: r => { const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; } });
+    G.push(APP, { title: nameOf(w), id: 'dm_' + k, cls: 'wb-dmb', html: () => `${!isFollow(w, myAcc()) && !G.base(w) ? '<div class="gys-empty" style="padding:8px">对方没有关注你，你的消息会进 TA 的「陌生人消息」</div>' : ''}${th.msgs.map(m => `<div class="wb-dm${m.from === w ? '' : ' me'}">${m.from === w ? G.av(APP, w, 34) : ''}<span>${G.messageHtml(m,m.t)}</span></div>`).join('')}${BUSY['d' + k] ? '<div class="gys-busy">对方正在输入…</div>' : ''}`, foot: () => `<div class="wb-cin">${G.stickerButton('gysWb.dmSend', w)}<input id="wbDmIn" placeholder="发私信…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysWb.dmSend('${w}')"><span onclick="gysWb.dmSend('${w}')">发送</span></div>`, after: r => { const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; } });
 };
-W.dmSend = async w => {
-    const i = document.getElementById('wbDmIn'); const t = i && i.value.trim(); if (!t) return;
-    const k = thKey(myAcc(), w), th = D.dms[k]; th.msgs.push({ from: myAcc(), t, at: Date.now() }); th.at = Date.now(); saveD(); G.repaint(APP);
+W.dmSend = async (w, sticker) => {
+    const i = document.getElementById('wbDmIn'); if (!i) return; const t = sticker ? '[表情包] ' + sticker.text : i.value.trim(); if (!t) return; if (!sticker) i.value = '';
+    const k = thKey(myAcc(), w), th = D.dms[k]; th.msgs.push({ from: myAcc(), t, sticker: sticker?.img, at: Date.now() }); th.at = Date.now(); saveD(); G.repaint(APP);
     const c = charOfW(w), b = G.base(w);
     let who = c ? X.who(c) : b ? `你是${b.name}。${String(b.persona).slice(0, 300)}` : xacc(w) && xacc(w).kind === 'bot' ? null : `你是微博用户「${nameOf(w)}」，${G.prof(APP, w).bio || '一个普通网友'}`;
     const x = xacc(w);
@@ -769,6 +769,7 @@ W.dmSend = async w => {
     BUSY['d' + k] = 1; G.repaint(APP);
     try {
         const r = await X.ask(P('wb.dm', DEF_DM, { 我是谁: who, 记录: th.msgs.slice(-12).map(m => (m.from === w ? nameOf(w) : nameOf(myAcc())) + '：' + m.t).join('\n') }));
+        if (!r) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
         String(r || '').split('\n').map(X.plain).filter(Boolean).slice(0, 3).forEach(s => th.msgs.push({ from: w, t: s.replace(/^[^：:]{1,12}[：:]/, '').slice(0, 200), at: Date.now() }));
         th.at = Date.now(); if (!G.isOpen(APP)) th.unread = true; saveD();
     } finally { delete BUSY['d' + k]; G.repaint(APP); }

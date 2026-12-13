@@ -39,6 +39,8 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         if(browser==='choose') c.gyShoppingCard.searchTakeout=async (query,check,again)=>{queries.push(query);repeat=again;return {ok:true,pageShown:true,searchRequested:true,stores:[query+'（东门店）',query+'（南门店）']};};
         if(browser==='model') c.gyShoppingCard.searchTakeout=async query=>{queries.push(query);return {ok:true,pageShown:true,searchRequested:true,stores:['蜜雪冰城（东门店）']};};
     }
+    let schedule;
+    if(browser==='meal') c.gyMealPlan={connect:fn=>schedule=fn,load:()=>null};
     for(const file of ['99-mcp-tasks.js','99-mcp-execution.js','99-mcp.js'])vm.runInNewContext(fs.readFileSync('js/'+file,'utf8'),c);
     const invocation={};
     const items=await c.gyMcpDecide('c',browser==='meal'?'帮我点个外卖，你选':browser==='choose'?'美团搜蜜雪冰城，你自己选一家':browser==='model'?'能帮我找一家外卖店吗？想吃蜜雪冰城':browser?'美团搜蜜雪冰城':'打开指定软件并执行',invocation);
@@ -49,6 +51,26 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
     if(browser==='meal'){
         const reply=c.gyMcpReplyFacts(invocation.receipt,'c','c').fixedReply;
         assert.match(reply,/红烧牛肉面/);assert.match(reply,/本轮未下单/);
+        let calls=0;
+        c.gyOrderCard={orderMeal:async req=>{
+            calls++;
+            assert.equal(req.limits.maxCents,2800);
+            assert.equal(req.limits.avoid,'花生');
+            return 'budget_exceeded';
+        }};
+        const p={enabled:true,auto:true,limit:2800,avoid:'花生'};
+        assert.equal(await schedule('c','2026-12-13',p,()=>true),'budget_exceeded');
+        await schedule('c','2026-12-13',p,()=>true);
+        await schedule('c','2026-12-14',p,()=>false);
+        let allowed=true;
+        const search=c.gyShoppingCard.searchTakeout;
+        c.gyShoppingCard.searchTakeout=async (...params)=>{
+            allowed=false;
+            return search(...params);
+        };
+        await schedule('c','2026-12-15',p,()=>allowed);
+        assert.equal(allowed,false);
+        assert.equal(calls,1);
     }else if(browser==='choose'){
         const sent=[];
         const input={value:''};

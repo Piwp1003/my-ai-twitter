@@ -177,7 +177,11 @@ try {
         fees.discountIncluded=false;
         const doubleDiscount=await gyOrderCard.orderMeal(request);
         fees.discountIncluded=invalidFee;
-        const status=await gyOrderCard.orderMeal(request);
+        const over=await gyOrderCard.orderMeal({...request,limits:{maxCents:2097}});
+        const avoid=await gyOrderCard.orderMeal({...request,limits:{maxCents:2098,avoid:'花生、牛肉'}});
+        const declined=await gyOrderCard.orderMeal({...request,limits:{maxCents:2098,avoid:'花生'}});
+        if(over!=='budget_exceeded'||avoid!=='dietary_review'||declined!=='dietary_review'||creates)throw Error('meal plan gate failed');
+        const status=await gyOrderCard.orderMeal({...request,limits:{maxCents:2098}});
         await gyOrderCard.orderMeal({...request,id:'meal-second'}).catch(()=>{});
         return {offline,missingAddress,tooSmall,doubleDiscount,status,creates};
     });

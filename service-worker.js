@@ -165,6 +165,7 @@ const CORE_ASSETS = [
     './js/99-meituan-checkout.js?v=' + V,
     './js/99-meituan-submit.js?v=' + V,
     './js/99-meituan-orders.js?v=' + V,
+    './js/99-meal-plan.js?v=' + V,
     './js/99-mcp.js?v=' + V,
     './js/99b-sub-login.js?v=' + V,
     './js/99c-sticker-search.js?v=' + V,

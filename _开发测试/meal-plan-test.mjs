@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import {chromium} from 'playwright';
+import {fileUrl,launchBrowser} from './_launch.mjs';
+
+const browser=await launchBrowser(chromium);
+try {
+    const page=await browser.newPage({viewport:{width:390,height:810}});
+    page.setDefaultTimeout(6000);
+    await page.route(/^https?:/,r=>r.abort());
+    await page.goto(fileUrl(path.resolve('index.html')));
+    await page.waitForFunction(()=>window.gyMealPlan && window.gysPdd);
+    await page.evaluate(()=>{
+        myCharacters.push({id:'plan-test',name:'测试点餐',avatarEmoji:'云'});
+        GYS.open('pdd','to');
+        gysPdd.mealPlan();
+        document.querySelector('.gys-sheet [data-i]:last-child').click();
+    });
+    const form=page.locator('dialog[open] form').last();
+    const auto=form.locator('[name=autoOrder]');
+    assert.equal(await auto.isDisabled(),true);
+    await form.locator('[name=enabled]').check();
+    await form.locator('[name=budget]').fill('25.60');
+    await form.locator('[name=avoid]').fill('香菜');
+    await form.locator('[name=mealTime]').fill(await page.evaluate(()=>new Date().toTimeString().slice(0,5)));
+    await auto.check();
+    page.once('dialog', d=>d.dismiss());
+    await form.getByText('保存安排').click();
+    assert.equal(await page.evaluate(()=>gyMealPlan.load('plan-test')),null);
+    await auto.uncheck();
+    await form.getByText('保存安排').click();
+    const plan=await page.evaluate(()=>gyMealPlan.load('plan-test'));
+    assert.equal(plan.limit,2560);
+    assert.equal(plan.auto,false);
+    assert.equal(plan.avoid,'香菜');
+    const tick=()=>page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await tick();
+    await page.waitForFunction(()=>globalChats['plan-test']?.length);
+    await tick();
+    await page.waitForTimeout(200);
+    assert.equal(await page.evaluate(()=>globalChats['plan-test'].length),1);
+    await page.evaluate(()=>gyMealPlan.open('plan-test'));
+    await auto.check();
+    page.once('dialog',d=>d.accept());
+    await form.getByText('保存安排').click();
+    assert.equal(await page.evaluate(()=>gyMealPlan.load('plan-test').auto),true);
+    await page.evaluate(()=>gyMealPlan.open('plan-test'));
+    await form.locator('[name=enabled]').uncheck();
+    await form.getByText('保存安排').click();
+    assert.equal(await page.evaluate(()=>gyMealPlan.load('plan-test').auto),false);
+    console.log('PASS opt-in, declined authorization, budget and one daily reminder');
+} finally {await browser.close()}

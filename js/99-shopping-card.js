@@ -70,7 +70,7 @@
     });
 
     let takeoutPage, takeoutSequence = 0;
-    const cashierPages = new WeakSet();
+    const cashierPages = new WeakSet(), manualPages = new WeakSet();
     // Runs in the isolated platform page, without access to the native bridge.
     function fillTakeoutSearch(query) {
         if (location.origin !== 'https://h5.waimai.meituan.com' ||
@@ -97,6 +97,60 @@
             else alert('已填入搜索词，请点美团页面上的「搜索」。');
         }
         fill();
+    }
+    // A separate WebView keeps the manual order out of automated search and submit flows.
+    function openMealCheckout(sessionId){
+        if(!window.plus?.webview || !window.gyOrderCard?.importCashier)return false;
+        if(!myCharacters.some(c=>String(c.id)===String(sessionId)))return false;
+        let page, timer, reading, card, closed=false;
+        const notify=text=>window.plus.nativeUI.toast(text);
+        const stop=()=>{clearInterval(timer);closed=true;manualPages.delete(page)};
+        function read(){
+            if(closed || card)return Promise.resolve(card);
+            if(!reading)reading=window.gyOrderCard.importCashier(sessionId,page)
+                .then(id=>{
+                    if(!id || closed)return;
+                    card=id;
+                    clearInterval(timer);
+                    page.hide();
+                    if(window.GYS?.isOpen('pdd'))window.GYS.close('pdd');
+                    switchMainView('chat');
+                    switchChatSession(sessionId);
+                    return id;
+                }).finally(()=>{reading=null});
+            return reading;
+        }
+        async function back(){
+            if(card){
+                page.hide();
+                window.gyOrderCard.checkReturn(card);
+                return;
+            }
+            try{if(await read())return}catch{}
+            if(!closed && window.confirm('尚未核对到待付款订单。关闭页面不会取消已提交的订单，请到美团核对，避免重复下单。确定关闭？')){
+                stop();page.close();
+            }
+        }
+        try{
+            page=window.plus.webview.create('https://h5.waimai.meituan.com/waimai/mindex/home','gy-manual-meal-'+Date.now(),{
+                plusrequire:'none',backButtonAutoControl:'none',
+                titleNView:{titleText:'美团外卖',buttons:[
+                    {text:'返回',width:'55px',fontSize:'14px',onclick:back},
+                    {text:'核对订单',width:'84px',fontSize:'14px',onclick:async()=>{
+                        if(card){await back();return}
+                        try{if(!await read())notify('未识别到待付订单，请在美团收银台核对，勿重复提交。')}
+                        catch{notify('核对失败，请查看美团原订单。')}
+                    }}
+                ]}
+            });
+            manualPages.add(page);
+            page.addEventListener('close',stop);
+            const poll=()=>read().catch(()=>{});
+            page.addEventListener('loaded',poll);
+            timer=setInterval(poll,1800);
+            page.show();
+            return true;
+        }catch{stop();page?.close();return false}
     }
     function openTakeout(query = '', repeatSearch) {
         const home = 'https://h5.waimai.meituan.com/waimai/mindex/';
@@ -256,7 +310,8 @@
     }
     window.gyMealWeb?.connect(window.gyOrderCard, {
         current:visit => visit === takeoutSequence ? takeoutPage : null,
+        manual:page => manualPages.has(page),
         retain:page => cashierPages.add(page)
     });
-    window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, searchTakeout, locationDraft });
+    window.gyShoppingCard = Object.freeze({ fromResult, html, openTakeout, openMealCheckout, searchTakeout, locationDraft });
 })();

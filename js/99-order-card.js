@@ -3,6 +3,8 @@
     'use strict';
     if (window.gyOrderCard) return;
     const adapters = new Map(), cache = new Map(), inFlight = new Set(), requestedReturns = new Set();
+    const cashierPlatform = '美团外卖 · 收银台';
+    const canPay = order => order.quote || (order.cashierOnly && order.platform === cashierPlatform);
     const labels = {submitting:'正在创建', pending:'待付款', paid:'已付款', expired:'已过期', unknown:'结果待核实', cancelled:'已取消'};
     const finalStates = new Set(['paid','expired','cancelled']);
     const safeId = value => typeof value === 'string' && /^[A-Za-z0-9_-]{5,100}$/.test(value);
@@ -43,6 +45,14 @@
                     }else if(previous&&(finalStates.has(previous.state)||(previous.orderId&&value.orderId!==previous.orderId)))persisted=previous;
                     else orders.put(value);
                 };
+            }else if(action==='importCashier'){
+                request=orders.getAll();
+                request.onsuccess=()=>{
+                    const prior=request.result.find(o=>o.orderId===value.orderId &&
+                        (o.platform===cashierPlatform || o.platform==='美团外卖'));
+                    if(prior) persisted=prior;
+                    else orders.add(value);
+                };
             }else if(action==='addMeal'){
                 request=orders.getAll();
                 request.onsuccess=()=>{
@@ -51,7 +61,7 @@
                     orders.add(value);
                 };
             }else request=orders[action](value);
-            tx.oncomplete=()=>resolve(action==='update'||action==='takeReturn'?persisted:request.result);
+            tx.oncomplete=()=>resolve(action==='update'||action==='takeReturn'||action==='importCashier'?persisted:request.result);
             tx.onabort=()=>reject(tx.error||Error('订单存储失败'));
         });
     }
@@ -79,6 +89,10 @@
             return {...order,state:'unknown',quoteIssue:''};
         }
         const current={...order,orderId:result.orderId,state:result.state,expiresAt:result.expiresAt||0,quoteIssue:''};
+        if(result.state==='pending' && order.cashierOnly){
+            current.expiresAt=Math.min(order.expiresAt,result.expiresAt);
+            return current;
+        }
         if(result.state==='pending'){
             const quote=getQuote(result.quote,order.cents);
             if(!quote)return {...current,state:'unknown',quoteIssue:'平台未返回可核对的费用明细。'};
@@ -107,6 +121,27 @@
         if(messages.some(m=>m.type==='realOrder'&&m.orderRef===order.id))return;
         messages.push({sender:order.roleId,type:'realOrder',orderRef:order.id,text:'［订单卡片］请在卡片中查看实际状态',timestamp:Date.now(),readBy:[]});
         saveAllData();
+    }
+    // Import a platform order that already exists. Never call create() from this path.
+    async function importCashier(sessionId, source){
+        const session=String(sessionId), adapter=adapters.get(cashierPlatform);
+        if(!adapter || adapter.demo || !myCharacters.some(c=>String(c.id)===session))throw Error('请重新选择角色私聊');
+        const r=await adapter.readPending(source);
+        if(!r)return null;
+        if(!/^\d{8,32}$/.test(r.orderId)||!validAmount(r.cents)||typeof r.merchant!=='string'||
+           !r.merchant.trim()||r.merchant.length>80||!Number.isInteger(r.seconds)||r.seconds<1||r.seconds>3600)return null;
+        const order={id:'cash-'+Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'),
+            platform:cashierPlatform,sessionId:session,roleId:session,merchant:r.merchant,items:'外卖订单 · 尾号 '+r.orderId.slice(-4),
+            cents:r.cents,orderId:r.orderId,state:'pending',expiresAt:Date.now()+r.seconds*1000,demo:false,cashierOnly:true};
+        const saved=await store('importCashier',order);
+        if(saved.sessionId!==session || !saved.cashierOnly || saved.cents!==r.cents || saved.merchant!==r.merchant ||
+            finalStates.has(stateOf(saved)))throw Error('订单已记录或已失效，请查看原订单');
+        adapter.bind(saved,source,()=>{
+            const current=cache.get(saved.id);
+            if(current)redraw(current);
+        });
+        addMessage(saved);redraw(saved);
+        return saved.id;
     }
     async function submit(request){
         const {id,platform,sessionId,roleId,cents}=request;
@@ -145,11 +180,11 @@
             const order=await store('get',id),adapter=order&&adapters.get(order.platform);
             if(!order||order.sessionId!==session||String(currentChatSessionId)!==session)return;
             if(order.state==='paid'&&order.receipt){await recordReceipt(order);return}
-            if(!adapter||adapter.demo!==order.demo||(finalStates.has(order.state)&&order.state!=='paid'))return;
+            if(!adapter||adapter.demo!==order.demo||(order.cashierOnly&&!adapter.available?.(order))||(finalStates.has(order.state)&&order.state!=='paid'))return;
             let result;
             try{result=await adapter.status(Object.freeze({...order}))}catch{}
             const current=await recordReceipt(await save({...applyResult(order,result),awaitingReturn:false}));
-            if(pay&&order.quote&&current.quote&&stateOf(current)==='pending'&&String(currentChatSessionId)===session){
+            if(pay&&canPay(order)&&canPay(current)&&stateOf(current)==='pending'&&String(currentChatSessionId)===session){
                 const launched=await save({...current,awaitingReturn:true});
                 if(stateOf(launched)!=='pending'||!launched.awaitingReturn||String(currentChatSessionId)!==session)return;
                 try{await adapter.openCheckout(Object.freeze({...launched}))}
@@ -209,9 +244,10 @@
             return '<div class="gy-order-card">订单详情在创建它的设备上查看。</div>';
         }
         if(order.sessionId!==session)return '';
-        const state=stateOf(order),adapter=adapters.get(order.platform);
-        const ready=adapter&&adapter.demo===order.demo;
-        const action=ready&&state==='pending'&&order.quote?'<button type="button" data-gy-order-action="pay">去付款</button>':'';
+        const adapter=adapters.get(order.platform);
+        const ready=adapter&&adapter.demo===order.demo&&(!order.cashierOnly||adapter.available?.(order));
+        const state=order.cashierOnly&&!ready&&!finalStates.has(stateOf(order))?'unknown':stateOf(order);
+        const action=ready&&state==='pending'&&canPay(order)?'<button type="button" data-gy-order-action="pay">去付款</button>':'';
         const check=ready&&!finalStates.has(order.state)&&state!=='submitting'?'<button type="button" data-gy-order-action="check">核对状态</button>':'';
         const ledgerNote=state==='paid'&&!order.demo
             ? {recorded:'已记入现实账本',conflict:'实付回执与账本冲突，请核对原账单',retry:'账本保存失败，可重试'}[order.ledgerState]||'等待可对账的付款回执'
@@ -226,11 +262,12 @@
             <div class="gy-order-total"><span>订单合计</span><strong>¥${(order.cents/100).toFixed(2)}</strong></div>
             ${state==='pending'?'<small>有效至 '+esc(new Date(order.expiresAt).toLocaleTimeString())+'</small>':''}
             ${order.awaitingReturn?'<small class="gy-order-ledger-note">返回谷雨后会核对付款状态。</small>':''}
+            ${order.cashierOnly?'<small>仅在本机打开原收银台。若页面已关闭，请到美团订单中核对。</small>':''}
             ${state==='unknown'?'<small>'+esc(order.quoteIssue||'请核对平台状态，避免重复下单。')+'</small>':''}
             ${ledgerNote?'<small class="gy-order-ledger-note">'+ledgerNote+'</small>':''}
             ${action||check||retry?'<footer>'+action+check+retry+'</footer>':''}</article>`;
     }
-    async function orderMeal({id,sessionId,merchant,dish,instruction,check,webVisit,query}){
+    async function orderMeal({id,sessionId,merchant,dish,instruction,limits,check,webVisit,query}){
         const platform='美团外卖', adapter=adapters.get(platform);
         if(!adapter || adapter.demo || typeof adapter.quoteMeal!=='function')return 'channel_unavailable';
         check();
@@ -243,11 +280,21 @@
             quote.manualPayment!==true || quote.matchesRequest!==true || !safeId(quote.quoteId) ||
             !Number.isSafeInteger(quote.expiresAt) || quote.expiresAt<=Date.now() ||
             !validAmount(quote.cents) || !getQuote(quote.quote,quote.cents))return 'quote_unverified';
+        if(limits){
+            if(!Number.isSafeInteger(limits.maxCents) || limits.maxCents<1 || quote.cents>limits.maxCents)return 'budget_exceeded';
+            if(limits.avoid){
+                const words=limits.avoid.split(/[、，,；;\s]+/).filter(Boolean);
+                if(words.some(word=>dish.includes(word)))return 'dietary_review';
+                if(!window.confirm(`请先核对美团页面的配料和地址。\n${merchant} · ${dish} × 1\n总计 ¥${(quote.cents/100).toFixed(2)}，忌口：${limits.avoid}。\n无法仅凭菜名确认配料。确认符合要求并提交真实订单？`))return 'dietary_review';
+                check();
+                if(quote.expiresAt<=Date.now())return 'quote_unverified';
+            }
+        }
         const order=await submit({id,platform,sessionId,roleId:sessionId,cents:quote.cents,
             merchant,items:dish+' × 1',quoteId:quote.quoteId,quote:getQuote(quote.quote,quote.cents),check});
         return order && stateOf(order)==='pending' && order.quote ? 'payment_card' : 'order_unconfirmed';
     }
-    window.gyOrderCard=Object.freeze({html,submit,orderMeal,register(platform,adapter){
+    window.gyOrderCard=Object.freeze({html,submit,importCashier,checkReturn:verifyReturn,orderMeal,register(platform,adapter){
         if(typeof platform!=='string'||!platform||typeof adapter?.create!=='function'||typeof adapter?.status!=='function'||typeof adapter?.openCheckout!=='function')throw Error('订单适配器无效');
         adapters.set(platform,Object.freeze({...adapter,demo:adapter.demo===true}));
     }});

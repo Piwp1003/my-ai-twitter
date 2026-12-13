@@ -565,7 +565,7 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') +
-            ({address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
+            ({budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -790,6 +790,8 @@
         if (triggerText && !(msgs.length > 1 && msgs[msgs.length - 1].content === triggerText)) msgs.push({ role: 'user', content: String(triggerText).slice(0, 1500) });
         if (msgs[msgs.length - 1].role !== 'user') msgs.push({ role: 'user', content: '（她刚发了消息，看上面）' });
         const userText = String(triggerText || (msgs.filter(m => m.role === 'user').slice(-1)[0] || {}).content || '');
+        const plan = task.mealPlan?.p || (takeoutIntent(userText)?.meal && window.gyMealPlan?.load(sessionId));
+        const limits = plan?.enabled ? {maxCents:plan.limit, avoid:plan.avoid} : undefined;
         const env = { check: task.check, cid: String(c.id), text: userText.slice(0, 500), backgroundShopping: !direct,
             asked: /锁|禁用|封了|封掉|别让我|不让我|不许我|管住|管管我|没收/.test(userText) };
         const base = msgs.slice();
@@ -878,7 +880,7 @@
                         if(stores.length>1){
                             const answer=await task.wait(()=>plainChat(api,[
                                 {role:'system',content:'你是'+c.name+'。根据点餐委托，从真实候选店中选一家查看菜单。仅输出从1开始的店铺序号。'},
-                                {role:'user',content:JSON.stringify({request:userText,stores})}
+                                {role:'user',content:JSON.stringify({request:userText,limits,stores})}
                             ],task.signal),'选店读取菜单',MODEL_TIMEOUT);
                             index=/^[1-5]$/.test(answer.trim())?Number(answer.trim())-1:-1;
                         }
@@ -889,7 +891,7 @@
                         try {
                             const answer = await task.wait(()=>plainChat(api, [
                                 {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只输出从1开始的序号。资料不足以确认明确的忌口、规格或预算时输出0。'},
-                                {role:'user',content:JSON.stringify({request:userText,options:meals})}
+                                {role:'user',content:JSON.stringify({request:userText,limits,options:meals})}
                             ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
                             if (/^([1-9]|1[0-2])$/.test(answer.trim())) choice=meals[Number(answer.trim())-1];
                         } catch(e) { if(e.gyMcpStopped)throw e; }
@@ -900,7 +902,7 @@
                         try {
                             item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
                                 id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
-                                instruction:userText,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                                instruction:userText,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
@@ -945,10 +947,11 @@
         let firstErr = null;
         const intent = takeoutIntent(userText);
         const browser = intent && tools.find(x => x.s.kind === 'builtin' && x.t.name === 'guyu_takeout_browser');
+        if (task.mealPlan && !browser) return [];
         if (browser && intent.meal) {
             const reply=await task.wait(()=>plainChat(api,[
-                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。用户委托你点外卖，请结合用户要求、口味和当前用餐时间决定搜哪种食物。仅输出一个简短的美团搜索词，不虚构店名或价格。'},
-                {role:'user',content:JSON.stringify({request:userText,recent:(task.history || []).slice(-6),hour:new Date().getHours()})}
+                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。用户委托你点外卖，请结合用户要求、口味和当前用餐时间决定搜哪种食物。遵守 limits 中的预算（分）和忌口。仅输出一个简短的美团搜索词，不虚构店名或价格。'},
+                {role:'user',content:JSON.stringify({request:userText,limits,recent:(task.history || []).slice(-6),hour:new Date().getHours()})}
             ],task.signal),'决定外卖搜索词',MODEL_TIMEOUT);
             const query=reply.trim();
             if (!query || query.length>32 || /[<>\r\n]/.test(query)) throw Error('未取得有效的外卖搜索词');
@@ -1019,7 +1022,16 @@
         } catch (e) {}
         return items;
     }
+    const scheduled = new WeakMap();
+    window.gyMealPlan?.connect(async (id,day,p,active) => {
+        if (!window.plus?.webview || !active() || !toolsNow().some(x=>x.s.kind==='builtin' && x.t.name==='guyu_takeout_browser')) return 'unavailable';
+        const invocation = {};
+        scheduled.set(invocation,{key:JSON.stringify(['meal',id,day]),p,active});
+        const items = await gyMcpDecide(id,'帮我点个外卖，你决定吃什么',invocation);
+        return items?.find(x=>x.mealStatus)?.mealStatus || (invocation.receipt?.attempts?.length ? 'order_unconfirmed' : 'unavailable');
+    });
     async function gyMcpDecide(sessionId, triggerText, invocation) {
+        const plan = scheduled.get(invocation);
         const candidate = invocation && invocation.directSearch;
         const direct = candidate && DIRECT_SEARCH_PLANS.has(candidate) ? candidate : null;
         if (direct) DIRECT_SEARCH_PLANS.delete(direct);
@@ -1037,7 +1049,7 @@
         let messageIndex = -1;
         for (let i = history.length - 1; i >= 0; i--) if (history[i] && history[i].sender === 'me' && !history[i].isRecalled) { messageIndex = i; break; }
         const message = history[messageIndex];
-        const key = message && (message.id || message.timestamp)
+        const key = plan ? plan.key : message && (message.id || message.timestamp)
             ? JSON.stringify([String(c.id), String(message.id || ''), String(message.timestamp || ''), messageIndex]) : null;
         const ephemeralKey = JSON.stringify([String(c.id), direct ? direct.id : String(triggerText || '')]);
         const prior = REQUEST_WINDOW.get(ephemeralKey);
@@ -1052,6 +1064,7 @@
         const request = { active: true, at: Date.now(), messageKey: key }; REQUEST_WINDOW.set(ephemeralKey, request);
         const task = store.create(c.id, c.name);
         if (direct) DIRECT_SEARCH_TASKS.set(task, direct);
+        if (plan) task.mealPlan = plan;
         task.history = direct ? [] : lastMsgs(String(sessionId), 12).map(m => ({ sender: m.sender, text: String(m.text) }));
         let live = true, reason = '', stopNote = '', timer;
         task.externalCalls = 0;
@@ -1075,6 +1088,7 @@
             return true;
         };
         task.check = () => {
+            if (live && !reason && plan && (!plan.active() || !on('mcpOn') || !charAllowed(c))) stop('cancelled');
             if (live && !reason && gate.status().human) stop('handed_over');
             if (live && !reason && Date.now() >= deadline) stop('timed_out');
             if (!live || reason) throw stoppedError();

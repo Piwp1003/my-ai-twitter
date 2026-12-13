@@ -416,7 +416,34 @@ function gyThoughtsExtra(api) {
 function gyThoughtsRefused(api) { try { localStorage.setItem('gy_no_thoughts_' + api.model, '1'); } catch (e) {} }
 // Gemini 把思考写成 <thought>…</thought>：统一成 <think>，后面剥离/收纳那一整套都认
 const gyNormThought = t => (typeof t === 'string' && t.indexOf('<thought') !== -1) ? t.replace(/<thought>/g, '<think>').replace(/<\/thought>/g, '</think>') : t;
+// 普通请求覆盖响应正文，流式请求按有效内容续期。原生桥即使不支持取消，也要释放聊天队列。
+async function gyTimedCompletion(run, outer) {
+    const ctrl = new AbortController();
+    const cancel = () => ctrl.abort();
+    if (outer?.aborted) return { aborted: true };
+    outer?.addEventListener('abort', cancel, { once: true });
+    let timer;
+    const expiry = new Promise(resolve => {
+        ctrl.signal.addEventListener('abort', () => resolve({ aborted: true }), { once: true });
+    });
+    let timedOut = false;
+    const renew = () => {
+        clearTimeout(timer);
+        if (!ctrl.signal.aborted) timer = setTimeout(() => { timedOut = true; cancel(); }, 90000);
+    };
+    renew();
+    try {
+        const result = await Promise.race([expiry, run(ctrl.signal, renew)]);
+        return timedOut ? { error: { message: '等待模型回复超时（90 秒没有进展），请检查网络和 API 设置后重试。' } } : result;
+    } finally {
+        clearTimeout(timer);
+        outer?.removeEventListener('abort', cancel);
+    }
+}
 async function sendChatRequestRaw(api, content, extraBody) {
+    return gyTimedCompletion(signal => gyRequestBody(api, content, extraBody, signal));
+}
+async function gyRequestBody(api, content, extraBody, signal) {
     // 🎲 字数/条数设成「TA 定」的：把"不超过 占位数 字"换成"长短你自己定"（js/53）
     if (typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
     extraBody = extraBody || {};
@@ -439,7 +466,7 @@ async function sendChatRequestRaw(api, content, extraBody) {
                     : systemText;
             }
             const res = await smartFetch(`${api.url}/v1/messages`, {
-                method: 'POST',
+                method: 'POST', signal,
                 headers: { 'Content-Type': 'application/json', 'x-api-key': api.key, 'anthropic-version': '2023-06-01' },
                 body: JSON.stringify(anthropicBody)
             });
@@ -463,13 +490,13 @@ async function sendChatRequestRaw(api, content, extraBody) {
     try {
         const __th = gyThoughtsExtra(api);
         const doFetch = (th) => smartFetch(`${api.url}/chat/completions`, {
-            method: 'POST',
+            method: 'POST', signal,
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.key}` },
             body: JSON.stringify(Object.assign({ model: api.model, messages: messages }, getSamplerExtraBody(false), th || {}, extraBody))
         });
         let res = await doFetch(__th);
         let raw = await res.json().catch(() => ({ error: { message: 'HTTP ' + res.status } }));
-        if (__th && (!res.ok || (raw && raw.error))) { gyThoughtsRefused(api); res = await doFetch(null); raw = await res.json(); }
+        if (!signal.aborted && __th && (!res.ok || (raw && raw.error))) { gyThoughtsRefused(api); res = await doFetch(null); raw = await res.json(); }
         try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(m0.content); } catch (e) {}
         // 不少支持"推理模型"的服务商（DeepSeek-R1、Qwen-QwQ等）不是把思维链直接写在content里，而是单独
         // 放在 message.reasoning_content（少数用 message.reasoning）字段里返回——之前完全没读这个字段，
@@ -645,6 +672,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         return data;
     }
 
+    return gyTimedCompletion(async (signal, renew) => {
     let content = promptContent;
     if (images && images.length > 0) {
         if (isStructuredMessages(promptContent)) {
@@ -698,8 +726,11 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
 
         if (!res.ok && gyThoughtsExtra(api)) gyThoughtsRefused(api);   // 可能是不认 include_thoughts，下面的兜底请求就不带了
         if (!res.ok || !res.body || !res.body.getReader) {
+            res.body?.cancel?.().catch(() => {});
             // 有些中转/代理服务商不支持 stream:true 或者干脆返回非200——自动退回普通(非流式)请求兜底，
             // 避免"这家服务商流式支持不完整"直接导致功能整个用不了
+            if (signal.aborted) return { aborted: true };
+            renew();
             const data = await callChatCompletionAPI(api, promptContent, 2, images);
             const text = (!data.error && data.choices?.[0]?.message?.content) || '';
             if (text) onDelta(text, true);
@@ -710,7 +741,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         const decoder = new TextDecoder('utf-8');
         let buffer = '', fullText = '', fullReasoning = '', rawAll = '';
         let streamUsage = null;   // 流式的真实用量：OpenAI 在最后一个分片给，Anthropic 分两次给（message_start / message_delta）
-        while (true) {
+        readStream: while (true) {
             const { done, value } = await reader.read();
             if (done) break;
             const chunk = decoder.decode(value, { stream: true });
@@ -722,12 +753,15 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                 line = line.trim();
                 if (!line.startsWith('data:')) continue;
                 const dataStr = line.slice(5).trim();
-                if (!dataStr || dataStr === '[DONE]') continue;
+                if (!dataStr) continue;
+                if (dataStr === '[DONE]') { reader.cancel().catch(() => {}); break readStream; }
                 let evt;
                 try { evt = JSON.parse(dataStr); } catch (e) { continue; } // 个别心跳/不完整行直接跳过，不影响后面正常的数据
                 let deltaText = '';
                 // 📊 用量分片：Anthropic 在 message_start 里给输入、message_delta 里给输出；
                 // OpenAI 兼容接口是在最后单独推一个 choices 为空、只带 usage 的分片。
+                if (evt.type === 'message_stop') { reader.cancel().catch(() => {}); break readStream; }
+                if (evt.error) { reader.cancel().catch(() => {}); return { error: { message: evt.error.message || String(evt.error) } }; }
                 if (evt.usage || (evt.message && evt.message.usage)) {
                     const u = evt.usage || evt.message.usage;
                     streamUsage = Object.assign({}, streamUsage || {}, u);
@@ -743,6 +777,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                     // 里单独推送，不在delta.content里——之前完全没读这两个字段，思维链就凭空消失了，界面上从来没出现过。
                     if (d && (d.reasoning_content || d.reasoning)) fullReasoning += (d.reasoning_content || d.reasoning);
                 }
+                if (deltaText || evt.delta?.thinking || evt.choices?.[0]?.delta?.reasoning_content || evt.choices?.[0]?.delta?.reasoning) renew();
                 if (deltaText) { fullText += deltaText; const __ft = gyNormThought(fullText); onDelta(fullReasoning ? `<think>${fullReasoning}</think>${__ft}` : __ft, false); }
             }
         }
@@ -762,6 +797,8 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                 if (asPlain && asPlain.error) return asPlain; // 人家已经明确报错了，重发也是一样的结果
             } catch (e) { /* 不是完整JSON，继续走下面的重发兜底 */ }
             // 真的什么都没拿到（返回格式和预期完全对不上）——兜底重新用非流式请求一次，避免直接"生成了个寂寞"
+            if (signal.aborted) return { aborted: true };
+            renew();
             const data = await callChatCompletionAPI(api, promptContent, 2, images);
             const text = (!data.error && data.choices?.[0]?.message?.content) || '';
             if (text) onDelta(text, true);
@@ -779,6 +816,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         if (e.name === 'AbortError') return { aborted: true }; // 用户主动点了"取消"，不是真的报错，调用方要区分对待
         return { error: { message: enhanceNetworkErrorMessage(e.message) } };
     }
+    }, signal);
 }
 
 // 聊天/群聊专用的"半截JSON里捞出已经写完的那几条回复"。

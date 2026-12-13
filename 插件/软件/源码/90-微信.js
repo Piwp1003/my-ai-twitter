@@ -167,6 +167,7 @@ function bubble(t, m) {
     let inner;
     if (m.t === 'voice') inner = `<div class="wx-b wx-voice" style="width:${Math.min(220, 70 + (m.sec || 3) * 6)}px" onclick="gysWx.play('${t.id}','${m.id}')">${me ? `<em>${m.sec || 3}"</em><i>)))</i>` : `<i>(((</i><em>${m.sec || 3}"</em>`}</div>${m.showTx ? `<div class="wx-vtx">${esc(pair.original)}<button type="button" class="wx-tx-collapse" onclick="gysWx.hideText('${t.id}','${m.id}')">收起</button></div>` : ''}`;
     else if (m.t === 'img') inner = m.img ? `<img class="wx-img" src="${m.img}" onclick="GYS.imgView(this.src)">` : `<div class="wx-imgd" style="background:${bgOf(m.desc)}"><em>📷 ${esc(m.desc || '照片')}</em></div>`;
+    else if (m.t === 'sticker' && m.img) inner = `<img style="width:112px;max-height:140px;object-fit:contain" src="${esc(m.img)}" alt="${esc(m.text)}">`;
     else if (m.t === 'sticker') inner = `<div class="wx-stk">${/^\p{Extended_Pictographic}/u.test(m.text) && m.text.length <= 4 ? `<b>${esc(m.text)}</b>` : `<span>🖼️ ${esc(m.text)}</span>`}</div>`;
     else if (m.t === 'hb') inner = `<div class="wx-hb${m.st ? ' done' : ''}" onclick="gysWx.hb('${t.id}','${m.id}')"><div><i>🧧</i><b>${esc(m.note || '恭喜发财，大吉大利')}</b>${m.st ? `<small>${m.st === 'open' ? '已领取' : '已退回'}</small>` : ''}</div><small>微信红包</small></div>`;
     else if (m.t === 'zz') inner = `<div class="wx-hb zz${m.st ? ' done' : ''}" onclick="gysWx.hb('${t.id}','${m.id}')"><div><i>${m.st === 'open' ? '✓' : '⇄'}</i><b>¥${Number(m.amt).toFixed(2)}</b><small>${m.st === 'open' ? (me ? '已被接收' : '已收款') : m.st === 'back' ? '已退还' : (m.note || (me ? '你发起了一笔转账' : '请收款'))}</small></div><small>微信转账</small></div>`;
@@ -183,14 +184,20 @@ function footHtml(t) {
     const EM = ['😀', '😂', '🥹', '😘', '😭', '😡', '🤔', '😴', '🥺', '👍', '🙏', '❤️', '🌹', '🎉', '[旺柴]', '[捂脸]', '[让我看看]', '[叹气]', '[社会社会]', '[裂开]', '[苦涩]', '[哇]'];
     const PL = [['🖼️', '相册', 'img'], ['📷', '拍摄', 'shot'], ['📹', '视频通话', 'vcall'], ['📞', '语音通话', 'call'], ['📍', '位置', 'loc'], ['🧧', '红包', 'hb'], ['⇄', '转账', 'zz'], ['👤', '名片', 'card'], ['⭐', '收藏', 'fav'], ['⌨', '文字生成语音', 'typedvoice']];
     return `<div class="wx-in">${q ? `<div class="wx-qbar">${esc(q.from === 'me' ? G.meName() : nameOf(q.from))}：${esc(preview(t, q)).slice(0, 30)}<i onclick="gysWx.unquote('${t.id}')">✕</i></div>` : ''}<div class="wx-inr"><button type="button" class="wx-tool" aria-label="${WX_VOICE[t.id]?'切换键盘':'切换语音'}" onclick="gysWx.toggleVoice('${t.id}')">${wxIcon(WX_VOICE[t.id]?'keyboard':'voice')}</button>${WX_VOICE[t.id]?`<button type="button" class="wx-hold" data-wx-hold="${esc(t.id)}">按住 说话</button>`:`<textarea id="wxIn" data-wx-thread="${esc(t.id)}" aria-label="微信聊天输入" rows="1" oninput="gysWx.draft('${t.id}',this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();gysWx.send('${t.id}')}" onfocus="gysWx.__closePanels()">${esc(WX_DRAFT[t.id]||'')}</textarea>`}<button type="button" class="wx-tool wx-emoji-tool" aria-label="表情" onclick="gysWx.emo()">${wxIcon('smile')}</button><button type="button" class="wx-tool wx-more-tool" aria-label="更多功能" onclick="gysWx.plus()">${wxIcon('plus')}</button><button type="button" class="wx-send" onclick="gysWx.send('${t.id}')" ${!(WX_DRAFT[t.id]||'').trim()?'disabled':''}>发送</button></div>
-      ${EMO ? `<div class="wx-emo">${EM.map(e => `<span onclick="gysWx.sendStk('${t.id}','${e}')">${e}</span>`).join('')}<span onclick="gysWx.stkAsk('${t.id}')">✏️ 描述一个表情包</span></div>` : ''}
+      ${EMO ? `<div class="wx-emo">${G.stickers().map((s,i) => `<span onclick="gysWx.sendSaved('${t.id}',this)"><img loading="lazy" style="width:42px;height:42px;object-fit:contain" src="${esc(s.img)}" alt="${esc(s.text)}"></span>`).join('')}${EM.map(e => `<span onclick="gysWx.sendStk('${t.id}','${e}')">${e}</span>`).join('')}<span onclick="gysWx.stkAsk('${t.id}')">✏️ 描述一个表情包</span></div>` : ''}
       ${PLUS ? `<div class="wx-plus">${PL.map(([i, n, k]) => `<span onclick="gysWx.act('${t.id}','${k}')"><i>${wxActionIcon(k)}</i><em>${n}</em></span>`).join('')}</div>` : ''}</div>`;
 }
-W.__closePanels = () => { if (PLUS || EMO) { PLUS = 0; EMO = 0; G.repaint(APP); setTimeout(() => { const i = document.getElementById('wxIn'); if (i) i.focus(); }, 30); } };
+W.__closePanels = () => { if (PLUS || EMO) { PLUS = EMO = 0; document.querySelectorAll('#gys_wechat .wx-in .wx-plus, #gys_wechat .wx-in .wx-emo').forEach(el => el.remove()); } };
 W.plus = () => { PLUS = !PLUS; EMO = 0; G.repaint(APP); };
 W.emo = () => { EMO = !EMO; PLUS = 0; G.repaint(APP); };
 W.unquote = id => { delete QUOTE[id]; G.repaint(APP); };
 W.send = id => { const t = thOf(id), inp = document.getElementById('wxIn'); if (!t || !inp) return; const tx = inp.value.trim(); if (!tx) return; inp.value = ''; addMsg(t, { from: 'me', text: tx.slice(0, 2000), quote: QUOTE[id] || '' }); delete QUOTE[id]; G.repaint(APP); afterSend(t); };
+W.sendSaved = (id, el) => {
+    const img = el.querySelector('img'), t = thOf(id);
+    if (!img || !t) return;
+    addMsg(t, { from: 'me', t: 'sticker', text: img.alt, img: img.getAttribute('src') });
+    EMO = PLUS = 0; G.repaint(APP); afterSend(t);
+};
 W.sendStk = (id, e) => { const t = thOf(id); addMsg(t, { from: 'me', t: 'sticker', text: e }); EMO = 0; G.repaint(APP); afterSend(t); };
 W.stkAsk = async id => { const d = await G.input('什么样的表情包？（比如：一只猫猫探头）', ''); if (d) W.sendStk(id, X.plain(d).slice(0, 30)); };
 W.voice = async id => { const t = thOf(id); const tx = await G.input('🎙️ 说点什么（会变成一条语音）', ''); if (!tx) return; addMsg(t, { from: 'me', t: 'voice', text: X.plain(tx).slice(0, 300), sec: Math.max(1, Math.round(tx.length / 4)) }); G.repaint(APP); afterSend(t); };
@@ -546,7 +553,7 @@ X.css('gys-wechat-run-css', `
 function wxIcon(k){const p={location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',red:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 7c4 6 10 6 14 0m-9 6h4m-2-2v6"/>',transfer:'<path d="M4 8h16l-5-5M20 16H4l5 5"/>',voice:'<path d="M7 8a6 6 0 0 1 0 8m5-11a10 10 0 0 1 0 14m5-17a14 14 0 0 1 0 20"/>',keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/>',smile:'<circle cx="12" cy="12" r="10"/><path d="M7 14a5 5 0 0 0 10 0M8 8h.1m8 0h.1"/>',plus:'<circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/>',heart:'<path d="M20 5c-3-3-7-1-8 2-1-3-5-5-8-2s-1 7 8 15c9-8 11-12 8-15Z"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[k]||'')+'</svg>';}
 function wxActionIcon(key){const icons={img:'camera',shot:'camera',vcall:'video',call:'mic',card:'person',fav:'star'};return icons[key]?G.ic(icons[key],24):wxIcon(({loc:'location',hb:'red',zz:'transfer',typedvoice:'keyboard'})[key]||'plus');}
 W.draft=(id,input)=>{WX_DRAFT[id]=input.value;const b=document.querySelector('#gys_wechat .wx-send');if(b)b.disabled=!input.value.trim()};
-W.toggleVoice=id=>{WX_VOICE[id]=!WX_VOICE[id];PLUS=EMO=0;G.repaint(APP)};
+W.toggleVoice=id=>{WX_VOICE[id]=!WX_VOICE[id];PLUS=EMO=0;G.repaint(APP);if(!WX_VOICE[id])document.getElementById('wxIn')?.focus()};
 W.hideText=(tid,mid)=>{const m=msgOf(thOf(tid),mid);if(m){m.showTx=false;saveD();G.repaint(APP)}};
 W.moAct=id=>{WX_MO_MENU=WX_MO_MENU===id?'':id;G.repaint(APP)};
 W.moLike=id=>{const m=momOf(id);if(!m)return;m.likes=m.likes.includes('me')?m.likes.filter(w=>w!=='me'):[...m.likes,'me'];momWrite(m);WX_MO_MENU='';G.repaint(APP)};

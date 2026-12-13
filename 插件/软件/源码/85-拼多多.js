@@ -178,7 +178,32 @@ async function helpCut(k, c, self) {
 P.help = async (id, cid) => { const k = D.cuts.find(x => x.id === id), c = charOf(cid); if (!k || !c || BUSY) return; BUSY = 'cut'; try { const r = await helpCut(k, c, false); if (r) X.toast(nm(c) + ' 帮你砍了一刀', '砍掉 ' + money(r.amt)); } finally { BUSY = ''; } };
 
 /* ---------------- 外卖 / 购物车 / 个人中心 ---------------- */
-function toTab() { return `<div class="pd-yel"><div class="pd-search"><span>🔍</span><input placeholder="搜店、搜菜" onkeydown="if(event.key==='Enter'&&window.gytoTab)gytoTab('shops')"><b>搜索</b></div></div><div id="gyTakeoutBody" class="pd-to">${typeof window.gyTakeoutHtml === 'function' ? window.gyTakeoutHtml() : '<div class="pd-empty">外卖还没准备好</div>'}</div>`; }
+P.mealPlan = async () => {
+    const roles = G.chars().slice();
+    if (!roles.length) return X.toast('请先添加聊天角色', '');
+    const i = await G.sheet(roles.map(c => {
+        const p = window.gyMealPlan?.load(c.id);
+        return c.name + (p?.enabled ? ' · ' + p.time + (p.auto ? ' 代点' : ' 提醒') : ' · 未开启');
+    }), '选择主动点餐的角色');
+    if (i != null && roles[i]) window.gyMealPlan?.open(roles[i].id);
+};
+P.realMeal = async () => {
+    if (!window.plus?.webview) {
+        if (window.confirm('当前浏览器无法自动回传付款卡片。仍要打开美团外卖并自行完成下单和付款吗？')) window.gyShoppingCard?.openTakeout();
+        return;
+    }
+    const roles = G.chars().slice();
+    if (!roles.length) return X.toast('请先添加聊天角色', '付款卡片需要一个私聊');
+    const i = await G.sheet(roles.map(c => c.name), '真实下单 · 选择接收付款卡片的私聊');
+    if (i == null || !roles[i]) return;
+    if (!window.gyShoppingCard?.openMealCheckout(roles[i].id)) X.toast('无法打开美团收银台', '请检查应用版本');
+};
+function toTab() { return `<div class="pd-yel"><section style="padding:16px;border-radius:16px;background:#fff;color:#302719">
+    <b style="font-size:17px">美团外卖 · 真实下单</b>
+    <p style="font-size:13px;line-height:1.6;margin:8px 0 12px">在美团选餐、核对地址并提交，停留在待付款页。App 识别到订单后会自动返回所选私聊，付款需本人确认。</p>
+    <button type="button" style="background:#ffcc32;color:#312409;border:0;padding:11px;border-radius:22px;font-weight:bold;width:100%" onclick="gysPdd.realMeal()">${window.plus?.webview?'选择私聊并去点餐':'打开美团外卖（网页端不回传卡片）'}</button>
+    <button type="button" style="background:#fff6d7;color:#503a0b;border:0;padding:11px;border-radius:22px;font-weight:bold;width:100%;margin-top:9px" onclick="gysPdd.mealPlan()">角色主动点餐 · 时间、预算与忌口</button>
+    </section><h4 style="margin:18px 0 0;color:#504636">模拟点餐 · 不会实际配送</h4></div><div id="gyTakeoutBody" class="pd-to">${typeof window.gyTakeoutHtml === 'function' ? window.gyTakeoutHtml() : '<div class="pd-empty">外卖还没准备好</div>'}</div>`; }
 function cartTab() {
     const G2 = D.groups.filter(g => g.by === 'me' && !g.done && g.until > Date.now()), K = openCuts();
     return `<div class="pd-sec"><h4>正在拼的</h4>${G2.length ? G2.map(g => { const p = prodOf(g.pid) || {}; return `<div class="pd-li" onclick="gysPdd.item('${g.pid}')"><div class="pd-pic s" style="background:${bg(p)}">${esc(p.emoji || '📦')}</div><div class="pd-lm"><b>${esc(p.name || '')}</b><span>等 ${esc(nm(charOf(g.with) || {}))} · 剩 ${hms(g.until - Date.now())}</span></div></div>`; }).join('') : '<div class="pd-dim">没有在等人的团</div>'}</div>
