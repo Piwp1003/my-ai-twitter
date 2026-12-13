@@ -585,6 +585,7 @@
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
         const mealNote = meal && ({
+                pair_changed:'搭配、价格或购物车状态发生变化，我没有提交。请核对购物车。',
                 not_meal:'只读到赠品或加购配料，没有把它们当作正餐下单。',
                 menu_budget:'读到的餐品单价或起送价都超过了预算，没有下单。',
                 menu_avoid:'读到的菜名都含有你设置的忌口，没有下单。',
@@ -602,7 +603,7 @@
                 menu_unreadable:'进入店铺后没能读到可选菜品，本轮未下单。',
                 store_choice_failed:'没能选定店铺，本轮未下单。',
                 meal_choice_failed:'已读到菜品，但没能识别选餐结果，本轮未下单。',
-                declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前可选的一份餐未达到起送要求，我没凑单，也没提交。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次没选定合适的单份餐，没有下单。'}[meal.mealStatus] || '');
+                declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'没有找到合适的起送搭配，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次没选定合适的单份餐，没有下单。'}[meal.mealStatus] || '');
         if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') + mealNote;
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
@@ -938,7 +939,7 @@
                             item.selectedStore=stores[index];
                             item.mealStatus='menu_unreadable';
                             try {
-                                readBatch=exclude=>window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
+                                readBatch=exclude=>window.gyMealWeb.menu({limits,webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
                                     exclude,report:reason=>{item.mealStatus=reason}});
                                 meals=await readBatch([]) || [];
                             } catch(e) {
@@ -967,7 +968,7 @@
                         if(options.length){
                             try {
                                 const answer=await task.wait(()=>plainChat(api,[
-                                    {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
+                                    {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。带parts的选项是同店主餐搭配一份小食达到起送价，按组合总价比较；能单点且更便宜时优先单点。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
                                     {role:'user',content:JSON.stringify({request:userText,query:env.mealQuery,limits,options:options.map((m,i)=>({number:i+1,...m}))})}
                                 ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
                                 choice=options[choiceIndex(answer,options.map(m=>m.dish))];
@@ -1011,7 +1012,7 @@
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
-                    if (['not_meal','menu_budget','menu_avoid','menu_limits','no_dish','meal_choice_failed','dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
+                    if (['pair_changed','not_meal','menu_budget','menu_avoid','menu_limits','no_dish','meal_choice_failed','dish_missing','add_missing','add_unverified','cart_occupied','quantity_required','below_minimum','address_required','spec_required','checkout_unverified','menu_unreadable'].includes(item.mealStatus)) {
                         task.check();
                         window.gyShoppingCard?.continueMeal?.(result.data.webVisit,sessionId);
                     }

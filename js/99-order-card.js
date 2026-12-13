@@ -273,7 +273,7 @@
         check();
         const quote=await adapter.quoteMeal({merchant,dish,quantity:1,instruction,sessionId,webVisit,query,check});
         check();
-        if(['not_meal','cart_occupied', 'dish_missing', 'quantity_required', 'add_missing', 'add_unverified', 'spec_required', 'checkout_unverified', 'page_closed', 'menu_unreadable'].includes(quote?.reason))return quote.reason;
+        if(['pair_changed','not_meal','cart_occupied', 'dish_missing', 'quantity_required', 'add_missing', 'add_unverified', 'spec_required', 'checkout_unverified', 'page_closed', 'menu_unreadable'].includes(quote?.reason))return quote.reason;
         if(quote?.addressReady===false)return 'address_required';
         if(quote?.minimumMet===false)return 'below_minimum';
         if(!quote || quote.merchant!==merchant || quote.dish!==dish || quote.quantity!==1 ||
@@ -288,8 +288,13 @@
                 if(words.some(word=>dish.includes(word)))return 'dietary_review';
             }
         }
-        if(confirmMeal || limits?.avoid){
-            const details = merchant+' · '+dish+' × 1\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
+        const parts=quote.parts;
+        if(parts && (!Array.isArray(parts) || parts.length!==2 ||
+            parts.some(p=>!p || !validAmount(p.price) || typeof p.name!=='string' || !p.name.trim()) ||
+            parts.map(p=>p.name).join(' ＋ ')!==dish || parts[0].price+parts[1].price!==quote.quote.subtotal))return 'quote_unverified';
+        const items=parts?parts.map(p=>p.name+' × 1 ¥'+(p.price/100).toFixed(2)).join(' ＋ '):dish+' × 1';
+        if(confirmMeal || limits?.avoid || parts){
+            const details = merchant+' · '+(parts?'为达到起送价搭配一份小食\n':'')+items+'\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
                 (limits?.avoid ? '\n忌口：'+limits.avoid+'。仅凭菜名不能确认配料。' : '')+
                 '\n请核对美团页面的规格、配料和收货地址。确认提交真实订单？付款需另行确认。';
             const native = window.plus?.nativeUI;
@@ -299,7 +304,7 @@
             if(quote.expiresAt<=Date.now())return 'quote_unverified';
         }
         const order=await submit({id,platform,sessionId,roleId:sessionId,cents:quote.cents,
-            merchant,items:dish+' × 1',quoteId:quote.quoteId,quote:getQuote(quote.quote,quote.cents),check});
+            merchant,items,quoteId:quote.quoteId,quote:getQuote(quote.quote,quote.cents),check});
         return order && stateOf(order)==='pending' && order.quote ? 'payment_card' : 'order_unconfirmed';
     }
     window.gyOrderCard=Object.freeze({html,submit,importCashier,checkReturn:verifyReturn,orderMeal,register(platform,adapter){
