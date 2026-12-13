@@ -271,9 +271,9 @@
         const platform='美团外卖', adapter=adapters.get(platform);
         if(!adapter || adapter.demo || typeof adapter.quoteMeal!=='function')return 'channel_unavailable';
         check();
-        const quote=await adapter.quoteMeal({merchant,dish,quantity:1,instruction,sessionId,webVisit,query,check});
+        const quote=await adapter.quoteMeal({merchant,dish,quantity:1,instruction,sessionId,webVisit,query,check,limits});
         check();
-        if(['pair_changed','not_meal','cart_occupied', 'dish_missing', 'quantity_required', 'add_missing', 'add_unverified', 'spec_required', 'checkout_unverified', 'page_closed', 'menu_unreadable'].includes(quote?.reason))return quote.reason;
+        if(['budget_exceeded','pair_changed','not_meal','cart_occupied', 'dish_missing', 'quantity_required', 'add_missing', 'add_unverified', 'spec_required', 'checkout_unverified', 'page_closed', 'menu_unreadable'].includes(quote?.reason))return quote.reason;
         if(quote?.addressReady===false)return 'address_required';
         if(quote?.minimumMet===false)return 'below_minimum';
         if(!quote || quote.merchant!==merchant || quote.dish!==dish || quote.quantity!==1 ||
@@ -285,7 +285,7 @@
             if(!Number.isSafeInteger(limits.maxCents) || limits.maxCents<1 || quote.cents>limits.maxCents)return 'budget_exceeded';
             if(limits.avoid){
                 const words=limits.avoid.split(/[、，,；;\s]+/).filter(Boolean);
-                if(words.some(word=>dish.includes(word)))return 'dietary_review';
+                if(words.some(word=>dish.includes(word) || quote.specs?.includes(word)))return 'dietary_review';
             }
         }
         const parts=quote.parts;

@@ -18,7 +18,7 @@ try {
             window.added=[];
             const root=document.body;
             const foods=[['招牌皮蛋瘦肉粥',16],['免费送香酥油条',0],['冰豆浆',5],['茶叶蛋',4],['卤蛋',3],['鸡翅',8],['餐具',4]];
-            const triple=mode==='triple'||mode==='specChanged';
+            const triple=mode==='triple'||mode==='specChanged'||mode.startsWith('auto');
             if(triple){
                 foods[0][1]=12;
                 foods[5][1]=13;
@@ -35,7 +35,7 @@ try {
                     const floor=root.querySelector('#floor');
                     floor.innerHTML='<button>去结算</button>';
                     floor.firstChild.onclick=()=>{
-                        root.innerHTML=(triple?['提交订单','美团配送','测试 138****0000','立即送出','良品粥铺','招牌皮蛋瘦肉粥','标准','x1','¥12','卤蛋','×1','¥3','冰豆浆','×1','¥5','打包费','¥1','配送费','¥2','合计¥23']:['提交订单','美团配送','测试 138****0000','立即送出','良品粥铺','招牌皮蛋瘦肉粥','x1','¥16','茶叶蛋','×1','¥4','打包费','¥1','配送费','¥2','合计¥23'])
+                        root.innerHTML=(triple?['提交订单','美团配送','测试 138****0000','立即送出','良品粥铺','招牌皮蛋瘦肉粥',mode.startsWith('auto')?'标准、不辣':'标准','x1','¥12','卤蛋','×1','¥3','冰豆浆','×1','¥5','打包费','¥1','配送费','¥2','合计¥23']:['提交订单','美团配送','测试 138****0000','立即送出','良品粥铺','招牌皮蛋瘦肉粥','x1','¥16','茶叶蛋','×1','¥4','打包费','¥1','配送费','¥2','合计¥23'])
                             .map(t=>'<div>'+t+'</div>').join('')+'<button style="position:fixed;bottom:0">提交订单</button>';
                         root.querySelector('button').onclick=()=>{
                             submits++;
@@ -53,6 +53,29 @@ try {
                     modal.innerHTML='<div>招牌皮蛋瘦肉粥</div><div>已选规格：标准</div><div class="price_x">¥'+(mode==='specChanged'?15:12)+'</div><button>加入购物车</button>';
                     root.appendChild(modal);
                     modal.querySelector('button').onclick=()=>{modal.remove();add()};
+                    if(mode.startsWith('auto')){
+                        const cart=modal.querySelector('button'),line=modal.children[1];
+                        cart.disabled=true;
+                        line.textContent='已选规格：';
+                        const picks=window.picks=[];
+                        for(const [title,values] of [['份量必选',['大份 +3元','标准']],['辣度必选',['微辣','不辣']],['可选小料',['原味']]]){
+                            const group=document.createElement('div');
+                            group.className='specGroup_x';
+                            group.textContent=title;
+                            for(const value of values){
+                                const option=document.createElement('button');
+                                option.textContent=value;
+                                option.onclick=()=>{
+                                    picks.push(value);
+                                    line.textContent='已选规格：'+picks.join('、');
+                                    if(mode==='autoChanged')modal.querySelector('.price_x').textContent='¥15';
+                                    cart.disabled=picks.length<2;
+                                };
+                                group.appendChild(option);
+                            }
+                            modal.appendChild(group);
+                        }
+                    }
                 };
             }
             const req={merchant:'良品粥铺',webVisit:1,query:'粥',check(){},limits};
@@ -64,6 +87,13 @@ try {
         };
     });
     const run=(mode,limits)=>tab.evaluate(([m,l])=>setup(m,l),[mode,limits]);
+    assert.equal(await tab.evaluate(()=>gyMealWeb.exclusion('本店所有食材现炸现卖👍草本卤油好吃不上火',2000,2000)),'not_meal');
+    assert.equal(await run('autoChanged'),'pair_changed');
+    assert.deepEqual(await tab.evaluate(()=>[picks,added]),[['标准','不辣'],[]]);
+    assert.equal(await run('auto',{maxCents:3000,avoid:'标准'}),'spec_required');
+    assert.deepEqual(await tab.evaluate(()=>[picks,added]),[[],[]]);
+    assert.equal(await run('auto'),'declined');
+    assert.match(await tab.evaluate(()=>summary),/标准、不辣/);
     assert.deepEqual(await run('list'),['招牌皮蛋瘦肉粥 ＋ 茶叶蛋']);
     assert.deepEqual(await run('list',{maxCents:3000,avoid:'茶叶蛋'}),['招牌皮蛋瘦肉粥 ＋ 冰豆浆']);
     assert.deepEqual(await run('list',{maxCents:1900}),[]);

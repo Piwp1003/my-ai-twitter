@@ -121,7 +121,7 @@
                         quantity_required:'需要多份起购，我没有自动增加数量。',
                         add_missing:'没找到这份餐的加购按钮，本轮未下单。',
                         add_unverified:'没能确认加购数量，请检查购物车，避免重复添加。',
-                        spec_required:'需要你在美团确认规格，本轮未下单。',
+                        spec_required:'没能核实可选规格或价格，本轮未下单。',
                         checkout_unverified:'没有核对到完整的结算明细，请检查地址、费用与支付方式。本轮未下单。',
                         page_closed:'美团页面关闭或切换了，没读完菜单，这次没有下单。',
                         store_not_open:'没能打开店铺，这次没有下单。',
