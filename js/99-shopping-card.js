@@ -215,8 +215,8 @@
             const name = el.innerText.trim();
             if (name.length > 0 && name.length <= 80 && !/[<>\x00-\x1f]/.test(name)) names.add(name);
             if (withMeals && names.has(name)) {
-                const card = el.closest('[class*="shopCard_"]');
-                for (const label of card?.querySelectorAll('[class*="product_"] [class*="name_"]') || []) {
+                const card = el.closest('[class*="shopCard_"],[class*="shopListItem_"]');
+                for (const label of card?.querySelectorAll('[class*="product_"] [class*="name_"],[class*="productItem_"] [class*="productName_"],[class*="foodItem_"] [class*="foodName_"]') || []) {
                     const rect = label.getBoundingClientRect();
                     const dish = label.innerText.trim();
                     if (rect.width && rect.height && rect.bottom > 0 && rect.top < innerHeight &&
@@ -240,7 +240,7 @@
             catch { return false; }
         }
         return new Promise(resolve => {
-            let done = false;
+            let done = false, firstNamesAt = 0;
             function finish(stores = [], meals = []) {
                 if (done) return;
                 done = true;
@@ -248,7 +248,7 @@
                 clearTimeout(timeout);
                 try { page.removeEventListener('titleUpdate', onTitle); } catch { /* Already closed. */ }
                 resolve({...opened,stores,diagnostic,...(withMeals ? {meals} : {})});
-                if (stores.length) window.plus.nativeUI?.toast?.('已读到 ' + stores.length + ' 家店铺，点「返回聊天」查看');
+                if (stores.length) window.plus.nativeUI?.toast?.(withMeals ? '正在选店和读菜单，请保持页面打开，暂时不要返回或手动加购。' : '已读到 ' + stores.length + ' 家店铺，点「返回聊天」查看');
             }
             function onTitle(event) {
                 try {
@@ -265,6 +265,8 @@
                         const offers = withMeals && Array.isArray(meals) ? meals.slice(0,12).filter(m =>
                             names.includes(m?.store) && typeof m.dish === 'string' && m.dish.trim() &&
                             m.dish.length <= 60 && !/[<>\x00-\x1f]/.test(m.dish)) : [];
+                        // The store list often paints before its product carousel.
+                        if (withMeals && !offers.length && Date.now() - (firstNamesAt ||= Date.now()) < 1500) return;
                         finish([...new Set(names)],offers);
                     }
                 } catch { /* Ignore unrelated titles or a page that just closed. */ }

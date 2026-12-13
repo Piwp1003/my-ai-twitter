@@ -208,6 +208,16 @@
         return /外卖|美团|点餐|点份饭|点什么吃|吃什么|帮你点(?:饭|餐)/.test(context) &&
             !/不要下单|别下单|先不下单|不许下单|只看看|别点了|不用点|不要点|已下单|待付款|待核实|避免重复下单|订单卡片/.test(context);
     }
+    function choiceIndex(answer, names) {
+        const value=String(answer).replace(/<think>[\s\S]*?<\/think>/gi,'').trim().replace(/[。.!！]+$/,'').trim();
+        if (!value || value==='0') return -1;
+        const match=/^(?:我选(?:择)?|选择|序号[：:]?)?\s*第?\s*(\d{1,2})\s*(?:号|家|个|份)?(?:[.、：:\s]+(.+))?$/.exec(value);
+        if (match) {
+            const index=Number(match[1])-1;
+            return names[index] && (!match[2] || names[index]===match[2]) ? index : -1;
+        }
+        return names.indexOf(value)===names.lastIndexOf(value) ? names.indexOf(value) : -1;
+    }
     function takeoutIntent(text) {
         const message = String(text || '').trim().replace(/[。！!]+$/, '');
         if (/^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:一份|个|份|一下)?(?:美团)?外卖(?:$|[，,。！!\s])/.test(message)) return {meal:true,choose:true};
@@ -574,8 +584,15 @@
         if (selected) labels.takeout_stores += '\n我选「' + selected.selectedStore + '」';
         else if (receipt.attempts.some(i => i.choiceRequested)) labels.takeout_stores += '\n这次读取到了候选，角色尚未选定分店';
         const meal = receipt.attempts.find(i=>i.mealStatus);
-        if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') +
-            ({declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'这次未能从真实商品中选定餐品，本轮未下单。'}[meal.mealStatus] || '');
+        const mealNote = meal && ({
+                page_closed:'美团页面已关闭或切换，没能读完菜单。请保持页面打开直到选餐结束，本轮未下单。',
+                store_not_open:'没能进入店铺，请核对搜索页面，本轮未下单。',
+                store_unverified:'没能核对店名，请检查美团是否需要登录或选地址。本轮未下单。',
+                menu_unreadable:'进入店铺后没能读到可选菜品，本轮未下单。',
+                store_choice_failed:'没能选定店铺，本轮未下单。',
+                meal_choice_failed:'已读到菜品，但没能识别选餐结果，本轮未下单。',
+                declined:'没有确认提交，这次没下单。',budget_exceeded:'含配送费的总价超过预算，未下单。',dietary_review:'忌口未确认，未下单。',address_required:'请在美团网页选择收货地址，选好后需要重新核价。本轮未下单。',below_minimum:'当前餐品未达到这家店的起送条件，本轮未下单。',preview_only:'按你的要求，这次只选餐。',payment_card:'待付款订单已核实，请打开聊天里的订单卡付款。',channel_unavailable:'当前没有可创建美团待付款订单的渠道，本轮未下单。',quote_unverified:'订单报价或支付方式未核实，本轮未下单。',order_unconfirmed:'订单结果待核实，请查看订单卡或平台订单记录。', no_dish:'菜单里没选到符合要求的餐品，本轮未下单。'}[meal.mealStatus] || '');
+        if (meal) labels.takeout_stores += (meal.meal ? '，想为你点「' + meal.meal + '」。' : '。') + mealNote;
         const facts = { taskId: receipt.taskId, state: receipt.state, attempts: receipt.attempts, confirmed: Array.from(confirmed) };
         let fixedReply = '';
         if (receipt.attempts.some(i => i.physical)) {
@@ -590,6 +607,9 @@
         else if (!receipt.attempts.length && receipt.state !== 'completed') fixedReply = receipt.state === 'not_sent'
             ? '本轮没有发出新的工具操作，不能确认新的操作成功。请查看最近任务状态，旧任务不会自动重试。'
             : '本轮工具判断未完成，没有确认任何外部操作成功。旧任务不会自动重试，请先查看任务状态。';
+        if (mealNote && receipt.attempts.length===1 && receipt.state==='completed') {
+            fixedReply = (meal.selectedStore ? '我选了「'+meal.selectedStore+'」'+(meal.meal?'的「'+meal.meal+'」':'')+'。' : '') + mealNote;
+        }
         if (receipt.attempts.length && receipt.attempts.every(i=>i.code==='takeout_request_unclear')) {
             fixedReply = '你是想让我帮你点外卖吗？可以发“帮我点个外卖，你选”。这次还没下单。';
         }
@@ -897,18 +917,31 @@
                                 {role:'system',content:'你是'+c.name+'。根据点餐委托，从真实候选店中选一家查看菜单。仅输出从1开始的店铺序号。'},
                                 {role:'user',content:JSON.stringify({request:userText,limits,stores})}
                             ],task.signal),'选店读取菜单',MODEL_TIMEOUT);
-                            index=/^[1-5]$/.test(answer.trim())?Number(answer.trim())-1:-1;
+                            index=choiceIndex(answer,stores);
                         }
-                        if(stores[index]) meals=await window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check}) || [];
+                        if(!stores[index]) item.mealStatus='store_choice_failed';
+                        else {
+                            item.selectedStore=stores[index];
+                            item.mealStatus='menu_unreadable';
+                            try {
+                                meals=await window.gyMealWeb.menu({webVisit:result.data.webVisit,merchant:stores[index],query:env.mealQuery,check:task.check,
+                                    report:reason=>{item.mealStatus=reason}}) || [];
+                            } catch(e) {
+                                if(e.gyMcpStopped)throw e;
+                                item.mealStatus='page_closed';
+                            }
+                        }
                     }
                     let choice;
                     if (meals.length) {
+                        item.mealStatus='meal_choice_failed';
                         try {
                             const answer = await task.wait(()=>plainChat(api, [
-                                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只输出从1开始的序号。资料不足以确认明确的忌口、规格或预算时输出0。'},
+                                {role:'system',content:'你是'+c.name+'。'+String(c.persona || '').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只输出从1开始的序号。程序会在提交前按含配送费的实际总价拦截超预算订单，菜单缺价时可先选候选餐。不能确认明确的忌口或规格时输出0。'},
                                 {role:'user',content:JSON.stringify({request:userText,limits,options:meals})}
                             ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
-                            if (/^([1-9]|1[0-2])$/.test(answer.trim())) choice=meals[Number(answer.trim())-1];
+                            if (answer.trim()==='0') item.mealStatus='no_dish';
+                            else choice=meals[choiceIndex(answer,meals.map(m=>m.dish))];
                         } catch(e) { if(e.gyMcpStopped)throw e; }
                     }
                     if (choice) {

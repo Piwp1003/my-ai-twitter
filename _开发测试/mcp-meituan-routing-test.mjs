@@ -23,6 +23,7 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         getApiConfig:()=>({url:'https://model.invalid',key:'test',model:'test'}),
         smartFetch:async(url,req)=>{
             const b=JSON.parse(req.body);
+            if(b.messages?.some(m=>m.content.includes('选一家查看菜单')))return {ok:true,json:async()=>({choices:[{message:{content:'第 2 家'}}]})};
             if(b.messages?.some(m=>m.content.includes('仅输出从 1 开始的序号'))){chosen++;return {ok:true,json:async()=>({choices:[{message:{content:'2'}}]})};}
             if(b.messages?.some(m=>m.content.includes('仅输出一个简短的美团搜索词')))return {ok:true,json:async()=>({choices:[{message:{content:'牛肉面'}}]})};
             if(b.messages?.some(m=>m.content.includes('从实际店名、菜名中选一份')))return {ok:true,json:async()=>({choices:[{message:{content:'1'}}]})};
@@ -82,6 +83,16 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         };
         await schedule('c','2026-12-15',p,()=>allowed);
         assert.equal(allowed,false);
+        assert.equal(calls,1);
+        c.gyShoppingCard.searchTakeout=async()=>({ok:true,pageShown:true,stores:['良品粥铺','好太太粥铺','三米粥铺'],webVisit:7});
+        c.gyMealWeb={menu:async req=>{req.report('page_closed');return []}};
+        const probe={};
+        const exact='帮我点个外卖，你决定吃什么';
+        c.globalChats.c=[{sender:'me',text:exact,timestamp:Date.now()+3}];
+        await c.gyMcpDecide('c',exact,probe);
+        const note=c.gyMcpReplyFacts(probe.receipt,'c','c').fixedReply;
+        assert.match(note,/好太太粥铺.*页面已关闭/);
+        assert.doesNotMatch(note,/尚未确认的步骤/);
         assert.equal(calls,1);
     }else if(browser==='choose'){
         const sent=[];

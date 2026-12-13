@@ -51,5 +51,19 @@ try {
     await adapter.openCheckout(order);assert(!hidden);
     assert.equal(await tab.evaluate(()=>window.submits),1);
     assert.equal(await tab.evaluate(()=>!!window.paymentClicked),false);
+    await tab.evaluate(()=>{
+        history.pushState({},'', '/waimai/mindex/searchresults/?keyword=粥');
+        document.body.innerHTML=['良品粥铺','好太太粥铺','三米粥铺'].map(name=>'<div class="shopListItem_demo"><div class="shopCard_demo"><div class="nameLine_demo"><span class="name_demo">'+name+'</span></div></div></div>').join('');
+        document.querySelectorAll('.shopCard_demo')[1].onclick=()=>{
+            history.pushState({},'', '/waimai/mindex/menu');
+            document.body.innerHTML='<h1>好太太粥铺</h1><div>好太太粥铺</div>';
+            setTimeout(()=>document.body.insertAdjacentHTML('beforeend','<div class="foodItem_test"><span class="foodName_demo">小米粥</span><button aria-label="加购"></button></div><div class="foodItem_test"><span class="foodName_demo">白粥</span>售罄</div>'),900);
+        };
+    });
+    const options=await c.window.gyMealWeb.menu({webVisit:1,merchant:'好太太粥铺',query:'粥',check(){}});
+    assert.deepEqual(Array.from(options,m=>m.dish),['小米粥']);
+    let diagnostic;
+    await c.window.gyMealWeb.menu({webVisit:9,merchant:'好太太粥铺',query:'粥',check(){},report:r=>diagnostic=r});
+    assert.equal(diagnostic,'page_closed');
     console.log('PASS menu to quote, submit once, verified pending receipt, reopen same cashier; no payment click');
 } finally {await browser.close();}

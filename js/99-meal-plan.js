@@ -110,6 +110,12 @@
                         dietary_review:'这份餐的配料还需要核对，我没提交。',
                         address_required:'需要先去美团选好收货地址，这次没下单。',
                         below_minimum:'这份餐没到起送价，我没下单。',
+                        page_closed:'美团页面关闭或切换了，没读完菜单，这次没有下单。',
+                        store_not_open:'没能打开店铺，这次没有下单。',
+                        store_unverified:'没能核对美团店名，这次没有下单。',
+                        menu_unreadable:'没有读到店里的菜品，这次没有下单。',
+                        store_choice_failed:'没能选定店铺，这次没有下单。',
+                        meal_choice_failed:'没能识别选餐结果，这次没有下单。',
                         no_dish:'这次没找到合适的餐，先不下单了。',
                         unavailable:'还不能代点，请检查安卓 App、模型和角色的 MCP 美团网页权限。',
                         quote_unverified:'没核对好结算信息，我没提交。'

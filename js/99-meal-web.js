@@ -41,33 +41,46 @@
             if(!seconds || cents!==args.cents || (args.orderId && orderId!==args.orderId))return null;
             return {orderId,cents,seconds};
         }
+        if (action === 'menuState') {
+            if(location.pathname.includes('/searchresults'))return {reason:'store_not_open'};
+            if(!exact(document.body,args.merchant).length)return {reason:'store_unverified'};
+            return {reason:'menu_unreadable'};
+        }
         if (action === 'enter') {
-            if(location.pathname!=='/waimai/mindex/searchresults' || new URL(location.href).searchParams.get('keyword')!==args.query)return null;
-            const cards=[...document.querySelectorAll('[class*="shopCard_"],[class*="shopListItem_"]')].filter(el=>
-                [...el.querySelectorAll('[class*="nameLine_"] [class*="name_"],[class*="shopName_"]')].some(n=>visible(n)&&n.innerText.trim()===args.merchant));
-            if(cards.length!==1)return null;
-            cards[0].click();return {clicked:true};
+            if(location.pathname.replace(/\/$/,'')!=='/waimai/mindex/searchresults' || new URL(location.href).searchParams.get('keyword')!==args.query)return null;
+            const hits=[...document.querySelectorAll('[class*="shopCard_"] [class*="nameLine_"] > [class*="name_"],[class*="shopListItem_"] [class*="shopName_"]')]
+                .filter(n=>visible(n) && n.innerText.trim()===args.merchant && !n.closest('[class*="recommend"],[class*="Recommend"]'));
+            if(hits.length!==1)return null;
+            hits[0].click();return {clicked:true};
         }
         if(['menu','item','spec','cartReady','cart'].includes(action)){
-            if(!location.pathname.includes('/menu') || !single(document.body,args.merchant))return null;
-            if(action==='menu'){
-                const dishes=new Set();
-                for(const row of document.querySelectorAll('[class^="spu_"],[class*=" spu_"]')){
-                    const el=row.querySelector('[class^="name_"],[class*=" name_"]');
-                    if(!el || !visible(el))continue;
-                    const name=el.innerText.trim();
-                    if(name.length && name.length<=60 && !/[<>\x00-\x1f]/.test(name))dishes.add(name);
-                    if(dishes.size===8)break;
+            const menuRoute=/\/(?:menu|shop|restaurant|store)(?:\/|$)/i.test(location.pathname);
+            if(!menuRoute || !exact(document.body,args.merchant).length)return null;
+            // Resolve the same dish row for reading and adding. Nested wrappers are common.
+            const rows=()=>{
+                const found=new Map();
+                const selector='[class^="spu_"],[class*=" spu_"],[class*="spuItem_"],[class*="foodItem_"],[class*="goodsItem_"],[class*="productItem_"],[class*="dishItem_"]';
+                for(const label of document.querySelectorAll('[class^="name_"],[class*=" name_"],[class*="foodName_"],[class*="spuName_"],[class*="goodsName_"],[class*="productName_"],[class*="dishName_"]')){
+                    const row=label.closest(selector);
+                    if(!row || !visible(label) || row.closest('[class*="recommend"],[class*="Recommend"]') || /售罄|已售完|暂不可售/.test(row.innerText))continue;
+                    const name=label.innerText.trim();
+                    if(name && name.length<=60 && !/[<>\x00-\x1f]/.test(name))found.set(row,name);
                 }
-                return dishes.size?{dishes:[...dishes]}:null;
+                return [...found];
+            };
+            if(action==='menu'){
+                const dishes=[...new Set(rows().map(([,name])=>name))].slice(0,8);
+                return dishes.length?{dishes}:null;
             }
             if(action==='item'){
                 if(single(document.body,'去结算'))return null;
                 if(document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim().match(/[1-9]/))return null;
-                const rows=[...document.querySelectorAll('[class^="spu_"],[class*=" spu_"]')].filter(el=>single(el,args.dish));
-                if(rows.length!==1)return null;
-                const btn=single(rows[0],'选规格') || single(rows[0],'+');
-                if(!btn)return null;
+                const matches=rows().filter(([,name])=>name===args.dish);
+                if(matches.length!==1)return null;
+                const row=matches[0][0];
+                const icons=[...row.querySelectorAll('[aria-label="加购"],[aria-label="添加到购物车"],[aria-label="增加"]')].filter(visible);
+                const btn=single(row,'选规格') || single(row,'+') || single(row,'＋') || (icons.length===1 && icons[0]);
+                if(!btn || btn.closest('[disabled],[aria-disabled="true"]'))return null;
                 const spec=btn.innerText.trim()==='选规格';btn.click();return {spec};
             }
             if(action==='spec'){
@@ -131,7 +144,7 @@
             return null;
         }
         async function waitFor(page,action,args,check){
-            for(let i=0;i<10;i++){
+            for(let i=0;i<(action==='menu'?20:10);i++){
                 const result=await call(page,action,args,check);
                 if(result)return result;
             }
@@ -179,14 +192,18 @@
             });
         }
         let menuBinding;
-        readMenu=async ({webVisit,merchant,query,check})=>{
-            const page=browser.current(webVisit);if(!page)return [];
+        readMenu=async ({webVisit,merchant,query,check,report=()=>{}})=>{
+            const page=browser.current(webVisit);if(!page){report('page_closed');return [];}
             const guard=()=>{check();if(browser.current(webVisit)!==page)throw Error('网页已切换');};
             menuBinding=null;
             const args={merchant,query};
             await call(page,'enter',args,guard);
             const menu=await waitFor(page,'menu',args,guard);
-            if(!Array.isArray(menu?.dishes))return [];
+            if(!Array.isArray(menu?.dishes)){
+                const state=await call(page,'menuState',args,guard);
+                report(state?.reason || 'menu_unreadable');
+                return [];
+            }
             menuBinding={page,merchant,webVisit};
             return menu.dishes.filter(d=>typeof d==='string' && d.trim() && d.length<=60 && !/[<>\x00-\x1f]/.test(d)).slice(0,8).map(dish=>({store:merchant,dish}));
         };
