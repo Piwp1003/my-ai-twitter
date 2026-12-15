@@ -51,6 +51,32 @@ try {
     await adapter.openCheckout(order);assert(!hidden);
     assert.equal(await tab.evaluate(()=>window.submits),1);
     assert.equal(await tab.evaluate(()=>!!window.paymentClicked),false);
+    const preview=async (name,price,button,avoid='')=>{
+        await tab.evaluate(([name,price,button])=>{
+            history.pushState({},'', '/waimai/mindex/menu');
+            document.body.innerHTML='<h1>良品粥铺</h1><div class="spu_row"><span class="name_x">经典八宝粥</span><span class="price_x">¥9.9</span><button>'+button+'</button></div>';
+            window.previewClicks=0;
+            document.querySelector('button').onclick=()=>{
+                document.body.insertAdjacentHTML('beforeend','<section><h2>'+name+'</h2><p>月售200</p><div>默认加糖</div><span class="price_x">¥'+price+'</span><s>¥12.8</s>/1人份<div>7.73折，限1份</div><button>加入购物车</button></section>');
+                document.querySelector('section button').onclick=()=>{
+                    window.previewClicks++;
+                    document.querySelector('section').remove();
+                    document.body.insertAdjacentHTML('beforeend','<span class="cartCornerMark_x">1</span><button id="checkout">去结算</button>');
+                    document.querySelector('#checkout').onclick=()=>document.body.innerHTML='<div>提交订单</div><div>美团配送</div><div>良品粥铺</div><div>新增收货地址</div>';
+                };
+            };
+        },[name,price,button]);
+        const result=await adapter.quoteMeal({...req,merchant:'良品粥铺',dish:'经典八宝粥',limits:{avoid,maxCents:2000}});
+        return [result,await tab.evaluate(()=>window.previewClicks)];
+    };
+    for(const label of ['选规格','+']){
+        const [result,n]=await preview('经典八宝粥',9.9,label);
+        assert.equal(result.addressReady,false);assert.equal(n,1);
+    }
+    for(const params of [['经典八宝粥',12.8,'选规格'],['经典八宝粥',9.9,'选规格','糖'],['皮蛋瘦肉粥',9.9,'选规格']]){
+        const [result,n]=await preview(...params);
+        assert.equal(result.reason,'spec_required');assert.equal(n,0);
+    }
     await tab.evaluate(()=>{
         history.pushState({},'', '/waimai/mindex/searchresults/?keyword=粥');
         document.body.innerHTML=['良品粥铺','好太太粥铺','三米粥铺'].map(name=>'<div class="shopListItem_demo"><div class="shopCard_demo"><div class="nameLine_demo"><span class="name_demo">'+name+'</span></div></div></div>').join('');
