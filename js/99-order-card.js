@@ -267,12 +267,13 @@
             ${ledgerNote?'<small class="gy-order-ledger-note">'+ledgerNote+'</small>':''}
             ${action||check||retry?'<footer>'+action+check+retry+'</footer>':''}</article>`;
     }
-    async function orderMeal({id,sessionId,merchant,dish,instruction,confirmMeal,limits,check,webVisit,query}){
+    async function orderMeal({id,sessionId,merchant,dish,instruction,confirmMeal,limits,check,webVisit,query,reportSpec}){
         const platform='美团外卖', adapter=adapters.get(platform);
         if(!adapter || adapter.demo || typeof adapter.quoteMeal!=='function')return 'channel_unavailable';
         check();
         const quote=await adapter.quoteMeal({merchant,dish,quantity:1,instruction,sessionId,webVisit,query,check,limits});
         check();
+        if(quote?.reason==='spec_required')reportSpec?.(quote.detail);
         if(['budget_exceeded','pair_changed','not_meal','cart_occupied', 'dish_missing', 'quantity_required', 'add_missing', 'add_unverified', 'spec_required', 'checkout_unverified', 'page_closed', 'menu_unreadable'].includes(quote?.reason))return quote.reason;
         if(quote?.addressReady===false)return 'address_required';
         if(quote?.minimumMet===false)return 'below_minimum';

@@ -133,6 +133,12 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         c.gyMealPlan.load=()=>({enabled:true,limit:3000,avoid:'多人餐、瘦肉'});
         assert.equal((await attempt())[0].mealStatus,'menu_avoid');
         assert.equal(ordered.length,2);
+        c.gyMealWeb.menu=async ({merchant})=>[
+            {store:merchant,dish:'咸粥套餐',priceCents:2300,needsSpec:true},
+            {store:merchant,dish:'早餐小笼包套餐',priceCents:2200,needsSpec:false}
+        ];
+        await attempt('1');
+        assert.equal(ordered.at(-1).dish,'早餐小笼包套餐');
     }else if(browser==='choose'){
         const sent=[];
         const input={value:''};

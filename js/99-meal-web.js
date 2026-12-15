@@ -29,7 +29,7 @@
         const kind=name=>/蛋/.test(name)?'egg':/豆浆|牛奶|酸奶|豆奶|可乐|柠檬水|果汁|酸梅汤|矿泉水/.test(name)?'drink':
             /包子|花卷|馒头|小笼包|烧麦|蒸饺|锅贴|饼/.test(name)?'starch':name;
         const options=[];
-        for(const [name,price] of foods){
+        for(const [name,price,spec] of foods){
             if(!main.test(name) || /粥伴侣|粥配菜|餐具|加料|调料/.test(name))continue;
             const fits=cost=>cost<=Math.min(price,1200) && price+cost>=min && price+cost<=min+300 &&
                 (!limits || price+cost<=limits.maxCents);
@@ -46,7 +46,7 @@
             if(!extras)continue;
             const parts=[{name,price},...extras.map(([name,price])=>({name,price}))];
             const dish=parts.map(p=>p.name).join(' ＋ ');
-            if(!exclude.includes(dish))options.push({dish,priceCents:parts.reduce((sum,p)=>sum+p.price,0),minimumCents:min,parts});
+            if(!exclude.includes(dish))options.push({dish,needsSpec:!!spec,priceCents:parts.reduce((sum,p)=>sum+p.price,0),minimumCents:min,parts});
         }
         return options.sort((a,b)=>a.priceCents-b.priceCents || a.parts[1].price-b.parts[1].price);
     }
@@ -202,13 +202,13 @@
                         continue;
                     }
                     seen.add(name);
-                    choices.push({name,price});
+                    choices.push({name,price,spec:target.spec});
                 }
                 const rank=({name,price})=>(/套餐|一人食|单人餐|盖饭|炒饭|汤面|粥$/.test(name)?4:0)
                     +(price?2:0)-(/多人|双人|家庭|餐具|打包盒|加料|加购/.test(name)?8:0);
-                choices.sort((a,b)=>rank(b)-rank(a));
+                choices.sort((a,b)=>rank(b)-rank(a)||Number(a.spec)-Number(b.spec));
                 const options=choices.slice(0,10);
-                return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),minimum,reason,short};
+                return {dishes:options.map(x=>x.name),prices:options.map(x=>x.price),specs:options.map(x=>x.spec),minimum,reason,short};
             }
             const badge=document.querySelector('[class*="cartCornerMark_"]')?.innerText.trim();
             if(action==='sideReady'){
@@ -244,12 +244,13 @@
             if(action==='specReady' || action==='spec'){
                 const buttons=['加入购物车','加入购物袋','加入餐袋','加入购物篮','加购','请选择规格','请选择必选项'].flatMap(t=>exact(document.body,t));
                 const groups='[role="radiogroup"],fieldset,[class*="specGroup" i],[class*="skuGroup" i],[class*="attrGroup" i],[class*="propertyGroup" i],[class*="spec-group" i],[class*="attr-group" i],[class*="sku-group" i],[class*="attrSection" i],[class*="specSection" i]';
+                const required=/必选|请选择(?:口味|规格|辣度|份量|温度|甜度|配餐)/;
                 const summary=/已选(?:规格|口味|择)?[：:][ \t]*([^\n]{0,100})/;
                 const dialogs=[];
                 for(const btn of buttons){
                     let modal=btn.parentElement;
                     while(modal && modal!==document.body){
-                        if(single(modal,args.dish) && (summary.test(modal.innerText)||modal.querySelector(groups)) &&
+                        if(single(modal,args.dish) && (summary.test(modal.innerText)||modal.querySelector(groups)||required.test(modal.innerText)) &&
                            !modal.querySelector('[class^="spu_"],[class*="foodItem_"],[class*="cartCornerMark_"]')){
                             dialogs.push({modal,btn});break;
                         }
@@ -259,16 +260,29 @@
                 if(dialogs.length!==1)return null;
                 if(action==='specReady')return {ready:true};
                 const {modal,btn}=dialogs[0];
-                const stop={reason:'spec_required'};
+                const stop=detail=>({reason:'spec_required',detail});
                 const disabled=el=>el.closest('[disabled],[aria-disabled="true"],[inert],[class*="disabled" i],[class*="soldout" i]');
                 const avoid=(args.avoid||'').split(/[、，,；;\s]+/).filter(Boolean);
                 const blocked=t=>avoid.some(w=>t.includes(w)) || /售罄|已售完|另付|加价|[+＋¥￥]|元\/份|酒精|啤酒|白酒/.test(t);
-                const chosen=summary.exec(modal.innerText)?.[1].trim()||'';
+                const chosen=(summary.exec(modal.innerText)?.[1].trim()||'').replace(/([^+\d\s])\s*[+＋]\s*(?=[\u4e00-\u9fa5])/g,'$1、');
                 const values=chosen.split(/[、，,;/；\s]+/).filter(Boolean);
                 const selected=[];
                 // One option per pass. Re-read the live dialog after each change.
                 const prefer=['标准','标准份','正常','常规','中份','中碗','中杯','普通','单人份','一人份','1人份','一份','1份','原味','不辣','免辣','微辣','正常糖','半糖','少糖','无糖','常温','温','热','去冰','少冰','正常冰','不加','不要','无需','无','默认'];
                 const all=[...modal.querySelectorAll(groups)].filter(g=>visible(g)&&!g.querySelector(groups));
+                // Some shops use generated classes. Only infer a group from a
+                // required heading with its own local set of selectable controls.
+                for(const title of modal.querySelectorAll('h3,h4,span,div,p,strong')){
+                    if(!visible(title)||title.children.length||title.innerText.length>24||!required.test(title.innerText)||title.closest(groups))continue;
+                    let wrap=title.parentElement;
+                    while(wrap && wrap!==modal && !wrap.contains(btn)){
+                        if(wrap.querySelector('button,label,[role="radio"],[class*="option" i],[class*="item" i]')){
+                            if(!all.some(g=>g.contains(wrap)||wrap.contains(g)))all.push(wrap);
+                            break;
+                        }
+                        wrap=wrap.parentElement;
+                    }
+                }
                 for(const group of all){
                     if(/可选|非必选|多选|任选多|加购|额外加料/.test(group.innerText))continue;
                     const nodes=[...group.querySelectorAll('button,[role="radio"],label,[class*="option" i],[class*="item" i],[class*="value" i],span,div')]
@@ -276,7 +290,7 @@
                             el.innerText.trim() && el.innerText.trim().length<=24 && !/[\n<>]/.test(el.innerText.trim()));
                     const options=nodes.filter(el=>!nodes.some(other=>other!==el && el.contains(other)));
                     const active=options.filter(el=>values.includes(el.innerText.trim()) || group.contains(el.closest('[aria-checked="true"],[aria-pressed="true"],[aria-selected="true"],.active,.selected,[class*="selected_"],[class*="active_"]')) || el.closest('label')?.querySelector('input:checked'));
-                    if(active.length>1)return stop;
+                    if(active.length>1)return stop('多项同时选中');
                     if(active.length && !blocked(active[0].innerText.trim())){
                         selected.push(active[0].innerText.trim());continue;
                     }
@@ -285,15 +299,15 @@
                         !el.closest('legend,h2,h3,h4,[class*="title" i]') && !/[+＋¥￥]|加价/.test(el.closest('button,label,[role="radio"]')?.innerText||''));
                     candidates.sort((a,b)=>prefer.indexOf(a.innerText.trim())-prefer.indexOf(b.innerText.trim()));
                     const pick=candidates[0], value=pick?.innerText.trim();
-                    if(!value || candidates[1]?.innerText.trim()===value || args.tried?.includes(value) || (args.tried?.length||0)>=6)return stop;
+                    if(!value || candidates[1]?.innerText.trim()===value || args.tried?.includes(value) || (args.tried?.length||0)>=6)return stop('必选项无合适选项或未生效');
                     pick.click();return {picked:value};
                 }
                 const specs=chosen||selected.join('、');
                 if(!specs || disabled(btn) || /^请选择/.test(btn.innerText.trim()) || /请选择|未选|必选|暂未|[<>]/.test(specs) || blocked(specs) ||
-                   ![...selected,...(args.tried||[])].every(v=>chosen?values.includes(v):selected.includes(v)))return stop;
+                   ![...selected,...(args.tried||[])].every(v=>chosen?values.includes(v):selected.includes(v)))return stop(!specs?'未读取到已选规格':disabled(btn)?'加购仍不可用':'规格回读不一致');
                 const price=unitPrice(modal);
                 if(args.parts && price!==args.parts[0].price)return {reason:'pair_changed'};
-                if(args.tried?.length && (!price || (args.basePrice && price>args.basePrice)))return stop;
+                if(args.tried?.length && (!price || (args.basePrice && price>args.basePrice)))return stop('规格价格缺失或上涨');
                 if(args.maxCents && price>args.maxCents)return {reason:'budget_exceeded'};
                 const rejected=excludeMeal(args.dish,price,args.parts?null:minimum,modal.innerText);
                 if(rejected)return {reason:rejected};
@@ -450,7 +464,7 @@
                 return [];
             }
             const combos=pairs(menu,limits,exclude);
-            const singles=menu.dishes.slice(0,10).map((dish,i)=>({store:merchant,dish,priceCents:menu.prices?.[i],minimumCents:menu.minimum}))
+            const singles=menu.dishes.slice(0,10).map((dish,i)=>({store:merchant,dish,priceCents:menu.prices?.[i],needsSpec:menu.specs?.[i],minimumCents:menu.minimum}))
                 .filter(({dish})=>typeof dish==='string' && dish.trim() && dish.length<=60 && !/[<>\x00-\x1f]/.test(dish));
             if(!singles.length && !combos.length){if(!exclude.length)report(menu.reason || 'quantity_required');return [];}
             if(!exclude.length)menuBinding={page,merchant,webVisit,combos:new Map()};
@@ -485,7 +499,8 @@
                 if(!item)return {reason:'add_unverified'};
                 if(item.spec){
                     const opts={...a,basePrice:item.basePrice,maxCents:request.limits?.maxCents,avoid:request.limits?.avoid,tried:[]};
-                    let selection=await waitFor(page,'specReady',a,guard) && await call(page,'spec',opts,guard);
+                    const ready=await waitFor(page,'specReady',a,guard);
+                    let selection=ready && await call(page,'spec',opts,guard);
                     while(selection?.picked && opts.tried.length<6){
                         opts.tried.push(selection.picked);
                         await delay(300);
@@ -493,7 +508,7 @@
                     }
                     if(selection?.reason==='below_minimum')return {minimumMet:false};
                     if(selection?.reason)return selection;
-                    if(!selection?.specs)return {reason:'spec_required'};
+                    if(!selection?.specs)return {reason:'spec_required',detail:ready?'规格操作结果未返回':'未定位到对应商品规格弹窗'};
                     a.specs=selection.specs;
                     a.specPrice=selection.specPrice;
                 }

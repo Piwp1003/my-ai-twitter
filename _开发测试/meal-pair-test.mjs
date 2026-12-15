@@ -60,8 +60,8 @@ try {
                         const picks=window.picks=[];
                         for(const [title,values] of [['份量必选',['大份 +3元','标准']],['辣度必选',['微辣','不辣']],['可选小料',['原味']]]){
                             const group=document.createElement('div');
-                            group.className='specGroup_x';
-                            group.textContent=title;
+                            group.className=mode==='autoGeneric'?'unknown_x':'specGroup_x';
+                            group.innerHTML='<h4>'+title+'</h4>';
                             for(const value of values){
                                 const option=document.createElement('button');
                                 option.textContent=value;
@@ -93,6 +93,8 @@ try {
     assert.equal(await run('auto',{maxCents:3000,avoid:'标准'}),'spec_required');
     assert.deepEqual(await tab.evaluate(()=>[picks,added]),[[],[]]);
     assert.equal(await run('auto'),'declined');
+    assert.equal(await run('autoGeneric'),'declined');
+    assert.deepEqual(await tab.evaluate(()=>picks),['标准','不辣']);
     assert.match(await tab.evaluate(()=>summary),/标准、不辣/);
     assert.deepEqual(await run('list'),['招牌皮蛋瘦肉粥 ＋ 茶叶蛋']);
     assert.deepEqual(await run('list',{maxCents:3000,avoid:'茶叶蛋'}),['招牌皮蛋瘦肉粥 ＋ 冰豆浆']);

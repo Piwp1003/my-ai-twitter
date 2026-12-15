@@ -973,15 +973,20 @@
                             if(avoid.some(word=>m.dish.includes(word))){avoided++;continue;}
                             options.push(m);
                         }
+                        // Prefer a priced, direct-add main after budget and diet filtering.
+                        const direct=options.filter(m=>m.needsSpec===false && m.priceCents>0 &&
+                            !/双人|多人|家庭|儿童|粥伴侣|配菜/.test(m.dish) &&
+                            /套餐|早餐|单人餐|一人食|馄饨|盖饭|米饭|炒饭|牛肉面|汤面|拌面|米线|水饺|小笼包|粥/.test(m.parts?.[0]?.name||m.dish));
+                        const pool=direct.length && !followup ? direct : options;
                         eligible.push(...options);
                         item.mealStatus='no_dish';
                         if(options.length){
                             try {
                                 const answer=await task.wait(()=>plainChat(api,[
                                     {role:'system',content:'你是'+c.name+'。'+String(c.persona||'').slice(0,800)+'。从实际店名、菜名中选一份符合用户要求的餐，只返回选项的编号（从1开始）。用户让你决定时，按你的偏好选一份正餐，优先单人套餐。带parts的选项是同店主餐搭配一到两份小食达到起送价，按组合总价比较；能单点且更便宜时优先单点。金额单位为分，门店起送价是下限，不是预算。缺价可以先选，程序会在提交前核对含配送费的总价。没有明确忌口时不必猜测；有明确忌口或规格要求而无法核实，或没有合适菜品，输出0。'},
-                                    {role:'user',content:JSON.stringify({request:userText,query:env.mealQuery,limits,options:options.map((m,i)=>({number:i+1,...m}))})}
+                                    {role:'user',content:JSON.stringify({request:userText,query:env.mealQuery,limits,options:pool.map((m,i)=>({number:i+1,...m}))})}
                                 ],task.signal),'选择真实餐品',MODEL_TIMEOUT);
-                                choice=options[choiceIndex(answer,options.map(m=>m.dish))];
+                                choice=pool[choiceIndex(answer,pool.map(m=>m.dish))];
                                 if(choice)break;
                                 if(answer.trim()!=='0')item.mealStatus='meal_choice_failed';
                             } catch(e){
@@ -1018,7 +1023,7 @@
                         try {
                             item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
                                 id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
-                                instruction:userText,confirmMeal:followup || pickedByUser,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                                reportSpec:detail=>{item.specDetail=detail},instruction:userText,confirmMeal:followup || pickedByUser,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }
@@ -1026,7 +1031,7 @@
                         task.check();
                         window.gyShoppingCard?.continueMeal?.(result.data.webVisit,sessionId);
                     }
-                    out=JSON.stringify({...result.data,selectedStore:item.selectedStore,meal:item.meal,orderStatus:item.mealStatus});
+                    out=JSON.stringify({orderStatus:item.mealStatus,specDetail:item.specDetail,selectedStore:item.selectedStore,meal:item.meal,...result.data});
                     item.out=out;
                 } else if (takeoutIntent(userText)?.choose) {
                     item.choiceRequested = true;
