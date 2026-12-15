@@ -838,6 +838,9 @@
         const originalText = String(triggerText || (msgs.filter(m => m.role === 'user').slice(-1)[0] || {}).content || '');
         const followup = !direct && mealFollowup(sessionId, originalText);
         const userText = followup ? '帮我点个外卖，你选' : originalText;
+        // Only a fresh explicit delegation, never the synthesized follow-up or scheduler text.
+        const delegated = !followup && !task.mealPlan && !direct &&
+            /^(?:请)?(?:你)?(?:帮我|给我|替我)(?:用美团)?点(?:个|一份|份|一下)?(?:美团)?外卖[，,。！!\s]*(?:你决定吃什么|你选|你自己选|你决定|你看着点|随便)(?:[，,。！!\s]*(?:(?:可以|允许)?(?:合理)?凑单|点完发我付款卡片?|我来付款|吧))*[。！!\s]*$/.test(originalText);
         const plan = task.mealPlan?.p || (takeoutIntent(userText)?.meal && window.gyMealPlan?.load(sessionId));
         const limits = plan?.enabled ? {maxCents:plan.limit, avoid:plan.avoid} : undefined;
         const env = { check: task.check, cid: String(c.id), text: userText.slice(0, 500), backgroundShopping: !direct,
@@ -1001,8 +1004,17 @@
                     if(!eligible.length && seen.size && item.mealStatus==='no_dish'){
                         item.mealStatus=unsuitable===seen.size?'no_dish':overLimit===seen.size-unsuitable?'menu_budget':avoided===seen.size-unsuitable?'menu_avoid':'menu_limits';
                     }
-                    // A model abstention never authorizes a random order. A manual pick also needs a final quote confirmation.
-                    if(!choice && eligible.length && readBatch && !task.mealPlan && !avoid.length &&
+                    // If the model abstains, rank only priced single meals from the live,
+                    // already budget- and diet-filtered menu. Never use search previews.
+                    if(delegated && !choice && readBatch && ['no_dish','meal_choice_failed'].includes(item.mealStatus)){
+                        const rank=m=>(m.needsSpec?4:0)+(m.parts?2:0)+(/自选|任选/.test(m.dish)?8:0);
+                        choice=eligible.filter(m=>Number.isSafeInteger(m.priceCents) && m.priceCents>0 &&
+                            m.store===item.selectedStore && m.priceCents>=(m.minimumCents||0) &&
+                            !/多人|双人|家庭|儿童|代金券|酒精|啤酒|白酒|香烟|粥伴侣|配菜|餐具|加料/.test(m.dish) &&
+                            /套餐|早餐|单人餐|一人食|馄饨|盖饭|米饭|炒饭|牛肉面|汤面|拌面|米线|水饺|小笼包|粥/.test(m.parts?.[0]?.name||m.dish))
+                            .sort((a,b)=>rank(a)-rank(b)||a.priceCents-b.priceCents)[0];
+                    }
+                    if(!delegated && !choice && eligible.length && readBatch && !task.mealPlan && !avoid.length &&
                         ['no_dish','meal_choice_failed'].includes(item.mealStatus) &&
                         /^(?:请)?(?:你)?(?:帮我|给我|替我)点(?:个|一份|份)?外卖(?:[，, ]*(?:你决定吃什么|你选|随便|你自己选))?[。！!]*$/.test(userText) &&
                         typeof window.plus?.nativeUI?.actionSheet==='function'){
@@ -1015,7 +1027,7 @@
                         task.check();
                         choice=candidates[index];
                         pickedByUser=!!choice;
-                        if(!choice)item.mealStatus='declined';
+                        if(!choice)item.mealStatus='no_dish';
                     }
                     if (choice) {
                         item.selectedStore=choice.store; item.meal=choice.dish;
@@ -1023,7 +1035,7 @@
                         try {
                             item.mealStatus=/(?:先别|先不|不要|不用|别|不许|不能)(?:.{0,4})(?:下单|提交|购买)|只(?:看|搜|推荐|选)|等我确认/.test(userText) ? 'preview_only' : window.gyOrderCard?.orderMeal ? await window.gyOrderCard.orderMeal({
                                 id:'meal-'+task.id,sessionId:String(sessionId),merchant:choice.store,dish:choice.dish,
-                                reportSpec:detail=>{item.specDetail=detail},instruction:userText,confirmMeal:followup || pickedByUser,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
+                                reportSpec:detail=>{item.specDetail=detail},instruction:userText,delegated,confirmMeal:followup || pickedByUser,limits,check:task.check,webVisit:result.data.webVisit,query:env.mealQuery
                             }) : 'channel_unavailable';
                         } catch(e){if(e.gyMcpStopped)throw e; item.mealStatus='order_unconfirmed';}
                     }

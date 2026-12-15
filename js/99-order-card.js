@@ -267,7 +267,7 @@
             ${ledgerNote?'<small class="gy-order-ledger-note">'+ledgerNote+'</small>':''}
             ${action||check||retry?'<footer>'+action+check+retry+'</footer>':''}</article>`;
     }
-    async function orderMeal({id,sessionId,merchant,dish,instruction,confirmMeal,limits,check,webVisit,query,reportSpec}){
+    async function orderMeal({id,sessionId,merchant,dish,instruction,confirmMeal,limits,check,webVisit,query,reportSpec,delegated=false}){
         const platform='美团外卖', adapter=adapters.get(platform);
         if(!adapter || adapter.demo || typeof adapter.quoteMeal!=='function')return 'channel_unavailable';
         check();
@@ -294,7 +294,7 @@
             parts.some(p=>!p || !validAmount(p.price) || typeof p.name!=='string' || !p.name.trim()) ||
             parts.map(p=>p.name).join(' ＋ ')!==dish || parts.reduce((sum,p)=>sum+p.price,0)!==quote.quote.subtotal))return 'quote_unverified';
         const items=parts?parts.map(p=>p.name+' × 1 ¥'+(p.price/100).toFixed(2)).join(' ＋ '):dish+' × 1';
-        if(confirmMeal || limits?.avoid || parts){
+        if(confirmMeal || limits?.avoid || (parts && !delegated)){
             const details = merchant+' · '+(parts?'为达到起送价搭配 '+(parts.length-1)+' 份小食\n':'')+items+(quote.specs?'\n主餐规格：'+quote.specs:'')+'\n含配送及打包共 ¥'+(quote.cents/100).toFixed(2)+
                 (limits?.avoid ? '\n忌口：'+limits.avoid+'。仅凭菜名不能确认配料。' : '')+
                 '\n请核对美团页面的规格、配料和收货地址。确认提交真实订单？付款需另行确认。';

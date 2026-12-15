@@ -82,8 +82,8 @@ try {
             const list=await gyMealWeb.menu(req);
             if(mode==='list')return list.map(m=>m.dish);
             if(mode==='busy')badge.textContent='1';
-            window.confirm=msg=>{window.summary=msg;return mode==='yes'};
-            return gyOrderCard.orderMeal({...req,id:'pair-test',sessionId:'role',instruction:'帮我点个外卖，你决定吃什么，可以合理凑单',dish:list[0].dish});
+            window.confirm=msg=>{if(mode==='delegated')throw Error('unexpected confirmation');window.summary=msg;return mode==='yes'};
+            return gyOrderCard.orderMeal({...req,delegated:mode==='delegated',id:'pair-test',sessionId:'role',instruction:'帮我点个外卖，你决定吃什么，可以合理凑单',dish:list[0].dish});
         };
     });
     const run=(mode,limits)=>tab.evaluate(([m,l])=>setup(m,l),[mode,limits]);
@@ -111,7 +111,7 @@ try {
     assert.equal(await run('cancel'),'declined');
     assert.equal(await tab.evaluate(()=>submits),0);
     assert.match(await tab.evaluate(()=>summary),/茶叶蛋.*4\.00.*\n.*23\.00/);
-    assert.equal(await run('yes',{maxCents:2300}),'payment_card');
+    assert.equal(await run('delegated',{maxCents:2300}),'payment_card');
     assert.deepEqual(await tab.evaluate(()=>[added,submits,paid]),[['招牌皮蛋瘦肉粥','茶叶蛋'],1,false]);
     assert.match(await tab.evaluate(()=>gyOrderCard.html(globalChats.role[0],'role')),/皮蛋瘦肉粥.*茶叶蛋/);
     console.log('PASS minimum pairing, diet, budget, cart and price guards, confirmation and pending card');

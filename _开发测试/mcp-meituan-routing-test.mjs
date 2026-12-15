@@ -120,13 +120,11 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         assert.deepEqual(requests,[[],['多人餐']]);
         assert.equal(ordered.length,1);
         assert.equal(ordered[0].dish,'皮蛋瘦肉粥套餐');
-        c.plus.nativeUI={actionSheet:(_,cb)=>cb({index:0})};
-        await attempt('0','0');
-        assert.equal(ordered.length,1);
-        c.plus.nativeUI.actionSheet=(_,cb)=>cb({index:2});
+        c.plus.nativeUI={actionSheet:()=>assert.fail('unexpected manual picker')};
         await attempt('0','0');
         assert.equal(ordered.length,2);
-        assert.equal(ordered[1].confirmMeal,true);
+        assert.equal(ordered[1].delegated,true);
+        assert.ok(!ordered[1].confirmMeal);
         assert.equal(ordered[1].dish,'皮蛋瘦肉粥套餐');
         c.gyMealPlan.load=()=>({enabled:true,limit:2100,avoid:''});
         assert.equal((await attempt())[0].mealStatus,'menu_budget');
@@ -139,6 +137,15 @@ async function run(tool,args,{fallback=false,blocked=true,browser=false}={}){
         ];
         await attempt('1');
         assert.equal(ordered.at(-1).dish,'早餐小笼包套餐');
+        c.gyMealPlan.load=()=>({enabled:true,limit:4500,avoid:''});
+        const breakfast='【咸粥】招牌皮蛋瘦肉粥+蒸饺5个+水煮蛋';
+        c.gyMealWeb.menu=async ({merchant,exclude})=>exclude.length?[]:[
+            {store:merchant,dish:'【超高性价比】惊呆了老铁！自选三种套餐',priceCents:3999,needsSpec:true},
+            {store:merchant,dish:breakfast,priceCents:3880,needsSpec:true}
+        ];
+        await attempt('0');
+        assert.equal(ordered.at(-1).dish,breakfast);
+        assert.equal(ordered.at(-1).delegated,true);
     }else if(browser==='choose'){
         const sent=[];
         const input={value:''};
