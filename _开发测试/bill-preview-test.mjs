@@ -101,6 +101,22 @@ try {
     await page.evaluate(()=>window.callChatCompletionAPI=async()=>{throw Error('offline')});
     await add('offline-order');
     assert.match(await panel.locator('[data-note-status]').textContent(),/账目已保存；点评中断/);
+    await page.evaluate(()=>window.callChatCompletionAPI=async(_,messages)=>{
+        window.retryPrompt=JSON.stringify(messages);
+        return {choices:[{message:{content:'补写成功'}}]};
+    });
+    let retried=false;
+    for(const button of await buttons.all()){
+        await button.evaluate(el=>el.click());
+        if((await panel.locator('dialog dl').textContent()).includes('offline-order')){
+            await panel.locator('dialog dl button').evaluate(el=>el.click());
+            await page.waitForFunction(()=>document.querySelector('#gyBillPreview dialog dl').textContent.includes('补写成功'));
+            assert.doesNotMatch(await page.evaluate(()=>window.retryPrompt),/offline-order|小店/);
+            retried=true;
+        }
+        await panel.locator('dialog').evaluate(el=>el.close());
+    }
+    assert(retried);
     await page.evaluate(()=>window.callChatCompletionAPI=()=>new Promise(resolve=>window.finishBillNote=resolve));
     await upload(header+'\n'+row.replace('001','revoked-order'));await selectAndSave();
     await page.waitForFunction(()=>typeof window.finishBillNote==='function');
@@ -126,13 +142,22 @@ try {
     assert.match(dialogs[0].text,/12.50/);
     assert.deepEqual(dialogs[1].buttons,['稍后','忽略']);
     await page.evaluate(()=>{
-        pushBillNotices('微信支付|支出|500|1795561200000|auto12345','微信支付|支出|500|1795561201000|auto12345',
+        pushBillNotices('微信支付|支出|500|1795561200000|auto12345','微信支付|支出|500|1795561201000|auto12345|良品粥铺',
             '微信支付|支出|900|1795561200000|clash12345','微信支付|支出|901|1795561200000|clash12345',
             '支付宝|收入|100|1795561200000|');
     });
     await panel.locator('[data-auto-post]').evaluate(el=>el.click());
     await page.waitForFunction(()=>document.querySelector('[data-mobile-status]').textContent.includes('已自动入账 1 笔'));
     assert.equal(await page.evaluate(()=>billDialogs.length),2);
+    const savedShop=await page.evaluate(async()=>new Promise(resolve=>{
+        const db=indexedDB.open('gyRealLedger');
+        db.onsuccess=()=>{
+            const q=db.result.transaction('bills').objectStore('bills').get(['微信支付','auto12345']);
+            q.onsuccess=()=>{resolve(q.result);db.result.close()};
+        };
+    }));
+    assert.equal(savedShop.category,'餐饮美食');
+    assert.equal(savedShop.merchant,'良品粥铺');
     assert.deepEqual(await page.evaluate(()=>getBillNotices().map(row=>row.split('|').at(-1))),['clash12345','clash12345','']);
     if(process.argv.includes('--preview')){
         await page.setViewportSize({width:390,height:800});

@@ -1,6 +1,22 @@
 // Local ledger for confirmed imports, verified receipts and opt-in payment reminders.
 (() => {
     const money=cents=>'¥'+(cents/100).toFixed(2);
+    // Infer locally. Do not pass merchant names or transaction IDs to the model.
+    const categoriesByShop=[
+        ['交通出行',/地铁|公交|铁路|12306|滴滴出行|打车|停车场|高速通行|共享单车/],
+        ['医疗健康',/医院|药房|药店|诊所|体检中心/],
+        ['生活缴费',/电力公司|国家电网|自来水|水务集团|燃气公司|话费充值/],
+        ['日用百货',/超市|便利店|生鲜|菜市场|百货|杂货店/],
+        ['餐饮美食',/美团外卖|饿了么|餐厅|饭店|小吃|早餐|粥铺|面馆|包子铺|奶茶|咖啡|烘焙|肯德基|麦当劳|蜜雪冰城|瑞幸/],
+        ['文化教育',/书店|书城|培训学校/],
+        ['休闲娱乐',/电影院|影城|游乐园|剧院/],
+        ['购物',/京东商城|拼多多|淘宝网|天猫商城/]
+    ];
+    function classify(b){
+        if(b.kind!=='支出'||!b.merchant||!['','未分类','其他','商户消费','扫二维码付款','二维码付款','购物与外卖'].includes(b.category))return b;
+        const hit=categoriesByShop.find(([,rule])=>rule.test(b.merchant));
+        return hit?{...b,category:hit[0]}:b;
+    }
     function normalizedTime(value) {
         const m=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(value);
         if(!m) return '';
@@ -55,7 +71,7 @@
             if (!cents) { review++; continue; }
             const platform=wechat?'微信支付':'支付宝';
             const category=row[header.indexOf(wechat?'交易类型':'交易分类')] || '未分类';
-            const item = {platform,id,time:timestamp,kind:refund?'退款':kind,merchant,cents,category};
+            const item = classify({platform,id,time:timestamp,kind:refund?'退款':kind,merchant,cents,category});
             if (conflicts.has(id)) { review++; continue; }
             if (accepted.has(id)) {
                 if (JSON.stringify(accepted.get(id)) === JSON.stringify(item)) duplicates++;
@@ -87,7 +103,14 @@
                         else if(item.receiptOrderId&&old.receiptOrderId&&item.receiptOrderId!==old.receiptOrderId)result.conflicts++;
                         else if((old.fromNotice||old.fromReceipt||item.fromNotice||item.fromReceipt)&&old.kind===item.kind&&old.cents===item.cents){
                             const priority=b=>b.fromNotice?0:b.fromReceipt?1:2;
-                            if(priority(item)>priority(old))store.put({...old,...item,fromNotice:!!item.fromNotice,fromReceipt:!!item.fromReceipt});
+                            if(priority(item)>priority(old)){
+                                const merged={...old,...item,fromNotice:!!item.fromNotice,fromReceipt:!!item.fromReceipt};
+                                if(!item.merchant)merged.merchant=old.merchant;
+                                if(item.category==='未分类')merged.category=old.category;
+                                store.put(classify(merged));
+                            }
+                            else if(old.fromNotice&&item.fromNotice&&old.merchant==='支付提醒'&&item.merchant!=='支付提醒')
+                                store.put({...old,merchant:item.merchant,category:item.category});
                             else if(item.receiptOrderId&&!old.receiptOrderId)store.put({...old,receiptOrderId:item.receiptOrderId});
                             result.duplicates++;
                             result.settled.push(item);
@@ -107,8 +130,8 @@
             ||!Number.isSafeInteger(cents)||cents<=0||!Number.isSafeInteger(paidAt)||paidAt<=0||paidAt>Date.now())throw Error('付款回执缺少必要字段');
         const date=new Date(paidAt);
         const time=new Date(paidAt-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
-        const result=await ledger([{platform,id:transactionId,time,kind:'支出',cents,merchant:String(merchant||'').slice(0,80),
-            category:'购物与外卖',fromReceipt:true,receiptOrderId}]);
+        const result=await ledger([classify({platform,id:transactionId,time,kind:'支出',cents,merchant:String(merchant||'').slice(0,80),
+            category:'购物与外卖',fromReceipt:true,receiptOrderId})]);
         if(result.conflicts)return 'conflict';
         window.dispatchEvent(new Event('gy-real-ledger-change'));
         return 'recorded';
@@ -157,7 +180,7 @@
             <details class="gy-ledger-option" data-mobile hidden><summary>安卓支付提醒</summary>
                 <label class="gy-ledger-switch"><span>识别微信支付和支付宝提醒</span><input type="checkbox" data-listen></label>
                 <label class="gy-ledger-switch"><span>自动入账</span><input type="checkbox" data-auto-post></label>
-                <p>开启后，谷雨在前台或重新打开时自动保存单号、金额和收支类型齐全的提醒。缺少单号可从支付详情复制补录，同一平台按交易单号去重。</p>
+                <p>商家名仅用于本地展示和分类。开启后，谷雨在前台或重新打开时自动保存单号、金额和收支类型齐全的提醒。缺少单号可从支付详情复制补录，同一平台按交易单号去重。</p>
                 <small data-mobile-status role="status"></small>
                 <div class="gy-ledger-actions"><button data-permission>通知读取设置</button><button data-check>核对待处理提醒</button></div>
                 <div data-notices aria-label="待核对的支付提醒"></div>
@@ -226,13 +249,13 @@
         }
         function noticeBill(row){
             const fields=row.split('|');
-            const [platform,kind,value,stamp,id]=fields;
+            const [platform,kind,value,stamp,id,shop='']=fields;
             const cents=Number(value),date=new Date(Number(stamp));
-            if(fields.length!==5||!['微信支付','支付宝'].includes(platform)||!['支出','收入','退款'].includes(kind)
+            if(![5,6].includes(fields.length)||shop.length>48||/[<>\x00-\x1f]/.test(shop)||!['微信支付','支付宝'].includes(platform)||!['支出','收入','退款'].includes(kind)
                 ||!Number.isSafeInteger(cents)||cents<=0||!Number.isFinite(date.getTime())||Number(stamp)<=0
                 ||(id&&!/^[A-Za-z0-9_-]{6,80}$/.test(id)))return null;
             const time=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19).replace('T',' ');
-            return {platform,kind,cents,id,time,category:'未分类',merchant:'支付提醒',fromNotice:true};
+            return classify({platform,kind,cents,id,time,category:'未分类',merchant:shop.trim()||'支付提醒',fromNotice:true});
         }
         function connectMobile(){
             if(!window.plus?.android || !get('mobile').hidden)return;
@@ -264,6 +287,7 @@
                         const label=!bill?'格式异常':!bill.id?'缺少单号':conflict?'同单号金额或方向冲突':'尾号 '+bill.id.slice(-4);
                         info.append(node('strong',bill?bill.platform+' · '+bill.kind+' '+money(bill.cents):'无法识别的提醒'),
                             node('small',(bill?bill.time+' · ':'')+label));
+                        if(bill&&bill.merchant!=='支付提醒')info.append(node('small',bill.merchant+' · '+bill.category));
                         const actions=node('div','');
                         function button(text,handler){
                             const b=node('button',text);b.type='button';b.onclick=handler;actions.append(b);
@@ -316,6 +340,7 @@
                         }
                         if(!bridge.enabled(ctx)||!String(bridge.pending(ctx)).split('\n').includes(row))return;
                         const text=platform+' · '+kind+' '+money(bill.cents)+'\n'+time+
+                            (bill.merchant!=='支付提醒'?'\n'+bill.merchant+' · '+bill.category:'')+
                             (id?'\n交易单号 '+id:'\n提醒缺少交易单号，可在待核对列表中补单号或导入账单。')+
                             (conflict?'\n同单号金额或方向冲突，请先核对原账单。':existing?'\n已有同单号记录，核对后仅清除提醒。':'')+
                             (bill.annotation?'\n\n'+bill.annotation.name+'：'+bill.annotation.text:'');
@@ -347,6 +372,7 @@
                             const group=groups.get(key);
                             group.rows.push(row);
                             if(group.bill.kind!==bill.kind||group.bill.cents!==bill.cents)group.conflict=true;
+                            if(group.bill.merchant==='支付提醒'&&bill.merchant!=='支付提醒')group.bill=bill;
                         }
                         const candidates=new Map([...groups.values()].filter(group=>!group.conflict).map(group=>[group.bill,group.rows]));
                         if(!candidates.size)return;
@@ -401,6 +427,28 @@
             for(const [k,v] of [['交易时间',b.time],['平台',b.platform],['交易单号',b.id],['分类',b.category],[b.kind+'合计',money(b.cents)]])
                 dl.append(node('dt',k),node('dd',v));
             if(b.annotation)dl.append(node('dt',b.annotation.name+'的点评'),node('dd',b.annotation.text));
+            const setting=preferences();
+            const writer=setting.enabled&&myCharacters.find(c=>String(c.id)===setting.role);
+            if(!b.annotation&&writer){
+                const retry=node('button','请'+writer.name+'补写点评');
+                retry.type='button';
+                const cell=node('dd','');
+                cell.append(retry);dl.append(node('dt','角色点评'),cell);
+                retry.onclick=async()=>{
+                    retry.disabled=true;
+                    retry.textContent='正在写点评…';
+                    try{
+                        const stored=(await ledger()).find(r=>r.id===b.id&&r.platform===b.platform);
+                        if(!stored?.annotation)await annotate([b],writer,prefVersion);
+                        const saved=(await ledger()).find(r=>r.id===b.id&&r.platform===b.platform);
+                        if(saved?.annotation){
+                            cell.textContent=saved.annotation.name+'：'+saved.annotation.text;
+                            await refresh();
+                        }else retry.textContent='未生成，点此重试';
+                    }catch{retry.textContent='暂时无法补写，点此重试'}
+                    finally{retry.disabled=false}
+                };
+            }
             ticket.showModal();
         }
         function shifted(step){
@@ -447,8 +495,8 @@
         async function refresh(){
             const data=await ledger();
             if(!panel.open)return;
-            records=data;
-            const category=get('category').value,categories=[...new Set(data.map(b=>b.category))].sort();
+            records=data.map(classify);
+            const category=get('category').value,categories=[...new Set(records.map(b=>b.category))].sort();
             get('category').replaceChildren(new Option('全部分类',''),...categories.map(v=>new Option(v,v)));
             if(categories.includes(category))get('category').value=category;
             report();
