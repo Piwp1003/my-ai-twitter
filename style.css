@@ -3143,6 +3143,11 @@ input, select, textarea { font-size: var(--gy-fs); }
 .gy-ledger-option p {font-size:12px;color:var(--ledger-sub);margin:7px 0 10px}
 .gy-ledger-option [type=file] {font:inherit;max-width:100%;font-size:13px}
 .gy-ledger-actions {margin-top:8px}
+#gyBillPreview [data-notices] {max-height:42vh;overflow:auto;overscroll-behavior:contain}
+#gyBillPreview [data-notices]>div {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--ledger-line);padding:14px 0}
+#gyBillPreview [data-notices] strong {font-size:15px;font-weight:500}
+#gyBillPreview [data-notices] small {display:block;color:var(--ledger-sub);font-size:12px;margin-top:5px}
+#gyBillPreview [data-notices] button {color:#0873ac;background:#edf7ff;border:0;border-radius:8px;padding:9px 12px;font-size:14px;margin-right:6px;min-height:40px}
 .gy-ledger-switch {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px}
 .gy-ledger-switch input {
     appearance:none;width:33px;height:20px;margin:0;flex:none;border:1px solid #8394a2;

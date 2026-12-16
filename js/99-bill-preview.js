@@ -1,4 +1,4 @@
-// Local personal ledger. Only explicitly confirmed rows enter its own IndexedDB.
+// Local ledger for confirmed imports, verified receipts and opt-in payment reminders.
 (() => {
     const money=cents=>'¥'+(cents/100).toFixed(2);
     function normalizedTime(value) {
@@ -157,9 +157,10 @@
             <details class="gy-ledger-option" data-mobile hidden><summary>安卓支付提醒</summary>
                 <label class="gy-ledger-switch"><span>识别微信支付和支付宝提醒</span><input type="checkbox" data-listen></label>
                 <label class="gy-ledger-switch"><span>自动入账</span><input type="checkbox" data-auto-post></label>
-                <p>金额、收支类型和交易单号齐全时自动保存，其余提醒留待核对。</p>
+                <p>开启后，谷雨在前台或重新打开时自动保存单号、金额和收支类型齐全的提醒。缺少单号可从支付详情复制补录，同一平台按交易单号去重。</p>
                 <small data-mobile-status role="status"></small>
                 <div class="gy-ledger-actions"><button data-permission>通知读取设置</button><button data-check>核对待处理提醒</button></div>
+                <div data-notices aria-label="待核对的支付提醒"></div>
             </details>
             <details class="gy-ledger-option"><summary>角色点评</summary>
                 <label class="gy-ledger-switch"><span>入账时附上角色点评</span><input type="checkbox" data-auto></label>
@@ -242,7 +243,36 @@
                 const hint=get('mobile-status'),check=get('check');
                 const autoPostKey='gyRealLedgerAutoPostV1';
                 const autoPost=get('auto-post');
-                let busy=false;
+                let busy=false,lastQueue=null;
+                const queue=get('notices');
+                function renderQueue(rows){
+                    const key=JSON.stringify(rows);
+                    if(lastQueue===key)return;
+                    lastQueue=key;
+                    const seen=new Map(),conflicts=new Set();
+                    const entries=rows.map(row=>({row,bill:noticeBill(row)}));
+                    for(const {bill} of entries){
+                        if(!bill?.id)continue;
+                        const k=bill.platform+'|'+bill.id,amount=bill.kind+bill.cents;
+                        if(seen.has(k)&&seen.get(k)!==amount)conflicts.add(k);
+                        seen.set(k,amount);
+                    }
+                    queue.replaceChildren();
+                    for(const {row,bill} of entries){
+                        const card=node('div',''),info=node('div','');
+                        const conflict=bill?.id&&conflicts.has(bill.platform+'|'+bill.id);
+                        const label=!bill?'格式异常':!bill.id?'缺少单号':conflict?'同单号金额或方向冲突':'尾号 '+bill.id.slice(-4);
+                        info.append(node('strong',bill?bill.platform+' · '+bill.kind+' '+money(bill.cents):'无法识别的提醒'),
+                            node('small',(bill?bill.time+' · ':'')+label));
+                        const actions=node('div','');
+                        function button(text,handler){
+                            const b=node('button',text);b.type='button';b.onclick=handler;actions.append(b);
+                        }
+                        if(bill&&!bill.id)button('补单号',()=>inspect(row,true));
+                        button('核对',()=>inspect(row));
+                        card.append(info,actions);queue.append(card);
+                    }
+                }
                 const enabled=()=>autoPost.checked&&localStorage.getItem(autoPostKey)==='1'&&bridge.enabled(ctx);
                 autoPost.checked=localStorage.getItem(autoPostKey)==='1';
                 function sync(){
@@ -251,45 +281,65 @@
                     autoPost.disabled=!on;
                     const rows=String(bridge.pending(ctx)||'').split('\n').filter(Boolean);
                     hint.textContent=on?(guard.notifyOn()?'待核对 '+rows.length+' 条':'请在系统设置中授权谷雨读取通知'):'已关闭';
+                    renderQueue(rows);
                     check.disabled=!on||!rows.length;return rows;
                 }
-                async function inspect(){
+                async function inspect(target,supplement=false){
                     if(busy)return;
-                    const row=sync()[0];if(!row)return;
+                    const rows=sync(),row=target||rows[0];
+                    if(!row||!rows.includes(row))return;
                     busy=true;
                     try{
                         const bill=noticeBill(row);
-                        if(!bill){hint.textContent='提醒格式不完整，请用账单核对。';return}
+                        if(!bill){
+                            const drop=await new Promise(resolve=>plus.nativeUI.confirm('无法识别此提醒。忽略后不会写入账本。',e=>resolve(e.index===1),'异常提醒',['保留','忽略']));
+                            if(drop&&bridge.enabled(ctx)){bridge.dismiss(ctx,row);sync()}
+                            return;
+                        }
+                        if(supplement&&!bill.id){
+                            const value=await new Promise(resolve=>plus.nativeUI.prompt(
+                                bill.platform+' · '+bill.kind+' '+money(bill.cents)+'\n'+bill.time+'\n请粘贴支付详情中的交易单号，不要填写商户订单号。',
+                                e=>resolve(e.index===0?String(e.value||'').trim():null),'补录交易单号','交易单号',['下一步','取消']));
+                            if(value===null)return;
+                            if(!/^[A-Za-z0-9_-]{6,80}$/.test(value)){hint.textContent='单号应为 6 至 80 位字母、数字、下划线或短横线，提醒已保留。';return}
+                            bill.id=value;
+                        }
                         const {platform,kind,id,time}=bill;
                         const version=prefVersion,setting=preferences();
                         const role=setting.enabled&&myCharacters.find(c=>String(c.id)===setting.role);
                         const permitted=()=>prefVersion===version&&preferences().enabled===true&&preferences().role===setting.role&&myCharacters.includes(role);
                         const existing=id&&(await ledger()).find(b=>b.platform===platform&&b.id===id);
-                        if(id&&!existing&&role&&permitted()&&getApiMain()?.key){
+                        const conflict=id&&[existing,...rows.map(noticeBill)].some(b=>b&&b.id===id&&b.platform===platform&&(b.cents!==bill.cents||b.kind!==kind));
+                        if(id&&!conflict&&!existing&&role&&permitted()&&getApiMain()?.key){
                             try{bill.annotation=await makeNote(getApiMain(),role,bill)}catch{}
                             if(!permitted())delete bill.annotation;
                         }
                         if(!bridge.enabled(ctx)||!String(bridge.pending(ctx)).split('\n').includes(row))return;
                         const text=platform+' · '+kind+' '+money(bill.cents)+'\n'+time+
-                            (id?'\n交易单号 '+id:'\n提醒未提供交易单号，请导入账单核对。')+
+                            (id?'\n交易单号 '+id:'\n提醒缺少交易单号，可在待核对列表中补单号或导入账单。')+
+                            (conflict?'\n同单号金额或方向冲突，请先核对原账单。':existing?'\n已有同单号记录，核对后仅清除提醒。':'')+
                             (bill.annotation?'\n\n'+bill.annotation.name+'：'+bill.annotation.text:'');
-                        const action=await new Promise(resolve=>plus.nativeUI.confirm(text,e=>resolve(e.index),'谷雨 · 核对支付提醒',id?['稍后','记入账本','忽略']:['稍后','忽略']));
-                        if(!bridge.enabled(ctx))return;
-                        if(id&&action===1){
+                        const action=await new Promise(resolve=>plus.nativeUI.confirm(text,e=>resolve(e.index),'谷雨 · 核对支付提醒',id&&!conflict?['稍后',existing?'已核对':'记入账本','忽略']:['稍后','忽略']));
+                        if(!bridge.enabled(ctx)||!String(bridge.pending(ctx)).split('\n').includes(row))return;
+                        if(id&&!conflict&&action===1){
+                            if(sync().map(noticeBill).some(b=>b&&b.id===id&&b.platform===platform&&(b.cents!==bill.cents||b.kind!==kind))){
+                                hint.textContent='新增同单号冲突，提醒已保留。';return
+                            }
                             if(bill.annotation&&!permitted())delete bill.annotation;
                             const tally=await ledger([bill]);
                             if(tally.conflicts){hint.textContent='同单号已有不同金额或方向，提醒已保留，请核对账单。';return}
                             bridge.dismiss(ctx,row);sync();hint.textContent=tally.added?'已记入账本':'已在账本中';get('date').value=time.slice(0,10);await refresh();
-                        }else if(action===(id?2:1)){bridge.dismiss(ctx,row);sync()}
+                        }else if(action===(id&&!conflict?2:1)){bridge.dismiss(ctx,row);sync()}
                     }catch{hint.textContent='核对中断，请检查账本和待处理提醒。'}finally{busy=false}
                 }
                 async function autoRecord(){
                     if(busy)return;
                     busy=true;
                     try{
+                        const waiting=sync();
                         if(!enabled())return;
                         const groups=new Map();
-                        for(const row of sync()){
+                        for(const row of waiting){
                             const bill=noticeBill(row);
                             if(!bill?.id)continue;
                             const key=bill.platform+'|'+bill.id;
@@ -318,20 +368,25 @@
                     catch{autoPost.checked=false;hint.textContent='无法保存自动入账设置。';return}
                     if(autoPost.checked)void autoRecord();
                 };
-                get('listen').onchange=()=>{bridge.enable(ctx,get('listen').checked);sync();void autoRecord()};
+                get('listen').onchange=()=>{
+                    const on=get('listen').checked;
+                    if(!on && bridge.pending(ctx) && !window.confirm('关闭识别将清空待核对提醒，已入账记录不受影响。确定关闭？')){sync();return}
+                    bridge.enable(ctx,on);sync();void autoRecord()
+                };
                 get('permission').onclick=()=>guard.openSettings(ctx,'notify');
-                check.onclick=inspect;get('mobile').hidden=false;sync();
+                check.onclick=()=>inspect();get('mobile').hidden=false;sync();
                 async function activated(){
                     sync();
                     const launched=bridge.takeLaunch(ctx);
                     if(launched){switchMainView('realLedger');loadWriter()}
                     await autoRecord();
-                    if(launched)await inspect();
+                    if(launched){get('mobile').open=true;get('mobile').scrollIntoView({block:'nearest'})}
                 }
                 document.addEventListener('resume',activated);
                 document.addEventListener('newintent',activated);
                 panel.addEventListener('toggle',()=>{if(panel.open){sync();void autoRecord()}});
-                setInterval(autoRecord,12000);
+                document.addEventListener('visibilitychange',()=>{if(!document.hidden)void autoRecord()});
+                setInterval(()=>{if(!document.hidden)void autoRecord()},12000);
                 activated();
             }catch{}
         }

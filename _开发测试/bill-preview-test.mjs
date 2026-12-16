@@ -10,15 +10,17 @@ try {
     const panel=page.locator('#gyBillPreview');
     await panel.waitFor({state:'attached'});
     assert.equal(await page.locator('#view-settings #gyBillPreview').count(),0);
-    await page.locator('#nav-minihub').click();
-    const entry=page.locator('#miniFeatureList button[data-id="real-ledger"]:visible, #miniFeatureList .set-entry[onclick*="real-ledger"]:visible').first();
-    await entry.click();
+    const entry=page.locator('#miniFeatureList').getByText('TA 的日常',{exact:true}).first();
+    async function openLedger(){
+        await page.locator('#nav-minihub').click();
+        await entry.click();
+        await page.locator('[data-cat="账本"]').click();
+        await page.locator('[data-feature="realLedger"]').click();
+        await panel.waitFor({state:'visible'});
+    }
+    await openLedger();
     assert(await panel.isVisible());
     assert(await panel.evaluate(el=>el.open));
-    await page.getByRole('button',{name:'‹ 小功能'}).click();
-    assert(await entry.isVisible());
-    assert(await panel.isHidden());
-    await entry.click();
     async function upload(text){
         await panel.locator('input[type=file]').setInputFiles({name:'fixture.csv',mimeType:'text/csv',buffer:Buffer.from(text)});
         await page.waitForFunction(()=>document.querySelector('#gyBillPreview [role=status]').textContent.length>0);
@@ -45,8 +47,7 @@ try {
     await page.waitForFunction(()=>!document.querySelector('#gyBillPreview li'));
     await page.reload();
     await panel.waitFor({state:'attached'});
-    await page.locator('#nav-minihub').click();
-    await entry.click();
+    await openLedger();
     await panel.locator('[data-date]').evaluate(el=>{el.value='2026-11-25';el.dispatchEvent(new Event('change'))});
     for(const range of ['day','month','year']){
         await panel.locator('[data-period]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'))},range);
@@ -147,6 +148,23 @@ try {
         document.dispatchEvent(new Event('resume'));
     });
     assert(await page.evaluate(()=>getBillNotices().some(row=>row.endsWith('|disabled12345'))));
+    const notices=panel.locator('[data-notices]');
+    assert.match(await notices.textContent(),/同单号金额或方向冲突/);
+    await page.evaluate(()=>{plus.nativeUI.prompt=(_,cb)=>cb({index:0,value:'补录错误'})});
+    const fillId=()=>notices.locator('button').filter({hasText:'补单号'}).first().evaluate(b=>b.click());
+    await fillId();
+    assert.match(await panel.locator('[data-mobile-status]').textContent(),/单号应为/);
+    await page.evaluate(()=>{plus.nativeUI.prompt=(_,cb)=>cb({index:0,value:'manual001'})});
+    await fillId();
+    await page.waitForFunction(()=>!getBillNotices().some(r=>r.endsWith('|')));
+    assert.equal(await page.evaluate(()=>getBillNotices().length),3);
+    await page.evaluate(()=>{pushBillNotices('支付宝|收入|100|1795561200001|');document.dispatchEvent(new Event('resume'))});
+    await fillId();
+    await page.waitForFunction(()=>document.querySelector('[data-mobile-status]').textContent==='已在账本中');
+    assert.equal(await page.evaluate(()=>getBillNotices().length),3);
+    await page.evaluate(()=>{window.confirm=()=>false});
+    await panel.locator('[data-listen]').evaluate(b=>b.click());
+    assert.equal(await panel.locator('[data-listen]').isChecked(),true);
     if(process.argv.includes('--preview')){
         const fixtures=[
             '2026-11-27 13:20:00,支出,街角书店,支付成功,demo-book,￥38.00',
@@ -166,8 +184,10 @@ try {
     }
     await page.setViewportSize({width:390,height:800});
     assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth));
-    assert.equal(await page.locator('#mtbCenterTitle').textContent(),'现实账本');
-    await page.evaluate(()=>goBackToPreviousView());
+    assert.equal(await page.locator('[data-feature=realLedger]').getAttribute('aria-selected'),'true');
+    await page.locator('.gms-head [data-gy-page-back]:visible').click({timeout:3000});
+    await panel.waitFor({state:'hidden',timeout:3000});
+    await entry.waitFor({state:'visible',timeout:3000});
     assert(await panel.isHidden());
     assert(await entry.isVisible());
     console.log('PASS real ledger import, duplicate protection, persistence, periods and receipt');
