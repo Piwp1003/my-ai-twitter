@@ -26,4 +26,9 @@ function rdNativeAfter(r,v){r.classList.add('rd-native');const isNote=!!v?.id?.s
 }
 const rdNativeClose=G.close;G.close=function(key){const out=rdNativeClose.apply(this,arguments);if(key==='red')document.getElementById('redFeedBackdrop')?.remove();return out;};
 R.nativePhoto=step=>{const e=document.querySelector('#gys_red .rd-slides');if(e)e.scrollBy({left:e.clientWidth*step,behavior:'smooth'});};
-let rdResize;window.addEventListener('resize',()=>{clearTimeout(rdResize);rdResize=setTimeout(()=>{if(G.isOpen(APP)){keep();G.repaint(APP);}},160);});
+let rdResize;// Keyboard height changes must not replace the active editor.
+let lastChatWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+    if(window.innerWidth===lastChatWidth)return;
+    lastChatWidth=window.innerWidth;
+    clearTimeout(rdResize);rdResize=setTimeout(()=>{if(G.isOpen(APP)){keep();G.repaint(APP);}},160);});

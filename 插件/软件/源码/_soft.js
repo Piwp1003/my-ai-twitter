@@ -146,7 +146,7 @@ ${list}
     S.paint = key => {
         const A = SHELL[key]; if (!A) return; const r = root(key); if (!r.classList.contains('on')) return;
         const v = A.stack[A.stack.length - 1];
-        const composer = r.__view === v && v && r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn');
+        const composer = r.__view === v && v && r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn,#wxIn');
         const focused = composer && composer === document.activeElement;
         r.__view = v;
         const keepScroll = r.querySelector('.gys-body'); const st = keepScroll && r.__last === (v ? v.id || v.title : A.tab) ? keepScroll.scrollTop : 0;
@@ -188,6 +188,7 @@ ${list}
         const items = S.stickers();
         if (!items.length) return X.toast('表情包库是空的', '请先在表情包管理中添加图片');
         const d = document.createElement('dialog');
+        d.classList.add('gy-sticker-picker');
         d.style.cssText = 'width:min(390px,92vw);max-height:65vh;overflow:auto;padding:14px;border:0;border-radius:18px;margin:auto;box-sizing:border-box;color-scheme:light dark';
         d.innerHTML = `<header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>发送表情包</b><button type="button" style="border:0;background:none;color:inherit;padding:8px">取消</button></header>
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">${items.map((s,i)=>`<button type="button" data-index="${i}" style="border:0;padding:2px;background:none"><img loading="lazy" src="${S.esc(s.img)}" alt="${S.esc(s.text)}" style="width:100%;aspect-ratio:1;object-fit:contain"></button>`).join('')}</div>`;

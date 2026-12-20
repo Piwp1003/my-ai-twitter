@@ -11,6 +11,17 @@
     const KEY = 'gyGhostScroll';
     const on = () => { try { return typeof isAutoOn === 'function' ? isAutoOn(KEY) : true; } catch (e) { return true; } };
     const CSS = `
+/* Compact chat controls keep their full width, even while the page thumb is visible. */
+html body :is(#wxIn,#imIn,#bbIn,#rdDm,#dyDmIn,#wbDmIn,#chatInput,#emoticonPickerGallery,#gyStkGrid,#gys_wechat .wx-emo,.gy-sticker-picker,#emoticonPickerModal .modal-content){
+    scrollbar-width:none!important;scrollbar-gutter:auto!important;overscroll-behavior:contain
+}
+html body :is(#wxIn,#imIn,#bbIn,#rdDm,#dyDmIn,#wbDmIn,#chatInput,#emoticonPickerGallery,#gyStkGrid,#gys_wechat .wx-emo,.gy-sticker-picker,#emoticonPickerModal .modal-content)::-webkit-scrollbar{
+    display:none!important;width:0!important;height:0!important
+}
+html body #gys_wechat .wx-emo,html body .gy-sticker-picker{overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y}
+html body #gys_wechat .wx-emo>span{min-width:0;box-sizing:border-box}
+html body #gys_wechat .wx-emo>span>img{max-width:100%;display:block}
+html body #wxIn{overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box}
 html.gy-gsb *::-webkit-scrollbar{width:6px!important;height:6px!important;background:transparent!important}
 html.gy-gsb *::-webkit-scrollbar-track,html.gy-gsb *::-webkit-scrollbar-track-piece,html.gy-gsb *::-webkit-scrollbar-corner,html.gy-gsb *::-webkit-scrollbar-button{background:transparent!important;border:0!important;box-shadow:none!important;display:block;width:0;height:0}
 html.gy-gsb *::-webkit-scrollbar-thumb{background:transparent!important;border:0!important;border-radius:6px!important;box-shadow:none!important}

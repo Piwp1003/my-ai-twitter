@@ -1,0 +1,83 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+const browser=await launchBrowser(chromium);
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ page.setDefaultTimeout(6000);
+ await page.route(/^https?:/,r=>r.abort());
+ await page.goto(fileUrl(path.resolve('index.html')));
+ await page.waitForFunction(()=>window.__guyuBooted===true);
+ await page.evaluate(async()=>{
+   myCharacters.push({id:'a',name:'小壹'},{id:'b',name:'小北'},{id:'c',name:'阿宁'},{id:'d',name:'小南'});
+   Object.assign(autoFeatureSwitches,{npcOn:true,npcInComments:true});
+   await gyNpcAdd('a',{name:'阿乔',owners:['a','b','c'],tone:'轻快'});
+   await gyNpcAdd('a',{name:'小林'});
+   await gyNpcMixSet('serial',100);
+   window.day=d=>{Date.now=()=>new Date(2026,11,d,21).getTime()};
+   day(16);
+   globalNovels.push({id:'test',__ssMigrated:true,chars:[],worldbooks:[],title:'凌晨四点的海',journalAuthor:'a',journalDraft:{content:'私密草稿',index:2},chapters:[{index:1,id:'ch1',timestamp:Date.now(),content:'邮局的灯。'.repeat(25),journalNote:'私密手记',journalAuthor:{id:'a',name:'小壹'}}]});
+   window.getApiMain=()=>({key:'fixture'});
+   window.calls=[];
+   window.callChatCompletionAPI=async(_,messages)=>{
+     const data=JSON.parse(messages[1].content);
+     calls.push(data);
+     if(window.hold)await new Promise(resolve=>window.resumeCall=resolve);
+     const comments={小林:'我好奇邮局是谁开的。灯一直亮着，也许还在等最后一班船。',阿乔:'读到那盏灯，我想起小时候巷口的邮局了。',小北:'阿乔说得对，我最喜欢的也是邮局那一段。'};
+     const content=JSON.stringify(data.读者.map(r=>({comment:comments[r.姓名],reply:'那是爷爷的灯',recommend:'我想你会喜欢这间邮局。'})));
+     return {choices:[{message:{content}}]};
+   };
+   gyOpenSerial('test');
+ });
+ const d=page.locator('#gyWorldJournalDialog');
+ const save=async on=>{
+    await d.locator('[data-plan]').click();
+    await d.locator('[name=readers]').setChecked(on);
+    await d.getByText('保存计划',{exact:true}).click();
+ };
+ const tick=n=>page.evaluate(async n=>{day(n);await gySerialTick();return calls.length},n);
+ await save(true);
+ assert.equal(await tick(16),0);
+ assert.equal(await tick(17),1);
+ assert.equal(await tick(17),1);
+ assert.equal(await page.evaluate(()=>__gyReaderCtxFor('b')),'');
+ assert.equal(await tick(18),2);
+ const state=await page.evaluate(()=>({calls,author:getBoxPrompt(myCharacters.find(c=>c.id==='a')),reader:__gyReaderCtxFor('b'),other:__gyReaderCtxFor('d'),data:globalNovels.find(b=>b.id==='test').chapters[0].journalReaders}));
+ assert.equal(state.calls[1].收到的推荐.来自,'阿乔');
+ assert.equal(state.calls[1].读者[0].姓名,'小北');
+ assert.match(state.author,/那是爷爷的灯/);
+ assert.match(state.reader,/阿乔向你推荐/);
+ assert.equal(state.other,'');
+ assert.doesNotMatch(JSON.stringify(state.calls)+state.reader,/私密/);
+ assert.equal(state.data.entries.length,3);
+ assert.equal(state.data.fee,20);
+ assert.equal(await tick(22),2);
+ await d.locator('[data-readers]').click();
+ await d.getByText(/经 阿乔 推荐/).waitFor();
+ await page.screenshot({path:'文档/世界作品传播-实装.png'});
+ await d.locator('header button').click();
+ assert.equal(await tick(26),2);
+ assert.equal(await page.evaluate(()=>__gyReaderCtxFor('b')),'');
+ await page.evaluate(()=>{
+   const b=globalNovels.find(b=>b.id==='test');
+   b.chapters[0].journalReaders.entries[2].at=Date.now();
+ });
+ assert.match(await page.evaluate(()=>__gyReaderCtxFor('b')),/阿乔/);
+ await save(false);
+ assert.equal(await page.evaluate(()=>__gyReaderCtxFor('b')),'');
+ await page.evaluate(()=>{delete globalNovels.find(b=>b.id==='test').chapters[0].journalReaders});
+ assert.equal(await tick(27),2);
+ await save(true);
+ await page.evaluate(()=>{
+    localStorage.setItem('gySerialUsage.v1',JSON.stringify({day:'2026-12-28',count:1,cap:1}));
+ });
+ assert.equal(await tick(28),2);
+ await page.evaluate(()=>{window.hold=true;day(29);window.job=gySerialTick()});
+ await page.waitForFunction(()=>!!window.resumeCall);
+ await save(false);
+ await page.evaluate(async()=>{window.resumeCall();await window.job});
+ assert.equal(await page.evaluate(()=>!!globalNovels.find(b=>b.id==='test').chapters[0].journalReaders),false);
+ assert.equal(await tick(30),3);
+ console.log('PASS automatic NPC reading, referral, daily limit, chat scope, opt-out');
+}finally{await browser.close()}

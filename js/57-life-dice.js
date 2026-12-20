@@ -126,7 +126,7 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
             let weight = parseFloat(r.weight); if (!isFinite(weight)) weight = 0.4; weight = Math.max(0, Math.min(1, weight));
             const whoName = plain(r.who);
             const other = whoName ? chars().find(x => String(x.id) !== String(c.id) && x.name === whoName && known.some(k => String(k.id) === String(x.id))) : null;
-            const h = { at: Date.now(), what, where: (ln && ln.text) || (c.lifeState && c.lifeState.activity) || '', who: other ? other.name : '', feel, weight };
+            const h = { eventId: 'th_d' + Date.now().toString(36) + '_' + String(c.id), at: Date.now(), what, where: (ln && ln.text) || (c.lifeState && c.lifeState.activity) || '', who: other ? other.name : '', feel, weight };
             if (!Array.isArray(c.happenings)) c.happenings = [];
             c.happenings.push(h);
             // 情绪：开了情绪惯性才动
@@ -138,7 +138,7 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
             } catch (e) {}
             // 碰上认识的人：两个人都知道（记进「Ta们在做什么」，js/53 会把它变成两个人身上发生的事）
             if (other && typeof addTheaterLog === 'function') {
-                addTheaterLog({ id: 'th_d' + Date.now().toString(36), at: Date.now(), dice: true, weight,
+                addTheaterLog({ id: h.eventId, at: h.at, dice: true, weight,
                     evA: (h.where ? '（' + h.where + '时）' : '') + what,
                     evB: `碰上了${c.name}：` + what.replace(/你/g, c.name).replace(new RegExp(other.name, 'g'), '你'),
                     charAId: c.id, charBId: other.id, charAName: c.name, charBName: other.name,

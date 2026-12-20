@@ -1,0 +1,57 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+const browser=await launchBrowser(chromium);
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ page.setDefaultTimeout(6500);
+ await page.route(/^https?:/,r=>r.abort());
+ await page.goto(fileUrl(path.resolve('index.html')));
+ await page.waitForFunction(()=>window.__guyuBooted);
+ await page.evaluate(async()=>{
+    myCharacters.push({id:'a',name:'小壹'},{id:'b',name:'小林'});
+    Object.assign(autoFeatureSwitches,{npcOn:true,npcInject:true});
+    await gyNpcAdd('a',{id:'boss',name:'阿乔',who:'店长'});
+    window.day=n=>Date.now=()=>new Date(2026,11,n,19).getTime();day(7);
+    window.getApiMain=()=>({key:'fixture'});
+    window.calls=[];
+    window.callChatCompletionAPI=async(_,ms)=>{
+       const input=JSON.parse(ms[1].content);calls.push(input);
+       const out={job:'咖啡师',place:'海边咖啡馆',title:'第一杯特调',story:'阿乔问我会怎样搭配橙皮和咖啡。',next:'准备新配方',accepted:calls.length>2,result:'橙皮拿铁',promote:true,review:'独立完成了晚班。',visitors:18,orders:12};
+       return {choices:[{message:{content:JSON.stringify(out)}}]};
+    };
+    gyOpenSerial();
+ });
+ const d=page.locator('#gyWorldJournalDialog'),c=()=>page.evaluate(()=>myCharacters[0]);
+ await d.getByText('生活',{exact:true}).click();await d.locator('#mode').selectOption('role:a');
+ await d.getByLabel('自主生涯熟人').selectOption('npc:boss');
+ await d.locator('[data-career-auto]').check();
+ const tick=n=>page.evaluate(async n=>{day(n);await gySerialTick();return calls.length},n);
+ assert.equal(await tick(7),1);assert.equal(await tick(7),1);
+ assert.equal(await tick(8),2);assert.equal((await c()).workChanges,undefined);
+ assert.equal((await c()).workApplications.at(-1).action,'未录用');
+ await tick(9);await tick(10);
+ assert.equal((await c()).workChanges[0].action,'入职');
+ assert.equal(await page.evaluate(()=>calls[3].熟人.姓名),'阿乔');
+ await tick(11);await tick(14);
+ assert.equal((await c()).workChanges.length,1);
+ await tick(15);
+ assert.equal((await c()).workChanges.at(-1).action,'晋升');
+ assert.equal((await c()).workChanges.at(-1).level,2);
+ await d.locator('summary').click();await d.getByLabel('职业变动').selectOption('创业');
+ await d.getByLabel('工作地点').fill('小岛咖啡');
+ await d.locator('[data-change]').click();
+ await d.locator('header button').click();
+ assert.equal(await d.locator('[data-career-auto]').isChecked(),false);
+ await d.locator('[data-career-auto]').check();
+ await tick(16);await tick(17);
+ await d.getByText(/本店营业 2 天 · 来客 36 人 · 成交 24 单/).waitFor();
+ await page.screenshot({path:'文档/世界自主生涯-实装.png'});
+ await d.locator('[data-career-auto]').uncheck();
+ assert.equal(await tick(18),9);
+ await d.locator('#mode').selectOption('role:b');assert.equal(await d.locator('.event').count(),0);
+ await page.reload();await page.waitForFunction(()=>window.__guyuBooted);
+ assert.equal((await c()).workDays.at(-1).shop.orders,12);
+ console.log('PASS job search, interview, rejection, hire, promotion, shop stats, opt-out and reload');
+}finally{await browser.close()}

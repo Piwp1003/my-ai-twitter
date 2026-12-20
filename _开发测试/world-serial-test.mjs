@@ -1,0 +1,86 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+const browser=await launchBrowser(chromium);
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ page.setDefaultTimeout(5000);
+ await page.route(/^https?:/,r=>r.abort());
+ await page.goto(fileUrl(path.resolve('index.html')));
+ await page.waitForFunction(()=>window.__guyuBooted===true);
+ await page.evaluate(()=>{
+   myCharacters.push({id:'r1',name:'小壹',persona:'小说家'});
+   const book={id:'serial',title:'凌晨四点的海',journalAuthor:'r1',chars:[],chapters:[1,2].map(i=>({id:'chapter'+i,index:i,timestamp:Date.now()+i,content:'这是第'+i+'章。',journalAuthor:{id:'r1',name:'小壹'}}))};
+   globalNovels.unshift(book);
+   window.serial=book;
+   window.day=(d,h=21)=>{Date.now=()=>new Date(2026,11,d,h).getTime()};
+   day(16,12);
+   window.calls=0;window.notices=[];
+   window.gyDiaryNotify=(...args)=>notices.push(args);
+   window.getApiMain=()=>({key:'fixture'});
+   window.callChatCompletionAPI=async(_,msgs)=>{
+     window.context=JSON.parse(msgs[1].content);
+     const n=++calls;
+     if(window.fail)throw Error('no connection');
+     if(window.block)await new Promise(r=>window.release=r);
+     return {choices:[{message:{content:'凌晨四点的海\n第'+n+'次写作。'+'灯塔下有人在等信。'.repeat(14)}}]};
+   };
+   switchMainView('miniHub');
+ });
+ await page.locator('#miniFeatureList [data-feature=gyWorldJournal]').click();
+ const d=page.locator('#gyWorldJournalDialog');
+ await d.locator('.event').first().click();
+ await d.locator('[data-plan]').click();
+ await d.locator('[name=goal]').fill('4');
+ await d.locator('[name=days]').selectOption('1');
+ await d.locator('[name=cap]').selectOption('1');
+ await d.locator('[name=auto]').check();
+ await d.locator('[name=target]').fill('写完第一部小说');
+ await d.locator('h2').click();
+ await page.screenshot({path:'文档/创作计划-实装.png'});
+ await d.locator('form button').click();
+ const tick=(day,h=21)=>page.evaluate(async([n,h])=>{window.day(n,h);await Promise.all([gySerialTick(),gySerialTick()]);if(!globalNovels.includes(serial))throw Error('测试作品已被启动存档替换');return [calls,serial.chapters.length,!!serial.journalDraft,notices.length]},[day,h]);
+ assert.deepEqual(await tick(16,19),[0,2,false,0]);
+ await page.evaluate(()=>currentlyTypingChars.add('小壹'));
+ assert.deepEqual(await tick(16),[0,2,false,0]);
+ await page.evaluate(()=>currentlyTypingChars.clear());
+ assert.deepEqual(await tick(20),[1,2,true,1]);
+ assert.deepEqual(await tick(22),[1,2,true,1]);
+ assert.equal(await d.locator('.draft').count(),0);
+ await d.locator('[data-owner]').click();
+ await d.locator('.draft summary').click();
+ await d.locator('[data-publish]').click();
+ await d.getByText('《凌晨四点的海》第 3 章',{exact:true}).waitFor();
+ await d.locator('[data-plan]').click();
+ await d.locator('[name=publish]').selectOption('1');
+ await d.locator('form button').click();
+ await page.evaluate(()=>window.fail=true);
+ assert.deepEqual(await tick(23),[2,3,false,1]);
+ assert.deepEqual(await tick(23),[2,3,false,1]);
+ await page.evaluate(()=>{window.fail=false;window.block=true;window.day(24);window.writing=gySerialTick()});
+ await page.waitForFunction(()=>!!window.release);
+ await d.locator('[data-plan]').click();
+ await d.locator('[name=auto]').uncheck();
+ await d.locator('form button').click();
+ await page.evaluate(async()=>{release();await writing;window.block=false});
+ assert.deepEqual(await tick(25),[3,3,false,1]);
+ await d.locator('[data-plan]').click();
+ await d.locator('[name=auto]').check();
+ await d.locator('form button').click();
+ assert.deepEqual(await tick(26),[4,4,false,2]);
+ assert.deepEqual(await tick(27),[4,4,false,2]);
+ assert.match(await page.evaluate(()=>context.本章要求),/结局/);
+ await page.evaluate(()=>{
+    const plan=JSON.parse(localStorage.getItem('gySerialPlan.v1.serial'));
+    for(const id of ['other1','other2']){
+        const copy=structuredClone(serial);copy.id=id;
+        globalNovels.push(copy);
+        localStorage.setItem('gySerialPlan.v1.'+id,JSON.stringify({...plan,goal:6,auto:true,due:Date.now()-1000}));
+    }
+ });
+ assert.equal((await tick(28))[0],5);
+ assert.equal((await tick(28))[0],5);
+ assert.equal((await tick(29))[0],6);
+ console.log('PASS scheduled serial, busy deferral, single catch-up, draft review, pause in flight, failure guard, ending and notifications');
+}finally{await browser.close()}

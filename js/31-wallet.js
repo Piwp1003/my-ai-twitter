@@ -471,7 +471,45 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
 
     /* 你发一笔（或者角色发一笔）。钱在发出的那一刻就从付款方扣走，
        退回的时候原路还回去——跟真的转账一样，不是"点收才扣"。 */
+    // Keep the receipt, cumulative payout and balance in a single wallet snapshot.
+    let shopBusy=false, walletLoaded=false;
+    const shopPaid=(id,storeId)=>S.chars[String(id)]?.storePaid?.[storeId]||0;
+    async function settleShop(id,storeId,expected){
+        if(!on('walletOn'))throw Error('请先在功能开关中开启钱包。');
+        if(!walletLoaded||!LF||shopBusy)throw Error('钱包忙，请稍后再试。');
+        shopBusy=true;
+        try{
+            const settle=async()=>{
+                const snapshot=await LF.getItem(KEY);
+                const paid=shopPaid(id,storeId);
+                if((snapshot?.chars?.[String(id)]?.storePaid?.[storeId]||0)!==paid)throw Error('钱包已在其他窗口变更，请刷新。');
+                const owner=charOf(id),bill=owner&&window.gyWorkDays?.statement(owner);
+                if(!bill||bill.id!==storeId||!Number.isSafeInteger(expected)||expected<=0||bill.net-paid!==expected)
+                    throw Error('店铺账目已变更，请重新核对。');
+                const w=ensureCards(id),card=w.cards.find(c=>c.kind==='debit')||w.cards.find(c=>c.kind==='balance');
+                if(!card)throw Error('请先为角色添加储蓄卡或余额账户。');
+                w.storePaid??={};
+                w.storePaid[storeId]=bill.net;
+                card.balance=(Math.round(card.balance*100)+expected)/100;
+                const row=note(id,expected/100,'店铺利润 · '+bill.place,'income',card,{tag:'经营收入',shop:bill.place});
+                row.storeId=storeId;
+                try{await LF.setItem(KEY,JSON.parse(JSON.stringify(S)))}
+                catch{
+                    w.storePaid[storeId]=paid;
+                    card.balance=(Math.round(card.balance*100)-expected)/100;
+                    S.log[String(id)]=logOf(id).filter(x=>x!==row);
+                    delete S.receipts[row.rid];
+                    throw Error('钱包保存失败，本次转入已撤销。');
+                }
+                touched();
+                return expected;
+            };
+            return await (navigator.locks?navigator.locks.request('gyShopSettlement',settle):settle());
+        }finally{shopBusy=false}
+    }
     window.gyWallet = {
+        shopPaid,settleShop,
+        jobTitle: id => S.chars[String(id)]?.job?.title || "",
         cards: ownerId => ensureCards(ownerId).cards.slice(),
         total: totalOf, debt: debtOf, log: id => logOf(id).slice(),
         pay, earn,
@@ -1375,6 +1413,7 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
         hookProfile();
         setTimeout(addProfileMenu, 900);
         await load();
+        walletLoaded=true;
         startBeat();
         // 🎲「TA 自己决定」模式的角色，钱包还没自己定过的：开机后悄悄让 TA 定（一次最多两个，别一下子刷一堆请求）
         setTimeout(() => {

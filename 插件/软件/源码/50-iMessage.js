@@ -726,7 +726,12 @@ function imLayout(){
     r.querySelectorAll('.im-row[onclick],.im-pins>div').forEach(el=>{let timer;el.addEventListener('touchstart',()=>{timer=setTimeout(()=>{timer=null;el.dataset.imHeld='1';el.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));},550);},{passive:true});['touchend','touchmove','touchcancel'].forEach(evt=>el.addEventListener(evt,()=>clearTimeout(timer),{passive:true}));el.addEventListener('click',e=>{if(el.dataset.imHeld){delete el.dataset.imHeld;e.preventDefault();e.stopImmediatePropagation();}},true);});
     const input=r.querySelector('#imIn');if(input)M.__typing(input);
 }
-window.addEventListener('resize',()=>{if(G.isOpen(APP))G.repaint(APP);});
+// Keyboard height changes must not replace the active editor.
+let lastChatWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+    if(window.innerWidth===lastChatWidth)return;
+    lastChatWidth=window.innerWidth;
+    if(G.isOpen(APP))G.repaint(APP);});
 document.addEventListener('pointerdown',e=>{if(IM_PLUS && !e.target.closest('.im-in')){IM_PLUS='';document.querySelector('#gys_imsg .im-apps')?.remove();document.querySelector('#gys_imsg .im-plus')?.setAttribute('aria-expanded','false');}});
 const imInput=G.input, imConfirm=G.confirm;
 function imAsk(title,def,confirm){return new Promise(resolve=>{const d=document.createElement('dialog');d.className='im-native-dialog';d.innerHTML=`<form><h2>${esc(title)}</h2>${confirm?'':`<textarea aria-label="${esc(title)}" rows="3">${esc(def||'')}</textarea>`}<footer><button type="button" data-cancel>取消</button><button type="submit">确定</button></footer></form>`;let result=confirm?false:null;d.querySelector('[data-cancel]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();result=confirm?true:d.querySelector('textarea').value;d.close();};d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});document.body.append(d);d.showModal();d.querySelector('textarea')?.focus();});}

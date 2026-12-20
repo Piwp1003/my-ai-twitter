@@ -1338,6 +1338,7 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
     }
 
     function tabLib() {
+        const originals=window.gyCareerShelf?.('music')||'';
         const rows = S.tracks.length ? S.tracks.map(t => {
             if (editingId === t.id) return editForm(t);
             const inLists = S.lists.filter(l => l.ids && l.ids.includes(t.id)).map(l => l.name);
@@ -1351,9 +1352,10 @@ textarea.gym-in{resize:vertical;min-height:74px;line-height:1.6;}
               <button class="gym-mini-b" onclick="gymEdit('${t.id}')">编辑</button>
               <button class="gym-mini-b" onclick="gymDelTrack('${t.id}')">删除</button>
             </div>`;
-        }).join('') : '<div class="gym-empty">曲库是空的。<br>下面可以上传本地音频，或者粘贴一个 mp3 直链。</div>';
+        }).join('') : '<div class="gym-empty">还没有导入歌曲。<br>下面可以上传本地音频，或者粘贴一个 mp3 直链。</div>';
 
         return `
+        ${originals}
         <div class="gym-sec">
           <h4>➕ 添加音乐</h4>
           <div class="gym-hint">

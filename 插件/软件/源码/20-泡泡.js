@@ -539,7 +539,12 @@ const bbPaint=G.paint;G.paint=function(key){if(key!==APP)return bbPaint.apply(th
 const bbTab=G.tab;G.tab=function(key,tab){if(key===APP){BB_TAB=tab;BB_PLUS=false;}return bbTab.apply(this,arguments);};
 const bbOpen=G.open;G.open=function(key,tab){if(key===APP){if(tab)BB_TAB=tab;document.querySelectorAll('.gys-root.on').forEach(r=>{if(r.id!=='gys_bubble')G.close(r.id.replace(/^gys_/,''));});}else if(G.isOpen(APP))G.close(APP);return bbOpen.apply(this,arguments);};
 const bbClose=G.close;G.close=function(key){if(key===APP){saveDraft();BB_PLUS=false;clearTimeout(BB_VOICE_TIMER);try{BB_AUDIO?.pause();speechSynthesis.cancel();}catch(e){}}return bbClose.apply(this,arguments);};
-window.addEventListener('resize',()=>{if(G.isOpen(APP))G.repaint(APP);});
+// Keyboard height changes must not replace the active editor.
+let lastChatWidth=window.innerWidth;
+window.addEventListener('resize',()=>{
+    if(window.innerWidth===lastChatWidth)return;
+    lastChatWidth=window.innerWidth;
+    if(G.isOpen(APP))G.repaint(APP);});
 function bbAsk(title,def,confirm){return new Promise(resolve=>{const d=document.createElement('dialog');d.className='bb-native-dialog';d.setAttribute('aria-label',title);d.innerHTML=`<header><h2>${esc(title)}</h2><button type="button" aria-label="关闭">×</button></header><div class="bb-dialog-content"><form>${confirm?'':`<label><textarea name="value" rows="3">${esc(def||'')}</textarea></label>`}<footer class="bb-dialog-footer"><button type="button" data-cancel>取消</button><button type="submit" class="primary">确定</button></footer></form></div>`;let result=confirm?false:null;d.querySelector('[aria-label="关闭"]').onclick=()=>d.close();d.querySelector('[data-cancel]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();result=confirm?true:d.querySelector('textarea').value;d.close();};d.addEventListener('close',()=>{d.remove();resolve(result);},{once:true});document.body.append(d);d.showModal();d.querySelector('textarea')?.focus();});}
 const bbInput=G.input,bbConfirm=G.confirm;G.input=function(title,def){if(G.isOpen(APP))return bbAsk(title,def,false);return bbInput.apply(this,arguments);};G.confirm=function(title){if(G.isOpen(APP))return bbAsk(title,'',true);return bbConfirm.apply(this,arguments);};
 window.gysBbRules={limit:limOf,count:bbCount,trim:bbTrim,quota:quotaOf,left:leftOf};
