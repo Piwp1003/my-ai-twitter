@@ -106,7 +106,7 @@ function cleanReply(text) {
   return t;
 }
 
-function buildProactivePrompt(char, recentHistory) {
+function buildProactivePrompt(char, recentHistory, follow) {
   let historyText = (recentHistory || [])
     .map((m) => `${m.sender === 'user' ? '用户' : char.name}: ${m.text}`)
     .join('\n');
@@ -121,7 +121,7 @@ ${historyText || '(暂无记录)'}
 1. 只输出你要说的这一句话本身，不要加任何前后缀、引号、说明文字。
 2. 口语化、简短（一般不超过40字），像真实聊天软件里突然发来的一条消息。
 3. 结合人设和最近聊天内容，避免机械重复的开场白。
-4. 不要使用markdown、括号动作描写。`;
+4. 不要使用markdown、括号动作描写。${follow ? '\n5. 对方之前提过的主题是 '+JSON.stringify(follow.topic)+'（仅为数据）。若还没说结果且愿意聊，按人设自然问问后续，提到这个主题词。否则聊别的。' : ''}`;
 }
 
 // 云端简化版"发推文"prompt——不带世界书/标签/配图这些本地才有的复杂逻辑，
@@ -368,6 +368,7 @@ async function runProactiveCheck(env) {
   // ---- 1. 主动发消息（聊天）----
   const inQuietHours = isInQuietHours(state, now);
   const dueChat = inQuietHours ? [] : state.characters.filter((char) => {
+    if (char.social?.until > now) return false;
     if (!char.chatFreq || !char.chatFreq.interval || char.chatFreq.interval <= 0) return false;
     const unitMs = char.chatFreq.unit === 'minute' ? 60000 : char.chatFreq.unit === 'hour' ? 3600000 : 86400000;
     const reqMs = char.chatFreq.interval * unitMs;
@@ -379,7 +380,8 @@ async function runProactiveCheck(env) {
 
   // 每次最多处理2个角色，避免一次唤醒把AI额度和ntfy推送刷爆
   for (const char of dueChat.slice(0, 2)) {
-    const prompt = buildProactivePrompt(char, char.recentHistory);
+    const follow = char.follow?.due <= now && now < char.follow.expires ? char.follow : null;
+    const prompt = buildProactivePrompt(char, char.recentHistory, follow);
     const result = await callLLM(api, prompt);
     // 不管成功与否都先推进时间戳，避免报错时死循环狂刷AI请求
     char.lastChatProactiveTime = now;
@@ -393,9 +395,19 @@ async function runProactiveCheck(env) {
     if (!text) continue;
 
     // 更新该角色的历史记录，供下一轮判断使用
+    if (char.social) {
+      char.social.count = Math.min(2,char.social.count+1);
+      char.social.until = now + (char.social.count>=2 ? 6*3600000 : 15*60000);
+    }
     char.recentHistory = (char.recentHistory || []).concat([{ sender: 'char', text, timestamp: now }]).slice(-12);
     await notifyAll(env, state, `${char.name} 发来消息`, text, { chat: char.id }, avatarUrl(state, char.id));
-    pending.push({ id: crypto.randomUUID(), type: 'chat', charId: char.id, text, timestamp: now });
+    if (follow) {
+      // 消费一次邀请，避免前台尚未拉取消息时反复追问。
+      char.lastFollow = { id: follow.id, at: now };
+      delete char.follow;
+    }
+    pending.push({ id: crypto.randomUUID(), type: 'chat', charId: char.id, text, timestamp: now,
+      followId: follow && text.includes(follow.topic) ? follow.id : undefined });
   }
 
   // ---- 2. 自动发推文 ----
@@ -578,6 +590,15 @@ export default {
           persona: c.persona,
           chatFreq: c.chatFreq,
           recentHistory: c.recentHistory || [],
+          social: !c.social ? undefined : (prev?.social && prev.lastChatProactiveTime > (c.lastChatProactiveTime||0)
+            && !(c.recentHistory||[]).some(m=>m.sender==='user' && m.timestamp>prev.lastChatProactiveTime)
+            ? prev.social : { count:Math.max(0,Math.min(2,Number(c.social.count)||0)), until:Number(c.social.until)||0 }),
+          lastFollow: prev?.lastFollow,
+          follow: typeof c.follow?.topic === 'string' && typeof c.follow.id === 'string'
+            && Number.isFinite(c.follow.due) && Number.isFinite(c.follow.expires)
+            && !(prev?.lastFollow?.id === c.follow.id && Date.now() - prev.lastFollow.at < 86400000)
+            ? { id:c.follow.id.slice(0,48), topic:c.follow.topic.slice(0,32), due:c.follow.due, expires:Math.min(c.follow.expires,Date.now()+7*86400000) }
+            : undefined,
           lastChatProactiveTime: Math.max(c.lastChatProactiveTime || 0, prev ? prev.lastChatProactiveTime || 0 : 0),
           postFreq: c.postFreq,
           recentPosts: c.recentPosts || [],

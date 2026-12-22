@@ -410,6 +410,7 @@ ${list}
             const c = allChars().find(x => String(x.id) === String(charId)); if (!c || !text) return;
             if (!Array.isArray(c.lifeEvents)) c.lifeEvents = [];
             c.lifeEvents.push({ at: Date.now(), t: String(text).replace(/\s+/g, ' ').trim() });
+            window.gyContinuity?.rememberEvent(c,c.lifeEvents.at(-1));
             // 自主角色：事情越大越可能让 TA 马上停下来想想（不是每件事都会）
             if (isAuto(c)) {
                 const w = Math.max(0, Math.min(1, weight == null ? 0.5 : weight));

@@ -119,7 +119,7 @@
     function due(c) {
         const t = tail(c.id);
         if (!t) return null;                                  // 一句都没聊过就别演了
-        const last = lastMineAt(c.id);
+        const last = Math.max(lastMineAt(c.id)||0,window.gyContinuity?.throttle(c) ? window.gyCuriosity.lastUser(c) : 0);
         if (!last) return null;
         const gap = Date.now() - last;
         if (gap < 30 * 60000) return null;                    // 半小时以内不算
@@ -187,6 +187,8 @@
             if (Array.isArray(r)) r = r[0];
         } catch (e) { console.warn('[冷落] 想不出来', e); return false; }
         if (!r) return false;
+        // 等接口时对方可能已在另一个软件回话。作废过时的猜测和消息。
+        if (info.auto && (!on('silenceOn') || tail(c.id)?.at!==info.t.at || info.current?.()===false))return false;
 
         const act = ACTS[r.act] ? r.act : 'ask';
         const why = String(r.why || '').slice(0, 40);
@@ -249,7 +251,13 @@
             for (const c of shuffled) {
                 const info = due(c);
                 if (!info) continue;
-                try { await react(c, info); } catch (e) {}
+                try {
+                    const gate=window.gyContinuity;
+                    if(gate?.reason(c,'silence_nudge'))continue;
+                    const run=()=>react(c,{...info,auto:true,current:gate?.watch(c)});
+                    if(gate)await gate.automatic(c,'silence_nudge',run);
+                    else await run();
+                } catch (e) {}
                 break;
             }
         }, 15 * 60 * 1000);

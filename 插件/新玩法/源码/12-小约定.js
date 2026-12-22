@@ -6,7 +6,8 @@ let D = { list: [], stars: 0, cfg: { taPer: 30 } };   // {id, cid, by:'ta'|'me',
 const IDEAS = [['今天喝够八杯水', 21], ['十二点前睡觉', 24], ['好好吃早饭', 10], ['出门走一走，晒晒太阳', 18], ['今天不喝奶茶', 22], ['中午睡个午觉', 15], ['晚饭吃点蔬菜', 20], ['把那件拖了很久的事做完', 22], ['做十分钟拉伸', 22], ['少看一会儿手机，早点躺下', 23]];
 const REWARDS = ['一个亲亲', '周末陪你看电影', '一杯你想喝的', '听你讲一个小时废话', '给你点份甜品', '一个很久的抱抱', '一首只唱给你的歌', '明天早上叫你起床'];
 const dueAt = h => { const d = new Date(); d.setHours(Math.floor(h), Math.round((h % 1) * 60), 0, 0); if (d.getTime() < Date.now() + 30 * 60000) d.setTime(d.getTime() + 86400000); return d.getTime(); };
-async function propose(c) {
+async function propose(c, manual=false) {
+    const current=manual ? null : window.gyContinuity?.watch(c);
     let what, h, say;
     if (X.bailu()) { [what, h] = X.pick(IDEAS); say = `我们约好：${what}。我到时候来检查。`; }
     else {
@@ -15,11 +16,12 @@ async function propose(c) {
         else { [what, h] = X.pick(IDEAS); say = `跟你定个小约定：${what}。`; }
     }
     const it = { id: 'pr' + Date.now(), cid: String(c.id), by: 'ta', what: String(what), due: dueAt(isFinite(h) ? h : 22), done: null, day: X.day(), reward: (typeof reward !== 'undefined' && reward) || X.pick(REWARDS), at: Date.now() };
+    if ((!manual && !X.on('gyxPromise')) || current?.()===false) return null;
     D.list.unshift(it); await S.set('d', D);
     X.say(c, `🤙 ${X.plain(say || it.what)}`);
     return it;
 }
-window.gyxPromiseTa = id => propose(X.char(id) || X.cur());
+window.gyxPromiseTa = id => propose(X.char(id) || X.cur(), true);
 window.gyxPromiseMine = async function () {
     const c = X.char(window.GYX_PR_WHO) || X.cur(); const w = ((document.getElementById('gyxPrW') || {}).value || '').trim(), t = (document.getElementById('gyxPrT') || {}).value || '22:00';
     if (!c || !w) { X.toast('写下约定的事'); return; }
@@ -41,16 +43,27 @@ window.gyxPromiseMark = async function (id, ok) {
 // 到点：TA 来检查（问你做到没有）
 async function tick() { if (!X.on('gyxPromise')) return;
     for (const it of D.list) {
-        if (it.done !== null || it.asked || !it.due || Date.now() < it.due) continue;
+        if (it.done !== null || it.asked || it.silenced || !it.due || Date.now() < it.due) continue;
         it.asked = Date.now(); await S.set('d', D);
         const c = X.char(it.cid); if (!c) continue;
-        if (it.by === 'ta') { await X.reach(c, `到点了，来检查你们的小约定「${it.what}」她做到没有（问她，等她回答）`); X.notify(c, `🤙 ${X.name(c)} 来检查约定了：${it.what}`, '做到了吗？', 'gyxPromiseOpen'); }
+        if (it.by === 'ta') {
+            const valid=()=>X.on('gyxPromise') && D.list.includes(it) && it.done===null && !it.silenced;
+            await X.reach(c, `到点了，来检查你们的小约定「${it.what}」她做到没有（问她，等她回答）`, valid);
+            if(valid()) X.notify(c, `🤙 ${X.name(c)} 来检查约定了：${it.what}`, '做到了吗？', 'gyxPromiseOpen');
+        }
         else { const ok = Math.random() < 0.8; it.done = ok; it.checked = Date.now(); await S.set('d', D); await X.reach(c, ok ? `你们约好你要「${it.what}」，你做到了，跟她说一声（可以邀功）` : `你们约好你要「${it.what}」，你没做到……跟她坦白`); }
     }
     // 默认模式的 TA 每天按概率提一个约定；自主模式的 TA 自己决定
     const k = X.day(); if (D.last === k) return; const h = new Date().getHours(); if (h < 8) return;
     D.last = k; await S.set('d', D);
-    for (const c of X.chars()) { if (X.auto(c)) continue; if (Math.random() * 100 < (+D.cfg.taPer || 0)) { await propose(c); break; } }
+    for (const c of X.chars()) {
+        if (X.auto(c) || window.gyContinuity?.reason(c,'gyx_promise')) continue;
+        if (Math.random()*100 < (+D.cfg.taPer || 0)) {
+            if(window.gyContinuity)await window.gyContinuity.automatic(c,'gyx_promise',()=>propose(c));
+            else await propose(c);
+            break;
+        }
+    }
 }
 X.action({ key: 'gyx_promise', label: '跟对方定一个今天的小约定（到点来检查）', hint: '关心她：喝水、早睡、吃饭……', need: c => !D.list.some(x => x.cid === String(c.id) && x.day === X.day() && x.by === 'ta'), run: async c => (await propose(c)) ? '跟你定了个小约定' : null }, 'gyxPromise');
 window.gyxPromiseOpen = function () {
@@ -62,7 +75,7 @@ window.gyxPromiseOpen = function () {
         ${open.map(it => { const c = X.char(it.cid); return `<div class="pr-it ${it.by}"><div class="pr-l"><b>${X.esc(it.what)}</b><span>${it.by === 'ta' ? X.esc(X.name(c)) + ' 跟你约的' : '你跟 ' + X.esc(X.name(c)) + ' 约的'} · ${tm(it.due)} ${now >= it.due ? '该检查了' : '检查'}${it.reward ? ' · 🎁 ' + X.esc(it.reward) : ''}</span></div>${it.by === 'ta' ? `<button class="gyx-btn" onclick="gyxPromiseMark('${it.id}',1)">做到了</button><button class="gyx-btn lite" onclick="gyxPromiseMark('${it.id}',0)">没做到</button>` : `<button class="gyx-btn lite" onclick="gyxPromiseMark('${it.id}',1)">TA 做到了</button><button class="gyx-btn lite" onclick="gyxPromiseMark('${it.id}',0)">没做到</button>`}</div>`; }).join('') || '<div class="gyx-tip">现在没有约定。</div>'}
         <div class="gyx-row"><button class="gyx-btn lite" onclick="this.disabled=true;gyxPromiseTa(GYX_PR_WHO).then(()=>gyxPromiseOpen())">让 TA 跟我定一个</button></div>
         <div class="gyx-card"><div class="gyx-tip">你跟 TA 定一个（TA 到点会来汇报）：</div><div class="gyx-row">${X.whoSel(window.GYX_PR_WHO, 'gyxPromiseWho')}<input id="gyxPrW" class="gyx-who" placeholder="比如：今天不许熬夜" style="flex:1"><input id="gyxPrT" class="gyx-who" type="time" value="22:00"><button class="gyx-btn" onclick="gyxPromiseMine()">约好了</button></div></div>
-        ${D.list.filter(x => x.src === 'chat' && x.done === null).length ? '<div class="gyx-tip">聊天里说过、还没做的（悬念）</div>' + D.list.filter(x => x.src === 'chat' && x.done === null).map(it => `<div class="pr-old">💭 ${X.esc(it.what)} <span>${X.esc(X.name(X.char(it.cid)))} · ${it.by === 'me' ? '你说的' : it.by === 'both' ? '说好一起' : 'TA 答应的'} · ${new Date(it.at).toLocaleDateString()}</span> <a onclick="gyxPromiseResolve('${it.id}',true)">做到了</a> <a onclick="gyxPromiseResolve('${it.id}','cancel')">取消</a> <a onclick="gyxPromiseResolve('${it.id}',false)">没做成</a></div>`).join('') : ''}
+        ${D.list.filter(x => x.src === 'chat' && x.done === null).length ? '<div class="gyx-tip">聊天里说过、还没做的（悬念）</div>' + D.list.filter(x => x.src === 'chat' && x.done === null).map(it => `<div class="pr-old">💭 ${it.silenced?'（不再提醒）':''}${X.esc(it.what)} <span>${X.esc(X.name(X.char(it.cid)))} · ${it.by === 'me' ? '你说的' : it.by === 'both' ? '说好一起' : 'TA 答应的'} · ${new Date(it.at).toLocaleDateString()}</span> <a onclick="gyxPromiseResolve('${it.id}',true)">做到了</a> <a onclick="gyxPromiseResolve('${it.id}','cancel')">取消</a> <a onclick="gyxPromiseResolve('${it.id}',false)">没做成</a></div>`).join('') : ''}
         ${past.length ? '<div class="gyx-tip">以前的约定</div>' + past.map(it => `<div class="pr-old">${it.done === 'cancel' ? '🚫' : it.done ? '✅' : '❌'} ${X.esc(it.what)} <span>${new Date(it.due).toLocaleDateString()} · ${it.by === 'ta' ? 'TA 约你' : '你约 TA'}</span></div>`).join('') : ''}
         <div class="gyx-row gyx-tip">默认模式的 TA 每天有 <input class="gyx-who" type="number" min="0" max="100" value="${D.cfg.taPer}" style="width:60px" onchange="gyxPromiseCfg(+this.value)">% 的可能跟你定一个；自主模式的 TA 自己决定。</div>`);
 };
@@ -84,10 +97,28 @@ window.gyxPromiseResolve = async function (id, st, why) {
     it.done = st === 'cancel' ? 'cancel' : !!st; it.checked = Date.now(); if (why) it.why = String(why); await S.set('d', D);
     if (document.getElementById('gyxPrOv')) window.gyxPromiseOpen(); return it;
 };
-X.action({ key: 'gyx_promise_follow', label: '跟进你们聊天里说过、还没做的事（下次一起……）', hint: '你一直记着', need: c => D.list.some(x => x.cid === String(c.id) && x.src === 'chat' && x.done === null),
-    run: async c => { const it = X.pick(D.list.filter(x => x.cid === String(c.id) && x.src === 'chat' && x.done === null)); return (await X.reach(c, `你们之前在聊天里说过「${it.what}」${it.by === 'me' ? '（是她说要做的）' : it.by === 'both' ? '（说好一起）' : '（是你答应的）'}，到现在还没做。自然地提起来：问问进展、约个时间、或者坦白你忘了`)) ? '提起了你们说过的事' : null; } }, 'gyxPromise');
-X.ctx(id => { const L = D.list.filter(x => x.cid === String(id) && x.src === 'chat' && x.done === null).slice(0, 6); return L.length ? '【你们说过还没做的事】' + L.map(x => x.what + (x.by === 'me' ? '（她说的）' : x.by === 'both' ? '（一起）' : '（你答应的）')).join('；') + '。记着，别忘了，也别每句都提。' : ''; }, 'gyxPromise');
-X.ctx(id => { const L = D.list.filter(x => x.cid === String(id) && x.done === null); if (!L.length) return ''; return '【你们的小约定】' + L.map(x => x.by === 'ta' ? `你跟她约好「${x.what}」，${new Date(x.due).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} 检查，做到了给她：${x.reward}` : `她跟你约好你要「${x.what}」`).join('；') + '。聊天时可以提醒 / 惦记着。'; }, 'gyxPromise');
+window.gyxPromiseSilence = async (id, silent=true) => {
+    const it=D.list.find(x=>x.id===id && x.src==='chat');
+    if(it){it.silenced=silent;await S.set('d',D);}
+};
+const followable = (x,id) => x.cid===String(id) && x.src==='chat' && x.done===null && !x.silenced &&
+    window.gyContinuity?.allowPromise(x)!==false;
+X.action({ key: 'gyx_promise_follow', label: '跟进你们聊天里说过、还没做的事（下次一起……）', hint: '你一直记着', need: c => D.list.some(x=>followable(x,c.id)),
+    run: async c => {
+        const it=X.pick(D.list.filter(x=>followable(x,c.id)));
+        if(!it)return null;
+        const before=window.gyCuriosity?.lastSent(c);
+        const current=window.gyContinuity?.watch(c);
+        const valid=()=>X.on('gyxPromise') && D.list.includes(it) && followable(it,c.id) && current?.()!==false;
+        const ok=await X.reach(c,`你们之前在聊天里说过「${it.what}」${it.by==='me'?'（她的计划）':it.by==='both'?'（说好一起）':'（你答应的）'}。如果尚未完成，合适才提这件事，不再问其他进展。`,valid);
+        if(!ok || (window.gyCuriosity && window.gyCuriosity.lastSent(c)<=before))return null;
+        it.followAt=Date.now();
+        window.gyContinuity?.promiseAsked(c,it);
+        await S.set('d',D);
+        return '提起了你们说过的事';
+    } }, 'gyxPromise');
+X.ctx(id => { const L = D.list.filter(x => followable(x,id)).slice(0, 6); return L.length ? '【你们说过还没做的事】' + L.map(x => x.what + (x.by === 'me' ? '（她说的）' : x.by === 'both' ? '（一起）' : '（你答应的）')).join('；') + '。记着，别忘了，也别每句都提。' : ''; }, 'gyxPromise');
+X.ctx(id => { const L = D.list.filter(x => x.cid === String(id) && x.src !== 'chat' && x.done === null); if (!L.length) return ''; return '【你们的小约定】' + L.map(x => x.by === 'ta' ? `你跟她约好「${x.what}」，${new Date(x.due).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} 检查，做到了给她：${x.reward}` : `她跟你约好你要「${x.what}」`).join('；') + '。聊天时可以提醒 / 惦记着。'; }, 'gyxPromise');
 X.widget('gyxPromise', { n: '小约定', sizes: ['s', 'm'], tap: () => window.gyxPromiseOpen(), r: w => { const L = D.list.filter(x => x.done === null); if (w.size === 's') return `<div class="gw-pr2 s"><b>🤙</b><em>${L.length ? L.length + ' 个约定' : '没有约定'}</em></div>`; return `<div class="gw-pr2 m"><b>🤙 小约定</b>${L.slice(0, 3).map(x => `<em>· ${X.esc(x.what)}</em>`).join('') || '<em>今天还没有约定</em>'}</div>`; } }, 'gyxPromise');
 X.css('gyxPrCss', `
 .pr-stat{display:flex;gap:8px;margin:6px 0 10px}.pr-stat div{flex:1;background:#f7f7f9;border-radius:14px;padding:10px;text-align:center;font-size:12px;color:#8e8e93}.pr-stat b{display:block;font-size:22px;color:#1d1d1f}

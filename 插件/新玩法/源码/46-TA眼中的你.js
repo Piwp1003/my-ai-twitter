@@ -35,6 +35,7 @@ window.gyxEyeOpen = function (who) {
     const c = X.char(who) || X.cur(); if (!c) return; const cid = String(c.id), L = D.notes.filter(x => x.cid === cid), st = stat(cid, ym());
     X.panel('gyxEyeOv', '👀 ' + X.esc(X.name(c)) + ' 眼中的你', `<div class="gyx-row">${X.whoSel(cid, 'gyxEyeOpen')}<button class="gyx-btn lite" onclick="this.disabled=true;this.textContent='TA 在写…';gyxEyeWrite('${cid}')">${X.v('让 TA 写这个月的', '偷看这个月的', '请 TA 现在写一页')}</button></div>
         ${st ? `<div class="gyx-tip">${EUN()}到现在：${st.days} 天 · ${st.n} 句 · 常在${when(st.hour)}来${st.top.length ? ' · 常说「' + X.esc(st.top.slice(0, 3).join('」「')) + '」' : ''}</div>` : ''}
+        ${window.gyContinuity?.eye(c,X.esc)||''}
         ${L.map(x => `<div class="ey-pg gyx-hand"><div class="ey-m">${x.month}<i onclick="gyxEyeDel('${x.id}')">撕掉</i></div><div contenteditable="true" onblur="gyxEyeEdit('${x.id}',this.innerText)">${X.esc(x.text).replace(/\n/g, '<br>')}</div></div>`).join('') || '<div class="gyx-tip">TA 的本子还是空的。每个月月底 TA 会自己写一页。</div>'}
         <div class="gyx-tip"><label><input type="checkbox" ${X.recap('eye').auto ? 'checked' : ''} onchange="gyxEyeCfg(this.checked)"> 一段日子过完（${X.UNITS[EU()] || '一个月'}一页），TA 自己把那一页写好</label></div>`);
 };

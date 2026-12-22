@@ -412,6 +412,14 @@ async function deleteArchivedChat(charId, idx, e) {
 // run（真正去做那件事）。想加新动作就往这个数组里加一项，决策提示词和派发都会自动带上它。
 const GY_AUTONOMY_ACTIONS = [
     {
+        key:'help_prepare', label:'准备答应对方的内容', hint:'空闲时把答应过的文字整理好，暂不发送',
+        need:c=>!!window.gyHelpWork?.available(c,'pending'), run:c=>window.gyHelpWork.prepare(c)
+    },
+    {
+        key:'help_share', label:'交付准备好的内容', hint:'把已经整理好的成果发到谷雨私聊',
+        need:c=>!!window.gyHelpWork?.available(c,'ready'), run:c=>window.gyHelpWork.deliver(c)
+    },
+    {
         key: 'post', label: '发一条推文', hint: '想说点什么、想记录一下、想阴阳怪气一句，都算',
         need: () => typeof executeGeneration === 'function',
         run: async (char) => { await executeGeneration([char]); return '发了条推文'; }
@@ -419,7 +427,12 @@ const GY_AUTONOMY_ACTIONS = [
     {
         key: 'chat', label: '私聊用户', hint: '直接给用户发条消息',
         need: () => typeof sendProactiveChatMessage === 'function',
-        run: async (char) => { if (typeof window.gyChatRoute === 'function' && await window.gyChatRoute(char)) return { text: '给你发了条消息（在' + ((typeof window.gyChatAppName === 'function' && window.gyChatAppName(char)) || '别的软件') + '）', selfNotified: true }; await sendProactiveChatMessage(char); return '给你发了条消息'; }
+        run: async (char) => {
+            const current=window.gyContinuity?.watch(char);
+            if (typeof window.gyChatRoute === 'function' && await window.gyChatRoute(char))
+                return { text: '给你发了条消息（在' + ((typeof window.gyChatAppName === 'function' && window.gyChatAppName(char)) || '别的软件') + '）', selfNotified: true };
+            return await sendProactiveChatMessage(char,current) ? '给你发了条消息' : null;
+        }
     },
     {
         key: 'letter', label: '写一封信寄给用户', hint: '有些话不适合发消息说，适合写信',
@@ -558,7 +571,7 @@ async function runAutonomyTurn(char, manual) {
         // 🎲 没有"没到间隔就不许做"这回事：做得成的事全摆上桌，TA 自己掂量。
         //    时间管理大师卡上的数（上次说过大概多久做一次、上次是什么时候）只是附在旁边给 TA 参考。
         const lifeEvs = (typeof window.gyTaEventsFor === 'function') ? window.gyTaEventsFor(char) : [];
-        const avail = GY_AUTONOMY_ACTIONS.filter(a => { try { return a.need(char); } catch (e) { return false; } });
+        const avail = GY_AUTONOMY_ACTIONS.filter(a => { try { return a.need(char) && !window.gyContinuity?.reason(char,a.key); } catch (e) { return false; } });
         if (avail.length === 0) return { blocked: 'noaction' };
 
         const openTodos = (char.todos || []).filter(t => t && !t.done).slice(0, 10);
@@ -595,6 +608,7 @@ async function runAutonomyTurn(char, manual) {
         const ask = `现在的真实时间：${nowStr}。
 
 停一下，想想你自己：这个点，你手头在忙什么，心里搁着什么事，有没有什么想说、想做、想找谁。
+${window.gyCuriosity?.options(char).coordinate && window.gyCuriosity.options(char).enabled ? '如果有好几件事想联系对方，结合当下的心情、关系和紧迫程度只挑一件。可以先不联系，别跨软件重复问，明确约好的到点提醒仍照常。' : ''}
 
 【你能做的事】
 ${menu}
@@ -683,6 +697,13 @@ async function gyAutonomyRunItem(char, act, x, fromQueue) {
     const entry = { at: Date.now(), charId: char.id, charName: char.name, action: act.key, label: act.label,
         reason: String((x && x.reason) || ''), result: '', ok: false, queued: !!fromQueue };
     // 方向：自主模式里做的事都是 TA 自己想做的（聊天里对方让做的走 js/52，那边会标成"对方让你做的"）
+    const hold=window.gyContinuity?.reason(char,act.key);
+    if(hold) {
+        entry.result=hold; entry.skipped=true;
+        gyAutonomyLog(char,entry);
+        return entry;
+    }
+    const release=window.gyContinuity?.reserve(char,act.key);
     const by0 = window.__gyActBy;
     window.__gyActBy = { by: 'self', charId: String(char.id) };
     try {
@@ -695,7 +716,7 @@ async function gyAutonomyRunItem(char, act, x, fromQueue) {
         console.error(`自主行动「${act.label}」执行失败：`, e);
         entry.result = '想做但没做成（' + (e.message || e) + '）';
         entry.ok = false;
-    } finally { window.__gyActBy = by0; }
+    } finally { window.__gyActBy = by0; release?.(); }
     gyAutonomyLog(char, entry);
     char.lastAutonomyTime = Date.now();
     // 🔔 每件事都弹通知，点一下跳过去（js/60）
@@ -710,9 +731,10 @@ async function gyAutonomyRunQueue(char) {
     if (!char || !Array.isArray(char.autoQueue) || !char.autoQueue.length) return null;
     const now = Date.now();
     char.autoQueue.sort((a, b) => a.at - b.at);
-    const q = char.autoQueue[0];
-    if (!q || q.at > now) return null;
-    char.autoQueue.shift();
+    // 暂缓的私聊留在原队列；后面已到期的非聊天任务照常执行。
+    const index=char.autoQueue.findIndex(item=>item.at<=now && !window.gyContinuity?.reason(char,item.key));
+    if(index<0)return null;
+    const [q]=char.autoQueue.splice(index,1);
     const act = GY_AUTONOMY_ACTIONS.find(a => a.key === q.key);
     let ok = false; try { ok = !!act && act.need(char); } catch (e) {}
     if (!ok) { if (typeof saveAllData === 'function') saveAllData(); gyAutonomyRefreshViews(char, 'today'); return null; }   // 条件没了（开关关了之类）：这件就算了
@@ -784,7 +806,7 @@ ${why}${tp ? `\n这次想写的方向：${tp}（照这个方向写，但用你�
 不要写成给人看的文章，日记就该有点没头没尾。
 ${typeof getFinalAnswerMarkerPromptNote === 'function' ? getFinalAnswerMarkerPromptNote() : ''}
 严格只返回 JSON，不要用 \`\`\` 包裹：{"title":"标题","content":"正文，换行用\\n"}`;
-    const messages = buildStructuredMessages(buildBasePrompt(char, true, recentChat), [], ask);
+    const messages = buildStructuredMessages(buildBasePrompt(char, true, recentChat) + (window.gyCuriosity?.diary(char) || ''), [], ask);
     const data = await callChatCompletionAPI(api, messages);
     let raw = (data.choices?.[0]?.message?.content || '').trim();
     raw = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();

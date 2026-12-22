@@ -46,7 +46,7 @@ async function checkAndTriggerProactiveChats() {
         lastTime = Math.max(lastTime, char.lastChatProactiveTime || 0);
         
         // 如果当前时间 减去 最后一句话的时间，大于设定的间隔，就触发！
-        return (now - lastTime) >= reqMs;
+        return (now - lastTime) >= reqMs && !window.gyContinuity?.reason(char,'chat');
     });
 
     if (due.length === 0) return;
@@ -60,7 +60,19 @@ async function checkAndTriggerProactiveChats() {
             // 触发前，更新一下时间记录
             char.lastChatProactiveTime = now;
             // 💬 TA 喜欢用哪个软件找你（256）：角色设置里选了微信 / iMessage……就去那里发；没装 / 没选就照旧
-            if (!(typeof window.gyChatRoute === 'function' && await window.gyChatRoute(char))) await sendProactiveChatMessage(char);
+            if (window.gyContinuity?.reason(char,'chat')) continue;
+            const release=window.gyContinuity?.reserve(char,'chat');
+            try {
+                const current=window.gyContinuity?.watch(char);
+                const help=window.gyHelpWork;
+                if(help?.available(char,'pending') && !help.available(char,'ready')) {
+                    if(!await help.prepare(char) || !current())continue;
+                }
+                if(help?.available(char,'ready')) {
+                    if(!help.deliver(char))continue;
+                } else if (!(typeof window.gyChatRoute === 'function' && await window.gyChatRoute(char)) &&
+                    !await sendProactiveChatMessage(char,current)) continue;
+            } finally { release?.(); }
             if (typeof gyTaAfter === 'function') gyTaAfter(char, 'chat');
         }
     } catch (e) {
@@ -201,6 +213,8 @@ async function syncStateToCloud(force = false) {
                 chatFreq: char.chatFreq,
                 lastChatProactiveTime: char.lastChatProactiveTime || 0,
                 recentHistory: history,
+                follow: hasChat ? window.gyCuriosity?.cloudHint(char) : undefined,
+                social: hasChat ? window.gyContinuity?.throttle(char) : undefined,
                 postFreq: char.postFreq,
                 lastPostTime: char.lastPostTime || 0,
                 recentPosts: recentPosts,
@@ -325,7 +339,13 @@ async function fetchPendingFromCloud() {
                 // 防重复：如果ack请求之前失败过，Worker那边队列没清掉，同一条会被再次拉到，这里做个去重
                 const dupChat = globalChats[sessionId].some(m => m.timestamp === item.timestamp && m.text === item.text);
                 if (dupChat) { consumedIds.push(item.id); continue; }
+                if (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false) {
+                    consumedIds.push(item.id);
+                    continue;
+                }
                 globalChats[sessionId].push({ sender: char.id, text: item.text, timestamp: item.timestamp, readBy: [] });
+                window.gyCuriosity?.cloudReceived(char, item);
+                window.gyContinuity?.recordSent(char,item.timestamp);
 
                 // 推进本地的"上次主动发消息时间"，避免网页打开后本地定时器把同一轮再触发一次
                 char.lastChatProactiveTime = Math.max(char.lastChatProactiveTime || 0, item.timestamp);
@@ -355,9 +375,9 @@ async function fetchPendingFromCloud() {
     }
 }
 
-async function sendProactiveChatMessage(char) {
+async function sendProactiveChatMessage(char, stillValid) {
     const api = getApiConfig(true);
-    if (!api.key) return;
+    if (!api.key || (stillValid && !stillValid())) return false;
 
     // ⚠️ 防御修复：prompt拼装（buildBasePrompt等）之前写在try外面，一旦某个角色的世界书/预设数据
     // 触发异常就会直接抛出未捕获的异常，导致调用方 checkAndTriggerProactiveChats 里的
@@ -374,43 +394,56 @@ async function sendProactiveChatMessage(char) {
             ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突。\n`
             : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
 
+        const curiosity = window.gyCuriosity?.prepare(char, 'proactive');
+        const delivered=[];
+        let curiosityChanges;
+        function finish(complete) {
+            if (!delivered.length) return false;
+            // 插话后只核对实际发出的气泡。整段回复里的更新、跳过和共同记忆标记可能属于后半段。
+            const edits=complete ? curiosityChanges : Array.isArray(curiosityChanges)
+                ? curiosityChanges.filter(e=>!e?.kind && e?.action==='asked') : [];
+            curiosity?.commit(edits,delivered);
+            return true;
+        }
         let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}
 以下是你们最近的聊天记录（每条前面的[时间标记]是真实发出时间，不是现在；时间是持续流动的，不要把很久以前的事当成刚发生的）：
 ${recentHistory || '(暂无记录)'}
-现在，请主动找用户开启一次对话。优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。
+现在，请主动找用户开启一次对话。${curiosity ? '结合人设分享近况，也可以关心对方还没结果的事。避免重复聊完的内容。' + curiosity.prompt : '优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。'}
 你可以通过输出 [NUDGE] 主动拍一拍用户。
 ${emoPrompt}
 ${actionTagReminder}
 ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chatPresenceMode):getChatMultiReplyBlock()}${(typeof window.gyChatActsPrompt === 'function') ? window.gyChatActsPrompt(char, false) : ''}${window.gyChatModePrompt?.(sessionId,chatPresenceMode)||''}`;
 
         let data = await sendChatRequest(api, prompt);
-        if (data.error) return;
+        if (data.error || (stillValid && !stillValid())) return false;
 
         let rawText = data.choices?.[0]?.message?.content?.trim() || "";
-        let replies = [];
+        let replies = [], pendingResponse;
         try {
             let parsed = extractJsonObject(rawText);
             if (!parsed) throw new Error("No JSON object found");
-            runPluginResponseHooks(char, sessionId, parsed); // 插件系统：好感度/日程联动等行为现在由插件接管
-            if (parsed.stateUpdate) saveCharLifeState(char, parsed.stateUpdate, parsed.statusTypeLabel);
-            if (typeof aliveCaptureMood === 'function') aliveCaptureMood(char, parsed);   // 🫀 情绪惯性
+            curiosityChanges = parsed.curiosity;
             if (parsed.replies && Array.isArray(parsed.replies) && parsed.replies.length > 0) replies = parsed.replies;
             else if (parsed.stateUpdate) replies = [{ delay: 1, text: `(${parsed.stateUpdate})` }];
             else throw new Error("Invalid structure");   // 交给下面的兜底，别静悄悄什么都不发
+            pendingResponse=parsed;
         } catch (err) {
             // 🐛 这里以前只调 processReasoningInText(rawText)——它只剥思维链标签，**不剥 ``` 代码围栏**，
             // 所以模型一旦把 JSON 包在 ```json ... ``` 里返回而上面又解析失败，整段原文（连 ```json 那一行）
             // 就原样变成一条聊天消息发出来了。截图里那坨 JSON 就是从这条路出来的。
             // 换成 unwrapAiEnvelopeText：剥思维链 + 剥围栏 + 认得出 JSON 信封就把里面的话取出来。
-            replies = [{ delay: 1, text: unwrapAiEnvelopeText(rawText) }];
+            replies = [{ delay: 1, text: unwrapAiEnvelopeText(rawText.split(/['"]curiosity['"]\s*:/)[0]) }];
         }
-        if (replies.length === 0) return;
+        if (replies.length === 0) return false;
 
+        const replyText=obj=>typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(obj) : obj.text || "";
+        const skip=text=>!text || (text.toUpperCase().startsWith("NO") && text.length < 5);
         for (let replyObj of replies) {
-            let repText = typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(replyObj) : replyObj.text || "";
+            if (stillValid && !stillValid()) return finish(false);
+            let repText = replyText(replyObj);
             let delaySec = replyObj.delay || 1;
 
-            if (!repText || (repText.toUpperCase().startsWith("NO") && repText.length < 5)) continue;
+            if (skip(repText)) continue;
 
             // 核心：主动发消息时的打字停顿感
             if (delaySec > 0) {
@@ -421,7 +454,18 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
                 currentlyTypingChars.delete(char.name); updateTypingIndicator();
             }
 
-            let repMediaUrl = null; 
+            if (stillValid && !stillValid()) return finish(false);
+            // 首条打字期间可能被打断。通过复查后才让插件、生活状态和心情处理本轮，每轮一次。
+            if (pendingResponse) {
+                const parsed=pendingResponse;
+                pendingResponse=null;
+                runPluginResponseHooks(char, sessionId, parsed);
+                if (parsed.stateUpdate) saveCharLifeState(char, parsed.stateUpdate, parsed.statusTypeLabel);
+                if (typeof aliveCaptureMood === 'function') aliveCaptureMood(char, parsed);
+                repText=replyText(replyObj);
+                if (skip(repText)) continue;
+            }
+            let repMediaUrl = null;
             let emoMatch = repText.match(/\[EMO:(emo_\w+)\]/i);
             if (emoMatch) { 
                 let emo = globalEmoticons.find(e => e.id === emoMatch[1]); 
@@ -456,7 +500,9 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
             } catch (e) {}
 
             if (repText || repMediaUrl) {
-                globalChats[sessionId].push({ sender: char.id, text: repText, timestamp: Date.now(), mediaUrl: repMediaUrl, readBy: [], mvuSnapshot: mvuResult.snapshot });
+                const message={ sender: char.id, text: repText, timestamp: Date.now(), mediaUrl: repMediaUrl, readBy: [], mvuSnapshot: mvuResult.snapshot };
+                globalChats[sessionId].push(message);
+                delivered.push(message);
                 try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}
                 
                 if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { 
@@ -472,7 +518,8 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
                 try { window.gyPhotoFromReply(char.id, sessionId, __photoDesc, __photoSelf); } catch (e) {}
             }
         }
-    } catch(e) { console.error("主动发送消息网络请求失败:", e); }
+        return finish(true);
+    } catch(e) { console.error("主动发送消息网络请求失败:", e); return false; }
 }
 
 document.addEventListener('click', () => {

@@ -712,8 +712,9 @@ async function checkAndAutoSummarizeChat(sessionId) {
     let char = myCharacters.find(c => c.id == sessionId);
     const api = getApiConfig(true); if (!char || !api.key) return;
 
+    const curiosity = window.gyCuriosity?.prepare(char, 'summary', validMsgs.slice(-interval));
     let recent20 = validMsgs.slice(-interval).map(m => (m.sender === 'me' ? "用户: " : char.name + ": ") + m.text).join('\n');
-    let prompt = buildStructuredMessages('你是一个擅长提炼对话要点的助手，只输出总结本身，不要任何多余说明。',
+    let prompt = buildStructuredMessages('你是一个擅长提炼对话要点的助手，输出总结，不要任何多余说明。' + (curiosity?.prompt || ''),
         [], `请简要总结以下用户与"${char.name}"的最近${interval}条对话内容，提取出关键信息、当前话题和双方的情感状态（100字以内）。说好了但还没做的事，写成"约好了……（还没发生）"，不要写成已经做过。\n\n对话记录：\n${recent20}`);
 
     try {
@@ -721,7 +722,14 @@ async function checkAndAutoSummarizeChat(sessionId) {
         if(data.error) return; 
         let newSummary = data.choices?.[0]?.message?.content?.trim() || ""; if(!newSummary) return;
         
-        // 数组化存储，加入时间戳。不设条数上限（以前只留 20 轮，更早的记忆会被剔掉）
+        if (curiosity) {
+            const [body, note] = newSummary.split(/\s*\bCURIOUS\s*(?=\{)/);
+            newSummary = body.trim();
+            if (note) {
+                try { curiosity.commit([JSON.parse(note)]); } catch { /* 保留纯文本总结 */ }
+            }
+            if (!newSummary) return;
+        }
         let summaryArr = char.chatSummary ? char.chatSummary.split('\n').filter(line => line.trim()) : [];
         summaryArr.push(`[${new Date().toLocaleString()}] ${newSummary}`);
         char.chatSummary = summaryArr.join('\n');

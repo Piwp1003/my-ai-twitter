@@ -29,13 +29,22 @@ async function erased(sid, text) {
     D.list.unshift(r); if(+D.cfg.limit>0) D.list = D.list.slice(0, +D.cfg.limit); await save();
     if (!r.noticed) return;
     const seeText = text;   // 「看见」开着时用；不存的话只在这一次用
-    setTimeout(() => { if (lastSent > r.at || r.asked) return; ask(c, r, seeText); }, X.rnd(12, 35) * 1000);
+    setTimeout(async () => {
+        if (lastSent > r.at || r.asked || !X.on('gyxErase') || !X.on('gyxErase.auto') || !D.list.includes(r)) return;
+        if (window.gyCuriosity?.lastUser(c)>r.at) return;
+        if (window.gyContinuity) await window.gyContinuity.automatic(c,'gyx_erase_ask',()=>ask(c,r,seeText));
+        else await ask(c,r,seeText);
+    }, X.rnd(12, 35) * 1000);
 }
 async function ask(c, r, seeText) {
     if (!c || !r || r.asked) return false;
     const why = D.cfg.see && (seeText || r.text) ? X.pl('erase.see', DEF_SEE, { 删掉的话: (seeText || r.text).slice(0, 80) }) : X.pl('erase.ask', DEF_ASK);
+    const current=window.gyContinuity?.watch(c), see=D.cfg.see;
+    const valid=()=>X.on('gyxErase') && (!see || D.cfg.see) && D.list.includes(r) &&
+        (!seeText || X.on('gyxErase.auto')) && !r.asked && current?.()!==false;
+    if (!await X.reach(c, why, valid)) return false;
     r.asked = true; r.askAt = Date.now(); await save();
-    return X.reach(c, why);
+    return true;
 }
 window.gyxEraseCfg = (k, v) => { D.cfg[k] = v; if (k === 'keep' && !v) D.list.forEach(x => { x.text = ''; }); save(); window.gyxEraseOpen(); };
 window.gyxEraseDel = async id => { D.list = D.list.filter(x => x.id !== id); await save(); window.gyxEraseOpen(); };
@@ -54,7 +63,11 @@ window.gyxEraseOpen = function () {
 };
 X.ctx(id => { const r = D.list.find(x => x.cid === String(id) && x.asked && Date.now() - x.askAt < 864e5); return r ? `【她打了又删】${new Date(r.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })} 她打了一句又删掉了，你问过她想说什么${D.cfg.see && r.text ? `（你看见的是：「${r.text.slice(0, 60)}」）` : '（你不知道她打了什么）'}。她要是不想说就别追问。` : ''; }, 'gyxErase');
 X.inj('gyxErase', [['她打了又删', '她打了又删、TA 问过', '一天之内 TA 记得问过你这件事。']]);
-X.action({ key: 'gyx_erase_ask', label: '刚才看到她打了半天字又没发，问问她想说什么', hint: '你打了又删', need: c => D.list.some(x => x.cid === String(c.id) && !x.asked && Date.now() - x.at < 6 * 36e5) && !D.list.some(x => x.cid === String(c.id) && x.asked && Date.now() - x.askAt < 3 * 36e5), run: async c => { const r = D.list.find(x => x.cid === String(c.id) && !x.asked); return (await ask(c, r)) ? '问你刚才想说什么' : null; } }, 'gyxErase');
+function pendingErase(c) {
+    const last = window.gyCuriosity?.lastUser(c) || 0;
+    return D.list.find(x => x.cid === String(c.id) && !x.asked && x.at >= last && Date.now() - x.at < 6 * 36e5);
+}
+X.action({ key: 'gyx_erase_ask', label: '刚才看到她打了半天字又没发，问问她想说什么', hint: '你打了又删', need: c => !!pendingErase(c) && !D.list.some(x => x.cid === String(c.id) && x.asked && Date.now() - x.askAt < 3 * 36e5), run: async c => { const r = pendingErase(c); return (await ask(c, r)) ? '问你刚才想说什么' : null; } }, 'gyxErase');
 X.today(() => { const L = D.list.filter(x => X.day(new Date(x.at)) === X.day()); return { title: '⌨️ 打了又删', rows: L.length ? [{ t: '今天', x: `删掉没发 ${L.length} 次${L.some(x => x.asked) ? ' · TA 来问过' : ''}`, go: 'gyxEraseOpen()' }] : [] }; }, 'gyxErase');
 X.widget('gyxEraseW', { n: '打了又删', sizes: ['s', 'm'], tap: () => window.gyxEraseOpen(), r: w => { const L = D.list.filter(x => X.day(new Date(x.at)) === X.day()); return X.gw(w, '⌨️', '打了又删', [`今天 ${L.length} 次`, L.some(x => x.asked) ? 'TA 来问过' : '']); } }, 'gyxErase');
 X.memArr({ k: 'gyxErase', ico: '⌨️', n: '你没发出去的话', d: '你打了又删的（TA 看不到，除非你开了「让 TA 看见」）', arr: () => D.list.filter(x => x.text), field: 'text', text: x => x.text, meta: x => new Date(x.at).toLocaleString() + (x.asked ? ' · TA 来问过' : ''), save }, 'gyxErase');

@@ -192,7 +192,7 @@
 
     /* ---------- 桥：上面这张表里没有的事，去自主模式那张大表里找（上网、给自己点外卖、刷手机、改签名……） ----------
        所以你在聊天里让 TA 做任何一件 TA 本来做得到的事，TA 都能真的去做——默认模式、自主模式都一样。 */
-    const BRIDGE_SKIP = { nothing: 1, diary_peek: 1, chat: 1 };
+    const BRIDGE_SKIP = { nothing: 1, diary_peek: 1, chat: 1, help_prepare: 1, help_share: 1 };
     // 上面那张表已经管了的，自主表里对应的那一项就不重复列
     const COVERED = { letter: 'letter', post: 'post', diary: 'diary', anon: 'anon', forum: 'forum', moment: 'moment_self', tabloid: 'tabloid',
         gossip: 'gossip_tell', status: 'status', todo: 'todo_add', call: 'call_invite', money: 'money_user', film: 'film_invite',

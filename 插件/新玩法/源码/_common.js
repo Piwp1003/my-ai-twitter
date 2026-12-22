@@ -49,7 +49,7 @@ if (!window.GYX) (function () {
     X.cards = (kinds, c, n) => { if (!window.bailuDraw) return []; for (const k of [].concat(kinds, '聊天')) { try { const r = window.bailuDraw(k, c, n || 1).filter(Boolean); if (r.length) return r; } catch (e) {} } return []; };
     // TA 主动来找你（带着由头）
     const NUDGE = {};
-    X.reach = async (c, why) => { if (!c || typeof sendProactiveChatMessage !== 'function') return false; NUDGE[String(c.id)] = why; try { await sendProactiveChatMessage(c); return true; } catch (e) { return false; } finally { delete NUDGE[String(c.id)]; } };
+    X.reach = async (c, why, stillValid) => { if (!c || typeof sendProactiveChatMessage !== 'function') return false; NUDGE[String(c.id)] = why; try { return !!await sendProactiveChatMessage(c, stillValid); } catch (e) { return false; } finally { delete NUDGE[String(c.id)]; } };
     window.__gyxNudgeFor = id => NUDGE[String(id)] ? `【这次主动找她的由头】${NUDGE[String(id)]}。就为这个来找她，自然地说。` : '';
     const CTX = [];
     window.__gyxCtxFor = id => [window.__gyxNudgeFor(id)].concat(CTX.map(f => { try { return f(id) || ''; } catch (e) { return ''; } })).filter(Boolean).join('\n');

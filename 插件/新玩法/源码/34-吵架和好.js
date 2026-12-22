@@ -4,11 +4,13 @@ X.feat('gyxMakeup', { n: '🌧️ 吵架和好', desc: '冷战计时、TA 来哄
 const S = X.store('makeup');
 let D = { on: {}, log: [], cfg: { first: 'auto', minH: 0.5 } };   // on[cid] = {at, why, by:'me'|'ta', steps:[{by, kind, t, at}], tries}; log: 和好过的 {cid, at, end, why, how}
 const dur = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + ' 分钟' : m < 1440 ? Math.round(m / 60) + ' 小时' : Math.round(m / 1440) + ' 天'; };
-async function coax(c, f) {
+async function coax(c, f, manual=false) {
+    const current=manual ? null : window.gyContinuity?.watch(c);
     const kind = f.tries >= 2 ? 'letter' : 'coax';
     let t;
     if (X.bailu()) t = X.cards(kind === 'letter' ? ['道歉', '信', '哄'] : ['哄', '道歉', '聊天'], c, kind === 'letter' ? 3 : 1).join('\n') || '对不起，是我不好。';
     else t = X.plain(await X.ask(`${X.who(c)}\n你们吵架了${f.why ? '（因为：' + f.why + '）' : ''}，已经冷战 ${dur(Date.now() - f.at)}。之前你已经来哄过 ${f.tries} 次${f.steps.length ? '，最近的来回：' + f.steps.slice(-4).map(s => (s.by === 'me' ? '她' : '你') + '：' + s.t).join(' / ') : ''}。\n最近聊天：\n${X.recent(c, 10)}\n\n${kind === 'letter' ? '写一封道歉信（100~250 字）：真诚说清楚你哪里做得不好、你怎么想的、以后会怎样，按你的性格写，别套话。' : '按你的性格来哄她一次（30~80 字）：可能是认错、撒娇、嘴硬但关心、递台阶……别说教。'}只输出内容。`) || '对不起，是我不好。');
+    if (!t || D.on[String(c.id)] !== f || (!manual && !X.on('gyxMakeup')) || current?.()===false) return null;
     f.steps.push({ by: String(c.id), kind, t, at: Date.now() }); f.tries++; await S.set('d', D);
     X.say(c, kind === 'letter' ? '💌 ' + t : t);
     if (kind === 'letter') X.notify(c, X.v(`${X.name(c)} 给你写了一封道歉信`, `${X.name(c)} 塞过来一封信`), '去看看', X.go('gyxMakeupOpen', c.id));
@@ -20,7 +22,7 @@ window.gyxMakeupStart = async function (why, cid, by) {
     X.toast(X.v('先冷静一下也好', '记下了，别憋着', '抱抱自己'), X.v('TA 会来找你的', '想和好了随时点「和好」'));
     window.gyxMakeupOpen(c.id); return D.on[String(c.id)];
 };
-window.gyxMakeupCoax = id => { const c = X.char(id) || X.cur(), f = c && D.on[String(c.id)]; return f ? coax(c, f).then(r => { window.gyxMakeupOpen(c.id); return r; }) : null; };
+window.gyxMakeupCoax = id => { const c = X.char(id) || X.cur(), f = c && D.on[String(c.id)]; return f ? coax(c, f, true).then(r => { window.gyxMakeupOpen(c.id); return r; }) : null; };
 window.gyxMakeupCard = async function (id) {
     const c = X.char(id) || X.cur(), f = c && D.on[String(c.id)]; if (!f) return; const t = ((document.getElementById('gyxMkCard') || {}).value || '').trim() || X.pick(['我不想跟你吵了', '我们和好吧', '其实我也有不对', '抱一下就不生气了']);
     f.steps.push({ by: 'me', kind: 'card', t, at: Date.now() }); await S.set('d', D);
@@ -63,7 +65,10 @@ async function tick() {
     for (const [cid, f] of Object.entries(D.on)) {
         const c = X.char(cid); if (!c || X.auto(c)) continue;
         const last = f.steps.length ? f.steps[f.steps.length - 1].at : f.at;
-        if (Date.now() - last >= (+D.cfg.minH || 0) * 3600000 * (1 + f.tries)) await coax(c, f);
+        if (Date.now() - last >= (+D.cfg.minH || 0) * 3600000 * (1 + f.tries)) {
+            if(window.gyContinuity)await window.gyContinuity.automatic(c,'gyx_makeup',()=>coax(c,f));
+            else await coax(c,f);
+        }
     }
 }
 X.action({ key: 'gyx_makeup', label: '你们在冷战——去哄她 / 写道歉信 / 递台阶', hint: '你们吵架了还没和好', need: c => !!D.on[String(c.id)], run: async c => { const r = await coax(c, D.on[String(c.id)]); return r ? (r.kind === 'letter' ? '写了一封道歉信' : '来哄你了') : null; } }, 'gyxMakeup');

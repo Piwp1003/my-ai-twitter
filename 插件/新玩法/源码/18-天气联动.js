@@ -38,16 +38,29 @@ function worry(w) {
 }
 async function remind(c, force) {
     const w = D.now; const ws = worry(w); if (!ws || !ws.length) return null;
-    const k = X.day() + ':' + c.id; if (!force && D.done[k]) return null; D.done[k] = 1; await S.set('d', D);
+    const k = X.day() + ':' + c.id; if (!force && D.done[k]) return null;
+    const current=!force && window.gyContinuity?.watch(c);
+    const valid=()=>force || (X.on('gyxWeather') && D.now===w && !D.done[k] && k===X.day()+':'+c.id && (!current || current()));
+    if (!valid()) return null;
+    if (X.bailu()) { D.done[k] = 1; await S.set('d', D); }
     const why = ws.map(x => x[1]).join('；');
     if (X.bailu()) { const t = X.cards(['天气', '关心', '聊天'], c, 1)[0]; X.say(c, t ? t : { rain: '今天要下雨，记得带伞。', cold: '降温了，多穿一件。', hot: '今天很热，别中暑了。', ice: '今天很冷，路上小心。', uv: '太阳很晒，记得防晒。', snow: '下雪了！出门慢点。' }[ws[0][0]]); return why; }
-    return (await X.reach(c, `你看了她那边的天气：${desc(w)}。${why}`)) ? why : null;
+    if (!await X.reach(c, `你看了她那边的天气：${desc(w)}。${why}`,valid)) return null;
+    D.done[k]=1; await S.set('d',D);
+    return why;
 }
 window.gyxWeatherRemind = id => remind(X.char(id) || X.cur(), true);
 async function tick() {
     if (!X.on('gyxWeather')) return; await refresh();
     const h = new Date().getHours(); if (h < 7 || h > 10) return;
-    for (const c of X.chars()) { if (X.auto(c)) continue; if (Math.random() * 100 < (+D.cfg.remind || 0)) { await remind(c); break; } }
+    for (const c of X.chars()) {
+        if (X.auto(c) || window.gyContinuity?.reason(c,'gyx_weather')) continue;
+        if (Math.random()*100 < (+D.cfg.remind || 0)) {
+            if(window.gyContinuity)await window.gyContinuity.automatic(c,'gyx_weather',()=>remind(c));
+            else await remind(c);
+            break;
+        }
+    }
 }
 X.action({ key: 'gyx_weather', label: '看看她那边的天气，提醒她（带伞 / 加衣 / 防晒）', hint: '她那边下雨或降温了', need: c => { const w = worry(D.now); return !!(w && w.length) && !D.done[X.day() + ':' + c.id]; }, run: async c => (await remind(c)) ? '提醒了你天气' : null }, 'gyxWeather');
 X.ctx(id => { let t = ''; if (D.now && D.me) t += `【她那边的天气】${D.me.name}：${desc(D.now)}。`; const tw = D.taNow[String(id)], tp = D.ta[String(id)]; if (tw && tp) t += `【你这边的天气】${tp.name}：${desc(tw)}。`; return t ? t + '聊天时可以自然地提到（别每句都提）。' : ''; }, 'gyxWeather');

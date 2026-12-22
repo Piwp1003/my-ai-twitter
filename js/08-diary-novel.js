@@ -217,7 +217,8 @@ async function generateDiaryContent() {
     let txtContext = diaryUploadedTxtContent ? `\n【用户上传的特殊参考素材，请仔细阅读并将其中的信息融入正文中】：\n${diaryUploadedTxtContent.slice(0, 6000)}` : '';
 
     // 💡 核心升级：调用 buildBasePrompt(char, true) 自动带入 [人设、全局世界书、局部世界书、20条推文记忆、20条聊天总结]
-    let prompt = buildStructuredMessages(buildBasePrompt(char, true, recentChat + '\n' + recentPosts), [],
+    const interest = tab === 'diary' ? window.gyCuriosity?.diary(char) : '';
+    let prompt = buildStructuredMessages(buildBasePrompt(char, true, recentChat + '\n' + recentPosts) + (interest || ''), [],
         `请你结合上述你的核心人设、世界观背景、推文记忆总结、历史聊天总结，以及以下近期的动态、聊天记录${diaryUploadedTxtContent ? '和用户上传的参考素材' : ''}，写一封${targetType}。字数${limit}字左右。${WORD_LIMIT_PRIORITY_NOTE}要深刻体现你的性格情感。
 最近推文：\n${recentPosts || '暂无'}\n近期聊天记录：\n${recentChat || '暂无'}${txtContext}
 

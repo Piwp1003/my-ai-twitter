@@ -1182,6 +1182,8 @@ async function restartChatWithGreeting(charId) {
             saveAllData();
         }
         globalChats[charId] = [];
+        if (char?.curiosity) char.curiosity = {...char.curiosity, items:[]};
+        if (char) { char.sharedMoments=[]; char.lifeParticipation=[]; delete char.lastSocialAt; delete char.socialUnanswered; }
     }
 
     const options = getGreetingOptions(char);

@@ -121,7 +121,8 @@ async function taReply(t, extra) {
         await sleep(G.rnd(700, 1800)); readMine(t, w);
         const W0 = wallet(); for (const cm of t.msgs.filter(m => m.t === 'cash' && m.from === 'me' && m.cst === 'pending')) { cm.cst = Math.random() < 0.9 ? 'accepted' : 'declined'; const cc = charOfW(w); if (W0 && W0.earn && cc) { try { await W0.earn(cm.cst === 'accepted' ? cc.id : 'me', cm.amt, cm.cst === 'accepted' ? 'Apple Cash 来自' + G.meName() : 'Apple Cash 被退回'); } catch (e) {} } extra = (extra ? extra + '；' : '') + `她用 Apple Cash 给你转了 ¥${cm.amt}${cm.note ? '（' + cm.note + '）' : ''}，你${cm.cst === 'accepted' ? '收下了' : '退回去了'}`; }
         t.typing = 1; G.repaint(APP);
-        const o = X.json(await X.ask(P('im.reply', DEF_REPLY, { 我是谁: whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') })));
+        const interest = window.gyCuriosity?.phone(c, APP, t, 'chat');
+        const o = X.json(await X.ask(P('im.reply', DEF_REPLY, { 我是谁: whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') } ) + (interest?.prompt || '')));
         if (!Array.isArray(o) || !o.length) return;
         const her = t.msgs.filter(m => m.from === 'me' && !m.unsent).slice(-1)[0];
         let first = null;
@@ -145,6 +146,7 @@ async function taReply(t, extra) {
             G.repaint(APP); if (m.fx && isViewing(t.id)) playFx(m);
         }
         saveD();
+        interest?.finish(o);
         if (first && !isViewing(t.id)) G.notify(APP, c || null, `💬 <b>${X.esc(nameOf(w))}</b>`, first.text, X.go('gysImsgOpenThread', t.id));
     } catch (e) { console.warn('[iMessage] 回复失败', e); }
     finally { t.typing = 0; BUSY[t.id] = 0; saveD(); G.repaint(APP); if (t.again) { const ex = t.again; t.again = ''; setTimeout(() => taReply(t, ex), G.rnd(600, 1500)); } }
@@ -763,11 +765,14 @@ X.mini({ id: 'gysImsg', icon: '💬', title: 'iMessage', desc: '苹果「信息�
 const rare = (c, k, h) => Date.now() - ((D.last[k + c.id]) || 0) > h * 3600e3;
 const mark = (c, k) => { D.last[k + c.id] = Date.now(); saveD(); };
 X.action({ key: 'gys_im_text', label: '在 iMessage 上给她发几条', hint: '随手的：看到什么想到她、一张照片、一句到家了吗', need: c => rare(c, 't', 8) && !taFocus('c:' + c.id), run: async c => {
-    mark(c, 't'); const t = dmOf('c:' + c.id);
-    const o = X.json(await X.ask(P('im.text', DEF_TEXT, { 我是谁: X.who(c), 要求: D.focus ? `（她开着「${focusName(D.focus)}」，你的消息她可能晚点才看到）` : '', 平时: G.recentAll(c, APP), 记录: recLines(t, 'c:' + c.id, 8) })));
+    const current=window.gyContinuity?.watch(c);
+    const t = dmOf('c:' + c.id);
+    const interest = window.gyCuriosity?.phone(c, APP, t, 'proactive');
+    const o = X.json(await X.ask(P('im.text', DEF_TEXT, { 我是谁: X.who(c), 要求: D.focus ? `（她开着「${focusName(D.focus)}」，你的消息她可能晚点才看到）` : '', 平时: G.recentAll(c, APP), 记录: recLines(t, 'c:' + c.id, 8) } ) + (interest?.prompt || '')));
     if (!Array.isArray(o) || !o.length) return null;
+    if (current?.()===false || D.th['c:' + c.id]!==t) return null;
     let first = null; o.slice(0, 4).forEach(x => { if (!x) return; const m = x.photo ? addMsg(t, { from: 'c:' + c.id, t: 'img', desc: X.plain(x.photo).slice(0, 30) }) : x.text ? addMsg(t, { from: 'c:' + c.id, text: X.plain(x.text).slice(0, 500), fx: FXN[x.fx] ? x.fx : '' }) : null; if (m && !first) first = m; if (m && !isViewing(t.id)) t.unread++; });
-    if (!first) return null; saveD(); G.repaint(APP);
+    if (!first) return null; mark(c, 't'); interest?.finish(o); saveD(); G.repaint(APP);
     if (!D.focus || D.focus === 'personal') G.notify(APP, c, `💬 <b>${X.esc(nameOf('c:' + c.id))}</b>`, first.t === 'img' ? '[照片]' : first.text, X.go('gysImsgOpenThread', t.id));
     return { text: '在 iMessage 上给她发了消息', selfNotified: true, jump: X.go('gysImsgOpenThread', t.id) };
 } }, 'gysImsg');
@@ -925,7 +930,7 @@ body.dark-theme .gys-imsg{background:#000;color:#fff}
 .im-more{font-size:18px!important;width:30px;height:30px;display:inline-flex!important;align-items:center;justify-content:center;background:rgba(118,118,128,.15)}
 .im-row .red,.im-row a{color:#0a84ff;cursor:pointer}.im-row a.red{color:#ff3b30}
 `);
-(async () => { await G.ready(); D = Object.assign(D, await ST.get('d', {}) || {}); if (!D.th || typeof D.th !== 'object') D.th = {}; D.last = D.last || {}; D.cfg = Object.assign({ keep: 600 }, D.cfg || {}); Object.values(D.th).forEach(t => { t.typing = 0; t.sched = t.sched || []; t.album = t.album || []; }); D.trash = D.trash || {}; Object.keys(D.trash).forEach(k => { if (Date.now() - D.trash[k].at > 30 * 86400e3) delete D.trash[k]; }); })();
+(async () => { await G.ready(); D = Object.assign(D, await ST.get('d', {}) || {}); if (!D.th || typeof D.th !== 'object') D.th = {}; D.last = D.last || {}; D.cfg = Object.assign({ keep: 600 }, D.cfg || {}); Object.values(D.th).forEach(t => { t.typing = 0; t.sched = t.sched || []; t.album = t.album || []; }); D.trash = D.trash || {}; Object.keys(D.trash).forEach(k => { if (Date.now() - D.trash[k].at > 30 * 86400e3) delete D.trash[k]; }); window.gyCuriosity?.register(APP, c => D.th['c:' + c.id]?.msgs); })();
 window.gysImState = () => D;
 
 try { G.badge.imsg = unreadAll; } catch (e) {}

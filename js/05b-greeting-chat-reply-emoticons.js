@@ -824,6 +824,7 @@ async function contextActionDeleteChat() {
     if (!globalChats[sessionId] || !globalChats[sessionId][idx]) return;
     if (!(await appConfirm('确定删除这条消息吗？该操作不可逆！'))) return;
     globalChats[sessionId].splice(idx, 1);
+    window.gyCuriosity?.prune(sessionId);
     renderChatMessages(); saveAllData();
     chatContextMenuMsgIdx = null;
 }
@@ -833,7 +834,7 @@ async function contextActionEditChat() {
     document.getElementById('chatContextMenu').style.display = 'none';
     let newText = await appPrompt("重新编辑您的消息：", msg.text); if (newText === null || newText.trim() === "") return;
     if (msg.translation && !msg.gyTranslationSource) msg.gyTranslationSource = String(msg.text || '');
-    msg.text = newText.trim(); globalChats[sessionId].splice(idx + 1); renderChatMessages(); saveAllData();
+    msg.text = newText.trim(); globalChats[sessionId].splice(idx + 1); window.gyCuriosity?.prune(sessionId); renderChatMessages(); saveAllData();
     await triggerAIBatchReply(sessionId, msg.text);
 }
 
@@ -1421,7 +1422,9 @@ ${actionTagReminder}
 ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodFormatNote() : ''}${(typeof aliveCatchUpPrompt === 'function') ? aliveCatchUpPrompt(aliveCatch) : ''}`;
         const mcpFacts = !isGroup && typeof window.gyMcpReplyFacts === 'function'
             ? window.gyMcpReplyFacts(mcpReplyReceipt, sessionId, char.id) : { prompt: '', fixedReply: '' };
-        systemText += '\n' + mcpFacts.prompt;
+        const curiosity = !isGroup && window.gyCuriosity?.prepare(char);
+        let curiosityChanges, curiosityDelivered = false;
+        systemText += '\n' + mcpFacts.prompt + (curiosity?.prompt || '');
         finalUserText += '\n' + mcpFacts.prompt + (window.gyChatModePrompt?.(sessionId,chatPresenceMode)||'');
         let prompt = buildStructuredMessages(systemText, historyTurns, finalUserText);
 
@@ -1472,6 +1475,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                         }
                     } catch (e) {}
 
+                    curiosityChanges = parsed.curiosity;
                     runPluginResponseHooks(char, sessionId, parsed);
                     if (parsed.stateUpdate) saveCharLifeState(char, parsed.stateUpdate, parsed.statusTypeLabel);
                     if (typeof aliveCaptureMood === 'function') aliveCaptureMood(char, parsed);   // 🫀 情绪惯性
@@ -1489,7 +1493,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                     // 没被JSON结构"天然过滤掉"的思维链前缀，这里顺手处理一次（关闭/折叠/删除按当前设置来）
                     // unwrapAiEnvelopeText 会把思维链、``` 围栏、以及"其实是个 JSON 信封但上面没解析成功"
                     // 这三种情况一次处理干净，不会再把一整坨 JSON 原样当成一条消息发出来
-                    replies = [{ delay: 1, text: unwrapAiEnvelopeText(rawText) }];
+                    replies = [{ delay: 1, text: unwrapAiEnvelopeText(rawText.split(/['"]curiosity['"]\s*:/)[0]) }];
                 }
                 for (let k = streamedCount; k < replies.length; k++) pushReply(replies[k]);
             };
@@ -1652,6 +1656,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                     if (rqKeyPending) { aiMsg.reasoningKey = rqKeyPending; rqKeyPending = ''; }
                     // 🟢 这条里带着状态栏：记进 TA 的状态流水（日历里按天翻）
                     try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}
+                    curiosityDelivered = true;
                     globalChats[sessionId].push(aiMsg); anyCharReplied = true; currentBatchText += `\n${char.name}: ${repText}`;
                     embedMessageInBackground(aiMsg);
                     if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { renderChatMessages(); }
@@ -1692,6 +1697,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 }
             }
             await producing;
+            if (curiosityDelivered && !data?.aborted && !data?.error) curiosity?.commit?.(curiosityChanges);
             if (statusOutside) {
                 try {
                     const arr = globalChats[sessionId] || [];
