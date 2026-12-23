@@ -13,10 +13,14 @@ try {
  await page.addInitScript(()=>{
     localStorage.setItem('gyPlayOn','1');localStorage.setItem('gySoftOn','1');
     window.ticks={};
+    window.__gyxTimerWrap=1; // 保留原始定时回调，便于模拟同一时间触发。
     for(const kind of ['setTimeout','setInterval']){
         const real=window[kind].bind(window);
         window[kind]=(fn,ms,...args)=>{
             const src=String(fn);
+            if(src.includes("'gyx_night'") && ['tick','morning'].includes(fn.name)){
+                ticks['night_'+fn.name]=fn;return -1;
+            }
             for(const key of ['gyx_weather','gyx_promise','gyx_makeup','gyx_erase_ask','silence_nudge']){
                 if(src.includes("'"+key+"'") && (fn.name==='tick'||src.includes('automatic('))){
                     ticks[key]=fn;
@@ -28,7 +32,8 @@ try {
     }
  });
  await page.goto(fileUrl(path.resolve('index.html')));
- await page.waitForFunction(()=>window.__guyuBooted && window.gyxEraseTest && Object.keys(ticks).length>=4,null,{timeout:15000});
+ await page.waitForFunction(()=>window.__guyuBooted && window.gyxEraseTest &&
+    ['night_tick','night_morning','gyx_weather','gyx_makeup','gyx_promise','silence_nudge'].every(k=>ticks[k]),null,{timeout:15000});
  console.log(await page.evaluate(async()=>{
     const check=(v,msg)=>{if(!v)throw Error(msg)};
     const m=gyContinuity, X=GYX;
@@ -128,7 +133,55 @@ try {
     sendChatRequest=async()=>reply();
     check(await chat.run(c) && log.length===start+1 && log.at(-1).text==='还在吗','valid delivery failed');
     check(hooks===1 && moods===1 && c.lifeState.activity==='刚看完书','missing delivery effects');
-    return 'PASS timers, explicit reminder, manual action, queue, cross-app silence, mid-request reply, quiet hours, cancellation, draft deletion, valid delivery';
+    const notes=gyxNotesData().notes;
+    const fact={who:'me',tier:'pin',text:'喜欢橘子汽水'};
+    notes['*']=[fact,...Array.from({length:29},(_,i)=>({...fact,text:'资料'+i})),{...fact,text:'喜欢夏日'}];
+    notes.test=[fact,{...fact,who:'ta',tier:'on'},{...fact,text:'喜欢夏日',tier:'on'}];
+    const ctx=()=>window.__gyxCtxFor(c.id);
+    check(!ctx().includes('她：喜欢橘子汽水') && ctx().includes('你自己：喜欢橘子汽水') &&
+        ctx().includes('她：喜欢夏日'),'shared notes discarded another speaker or overflow');
+    const savedInject=window.gyInjectOn;
+    window.gyInjectOn=k=>!k.includes('她的真实情况');
+    check(ctx().includes('她：喜欢橘子汽水'),'disabled shared injection hid local pin');
+    window.gyInjectOn=savedInject;
+    const night=gyxNightData(), action=GY_AUTONOMY_ACTIONS.find(a=>a.key==='gyx_night');
+    Date.prototype.getHours=()=>1;
+    Object.assign(night.cfg,{who:c.id,bed:'00:01',strict:0});night.nag={};
+    window.dispatchEvent(new Event('pointerdown'));
+    c.lastSocialAt=0;
+    let tried=0;
+    X.reach=async(char,text,valid)=>{
+        tried++;
+        night.cfg.who='other';
+        myCharacters.push({id:'other'});
+        check(!valid(),'recipient changed mid-request');
+        myCharacters.pop();night.cfg.who=c.id;
+        return false;
+    };
+    await ticks.night_tick();
+    check(tried===1 && !Object.keys(night.nag).length && action.need(c),'failed night send used quota');
+    let resolveNight;
+    X.reach=()=>new Promise(r=>resolveNight=r);
+    const pendingNight=action.run(c);
+    check(!action.need(c) && !await action.run(c),'simultaneous night actions');
+    resolveNight(say('晚安'));await pendingNight;
+    await ticks.night_tick();
+    check(Object.values(night.nag)[0]?.n===1 && !action.need(c),'shared night quota');
+    Date.prototype.getHours=()=>9;
+    night.cfg.strict=3;
+    night.cfg.gap=1;
+    at+=61000;
+    check(!action.need(c),'morning still treated as bedtime');
+    const y=new Date();y.setDate(y.getDate()-1);
+    const late=night.log[X.day(y)]={last:1600};
+    c.lastSocialAt=Date.now();
+    X.reach=async()=>say('早上好');
+    await ticks.night_morning();
+    check(!late.said,'morning cooldown');
+    c.lastSocialAt=0;
+    await ticks.night_morning();await ticks.night_morning();
+    check(late.said && out.filter(t=>t==='早上好').length===1,'morning double delivery');
+    return 'PASS timers, reminders, queue, cross-app silence, cancellation, delivery, shared notes, bedtime quota and morning cooldown';
  }));
  assert.deepEqual(errors,[]);
 } finally {await browser.close()}

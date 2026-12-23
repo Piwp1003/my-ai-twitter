@@ -366,7 +366,7 @@ function buildTimeAwareHistoryText(msgs, fallbackCharName) {
         if (m.sender === 'system') {
             lines.push(`${tag} ${textForPrompt}`);
         } else {
-            const speaker = m.sender === 'me' ? currentUser.name : (myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知');
+            const speaker = m.sender === 'me' ? currentUser.name : (m.npcName || myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知');
             lines.push(`${tag} ${speaker}: ${quoteTag(m)}${textForPrompt}`);
         }
         lastTs = ts;
@@ -404,6 +404,32 @@ function quoteTag(m) {
     return `【引用｜${who} 说过：「${t}」】`;
 }
 
+// 只对直连接口调整消息布局。保留代理和其他协议原来的单 system 结构。
+function gyChatHistoryLayout(api) {
+    if (gySingleSystemModels.has(JSON.stringify([api.url,api.model]))) return null;
+    try {
+        const url = new URL(api.url);
+        if (url.protocol === 'https:' && ['api.openai.com','api.deepseek.com'].includes(url.host)) return {};
+    } catch {}
+    return null;
+}
+function gyChatMessages(layout, system, turns, task) {
+    // 不扫描用户文本找分界。宏改写过前缀、没有历史或带深度系统指令时沿用原结构。
+    const prefix = layout?.prefix;
+    if (!prefix || !turns.length || turns.some(t=>t.role==='system') ||
+        !system.startsWith(prefix) || !system.slice(prefix.length).trim())
+        return buildStructuredMessages(system,turns,task);
+    const request=buildStructuredMessages(prefix,[...turns,{role:'system',content:system.slice(prefix.length)}],task);
+    gySplitChatRequests.add(request);
+    return request;
+}
+function gyHistoryStamp(ts) {
+    if (window.gyTimeSenseOn?.()===false) return '';
+    const date=new Date(ts);
+    if (!ts || !Number.isFinite(date.getTime())) return '';
+    const pad=n=>String(n).padStart(2,'0');
+    return '['+date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+' '+pad(date.getHours())+':'+pad(date.getMinutes())+'] ';
+}
 function buildTimeAwareHistoryTurns(msgs, fallbackCharName, options) {
     if (!msgs || msgs.length === 0) return [];
     const opts = options || {};
@@ -411,17 +437,17 @@ function buildTimeAwareHistoryTurns(msgs, fallbackCharName, options) {
     let turns = [];
     let lastTs = null;
     msgs.forEach((m, idx) => {
-        const ts = m.timestamp || Date.now();
+        const ts = m.timestamp || (opts.stableTime ? null : Date.now());
         let gapPrefix = '';
-        if (lastTs !== null && (ts - lastTs) > 4 * 3600000) {
+        if (ts && lastTs !== null && (ts - lastTs) > 4 * 3600000) {
             gapPrefix = `——（中间过去了约 ${formatDurationZh(ts - lastTs)}）——\n`;
         }
-        const tag = `[${formatRelativeTimeTag(ts)}]`;
+        const tag = opts.stableTime ? gyHistoryStamp(ts) : '[' + formatRelativeTimeTag(ts) + '] ';
         // 仅影响发给AI内容的正则脚本（promptOnly）在这里生效：不改动存档里的原文，只在拼进这次prompt时临时处理一下
         const depth = msgs.length - 1 - idx;
         const textForPrompt = typeof applyPromptOnlyRegex === 'function' ? applyPromptOnlyRegex(m.text, depth) : m.text;
         if (m.sender === 'system') {
-            turns.push({ role: 'assistant', content: `${gapPrefix}${tag} 【系统】${textForPrompt}` });
+            turns.push({ role: 'assistant', content: `${gapPrefix}${tag}【系统】${textForPrompt}` });
         } else if (m.sender === 'me') {
             // 群里用户也标上名字，跟角色发言格式一致，模型读起来才是一份完整的群聊记录
             const meName = groupMode ? `${(typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '用户'}：` : '';
@@ -435,12 +461,12 @@ function buildTimeAwareHistoryTurns(msgs, fallbackCharName, options) {
             // 群里几个角色就会一起去解释一句根本不是自己说的话。
             //
             // 现在把引用原样带上，并且**写明是谁说的**，任何一个角色都不会再认领错。
-            turns.push({ role: 'user', content: `${gapPrefix}${tag} ${meName}${quoteTag(m)}${textForPrompt}` });
+            turns.push({ role: 'user', content: `${gapPrefix}${tag}${meName}${quoteTag(m)}${textForPrompt}` });
         } else {
-            const speaker = myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知';
+            const speaker = m.npcName || myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知';
             // 群聊必须带说话人名字，否则模型分不清哪句是自己说的（见函数顶上的说明）
             const who = groupMode ? `${speaker}：` : '';
-            turns.push({ role: 'assistant', content: `${gapPrefix}${tag} ${who}${quoteTag(m)}${textForPrompt}` });
+            turns.push({ role: 'assistant', content: `${gapPrefix}${tag}${who}${quoteTag(m)}${textForPrompt}` });
         }
         lastTs = ts;
     });
@@ -584,6 +610,10 @@ function getStoryWorldbookText(charList, contextText = "", sessionKey = null, tu
 
     let lines = [], usedLen = 0;
     finalWbs.forEach((w, idx) => {
+        const pos=w.position||'after_persona';
+        const key=JSON.stringify([pos,pos==='at_depth'?[w.depth,w.depthRole]:null,w.weight??50,w.title,w.content]);
+        if(emitted.has(key))return;
+        emitted.add(key);
         const line = `- [权重${w.weight ?? 50}] ${w.title}: ${w.content}`;
         if (idx === 0 || usedLen + line.length <= worldbookCharBudget) { lines.push(line); usedLen += line.length; }
     });
@@ -615,9 +645,9 @@ function getTimeAwarenessPrompt(sessionId, char) {
         const recentActivities = [...(char.lifeStateHistory || []), char.lifeState.activity];
         lifeStateLine = `\n- 你上一次被记录到的生活状态是："${char.lifeState.activity}"（约 ${sinceUpdate} 前记录的）。这段没有互动的时间里，你并不是静止在原地等待用户，而是从那个状态自然地继续生活、推进到现在——先在心里悄悄把这段空白接续完整，再决定要不要、以及怎样把它体现出来。⚠️最近记录过的状态依次是：${recentActivities.join(' → ')}。这一次的新状态必须比它们有实质性推进或变化，不能简单重复或在这几件事之间来回打转（比如反复说"洗澡""睡觉"却没有任何后续），要体现出时间确实在往前走。`;
     }
-    if (char && char.schedule && char.schedule.text) {
-        lifeStateLine += `\n- 你给自己安排的今日日程：\n${char.schedule.text}\n结合现在的真实时间，对照这份日程判断你此刻应该正处于哪个环节，让回复里透出的状态和这份日程保持一致，不要前后矛盾。`;
-    }
+    // 全天日程已由 getScheduleContextPrompt 注入。
+    const slot=window.gyInjectOn?.('mem.schedule')!==false && window.aliveNowLine?.(char);
+    if(slot)lifeStateLine+='\n- 当前安排：'+JSON.stringify(slot.text.slice(0,120))+'。之前的状态只作回忆，没结束的活动可继续，不必为了变化而换地点。';
     let anniversaryNote = '';
     if (char && char.pendingAnniversaryDays) {
         anniversaryNote = `\n- 今天是你和用户认识的第 ${char.pendingAnniversaryDays} 天，是个值得留意的日子。如果符合你的人设和当前关系状态，可以在这轮回复里很自然地提一句（不要生硬宣布、不要变成播报），也可以完全不提——取决于你的人设是否是那种会在意这种日子的角色。这一点提完之后就不用再重复。`;
@@ -701,8 +731,14 @@ function getCharacterWorldbookEntries(char, chatHistoryStr = "", sessionId = nul
     // ⚡ 字数预算：按优先级/权重顺序装入，超预算的低优先条目自动跳过（省token），但至少保证第一条不会被跳
     // 注意：预算是按【全部触发条目】统一计算的，跟每条最终插到人设前/后/末尾哪个位置无关，
     // 这样"世界书字数上限"这个设置的含义不会因为加了插入位置而发生变化。
+    // 先完成触发和排序，再按输出位置去重。不同深度、身份和权重仍然独立。
+    const emitted=new Set();
     let picked = [], usedLen = 0;
     finalWbs.forEach((w, idx) => {
+        const pos=w.position||'after_persona';
+        const key=JSON.stringify([pos,pos==='at_depth'?[w.depth,w.depthRole]:null,w.weight??50,w.title,w.content]);
+        if(emitted.has(key))return;
+        emitted.add(key);
         const line = `- [权重${w.weight ?? 50}] ${w.title}: ${w.content}`;
         if (idx === 0 || usedLen + line.length <= worldbookCharBudget) { picked.push(w); usedLen += line.length; }
     });
@@ -749,14 +785,45 @@ function getWorldbookAnAnchorText(wbEntries) {
     return { before, after };
 }
 
-// ⚡ 历史聊天总结注入修复：char.chatSummary 是每聊20条就追加一条总结、最多攒20条的滚动数组，
+// ⚡ 历史聊天总结注入修复：char.chatSummary 是按设定间隔追加的总结，
 // 之前是不分新旧、原封不动整段塞进每次prompt，跟"最近N条原始聊天"权重差不多，导致AI容易把早就翻篇的旧话题
 // （比如"做饭"）当成还在聊的内容重新捞出来。这里只取最近几条总结，并且明确告诉AI这些是背景、不是当前话题。
+// 只处理本次输出的副本。时间、归属和正文都相同时，保留最后一份。
+function gyDistinctMemory(items,key,limit=Infinity) {
+    const seen=new Set(), out=[];
+    for(let i=items.length-1;i>=0 && out.length<limit;i--){
+        const value=key(items[i]);
+        if(value && seen.has(value))continue;
+        if(value)seen.add(value);
+        out.push(items[i]);
+    }
+    return out.reverse();
+}
+// 自动注入只取最近 12 条，最多 1800 字符。手动勾选小说素材时保留完整选材。
+function gySummaryForPrompt(text, full=false) {
+    const rows=String(text||'').split(/\n(?=\[[^\]\n]+\])/);
+    const recent=gyDistinctMemory(rows,line=>line.trim(),full?Infinity:12);
+    if(full)return recent.join('\n');
+    const budget=1800;
+    let result='';
+    for(let i=recent.length-1;i>=0;i--){
+        const next=recent[i]+(result?'\n'+result:'');
+        if(next.length>budget){
+            if(!result)result=next.slice(0,budget-1).replace(/[\uD800-\uDBFF]$/,'')+'…';
+            break;
+        }
+        result=next;
+    }
+    return result;
+}
+function gyWrittenKey(x){
+    const at=x.timestamp||x.date;
+    return (at||x.id) && JSON.stringify([at||x.id,x.author,x.authorSignature,x.title,x.content,x.replyToId]);
+}
 function getRecentChatSummaryText(summaryStr, limit = 5) {
     if (!summaryStr) return '';
     let lines = summaryStr.split('\n').filter(l => l.trim());
-    if (lines.length > limit) lines = lines.slice(-limit);
-    return lines.join('\n');
+    return gyDistinctMemory(lines,x=>x.trim(),limit).join('\n');
 }
 
 // ===== 人味强化协议：反套路 / 反回声 / 情绪校准（整合自用户提供的多份协议文档，为节省token做了精简合并）=====
@@ -840,10 +907,8 @@ function archiveCharSchedule(char) {
 function getScheduleContextPrompt(char) {
     if (!char) return '';
     let out = '';
-    if (char.schedule && char.schedule.text) {
-        const stale = (typeof isScheduleStale === 'function') && isScheduleStale(char);
-        out += `\n【你今天的日程安排${stale ? '（注意：这份是之前某天生成的，可能已经过期，按现在的实际时间灵活理解，别把日期说死）' : ''}】：\n${String(char.schedule.text).slice(0, 900)}\n`;
-    }
+    if(char.schedule?.text && !window.isScheduleStale?.(char))
+        out+='\n【你今天的日程安排】：\n'+String(char.schedule.text).slice(0,900)+'\n';
     if (char.scheduleMemory) {
         out += `\n【你最近这些天大致是怎么过的（你自己记得，不用刻意汇报，自然带出即可）】：\n${String(char.scheduleMemory).slice(0, 600)}\n`;
     }
@@ -970,14 +1035,14 @@ function getTpesPromptText() {
 // （聊天、群聊、发推、评论、日记、主动找茬…）都能看到。
 // 刻意只给标题 + 一小段摘要，不给全文：全文有 buildLetterThreadContext 在写信时负责，
 // 这里的目的只是让角色"知道有这件事、大概聊了什么"，不该占掉聊天上下文的预算。
-function getLetterAwarenessPrompt(char, maxLetters = 4, perLetterChars = 90) {
+function getLetterAwarenessPrompt(char, maxLetters = 4, perLetterChars = 90, threadIncluded = false) {
     if (!char || !char.diaryData) return '';
     const letters = (char.diaryData.letters || []).filter(l => l && l.content);
     const pendingCount = (char.pendingLetterReplies || []).length;
     if (letters.length === 0) return '';
 
-    const sorted = letters.slice().sort((a, b) => (a.date || 0) - (b.date || 0)).slice(-maxLetters);
-    const lines = sorted.map(l => {
+    const sorted = letters.slice().sort((a, b) => (a.date || 0) - (b.date || 0));
+    const lines = gyDistinctMemory(sorted,gyWrittenKey,maxLetters).map(l => {
         const who = l.author === 'user' ? userDisplayName() : '你';
         const when = (typeof timeAgo === 'function' && l.date) ? timeAgo(l.date) : '之前';
         const body = String(l.content).replace(/\s+/g, ' ').trim();
@@ -986,6 +1051,7 @@ function getLetterAwarenessPrompt(char, maxLetters = 4, perLetterChars = 90) {
     });
 
     let txt = `\n【你和${userDisplayName()}之间的通信（你记得这些信，聊天时可以自然提起，但不要每次都把话题硬拽到信上）】：\n${lines.join('\n')}\n`;
+    if(threadIncluded)txt='';
     if (pendingCount > 0) {
         // 这一条最要紧：用户刚寄了信、角色还没回，这时候在聊天里装作不知道是最出戏的
         txt += `你收到了${pendingCount > 1 ? `${pendingCount}封` : '一封'}${userDisplayName()}寄来的信，还没来得及回。你心里是记着这件事的——聊天时可以顺口提一句"你信我看了""还没想好怎么回你"之类，符合你性格就行，不用刻意。\n`;
@@ -1111,7 +1177,7 @@ function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", o
     add('wb.after_example', wbText('after_example'));
     add('user', getUserContextPrompt(char));   // 👤 按“在这个角色面前我是谁”取用户人设
     add('voice', aliveVoicePrompt(char), 5);   // 🫀 语言指纹（静态，放前面对缓存友好）
-    if (char.memorySummary && injOn('mem.tweet')) add('mem.tweet', `\n【你的专属推文记忆总结】：\n${char.memorySummary}\n`, 6);
+    if (char.memorySummary && injOn('mem.tweet')) add('mem.tweet', `\n【你的专属推文记忆总结】：\n${gySummaryForPrompt(char.memorySummary)}\n`, 6);
     if (includeChatSummary && char.chatSummary && injOn('mem.chat')) {
         // 🫀 开了「久远的记忆会褪色」就换成分层褪色版；没开就还是原来那段全文
         const faded = (typeof aliveFadedSummaryBlock === 'function') ? aliveFadedSummaryBlock(char) : null;
@@ -1125,12 +1191,12 @@ function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", o
     if (groupTopics) add('mem.group', `\n【你参与的群聊最近话题（发帖/发言时可以自然提及）】：\n${groupTopics}\n`, 7);
     add('schedule', getScheduleContextPrompt(char), 3);   // 🗓️ 今天的日程 + 最近几天的生活轨迹记忆
     add('theater', getTheaterContextPrompt(char), 6);    // 🎭 跟别的角色私下发生过的事
-    add('letters', getLetterAwarenessPrompt(char), 5);   // 📮 你们通过信
+    add('letters', getLetterAwarenessPrompt(char,4,90,opts.letterThreadIncluded), 5);   // 📮 你们通过信
     add('diary', getDiaryAwarenessPrompt(char), 7);    // 📔 角色自己写过的日记
     if (typeof getAnniversaryAwarenessPrompt === 'function') add('anniv', getAnniversaryAwarenessPrompt(char), 4);
     if (typeof getReadingNotesPrompt === 'function') add('reading', getReadingNotesPrompt(char), 8);   // 📖 一起读过的书（js/20）
     if (typeof getFilmPrompt === 'function') add('film', getFilmPrompt(char), 8);   // 🎬 一起看过的电影（js/21）
-    add('box', getBoxPrompt(char), 7);   // 🧩 内置小功能（js/22~25 等）各自的注入
+    add('box', getBoxPrompt(char,SEC.find(x=>x.k==='mem.chat')?.t), 7);   // 🧩 内置小功能（js/22~25 等）各自的注入
     add('profile', getProfileSelfPrompt(char), 5);       // 🪪 资料页上的简介/所在地/网站/生日
     add('faction', getFactionSelfPrompt(char), 5);       // 🏳️ 自己属于哪个势力、同一边还有谁
     add('relation', getRelationshipContextPrompt(char));
@@ -1151,7 +1217,7 @@ function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", o
     if (injOn('core.promise') && typeof window.gyPromiseRule === 'function') add('promise', window.gyPromiseRule(char));   // 🤝 约定≠已经发生（js/83）
     // 🪪 身份锚点：角色一多，模型最容易把"谁是谁、谁发的"搞混——放在骨架最后、时间之前，离生成最近
     if (typeof gyIdentityAnchor === 'function') add('anchor', gyIdentityAnchor(char));
-    let prompt = (typeof gyPromptAssemble === 'function') ? gyPromptAssemble(SEC, char) : SEC.map(x => x.t).join('');
+    let prompt = (typeof gyPromptAssemble === 'function') ? gyPromptAssemble(SEC, char, opts.cacheLayout) : SEC.map(x => x.t).join('');
     // 🎲 「由 TA 自己决定」模式的角色：打一个看不见的记号，发请求前 js/53 会把"不超过 N 字"这类硬规定换成"长短你自己定"
     if (typeof getCharActMode === 'function' && getCharActMode(char) === 'auto') prompt += '\u2063GYTA\u2063';
     // 💰 当前时间必须是这份系统提示词里的**最后一段**——它每分钟都在变，放在前面会让它后面

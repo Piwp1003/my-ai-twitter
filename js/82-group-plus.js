@@ -24,7 +24,7 @@
     const plain = t => String(t || '').replace(/<[^>]+>/g, '').replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
     const G = id => (typeof groupChats !== 'undefined' ? groupChats : []).find(g => g.id === id);
     const H = sid => (typeof globalChats !== 'undefined' && globalChats[sid]) || [];
-    const charOf = id => (typeof myCharacters !== 'undefined' ? myCharacters : []).find(c => String(c.id) === String(id));
+    const charOf = id => gyGroup.person(id);
     const userName = () => { try { return (typeof userDisplayName === 'function' ? userDisplayName() : (currentUser && currentUser.name)) || '你'; } catch (e) { return '你'; } };
     const nameOf = id => String(id) === 'me' ? userName() : ((charOf(id) || {}).name || '某人');
     const on = k => { try { return typeof isAutoOn === 'function' ? isAutoOn(k) : true; } catch (e) { return true; } };
@@ -50,7 +50,7 @@
     window.gyGroupInfoPrompt = function (sid, char) {
         try {
             const g = G(sid); if (!g) return '';
-            const mem = (g.members || []).map(id => { const r = roleOf(g, id); return nameOf(id) + (r ? '（' + r + '）' : ''); });
+            const mem = (g.members || []).map(id => { const r = roleOf(g, id); return (gyGroup.person(id,g)?.name || nameOf(id)) + (r ? '（' + r + '）' : ''); });
             if (!g.observe) mem.push(userName() + (roleOf(g, 'me') ? '（' + roleOf(g, 'me') + '）' : ''));
             const me = char ? roleOf(g, char.id) : '';
             let s = `\n【这个群】群名「${g.name || '群聊'}」；成员：${mem.join('、')}。`;
@@ -85,9 +85,11 @@
         if (!box) { box = document.createElement('div'); box.id = 'gyGrpPlusBox'; sec.parentNode.insertBefore(box, sec.nextSibling); }
         box.style.display = 'block';
         const mem = g.members || [], own = String(ownerOf(g));
+        const tags = new Map(gyGroup.members(g).map(c=>[String(c.id),c.tag+(c.npc?' · NPC':'')]));
+        const display = id => esc(tags.get(String(id)) || nameOf(id));
         box.innerHTML = `<div class="gygp-box"><label class="gygp-h">👑 群资料</label>
-            <div class="gygp-row">群主 <select onchange="gyGrpSet('${g.id}','owner',this.value)">${(g.observe ? [] : ['me']).concat(mem).map(id => `<option value="${esc(id)}"${String(id) === own ? ' selected' : ''}>${esc(nameOf(id))}${String(id) === 'me' ? '（你）' : ''}</option>`).join('')}</select></div>
-            <div class="gygp-row">管理员 <span class="gygp-chips">${(g.observe ? [] : ['me']).concat(mem).filter(id => String(id) !== own).map(id => `<label><input type="checkbox" ${(g.admins || []).map(String).includes(String(id)) ? 'checked' : ''} onchange="gyGrpSet('${g.id}','admin',[${JSON.stringify(id)},this.checked])"> ${esc(nameOf(id))}</label>`).join('') || '<em>没有别人了</em>'}</span></div>
+            <div class="gygp-row">群主 <select onchange="gyGrpSet('${g.id}','owner',this.value)">${(g.observe ? [] : ['me']).concat(mem).map(id => `<option value="${esc(id)}"${String(id) === own ? ' selected' : ''}>${display(id)}${String(id) === 'me' ? '（你）' : ''}</option>`).join('')}</select></div>
+            <div class="gygp-row">管理员 <span class="gygp-chips">${(g.observe ? [] : ['me']).concat(mem).filter(id => String(id) !== own).map(id => `<label><input type="checkbox" ${(g.admins || []).map(String).includes(String(id)) ? 'checked' : ''} onchange="gyGrpSet('${g.id}','admin',[${esc(JSON.stringify(id))},this.checked])"> ${display(id)}</label>`).join('') || '<em>没有别人了</em>'}</span></div>
             <div class="gygp-row col">群公告<textarea rows="2" placeholder="写点群公告（选填），每个成员都看得到" onchange="gyGrpSet('${g.id}','notice',this.value)">${esc(g.notice || '')}</textarea></div>
             <label class="gygp-row"><input type="checkbox" ${g.observe ? 'checked' : ''} onchange="gyGrpSet('${g.id}','observe',this.checked)"> 我不在这个群里，只围观（他们自己聊，不会对你说话）</label>
             ${g.observe ? `<div class="gygp-row">自动接着聊 <select onchange="gyGrpSet('${g.id}','observeEvery',this.value)">${[[0, '不自动'], [3, '每 3 分钟'], [10, '每 10 分钟'], [30, '每 30 分钟'], [120, '每 2 小时']].map(([v, n]) => `<option value="${v}"${(+g.observeEvery || 0) === v ? ' selected' : ''}>${n}</option>`).join('')}</select>${on('groupObserveAuto') ? '' : '<em>（总开关「只围观的群自己接着聊」关着）</em>'}</div>` : ''}
@@ -115,8 +117,10 @@
 
     // ---------- 3) 只围观：输入框换成按钮 + 接着聊 ----------
     const busy = {};
+    const legacyObserve = g => g.observe && !window.gyGroup?.managesIdle(g);
     async function observeTick(gid, why) {
         const g = G(gid); if (!g || !g.observe || busy[gid] || typeof triggerAIBatchReply !== 'function') return false;
+        if ((why==='自动' || why==='自主') && !legacyObserve(g)) return false;
         const muted0 = (g.mutedMembers || []).slice(), order0 = g.speakOrder;
         const pool = (g.members || []).filter(id => !muted0.map(String).includes(String(id)));
         if (!pool.length) { toast('👀 群里没人能说话', '成员都被禁言了'); return false; }
@@ -128,13 +132,15 @@
         const pick = first.concat(sh.filter(id => first.indexOf(id) < 0)).slice(0, k);
         const n0 = H(gid).length;
         try {
-            g.mutedMembers = (g.members || []).filter(id => !pick.map(String).includes(String(id)));
-            g.speakOrder = 'sequential';   // 这一轮被点到的必须开口
-            const trig = last ? `${nameOf(last.sender)}：${plain(last.text).slice(0, 200)}` : (g.notice ? '群公告：' + g.notice : '（群刚建好，还没人说话）');
+            if (order0!=='natural') {
+                g.mutedMembers = (g.members || []).filter(id => !pick.map(String).includes(String(id)));
+                g.speakOrder = 'sequential';
+            }   // 这一轮被点到的必须开口
+            const trig = last ? `${gyGroup.person(last.sender,g)?.name || nameOf(last.sender)}：${plain(last.text).slice(0, 200)}` : (g.notice ? '群公告：' + g.notice : '（群刚建好，还没人说话）');
             await triggerAIBatchReply(gid, trig);
-            if (H(gid).length === n0) await triggerAIBatchReply(gid, trig);   // 都没开口（比如都回了 NO）：再叫一次
+            if (order0!=='natural' && H(gid).length === n0) await triggerAIBatchReply(gid, trig);   // 都没开口（比如都回了 NO）：再叫一次
         } catch (e) { console.warn('[群聊加料] 接着聊失败', e); }
-        finally { g.mutedMembers = muted0; g.speakOrder = order0; busy[gid] = false; g.observeLast = Date.now(); save(); paintObsBar(); }
+        finally { if(order0!=='natural'){g.mutedMembers = muted0; g.speakOrder = order0;} busy[gid] = false; g.observeLast = Date.now(); save(); paintObsBar(); }
         return H(gid).length > n0;
     }
     window.gyGroupObserveTick = observeTick;
@@ -151,7 +157,7 @@
     setInterval(async () => {
         if (!on('groupObserveAuto')) return;
         for (const g of (typeof groupChats !== 'undefined' ? groupChats : [])) {
-            if (!g.observe || !(+g.observeEvery > 0) || busy[g.id]) continue;
+            if (!legacyObserve(g) || !(+g.observeEvery > 0) || busy[g.id]) continue;
             const L = H(g.id), lastAt = Math.max(g.observeLast || 0, (L[L.length - 1] || {}).timestamp || 0);
             if (Date.now() - lastAt >= g.observeEvery * 60000) { await observeTick(g.id, '自动'); break; }
         }
@@ -185,7 +191,7 @@
     function scheduleGrabs(gid, mo) {
         const g = G(gid); if (!g) return;
         const muted = (g.mutedMembers || []).map(String);
-        (g.members || []).filter(id => String(id) !== String(mo.from) && !muted.includes(String(id))).forEach(id => {
+        (g.members || []).filter(id => !gyGroup.npcId(id) && String(id) !== String(mo.from) && !muted.includes(String(id))).forEach(id => {
             if (Math.random() > 0.85) return;   // 有人没看见
             setTimeout(() => grab(mo.id, id), 1500 + Math.random() * 14000);
         });
@@ -272,8 +278,8 @@
     try {
         if (typeof GY_AUTONOMY_ACTIONS !== 'undefined' && !GY_AUTONOMY_ACTIONS.some(a => a.key === 'group_observe_talk')) GY_AUTONOMY_ACTIONS.push({
             key: 'group_observe_talk', label: '在她只围观的那个群里跟群友聊几句', hint: '她不在群里，只在旁边看',
-            need: c => on('groupObserveAuto') && (groupChats || []).some(g => g.observe && (g.members || []).map(String).includes(String(c.id))),
-            run: async c => { const g = (groupChats || []).find(x => x.observe && (x.members || []).map(String).includes(String(c.id))); return g && await observeTick(g.id, '自主') ? '在「' + (g.name || '群') + '」里聊了几句' : null; }
+            need: c => on('groupObserveAuto') && (groupChats || []).some(g => legacyObserve(g) && (g.members || []).map(String).includes(String(c.id))),
+            run: async c => { const g = (groupChats || []).find(x => legacyObserve(x) && (x.members || []).map(String).includes(String(c.id))); return g && await observeTick(g.id, '自主') ? '在「' + (g.name || '群') + '」里聊了几句' : null; }
         });
         if (typeof GY_AUTONOMY_ACTIONS !== 'undefined' && !GY_AUTONOMY_ACTIONS.some(a => a.key === 'group_lucky')) GY_AUTONOMY_ACTIONS.push({
             key: 'group_lucky', label: '在群里发个拼手气红包', hint: '有由头才发（过节、请客、高兴）',

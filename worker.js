@@ -362,7 +362,7 @@ async function runProactiveCheck(env) {
 
   const now = Date.now();
   const api = { apiUrl: state.apiUrl, apiKey: state.apiKey, model: state.model };
-  const pending = await getPending(env);
+  const pending = [];
   let changed = false;
 
   // ---- 1. 主动发消息（聊天）----
@@ -497,7 +497,8 @@ async function runProactiveCheck(env) {
   }
 
   if (changed) {
-    await setPending(env, pending);
+    // 生成期间客户端可能已确认上一批。写入前再读取，避免用生成前的队列覆盖确认结果。
+    if (pending.length) await setPending(env, (await getPending(env)).concat(pending));
     await setState(env, state);
   }
 }
@@ -617,9 +618,11 @@ export default {
 
     if (url.pathname === '/ack' && request.method === 'POST') {
       const body = await request.json();
-      const ids = new Set(body.ids || []);
+      if (!Array.isArray(body?.ids) || !body.ids.length || body.ids.some(id=>typeof id!=='string' || !id.trim()))
+        return jsonResponse({ error: 'Missing or invalid pending ids' }, 400);
+      const ids = new Set(body.ids);
       const pending = await getPending(env);
-      const remaining = ids.size > 0 ? pending.filter((p) => !ids.has(p.id)) : [];
+      const remaining = pending.filter((p) => !ids.has(p.id));
       await setPending(env, remaining);
       return jsonResponse({ ok: true });
     }

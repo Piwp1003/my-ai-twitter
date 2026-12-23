@@ -1226,7 +1226,7 @@ async function generateNovelFromSources() {
         sel.memory.forEach(charId => {
             const c = myCharacters.find(x => x.id == charId);
             if (!c || !c.memorySummary) return;
-            block += `【${c.name}的记忆摘要】${c.memorySummary}\n\n`;
+            block += `【${c.name}的记忆摘要】${gySummaryForPrompt(c.memorySummary,true)}\n\n`;
         });
         if (block.trim()) sections.push(`【角色记忆】\n${block.trim()}`);
     }

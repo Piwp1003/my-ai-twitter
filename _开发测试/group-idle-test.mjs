@@ -1,0 +1,126 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const b=await launchBrowser(chromium);
+try {
+ const p=await b.newPage({viewport:{width:390,height:844}});
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+ await p.route(/^https?:/,r=>r.abort());
+ await p.goto(fileUrl(path.resolve('index.html')));
+ await p.waitForFunction(()=>window.__guyuBooted && window.gyGroup);
+ const passed=await p.evaluate(async()=>{
+    const results=[];
+    const check=(ok,msg)=>{if(!ok)throw Error(msg);results.push(msg)};
+    myCharacters=[{id:11,name:'阿明'},{id:12,name:'小夏'},{id:13,name:'阿文'}];
+    const g={id:'g_window',members:[11,12],name:'读书群',speakOrder:'natural',chatSize:'2'};
+    groupChats.push(g);
+    const log=globalChats[g.id]=[];
+    currentUser.name='小林';
+    switchChatSession(g.id);
+    const add=(sender,text,ago=0)=>{const m={sender,text,timestamp:Date.now()-ago,readBy:[]};log.push(m);return m};
+    const interaction=document.getElementById('settingEnableCharInteraction');
+    const view=document.getElementById('view-chat');
+    view.style.display='none';
+    interaction.checked=true;
+    setAutoFeature('proactiveChat',true,true);
+    setAutoFeature('chatSummary',false,true);
+    let calls=0,body='',messages=[],notifications=0,detail;
+    getApiConfig=()=>({key:'fake'});
+    gyPushNotif=()=>notifications++;
+    sendChatRequest=async(api,request)=>{
+        calls++;detail=gyDetectCall().d;body=JSON.stringify(request);
+        const answer={replies:messages,privateReply:{by:1,text:'不应私聊'}};
+        return {choices:[{message:{content:JSON.stringify(answer)}}]};
+    };
+    const tick=gyGroup.tickIdle;
+    const old=Date.now()-10*3600000;
+    const user=add('me','随便聊聊',10*3600000);
+    await tick();
+    check(!calls && !gyGroup.managesIdle(g),'默认关闭');
+    gyGroup.settings(g);
+    const sel=[...document.querySelectorAll('#gyGroupSettings select')].find(el=>el.parentNode.textContent.includes('群友自主聊天'));
+    sel.value='low';sel.dispatchEvent(new Event('change'));
+    await tick();
+    check(!calls && gyGroup.managesIdle(g) && g.idleSince>old,'设置生效但不立即触发');
+    g.idleSince=old;
+    g.speakOrder='mentioned';await tick();
+    check(!calls && !gyGroup.managesIdle(g),'旧群保留原自主发言');
+    g.speakOrder='natural';
+    const rest=isInQuietHours;
+    isInQuietHours=()=>true;await tick();isInQuietHours=rest;
+    interaction.checked=false;await tick();interaction.checked=true;
+    setAutoFeature('proactiveChat',false,true);await tick();setAutoFeature('proactiveChat',true,true);
+    check(!calls,'遵守休息时间与全局开关');
+    view.style.display='block';await tick();view.style.display='none';
+    pendingBatchReplyTexts[g.id]=['待回复'];await tick();pendingBatchReplyTexts[g.id]=[];
+    g.mutedMembers=[11];await tick();g.mutedMembers=[];
+    user.timestamp=Date.now();await tick();user.timestamp=old;
+    check(!calls,'打开群、等待回复、人数不足或刚聊过时不触发');
+    messages=[{by:1,text:'下班了吗'},{by:2,text:'刚到家'},{by:1,text:'来一局？'},{by:2,text:'等我'},{by:1,text:'第五句'}];
+    await Promise.all([tick(),tick()]);
+    check(calls===1 && body.includes('主动开一个') && !body.includes('privateReply'),'并发只生成一轮，不提供私聊指令');
+    check(detail==='群友自主聊天','用量统计单列群友自主聊天');
+    check(log.length===5 && log.slice(1).every(m=>m.groupIdle) && new Set(log.slice(1).map(m=>m.sender)).size===2,'交替发言且最多四句');
+    check(notifications===1 && !globalChats[11]?.length && !globalChats[12]?.length,'一轮只通知一次且不转私聊');
+    g.idleAttempt=old;log.forEach(m=>m.timestamp=old);await tick();
+    check(calls===1,'每天轮数上限');
+    g.idleDay='昨天';messages=[];await tick();await tick();
+    check(calls===2 && g.idleCount===1 && log.length===5,'跨日不补发，沉默也冷却');
+    const reset=()=>{g.idleDay='昨天';g.idleAttempt=old;};
+    reset();messages=[{by:1,text:'过期回答'}];
+    async function waitForCall(n) {
+        for(let i=0;i<200 && calls<n;i++) await new Promise(r=>setTimeout(r,10));
+        if (calls<n) throw Error('未触发请求 '+n);
+    }
+    const running=tick();
+    await waitForCall(3);
+    add('me','等一下');await running;
+    check(calls===3 && log.at(-1).sender==='me','用户插话取消旧回复');
+    log.at(-1).timestamp=old;
+    reset();const stopped=tick();
+    await waitForCall(4);
+    g.idleTalk='off';await stopped;
+    check(calls===4 && log.at(-1).sender==='me','中途关闭不送达');
+    reset();g.idleTalk='high';g.observe=true;
+    messages=[{by:1,text:'@所有人 看这里'},{by:2,text:'@小林 你来吗'},{by:1,text:'这本书我看完了'}];
+    await tick();
+    check(log.length===7 && log.at(-1).text==='这本书我看完了','围观群可聊天，不点名用户或全体');
+    const savedTrigger=triggerAIBatchReply;
+    let observed=0;
+    triggerAIBatchReply=async()=>{observed++};
+    await gyGroupObserveTick(g.id,'自动');
+    await gyGroupObserveTick(g.id,'自主');
+    check(observed===0,'自主群聊接管后旧围观自动入口均跳过');
+    await gyGroupObserveTick(g.id,'手动');
+    check(observed===1,'围观群仍允许手动接着聊');
+    g.idleTalk='off';
+    await gyGroupObserveTick(g.id,'自动');
+    check(observed===2,'关闭自主群聊后旧围观入口恢复');
+    g.idleTalk='high';
+    triggerAIBatchReply=savedTrigger;
+    log.at(-1).timestamp=old;
+    reset();
+    sendChatRequest=async()=>{calls++;return {error:{message:'模拟错误'}}};
+    await assertFailure();
+    async function assertFailure(){
+        let failed=false;
+        try {await tick()} catch(e) {failed=e.message==='模拟错误'}
+        await tick();
+        check(failed && calls===6,'请求失败后仍遵守冷却');
+    }
+    await saveAllData({immediate:true});
+    return results;
+ });
+ await p.reload();
+ await p.waitForFunction(()=>window.__guyuBooted && window.gyGroup);
+ assert(await p.evaluate(()=>{
+    const g=groupChats.find(g=>g.id==='g_window');
+    return g?.idleTalk==='high' && g.idleAttempt>0 && g.idleCount===1 &&
+        globalChats[g.id].at(-1).groupIdle;
+ }));
+ passed.push('刷新后保留频率、用量和自主消息');
+ console.log(passed);
+ assert.deepEqual(errors,[]);
+}finally{await b.close()}

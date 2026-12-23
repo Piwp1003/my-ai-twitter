@@ -49,14 +49,14 @@ if (!window.GYX) (function () {
     X.cards = (kinds, c, n) => { if (!window.bailuDraw) return []; for (const k of [].concat(kinds, '聊天')) { try { const r = window.bailuDraw(k, c, n || 1).filter(Boolean); if (r.length) return r; } catch (e) {} } return []; };
     // TA 主动来找你（带着由头）
     const NUDGE = {};
-    X.reach = async (c, why) => { if (!c || typeof sendProactiveChatMessage !== 'function') return false; NUDGE[String(c.id)] = why; try { await sendProactiveChatMessage(c); return true; } catch (e) { return false; } finally { delete NUDGE[String(c.id)]; } };
+    X.reach = async (c, why, stillValid) => { if (!c || typeof sendProactiveChatMessage !== 'function') return false; NUDGE[String(c.id)] = why; try { return !!await sendProactiveChatMessage(c, stillValid); } catch (e) { return false; } finally { delete NUDGE[String(c.id)]; } };
     window.__gyxNudgeFor = id => NUDGE[String(id)] ? `【这次主动找她的由头】${NUDGE[String(id)]}。就为这个来找她，自然地说。` : '';
     const CTX = [];
-    window.__gyxCtxFor = id => [window.__gyxNudgeFor(id)].concat(CTX.map(f => { try { return f(id) || ''; } catch (e) { return ''; } })).filter(Boolean).join('\n');
+    window.__gyxCtxFor = (id,chatMemory) => [window.__gyxNudgeFor(id)].concat(CTX.map(f => { try { return f(id,chatMemory) || ''; } catch (e) { return ''; } })).filter(Boolean).join('\n');
     // 记下每段【小标题】是哪个插件塞的，「注入内容管理 → 🎲 新玩法插件」那一页拿来标出处
     const HEADS = window.__gyxHeads = window.__gyxHeads || {};
     window.__gyxHeadOf = h => { const fid = HEADS[String(h || '').trim()]; const f = fid && X.FEATS.find(x => x.id === fid); return f ? String(f.n || fid).replace(/^\S+\s/, '') : ''; };
-    X.ctx = (f, fid) => CTX.push(id => { if (fid && !X.on(fid)) return ''; const t = f(id); try { if (t && fid) String(t).replace(/【([^】]{1,90})】/g, (m, h) => { HEADS[h.trim()] = fid; return m; }); } catch (e) {} return t; });
+    X.ctx = (f, fid) => CTX.push((id,chatMemory) => { if (fid && !X.on(fid)) return ''; const t = fid==='gyxRoll'?f(id,chatMemory):f(id); try { if (t && fid) String(t).replace(/【([^】]{1,90})】/g, (m, h) => { HEADS[h.trim()] = fid; return m; }); } catch (e) {} return t; });
     // 给自己那几段写上名字和说明：X.inj('gyxScoop', [['小标题开头', '列表里显示的名字', '说明']])
     X.inj = (fid, rows) => { const q = window.__gyxInjQ = window.__gyxInjQ || []; rows.forEach((r, i) => q.push(['gyx', { k: 'gyx.' + fid + '.' + i, label: r[1], head: r[0], desc: r[2] || '' }])); };
     // TA 直接发一条消息进聊天

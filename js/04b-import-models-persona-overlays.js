@@ -690,7 +690,7 @@ ${recentChat || '（暂无）'}
 ${window.gyHelpWork?.schedule(char)||''}
 
 请严格按以下 JSON 格式输出，不要包含任何 Markdown 语法或多余说明：
-{"schedule": "从早到晚的完整日程，按时间段分行，用\\n分隔", "currentStatus": "结合日程和现在的真实时间，你此刻正在做的事，20字以内，不含引号"${typeAsk ? ', "statusTypeLabel": "从给定列表里选的状态类型"' : ''}}`);
+{"schedule": "从早到晚的完整日程，每行用 HH:MM-HH:MM 活动 的格式，按时间段分行，用\\n分隔", "currentStatus": "结合日程和现在的真实时间，你此刻正在做的事，20字以内，不含引号"${typeAsk ? ', "statusTypeLabel": "从给定列表里选的状态类型"' : ''}}`);
 
     try {
         const data = await callChatCompletionAPI(api, prompt);

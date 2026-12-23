@@ -1955,21 +1955,11 @@ ${req.trim() ? '【我的要求（以这个为准）】\n' + req.trim() + '\n' :
     function syncBySchedule() {
         if (!S.move.bySchedule) return 0;
         let moved = 0;
-        const now = new Date(), curMin = now.getHours() * 60 + now.getMinutes();
         chars().forEach(c => {
-            const sch = c.schedule && c.schedule.text;
-            if (!sch) return;
+            const best=window.aliveNowLine?.(c)?.text;
+            if(!best || /取消|不去|改天再去/.test(best))return;
             const mine = allSpots().filter(s => facOf(c).includes(s.faction));
             if (!mine.length) return;
-            // 日程按行，每行开头通常是 08:00 这种时间
-            let best = null, bestMin = -1;
-            String(sch).split('\n').forEach(line => {
-                const m = line.match(/(\d{1,2})[:：](\d{2})/);
-                if (!m) return;
-                const t = parseInt(m[1]) * 60 + parseInt(m[2]);
-                if (t <= curMin && t > bestMin) { bestMin = t; best = line; }
-            });
-            if (!best) return;
             // 这一行里提到了哪个地点（取名字最长的那个，避免"医院"盖过"临安中心医院"）
             const hit = mine.filter(s => best.includes(s.name)).sort((a, b) => b.name.length - a.name.length)[0];
             if (hit && S.charLoc[String(c.id)] !== hit.id) { S.charLoc[String(c.id)] = hit.id; moved++; }
@@ -1996,7 +1986,9 @@ ${req.trim() ? '【我的要求（以这个为准）】\n' + req.trim() + '\n' :
             return a && b && a === b;
         });
         if (!pairs.length) return;
-        try { await runTheaterScene(true); } catch (e) {}
+        const together=(a,b)=>S.move.meetTheater && !!S.charLoc[String(a.id)] &&
+            S.charLoc[String(a.id)]===S.charLoc[String(b.id)];
+        try { await runTheaterScene(true,null,together); } catch (e) {}
     }
 
     // ===== 天气页 =====

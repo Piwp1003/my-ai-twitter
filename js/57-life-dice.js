@@ -72,7 +72,7 @@
     function chance(c) {
         const base = 5 / 180;
         const ln = nowLine(c);
-        const txt = ((ln && ln.text) || '') + ' ' + ((c.lifeState && c.lifeState.activity) || '');
+        const txt = window.aliveActivity?.(c) || ln?.text || '';
         let k = luck(c) * (selfPaced(c) ? 1 : RATES[rateOf(c)].k);
         if (!k) return 0;
         if (OUT.test(txt)) k *= 2;
@@ -85,7 +85,7 @@
     function asleep(c) {
         try { if (typeof isInQuietHours === 'function' && isInQuietHours()) return true; } catch (e) {}
         const ln = nowLine(c);
-        return !!(ln && /睡觉|入睡|睡了|熟睡/.test(ln.text));
+        return window.aliveSlotKind?.(ln?.text)==='sleep';
     }
 
     /* ---------- 碰上一件事 ---------- */
@@ -99,6 +99,8 @@
         busy = true;
         try {
             const ln = nowLine(c);
+            const activity=window.aliveActivity?.(c)||ln?.text||'';
+            const slot=window.aliveActivityKey?.(c);
             let where = '';
             try { if (typeof window.__gyMapCtxFor === 'function') where = plain(window.__gyMapCtxFor(c.id)).slice(0, 400); } catch (e) {}
             let known = [];
@@ -107,7 +109,7 @@
             const nowStr = new Date().toLocaleString('zh-CN', { hour12: false, weekday: 'long', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const ask = `现在是${nowStr}。
 你是${c.name}。${plain(c.persona).slice(0, 500)}
-${ln ? `按你今天的日程，你这会儿在：${ln.text}` : (c.lifeState && c.lifeState.activity ? `你这会儿在：${c.lifeState.activity}` : '你今天没排什么日程。')}
+${ln ? `按你今天的日程，你这会儿在：${ln.text}` : (activity ? `你这会儿在：${activity}` : '你今天没排什么日程。')}
 ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个是你认识的）：${known.map(k => k.name + (k.out ? '（' + k.out + '）' : '')).join('、')}\n` : ''}${recent ? `你最近已经碰上过这些，这次别再是同一类：\n${recent}\n` : ''}
 就在这会儿，你碰上了一件计划外的事。
 写一件符合你此刻在做的事、在的地方、你这个人的事：可大可小，可好可坏，可以跟人有关也可以跟谁都无关，
@@ -117,6 +119,8 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
 只输出 JSON，不要解释：{"what":"用"你"来写，30字以内，这件事是什么","who":"碰上的认识的人的名字，没有就留空","feel":-3到3之间的整数（这事让你心里怎么样）,"weight":0到1之间的小数（这事对你来说有多大、会不会想为它做点什么）}`;
             const msgs = [{ role: 'user', content: ask }];
             const data = await callChatCompletionAPI(api, msgs, 1);
+            if(window.aliveActivityKey?.(c)!==slot || (window.aliveActivity?.(c)||'')!==activity)
+                return {blocked:'changed'};
             const raw = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
             let r = (typeof parseModelJson === 'function') ? parseModelJson(raw) : null;
             if (Array.isArray(r)) r = r[0];
@@ -126,7 +130,7 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
             let weight = parseFloat(r.weight); if (!isFinite(weight)) weight = 0.4; weight = Math.max(0, Math.min(1, weight));
             const whoName = plain(r.who);
             const other = whoName ? chars().find(x => String(x.id) !== String(c.id) && x.name === whoName && known.some(k => String(k.id) === String(x.id))) : null;
-            const h = { eventId: 'th_d' + Date.now().toString(36) + '_' + String(c.id), at: Date.now(), what, where: (ln && ln.text) || (c.lifeState && c.lifeState.activity) || '', who: other ? other.name : '', feel, weight };
+            const h = { eventId: 'th_d' + Date.now().toString(36) + '_' + String(c.id), at: Date.now(), what, where: activity, who: other ? other.name : '', feel, weight };
             if (!Array.isArray(c.happenings)) c.happenings = [];
             c.happenings.push(h);
             // 情绪：开了情绪惯性才动
@@ -185,7 +189,8 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
     /* ---------- 进 TA 的 prompt：今天碰上的事，聊天/发推时可能自然提起 ---------- */
     window.__gyLifeCtxFor = function (charId) {
         try {
-            const hs = window.gyLifeHappenings(charId, 12 * 3600000).slice(-4);
+            const hs = gyDistinctMemory(window.gyLifeHappenings(charId,12*3600000),
+                h=>JSON.stringify([h.at,h.eventId,h.where,h.what,h.who]),4);
             if (!hs.length) return '';
             const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + ' 分钟前' : Math.round(m / 60) + ' 小时前'; };
             return `【你今天碰上的事（不用刻意提，想说就说）】\n${hs.map(h => '· ' + ago(h.at) + (h.where ? '，' + h.where + '时' : '') + '：' + h.what).join('\n')}`;

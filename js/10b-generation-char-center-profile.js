@@ -166,8 +166,6 @@ ${getFinalAnswerMarkerPromptNote()}
                     isStory: !!storyContext, location: parsed.location || ""
                 };
                 newPosts.push(post);
-                char.postCount = (char.postCount || 0) + 1;
-                if(char.postCount % (postMemoryInterval || 20) === 0) updateCharMemoryAsync(char);
                 saveCharLifeState(char, parsed.text); // 顺手用推文内容记录角色当下状态，不额外耗费一次AI调用
             }
         } catch(e) { console.error(`[发推失败] ${char.name}:`, e); }
@@ -175,6 +173,7 @@ ${getFinalAnswerMarkerPromptNote()}
     
     if (newPosts.length > 0) {
         globalPosts = [...newPosts, ...globalPosts];
+        newPosts.forEach(gyPostMemoryAdded);
         // 检查这次新发的标签有没有凑够"多个不同角色都用过"的热度，够了就自动收进趋势榜；
         // 扫描全部globalPosts而不只是这次新发的，是为了让标签能跨多次发推、慢慢攒够热度被收录，
         // 而不是必须同一批里凑齐才行。

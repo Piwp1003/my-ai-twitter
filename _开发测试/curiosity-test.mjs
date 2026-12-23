@@ -158,6 +158,70 @@ try {
     c.curiosity.items[0].until=Date.now()-1;
     if(gyCuriosity.rows(c)[0].state!=='faded')throw Error('expiry');
  });
+ await p.evaluate(()=>{
+    const clock=Date.now, day=86400000, g=gyCuriosity;
+    let now=clock();
+    Date.now=()=>now;
+    try{
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        const c={id:'progress',name:'夏',curiosity:{options:{cloud:true,fade:false},items:[]}};
+        myCharacters.push(c);
+        const log=globalChats[c.id]=[];
+        const say=(text,sender='me')=>log.push({sender,text,timestamp:now});
+        const add=(topic,quote,want)=>{
+            say(quote);
+            g.prepare(c).commit([{topic,quote,want,hours:1}]);
+            say('好呀',c.id);
+        };
+        const item=()=>g.rows(c)[0];
+        add('《白夜行》','我在看《白夜行》','想问刚开始读了吗');
+        now+=day;
+        const ask=()=>{
+            const t=g.prepare(c,'proactive');
+            check(t,'missing followup');
+            say('白夜行看到哪了？',c.id);
+            t.commit([{id:item().id,action:'asked'}]);
+        };
+        ask();
+        check(g.nextAsk(item())===now+day,'first wait');
+        now+=day;ask();
+        const second=now;
+        now+=day;
+        check(!g.prepare(c,'proactive') && g.cloudHint(c)?.due===second+3*day,'second wait');
+        check(!g.cloudEligible(c,{followId:item().id,timestamp:now}),'early delivery');
+        now+=2*day;
+        g.cloudReceived(c,{followId:item().id,timestamp:now});
+        const third=now;
+        check(item().count===3 && g.nextAsk(item())===now+7*day,'cloud streak');
+        now+=day;
+        say('我朋友读完了《白夜行》');
+        g.prepare(c);
+        check(g.nextAsk(item())===third+7*day && item().state==='open','third party');
+        say('《白夜行》读到第八章了');
+        g.prepare(c);
+        check(g.nextAsk(item())===now+day && item().state==='open','new progress');
+        const update=log.pop();
+        check(g.nextAsk(item())===third+7*day,'deleted progress');
+        log.push(update);
+        now+=day;
+        check(!g.prepare(c,'proactive').prompt.includes('想问刚开始读了吗'),'stale want');
+        ask();
+        check(item().count===4 && item().streak===1,'lifetime vs consecutive');
+        now+=day;
+        say('《白夜行》读完了');
+        g.prepare(c);
+        check(item().state==='done' && !g.cloudHint(c),'book closed');
+        now+=day;
+        add('面试','我准备面试','想问面试准备得怎么样');
+        now+=day;
+        say('面试通过了吗？');
+        g.prepare(c);
+        check(item().state==='open','question treated as result');
+        say('我面试通过了');
+        g.prepare(c);
+        check(item().state==='done' && !g.prepare(c,'proactive'),'interview closed');
+    }finally{Date.now=clock}
+ });
  assert.deepEqual(errors,[]);
  console.log('PASS private chat, proactive, cooldown, role isolation, mobile controls and reload');
 }finally{await b.close()}

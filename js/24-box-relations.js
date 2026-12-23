@@ -231,7 +231,7 @@
             if (S.seenMood[k] === m.at) return;
             const first = S.seenMood[k] === undefined;
             S.seenMood[k] = m.at;
-            if (first) return;                  // 第一次见到就只记下时间，不补历史
+            if (first || m.relRated) return;    // 不补历史，也不重复结算同一轮明确的关系评分
             const v = parseFloat(m.v);
             if (isNaN(v) || Math.abs(v) < 0.8) return;
             // 情绪是 -5~5，折成账本的 -2.5~2.5：单轮聊天不该一下子改变关系
@@ -327,12 +327,18 @@
     };
 
     // 回复钩子那边会调这个
+    // 回复钩子先于情绪捕获。按同一份回复识别，不按时间猜测，避免误伤相邻两轮。
+    const rated=new WeakMap();
+    window.gyRelRated=(char,parsed)=>rated.get(parsed)===char;
     window.__gyRelCapture = function (char, parsed) {
         try {
             if (!ledgerOn()) return;             // 🔌 总开关关了：也不记账
             if (!S.askModel || !char || !parsed) return;
-            const v = parseFloat(parsed.rel);
-            if (isNaN(v) || v === 0) return;
+            if (rated.get(parsed)===char || !['number','string'].includes(typeof parsed.rel) || !String(parsed.rel).trim()) return;
+            const v = Number(parsed.rel);
+            if (!Number.isFinite(v) || Math.abs(v)>5) return;
+            rated.set(parsed,char);
+            if (v===0) return;
             add(char.id, v / 2, String(parsed.relWhy || '').slice(0, 40) || '这一轮的来回', '聊天');
         } catch (e) {}
     };
@@ -498,7 +504,7 @@ body.dark-theme .gyrel-av{background:#2f3336;color:#e7e9ea;}
               '主程序 v87 的「情绪会留到下一轮」每轮已经带出情绪值和原因了，这边直接把它折成账本上的一笔（-5~5 折成 ±2.5，单轮不会让关系跳档）。一个字都不多发。',
               moodOn ? '' : '⚠️ 你还没打开「设置 → 🫀 活人感 → 情绪会留到下一轮」，这一项现在收不到东西。')}
           ${sw('askModel', '让模型每轮单独给一个数',
-              '每轮多要 rel / relWhy 两个字段。会明确写清"只有聊天那一轮才加，写推文日记信件绝对不要加"，防止数字混进正文。跟上面那项可以同时开，两边都会记。')}
+              '每轮多要 rel / relWhy 两个字段。同时开启情绪记账时，优先使用单独评分，0 表示关系不变。没有有效评分时才按情绪记账。')}
           ${sw('fromEvents', '一起听歌 / 一起出去，自动记账',
               '读音乐盒和行程与天气插件的存档：一起出去成了 +2.5（超过两小时 +4），约了没约成 −1.5，一起听歌每满一小时 +1。按记录 id 去重，不会重复记。纯本地读。')}
           ${sw('syncAffinity', '同步到主程序的好感度系统',

@@ -11,37 +11,82 @@ const nightMin = d => { const m = d.getHours() * 60 + d.getMinutes(); return m <
 const bedMin = () => { const b = mins(D.cfg.bed); return b < 12 * 60 ? b + 24 * 60 : b; };
 const nightKey = d => { const x = new Date(d); if (x.getHours() < 12) x.setDate(x.getDate() - 1); return X.day(x); };
 function who() { return X.char(D.cfg.who) || X.cur(); }
-async function nag(c, level, late) {
+// 早上六点起交给晨间关心，保留用户主动设置的白天就寝时间。
+const morningTime=now=>bedMin()<30*60 && now.getHours()>=6 && now.getHours()<12;
+async function nag(c, level, late, valid) {
     const lines = [['还不睡呀？', '已经很晚啦，放下手机好不好', '乖，该睡觉了'], ['我数到三，你放下手机', '再不睡我要生气了', '说好早睡的呢'], ['我陪你一起躺下，闭眼，不许偷看手机了', '好了，我把灯关了，晚安', '你不睡我也不睡了，陪你耗着']];
-    if (X.bailu()) { const text=X.cards(['熬夜', '晚安'], c, 1)[0] || X.pick(lines[Math.min(2, level)]); X.say(c,text); window.gyMorningNightPopup?.(c,text,late,level); return; }
+    if (X.bailu()) {
+        const text=X.cards(['熬夜', '晚安'], c, 1)[0] || X.pick(lines[Math.min(2, level)]);
+        const sent=X.say(c,text);
+        if(sent || !valid)window.gyMorningNightPopup?.(c,text,late,level);
+        return !!sent;
+    }
     const tone = ['温柔地提醒', '认真一点地催（有点生气但心疼）', '软下来，说要陪她一起躺下、哄她睡'][Math.min(2, level)];
     const before=(typeof globalChats!=='undefined'?globalChats[c.id]?.length:0)||0;
-    const sent=await X.reach(c, `现在已经 ${new Date().toTimeString().slice(0, 5)} 了，比她说好的睡觉时间（${D.cfg.bed}）晚了 ${late} 分钟，她还在玩手机。这是今晚你第 ${level + 1} 次催她，${tone}`);
+    const sent=await X.reach(c, `现在已经 ${new Date().toTimeString().slice(0, 5)} 了，比她说好的睡觉时间（${D.cfg.bed}）晚了 ${late} 分钟，她还在玩手机。这是今晚你第 ${level + 1} 次催她，${tone}`,valid);
     const added=(typeof globalChats!=='undefined'?globalChats[c.id]:[])?.slice(before)||[];
     const last=added.filter(m=>m.sender!=='me'&&m.sender!=='system').at(-1);
     if(sent&&last?.text)window.gyMorningNightPopup?.(c,X.plain(last.text),late,level);
+    return !!sent;
 }
 async function tick() {
     if (!X.on('gyxNight')) return;
     const now = new Date(), nm = nightMin(now), k = nightKey(now);
     const active = Date.now() - lastAct < 5 * 60000 && !document.hidden;
+    if (morningTime(now))return;
     if (active && nm >= 21 * 60) { const L = D.log[k] = D.log[k] || {}; if (!L.last || nm > L.last) { L.last = nm; await S.set('d', D); } }
     if (!active || nm < bedMin()) return;
     const c = who(); if (!c) return; if (X.auto(c) && !X.on('gyxNight.auto')) return;
-    const N = D.nag[k] = D.nag[k] || { n: 0, at: 0 };
-    if (N.n >= Math.max(1, +D.cfg.strict + 1) || Date.now() - N.at < (+D.cfg.gap || 20) * 60000) return;
-    N.at = Date.now(); const lv = N.n++; await S.set('d', D);
-    await nag(c, lv, nm - bedMin());
+    if(!due(c))return;
+    const gate=window.gyContinuity;
+    if(gate)await gate.automatic(c,'gyx_night',()=>remind(c));
+    else await remind(c);
+}
+// 定时器和自主行动共用同一晚的额度。自主行动由外层调度器占用发送锁。
+let sending=false;
+function due(c) {
+    const now=new Date(), n=D.nag[nightKey(now)];
+    return !sending && !morningTime(now) && X.on('gyxNight') && who()===c && !document.hidden &&
+        Date.now()-lastAct<5*60000 && nightMin(now)>=bedMin() &&
+        (!n || n.n<Math.max(1,+D.cfg.strict+1) && Date.now()-n.at>=(+D.cfg.gap||20)*60000);
+}
+async function remind(c) {
+    if(!due(c))return false;
+    const now=new Date(), k=nightKey(now), level=D.nag[k]?.n||0;
+    const current=window.gyContinuity?.watch(c), bed=D.cfg.bed;
+    const valid=()=>current?.()!==false && who()===c && X.on('gyxNight') && !document.hidden &&
+        D.cfg.bed===bed && !morningTime(new Date()) && nightKey(new Date())===k && Date.now()-lastAct<5*60000;
+    sending=true;
+    try {
+        if(!await nag(c,level,nightMin(now)-bedMin(),valid))return false;
+        D.nag[k]={n:level+1,at:Date.now()};
+        await S.set('d',D);
+        return true;
+    } finally { sending=false; }
 }
 // 早上：昨晚熬夜了，TA 说你两句
 async function morning() {
-    if (!X.on('gyxNight')) return; const h = new Date().getHours(); if (h < 6 || h > 12) return;
+    if (!X.on('gyxNight') || !morningTime(new Date()))return;
     const y = new Date(); y.setDate(y.getDate() - 1); const k = X.day(y), L = D.log[k];
     if (!L || !L.last || L.last < bedMin() + 30 || L.said) return;
-    L.said = 1; await S.set('d', D); const c = who(); if (!c) return;
-    const t = `${String(Math.floor(L.last / 60) % 24).padStart(2, '0')}:${String(L.last % 60).padStart(2, '0')}`;
-    if (X.bailu()) X.say(c, X.cards(['熬夜', '早安'], c, 1)[0] || '昨晚又熬夜了吧？今天中午补个觉。');
-    else await X.reach(c, `她昨晚一直到 ${t} 才睡（说好 ${D.cfg.bed} 睡的）。早上见到她，按你的性格说说她（心疼、念叨、或者罚她今晚早睡）`);
+    const c=who(); if(!c)return;
+    const gate=window.gyContinuity;
+    const send=async()=>{
+        if(L.said || sending)return false;
+        sending=true;
+        try {
+            const current=gate?.watch(c);
+            const valid=()=>current?.()!==false && X.on('gyxNight') && who()===c && !L.said;
+            const text=fmt(L.last);
+            const sent=X.bailu()?X.say(c,X.cards(['熬夜','早安'],c,1)[0]||'昨晚又熬夜了吧？今天中午补个觉。'):
+                await X.reach(c,`昨晚 ${text} 她还在用手机（说好 ${D.cfg.bed} 睡的），不确定具体几点睡。早上见到她，按你的性格关心一句。`,valid);
+            if(!sent)return false;
+            L.said=1;await S.set('d',D);
+            return true;
+        } finally { sending=false; }
+    };
+    if(gate)await gate.automatic(c,'gyx_night',send);
+    else await send();
 }
 function week() { const out = []; for (let i = 7; i >= 1; i--) { const d = new Date(); d.setDate(d.getDate() - i); const L = D.log[X.day(d)]; out.push({ d, last: L && L.last }); } return out; }
 const fmt = m => m ? `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : '—';
@@ -55,7 +100,7 @@ window.gyxNightOpen = function () {
 window.gyxNightCfg = (k, v) => { D.cfg[k] = v; S.set('d', D); };
 window.gyxNightTest = async () => { const c = who(); await nag(c, 0, 30); };
 window.gyxNightData = () => D;
-X.action({ key: 'gyx_night', label: '催她早点睡（她还在熬夜）', hint: '已经过了她的睡觉时间', need: () => { const nm = nightMin(new Date()); return nm >= bedMin() && Date.now() - lastAct < 5 * 60000; }, run: async c => { await nag(c, 0, nightMin(new Date()) - bedMin()); return '催你去睡觉'; } }, 'gyxNight');
+X.action({ key: 'gyx_night', label: '催她早点睡（她还在熬夜）', hint: '已经过了她的睡觉时间', need: due, run: async c => await remind(c) ? '催你去睡觉' : false }, 'gyxNight');
 X.ctx(() => { const nm = nightMin(new Date()); if (nm < bedMin()) return ''; return `【熬夜】现在已经过了她说好的睡觉时间（${D.cfg.bed}），她还没睡。你会惦记着让她早点去睡。`; }, 'gyxNight');
 X.today(() => { const y = new Date(); y.setDate(y.getDate() - 1); const L = D.log[X.day(y)]; const rows = [{ t: D.cfg.bed, x: '今晚该睡的时间', go: 'gyxNightOpen()' }]; if (L && L.last) rows.push({ t: fmt(L.last), x: L.last > bedMin() ? '<b>昨晚熬夜了</b>' : '昨晚按时睡了 👍', go: 'gyxNightOpen()' }); return { title: '🌙 睡觉', rows }; }, 'gyxNight');
 X.css('gyxNtCss', `#gyxNtOv .gyx-box{background:linear-gradient(170deg,#1d2140,#2d2350);color:#eef}#gyxNtOv .gyx-hd{background:rgba(29,33,64,.9)}#gyxNtOv .gyx-tip{color:#aab}#gyxNtOv .gyx-who{background:#2b2f55;color:#fff;border-color:#454a7a}

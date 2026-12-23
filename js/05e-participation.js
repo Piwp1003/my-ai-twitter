@@ -8,7 +8,7 @@
     const privateText=/(?:身份证|密码|验证码|银行卡|住址|病历|不想聊|别再问|别记|不要记|\d{7,})/;
     const loaded=e=>!e.app || window.gyCuriosity.hasChannel(e.app);
     const relevant=(text,topic)=>key(text).includes(key(topic));
-    const solo=/我(?:想|要|打算)?自己(?:来|做|选|决定|完成|处理)|不用你(?:管|帮|参与)|别插手|别帮我/;
+    const solo=/我(?:想|要|打算)?自己(?:来|做|选|决定|完成|处理)|我(?:想|要|打算)自己(?:练|学|试)(?!不)|不用你(?:管|帮|参与)|别插手|别帮我/;
     const listen=/只(?:是)?想(?:跟你|和你)?(?:分享|说说|吐槽|倾诉)|听我说就好|(?:不用|别|不要)(?:急着)?(?:给我?)?(?:点|一些)?建议|别(?:给我)?(?:出主意|提建议|教我)/;
     const join=/帮我|陪我|跟我一起|一起(?:来|做|练)|给我(?:点|一些|些|个)?建议|你来选/;
     const evidence=(m,app)=>({app,at:m.timestamp,quote:clean(m.text)});
@@ -296,18 +296,37 @@
             c.lifeParticipation=[event,...list.filter(x=>x!==existing)].slice(0,24);
             saveAllData();
         }
-        return {prompt,commit,quiet:restricted || listening || !!feeling};
+        return {prompt,commit,quiet:restricted || listening || invited || !!feeling,followup:followups(c,list)};
     }
     // 只为原本就到期的主动话题补充参与方式，不另起联系。
-    function proactive(c,item) {
+    // 一轮只核对一次生活记录。先过滤不宜追问的事项，再给剩余话题排序。
+    function followups(c,list) {
+        const cache=new Map();
+        return item=>{
+            if(!cache.has(item)){
+                list??=rows(c);
+                cache.set(item,proactive(c,item,list));
+            }
+            return cache.get(item);
+        };
+    }
+    function proactive(c,item,list) {
         if(!item || item.deep || item.sensitive || !window.gyCuriosity.options(c).participation)return '';
-        const matches=rows(c).filter(x=>!x.off && x.steps.every(loaded) &&
+        const matches=(list??rows(c)).filter(x=>!x.off && x.steps.every(loaded) &&
             (relevant(item.topic,x.topic)||relevant(item.quote,x.topic)));
         if(matches.length!==1)return '';
         const event=matches[0], last=event.steps.at(-1);
-        if(event.preference?.solo || ['pause','done','cancel'].includes(last.stage))return {skip:true};
-        if(!window.gyCuriosity.options(c).offerHelp || offers(event).some(o=>!o.confirm))return '';
-        return {guide:'若自然，可按性格提出一种具体帮助，先问对方是否愿意，不安排任务、不声称已经代办。'};
+        if(event.preference?.solo)return {skip:true};
+        // 仅对同一事项使用更新后的阶段，不把其他事件的原话带到主动消息。
+        const status=last.at>item.at && (key(item.topic)===key(event.topic) ||
+            item.topic?.match(/《([^》]+)》/)?.[1]===event.topic) ?
+            {stage:stages[last.stage],stageAt:last.at} : {};
+        if(['pause','done','cancel'].includes(last.stage))return {...status,skip:true};
+        // 刚给过建议，先等对方回应。新进展或明确反馈可提前结束等待。
+        const offer=last.offer;
+        if(offer && !offer.confirm && !offer.feedback && Date.now()-offer.at<86400000)return {skip:true};
+        if(!window.gyCuriosity.options(c).offerHelp || offers(event).some(o=>!o.confirm))return status;
+        return {...status,guide:'若自然，可按性格提出一种具体帮助，先问对方是否愿意，不安排任务、不声称已经代办。'};
     }
     function render(box,list,draw) {
         if(!list.length)return;
@@ -342,5 +361,5 @@
             box.append(card);
         }
     }
-    window.gyParticipation={rows,plan,render,proactive,diary};
+    window.gyParticipation={rows,plan,render,proactive,followups,diary};
 })();

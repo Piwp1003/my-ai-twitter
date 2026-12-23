@@ -7,7 +7,7 @@ function gyPromptBudget() {
 function gyPromptBudgetSet(v) { try { localStorage.setItem(GY_PB_KEY, String(gyNum(v, 6000))); } catch (e) {} }
 const GY_REF_CAP = 1500;
 let __gyLastPromptReport = null;
-function gyPromptAssemble(sections, char) {
+function gyPromptAssemble(sections, char, layout) {
     try {
         const budget = gyPromptBudget();
         const refs = sections.filter(x => x.pri !== 'keep');
@@ -30,7 +30,23 @@ function gyPromptAssemble(sections, char) {
         } else report.after = refTotal0;
         report.keepTotal = sections.filter(x => x.pri === 'keep').reduce((a, x) => a + x.t.length, 0);
         __gyLastPromptReport = report;
-        return sections.map(x => x.t).join('');
+        // 先按原顺序完成预算裁剪，再把可变资料放到固定规则后。保留末尾预设和身份锚点。
+        // EJS 和带副作用的变量宏依赖执行顺序，遇到它们沿用旧顺序。
+        if (sections.some(x => /<%|\{\{(?:set|add|inc|dec|get|del|push|pop|random|roll)/i.test(x.t)))
+            return sections.map(x => x.t).join('');
+        const context = new Set(['mem.tweet','mem.chat','mem.group','schedule','theater','letters','diary','anniv','reading','film']);
+        const live = new Set(['mood','body','box','pluginHook']);
+        const tail = new Set(['wb.end','preset.end','fmt','promise','anchor']);
+        const parts = [[],[],[],[]];
+        for (const x of sections) {
+            if (!x.t) continue;
+            const i = tail.has(x.k) ? 3 : live.has(x.k) ? 2 : context.has(x.k) ? 1 : 0;
+            parts[i].push(x.t);
+        }
+        if (parts[2].length) parts[2].unshift('\n【本轮动态资料】\n');
+        const blocks = parts.map(part => part.join(''));
+        if (layout) layout.prefix = blocks[0] + blocks[1] + (blocks[2] ? '' : blocks[3]);
+        return blocks.join('');
     } catch (e) { return sections.map(x => x.t).join(''); }
 }
 const GY_SEC_NAMES = { humanFeel: '人味强化协议', tpes: '时间感知', persona: '人设', greet: '这一局的开场', user: '用户是谁',
@@ -1202,7 +1218,9 @@ async function getSemanticContext(sessionId, char, queryText) {
     if (enableVectorMemory) {
         const history = globalChats[sessionId] || [];
         const recentTimestamps = new Set(history.slice(-chatHistoryTurns).map(m => m.timestamp));
-        const candidates = history.filter(m => m.embVec && !recentTimestamps.has(m.timestamp));
+        const group = String(sessionId).startsWith('g_') && groupChats.find(g=>g.id===sessionId);
+        const candidates = history.filter(m => m.embVec && !recentTimestamps.has(m.timestamp) &&
+            (!group || gyGroup.canSee(group,char.id,m)));
         if (candidates.length > 0) {
             const scored = candidates.map(m => ({ m, score: cosineSimilarity(qVec, m.embVec) }))
                 .filter(s => s.score > 0.5)

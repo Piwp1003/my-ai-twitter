@@ -796,9 +796,12 @@ function getLastMsgTime(sessionId) {
     if (!msgs || msgs.length === 0) return 0;
     return msgs[msgs.length - 1].timestamp || 0;
 }
+function chatUnreadForMe(m) {
+    return m.sender!=='me' && m.sender!=='system' && !m.readBy?.includes('me');
+}
 function chatHasUnread(sessionId) {
     const msgs = globalChats[sessionId];
-    return !!(msgs && msgs.some(m => m.sender !== 'me' && m.sender !== 'system' && (!m.readBy || !m.readBy.includes('me'))));
+    return !!(msgs && msgs.some(m=>chatUnreadForMe(m) || m.activity?.unseen));
 }
 function getChatListItems() {
     return [...groupChats, ...myCharacters].map(x => ({
@@ -829,6 +832,7 @@ function toggleChatListViewMode() {
     if (chatListViewMode === 'list') chatListShowingList = true;
     saveAllData();
     renderChatCharList();
+    if (chatListViewMode==='row' && String(currentChatSessionId).startsWith('g_')) renderChatMessages();
 }
 function backToContactList() {
     chatListShowingList = true;
@@ -916,7 +920,7 @@ function renderChatCharListVertical() {
             if (lastMsg.sender === 'system') previewText = lastMsg.text;
             else if (lastMsg.sender === 'me') previewText = `我：${lastMsg.text}`;
             else {
-                const senderChar = myCharacters.find(c => c.id == lastMsg.sender);
+                const senderChar = gyGroup.sender(lastMsg,x);
                 previewText = x.members ? `${senderChar ? senderChar.name : '未知'}：${lastMsg.text}` : lastMsg.text;
             }
             if (lastMsg.sender !== 'me' && lastMsg.sender !== 'system' && typeof gyBilingualSplit === 'function') previewText = gyBilingualSplit(previewText).original;
@@ -943,12 +947,13 @@ function updateGroupSpeakOrder() {
     const g = groupChats.find(g => g.id === currentSummaryCharId);
     if (!g) return;
     g.speakOrder = document.getElementById('groupSpeakOrderSelect').value;
+    gyGroup.settings(g);
     saveAllData();
 }
 
 function exportChatTxt() {
     if(!currentSummaryCharId) return; let session = globalChats[currentSummaryCharId] || []; if(session.length === 0) return alert("当前聊天记录为空！");
-    let txt = session.map(m => `[${new Date(m.timestamp).toLocaleString()}] ${m.sender === 'me' ? currentUser.name : (m.sender === 'system' ? '系统' : (myCharacters.find(c=>c.id==m.sender)?.name || m.sender))}: ${m.text}`).join('\n');
+    let txt = session.map(m => `[${new Date(m.timestamp).toLocaleString()}] ${m.sender === 'me' ? currentUser.name : (m.sender === 'system' ? '系统' : (m.npcName || myCharacters.find(c=>c.id==m.sender)?.name || m.sender))}: ${m.text}`).join('\n');
     saveTextFileForApp(`chat_${currentSummaryCharId}.txt`, txt, 'text/plain');
 }
 
@@ -1067,11 +1072,10 @@ function buildQuotableRecentMessages(sessionId, char, isGroup) {
     // 💰 这里原来取最近 12 条。但这 12 条**在同一个请求里已经作为独立的 user/assistant 轮次发过一遍了**，
     // 在任务指令里再列一遍等于把聊天历史整份复制了一份，纯浪费（实测占单条聊天请求的 5~10%）。
     // 引用功能真正会用到的基本只有最近几句，取 5 条足够，编号也更短、模型更不容易选错。
-    const msgs = (globalChats[sessionId] || []).slice(-5).filter(m => m.sender !== 'system' && m.text && m.text.trim());
-    const list = msgs.map(m => ({
-        name: m.sender === 'me' ? currentUser.name : (isGroup ? (myCharacters.find(c => c.id == m.sender)?.name || '未知') : char.name),
-        text: m.text
-    }));
+    const g = isGroup && groupChats.find(x=>x.id===sessionId);
+    const msgs = (globalChats[sessionId] || []).slice(-5).filter(m => m.sender !== 'system' && m.text && m.text.trim() &&
+        (!g || gyGroup.canSee(g,char.id,m)));
+    const list = msgs.map(m => g ? gyGroup.quote(m,g) : {name:m.sender==='me'?currentUser.name:char.name,text:m.text});
     if (list.length === 0) return { promptText: '', list: [] };
     const linesText = list.map((m, i) => `${i + 1}. ${m.name}: ${m.text.slice(0, 60)}`).join('\n');
     const promptText = `\n【可引用的最近消息（可选功能，大部分时候不需要用）】：如果这一轮你想明确引用/回应最近说过的某一句话（不管是对方说的还是你自己之前说的），可以在其中一条回复的text最前面加上 [QUOTE:编号]（编号对照下面列表），没有特别想引用的就完全不要加这个标记：\n${linesText}\n`;

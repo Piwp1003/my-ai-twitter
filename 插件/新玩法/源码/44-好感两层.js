@@ -14,19 +14,46 @@ function move(cid, layer, to, ev, src) {
     s[layer] = to; const it = { id: 'du' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), at: Date.now(), layer, from, to, ev: String(ev || '').slice(0, 80), src: src || 'chat' };
     s.log.unshift(it); return it;
 }
-async function judge(c, force) {
+// 自动评估和手动入口共用正在处理的批次，每个角色独立。
+const pending=new Map();
+const lastAttempt=new WeakMap();
+function judge(c,force) {
+    if(!c)return Promise.resolve(0);
+    const id=String(c.id);
+    if(!pending.has(id))pending.set(id,evaluate(c,force).finally(()=>pending.delete(id)));
+    return pending.get(id);
+}
+async function evaluate(c, force) {
     const cid = String(c.id), all = msgsOf(cid), s = stOf(cid);
-    const fresh = all.slice(force ? Math.max(0, all.length - 40) : (s.seen || 0)); s.seen = all.length; await S.set('d', D);
-    if (X.bailu() || fresh.length < 4) return 0;
+    const fresh=s.seenAt ? all.filter(m=>m.timestamp>s.seenAt) :
+        all.slice(force ? Math.max(0,all.length-40) : (s.seen||0));
+    if(X.bailu() || fresh.length<4)return 0;
+    const before=[s.i,s.o], end=fresh.at(-1).timestamp;
+    // 失败不消耗聊天记录，也不让一分钟一次的定时器重复请求同一批消息。
+    if(!force && lastAttempt.get(c)===fresh.at(-1))return 0;
+    lastAttempt.set(c,fresh.at(-1));
     const rel = window.gyRel ? `（关系账本里现在是「${(st => typeof st === 'string' ? st : ((st || {}).name || ''))(window.gyRel.stage(cid))}」，仅供参考）` : '';
     const chat = fresh.slice(-50).map(m => (m.sender === 'me' ? '她：' : '你：') + X.plain(m.text).slice(0, 160)).join('\n');
     const j = X.json(await X.ask(`${X.who(c)}\n分两层看你对她的感情：\n心里（真实感受）现在是「${IN[s.i]}」，可选：${IN.join(' / ')}\n面上（表现出来的）现在是「${OUT[s.o]}」，可选：${OUT.join(' / ')}\n${rel}\n\n最近的聊天：\n${chat}\n\n规则：没有实打实的证据就不动；一次最多挪一格；心里和面上可以不一样（嘴硬、害羞、端着、装没事）。动了的话 ev 写聊天里的那句话或那件事。\n只输出 JSON：{"inner":"不变 或 新档位","innerEv":"","outer":"不变 或 新档位","outerEv":""}`));
-    if (!j) return 0; let n = 0;
+    if(!j || !(IN.includes(j.inner) || OUT.includes(j.outer) || j.inner==='不变' || j.outer==='不变') ||
+        X.char(cid)!==c || s.i!==before[0] || s.o!==before[1])return 0;
+    s.seen=all.length;
+    s.seenAt=end;
+    let n=0;
     const st = (k, L, ev, layer) => { const v = L.indexOf(String(j[k] || '')); if (v >= 0 && ev && Math.abs(v - s[layer]) >= 1) { if (move(cid, layer, s[layer] + Math.sign(v - s[layer]), ev, 'auto')) n++; } };
     st('inner', IN, j.innerEv, 'i'); st('outer', OUT, j.outerEv, 'o');
     await S.set('d', D); return n;
 }
-async function tick() { if (!X.on('gyxDual')) return; for (const c of X.chars()) { const s = stOf(c.id), n = msgsOf(c.id).length; if (s.seen == null) { s.seen = n; continue; } if (n - s.seen >= Math.max(6, +D.cfg.every || 20)) await judge(c); } await S.set('d', D); }
+async function tick() {
+    if(!X.on('gyxDual'))return;
+    for(const c of X.chars()){
+        const s=stOf(c.id), all=msgsOf(c.id);
+        if(s.seen==null){s.seen=all.length;continue;}
+        const n=s.seenAt?all.filter(m=>m.timestamp>s.seenAt).length:all.length-s.seen;
+        if(n>=Math.max(6,+D.cfg.every||20))await judge(c);
+    }
+    await S.set('d',D);
+}
 window.gyxDualJudge = async cid => { const c = X.char(cid) || X.cur(); if (!c) return 0; const n = await judge(c, true); if(!window.GYInteractionData||window.GYInteractionData.current==='dual')window.gyxDualOpen(c.id); return n; };
 window.gyxDualSet = async (cid, layer, v, ev) => { move(cid, layer, +v, ev || '你手动调的', 'me'); await S.set('d', D); window.gyxDualOpen(cid); };
 window.gyxDualDel = async (cid, id) => { const s = stOf(cid), i = s.log.findIndex(x => x.id === id); if (i >= 0) s.log.splice(i, 1); await S.set('d', D); window.gyxDualOpen(cid); };
@@ -43,7 +70,7 @@ window.gyxDualOpen = function (who) {
         <div class="gyx-row gyx-tip">每聊 <input class="gyx-who" type="number" min="6" value="${D.cfg.every}" style="width:60px" onchange="gyxDualCfg('every',+this.value)"> 句看一次 · <label><input type="checkbox" ${D.cfg.show ? 'checked' : ''} onchange="gyxDualCfg('show',this.checked)"> 告诉 TA 自己现在是哪一档</label></div>
         <div class="gyx-tip">${X.bailu() ? '白露没接 API：点上面的档位手动挪。' : '只在有证据时挪一格，点档位也能手动改。'}</div>`);
 };
-X.ctx(id => { if (!D.cfg.show) return ''; const s = D.st[String(id)]; if (!s) return ''; const g = gap(s); return `【你对她的感情（两层）】心里：${IN[s.i]}；面上：${OUT[s.o]}。${g >= 2 ? '心里比面上在意得多——按面上的样子说话，但小细节里藏不住。' : g <= -2 ? '面上比心里热络——客气归客气，别装得太过。' : ''}`; }, 'gyxDual');
+X.ctx(id => { if (!D.cfg.show) return ''; const s = D.st[String(id)]; if (!s || (!s.log.length && s.i===5 && s.o===4)) return ''; const g = gap(s); return `【你对她的感情（两层）】心里：${IN[s.i]}；面上：${OUT[s.o]}。${g >= 2 ? '心里比面上在意得多——按面上的样子说话，但小细节里藏不住。' : g <= -2 ? '面上比心里热络——客气归客气，别装得太过。' : ''}`; }, 'gyxDual');
 X.action({ key: 'gyx_dual', label: '一不小心流露一句心里话', hint: '面上淡淡的，心里早就软了', need: c => { const s = D.st[String(c.id)]; return !!s && gap(s) >= 2; },
     run: async c => (await X.reach(c, '你面上一直端着，心里其实很在意她。这次不小心流露一点点真心（说完可能还想找补一下）')) ? '不小心说了句心里话' : null }, 'gyxDual');
 X.today(() => { const rows = []; X.chars().forEach(c => { const s = D.st[String(c.id)]; if (!s) return; s.log.filter(x => X.day(new Date(x.at)) === X.day()).forEach(x => rows.push({ t: x.layer === 'i' ? '心里' : '面上', x: `${X.esc(X.name(c))}：${X.esc((x.layer === 'i' ? IN : OUT)[x.to])}`, go: `gyxDualOpen('${c.id}')` })); }); return { title: '💞 好感两层', rows }; }, 'gyxDual');

@@ -45,7 +45,7 @@ await page.waitForTimeout(800);
   const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
   check('js/00-bg-pump.js 排在加载清单最前面，离线清单里也有', idx.indexOf("'./js/00-bg-pump.js'") > 0 && idx.indexOf("'./js/00-bg-pump.js'") < idx.indexOf("'./js/01-core-state-infra.js'") && /00-bg-pump\.js\?v=/.test(sw) && /99d-scrollbar\.js\?v=/.test(sw));
   const g = fs.readFileSync(path.join(root, '安卓插件/GuyuGuard-源码与构建/src/com/guyu/guard/Guard.java'), 'utf8');
-  check('谷雨守护 1.2.0：keepAttach / keepBeat / 兜底拦截都在源码里', /VERSION = "1\.2\.0"/.test(g) && /keepAttach\(Object/.test(g) && /keepBeat\(int/.test(g) && /__gyBeat/.test(g) && /guardTick\(\)/.test(g));
+  check('谷雨守护 1.3.0：keepAttach / keepBeat / 兜底拦截都在源码里', /VERSION = "1\.3\.0"/.test(g) && /keepAttach\(Object/.test(g) && /keepBeat\(int/.test(g) && /__gyBeat/.test(g) && /guardTick\(\)/.test(g));
 }
 // ② 透明滑动条
 {
@@ -152,6 +152,35 @@ await page.waitForTimeout(800);
   const u = await page.evaluate(() => { const r = gysPh.mcp.unlock({ apps: ['抖音'] }); return { r, blocked: window.__g.blocked }; });
   check('🔓 解开抖音：只解开抖音，小红书还锁着', u.r.ok && u.blocked === 'com.xingin.xhs', u);
   await page.evaluate(() => gysPh.mcp.unlock({}));
+  const probes = await page.evaluate(async () => {
+    const P=gysPh, d=gysPhoneState(), A='com.ss.android.ugc.aweme', B='com.xingin.xhs';
+    const lock=(apps,minutes)=>P.mcp.lock({apps,minutes,cid:'9991',asked:true});
+    const clock=Date.now, now=clock();
+    try {
+      Date.now=()=>now;
+      await lock(['抖音'],20);
+      await lock(['小红书'],30);
+      d.rules.temp=JSON.parse(JSON.stringify(d.rules.temp));
+      const before=P.blockedNow();
+      Date.now=()=>now+21*60000;
+      P.tick();
+      const after=P.blockedNow(), sent=window.__g.blocked;
+      Date.now=clock;
+      P.mcp.unlock({});
+      await P.mcp.lock({all:true,minutes:40,cid:'9991',asked:true});
+      const bad=P.mcp.unlock({apps:['不存在']}), empty=P.mcp.unlock({apps:[]}), still=P.blockedNow();
+      P.mcp.unlock({apps:['抖音']});
+      const partial=P.blockedNow();
+      return {
+        timed:before[A]?.until===now+20*60000 && before[B]?.until===now+30*60000 && !after[A] && !!after[B] && sent===B,
+        safe:!!(bad.err && empty.err && still[A] && still[B]),
+        partial:!partial[A] && !!partial[B] && !window.__g.blocked.includes(A) && window.__g.blocked.includes(B)
+      };
+    } finally { Date.now=clock; P.mcp.unlock({}); }
+  });
+  check('不同应用独立到期，同步手机名单',probes.timed,probes);
+  check('全锁时传错名称或空名单不会误解锁',probes.safe,probes);
+  check('全锁时点名只解开一个应用',probes.partial,probes);
   const c = await run('none', '把抖音给我锁了半小时', '', '无');
   check('🔒 模型两次都说「无」：她明明说了「锁抖音半小时」，兜底照样锁上', c.blocked === 'com.ss.android.ugc.aweme' && c.mins >= 29 && c.mins <= 30, c);
   await page.evaluate(() => gysPh.mcp.unlock({}));

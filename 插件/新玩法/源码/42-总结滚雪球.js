@@ -57,7 +57,14 @@ function hook() {
     // 大回顾 / 回顾 也要被想起来：getRecentChatSummaryText 只取最后几行，这里把最近一条回顾补在前面
     return typeof g === 'function';
 }
-X.ctx(id => { const c = X.char(id); if (!c || !c.chatSummary) return ''; const L = c.chatSummary.split('\n').map(parse).filter(x => isRoll(x.body)); if (!L.length) return ''; return '【更早以前的你们（回顾）】' + L.slice(-3).map(x => `（${rel(x.at)}）${x.body.replace(/^【[^】]*】/, '')}`).join('\n'); }, 'gyxRoll');
+X.ctx((id,chatMemory='')=>{
+    const c=X.char(id);
+    if(!c?.chatSummary)return '';
+    // 只排除本次已完整出现的回顾，旧回顾和被褪色截短的内容仍由插件提供。
+    const rows=c.chatSummary.split('\n').map(parse).filter(x=>isRoll(x.body)).slice(-3);
+    const L=rows.filter((x,i)=>!chatMemory.includes(x.body) && rows.findIndex(y=>y.raw===x.raw)===i);
+    return L.length?'【更早以前的你们（回顾）】'+L.map(x=>'（'+rel(x.at)+'）'+x.body.replace(/^【[^】]*】/,'')).join('\n'):'';
+},'gyxRoll');
 async function tick() { if (!X.on('gyxRoll')) return; hook(); for (const c of X.chars()) { const k = c.chatSummary ? c.chatSummary.split('\n').length : 0; if (k > Math.max(6, +D.cfg.keep || 24)) await roll(c); } }
 window.gyxRollCfg = (k, v) => { D.cfg[k] = v; S.set('d', D); };
 window.gyxRollOpen = function (who) {

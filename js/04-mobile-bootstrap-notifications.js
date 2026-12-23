@@ -877,12 +877,13 @@ async function gyHoldSaves(fn) {
     try { return await fn(); } finally { __gyHold = Math.max(0, __gyHold - 1); __gySavePending = false; }
 }
 function __gyDoSaveNow() {
-    if (__gyHold > 0) { __gySavePending = true; return Promise.resolve(); }
+    if (__gyHold > 0) { __gySavePending = true; return Promise.resolve(false); }
     __gySavePending = false;
     const dataToSave = getFullDataSnapshot();
     const onFail = function (e) {
         console.error("存档失败", e);
         alert("⚠️ 保存失败：设备硬盘空间可能已满！");
+        return false;
     };
     const store = gyImgStore();
     let lean = null, fresh = [], live = null;

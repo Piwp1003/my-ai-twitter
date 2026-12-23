@@ -181,12 +181,25 @@ function list() {
     return `<div class="im-big">信息${D.focus ? `<small>${esc(FOCI.find(f => f[0] === D.focus)[1])}</small>` : ''}</div>
       <div class="im-search"><input placeholder="🔍 搜索" value="${esc(Q)}" oninput="gysIm.q(this.value)"></div>
       ${pins.length ? `<div class="im-pins">${pins.map(t => `<div onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : ''}${thAv(t, 64)}<b>${esc(thName(t))}</b></div>`).join('')}</div>` : ''}
-      ${rest.map(t => { const m = t.msgs.slice(-1)[0]; return `<div class="im-row${G.top(APP)?.id === 'th_' + t.id ? ' selected' : ''}" data-thread="${esc(t.id)}" onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : '<i class="im-dot off"></i>'}${thAv(t, 46)}<div><div class="im-rt"><b>${esc(thName(t))}</b><small>${m ? timeShort(m.at) : ''} ›</small></div><em>${t.typing ? '正在输入…' : m ? esc(preview(t, m)) : '新群聊'}</em></div>${t.mute ? '<span class="im-mute">🔕</span>' : ''}</div>`; }).join('')}
+      ${rest.map(t => { const m = t.msgs.at(-1); return `<div class="im-row${G.top(APP)?.id === 'th_' + t.id ? ' selected' : ''}" data-thread="${esc(t.id)}" onclick="gysIm.open('${t.id}')" oncontextmenu="event.preventDefault();gysIm.rowMenu('${t.id}')">${t.unread ? '<i class="im-dot"></i>' : '<i class="im-dot off"></i>'}${thAv(t, 46)}<div><div class="im-rt"><b>${esc(thName(t))}</b><small>${m ? messageTime(m.at, true) : ''} ›</small></div><em>${t.typing ? '正在输入…' : m ? esc(preview(t, m)) : '新群聊'}</em></div>${t.mute ? '<span class="im-mute">🔕</span>' : ''}</div>`; }).join('')}
       ${!ts.length ? `<div class="gys-empty">还没有信息<br><span class="gys-btn" onclick="gysIm.compose()">✏️ 新信息</span></div>` : ''}
       <div class="im-tip">长按（电脑上右键）一行可以置顶、静音、删除</div>`;
 }
 function preview(t, m) { const who = t.kind === 'group' && m.from !== 'me' && m.from !== 'sys' ? nameOf(m.from) + '：' : ''; if (m.unsent) return (m.from === 'me' ? '你' : nameOf(m.from)) + '撤回了一条信息'; return who + ({ img: '照片', contact: '共享的联系人', loc: '📍 位置', sticker: m.text, checkin: '报平安', voice: '🎙️ 语音', memoji: '拟我表情', hand: '✍️ 手写', touch: '数字触感', cash: '💵 Apple Cash', live: '📍 正在共享位置', locreq: '📍 请求位置', game: '🎮 ' + (GAMES[m.kind] || '小游戏'), song: '🎵 ' + (m.title || '歌'), post: '🔗 ' + ((G.APPS[(m.card || {}).app] || {}).n || '分享') + (m.card && m.card.kind ? '·' + m.card.kind : ''), ftmsg: '📹 FaceTime 留言' }[m.t] || (m.fx === 'ink' ? '（以隐形墨水发送）' : m.text)); }
-function timeShort(t) { const d = new Date(t), n = new Date(); if (d.toDateString() === n.toDateString()) return G.hm(t); if (n - d < 2 * 86400e3 && n.getDate() !== d.getDate()) return '昨天'; if (n - d < 7 * 86400e3) return '星期' + '日一二三四五六'[d.getDay()]; return (d.getMonth() + 1) + '/' + d.getDate(); }
+function messageTime(t, compact = false) {
+    const d = new Date(t), now = new Date();
+    // 按本地日历计算，避免跨午夜或夏令时后把前天、明天算成昨天。
+    const date = v => Date.UTC(v.getFullYear(), v.getMonth(), v.getDate());
+    const days = (date(now) - date(d)) / 86400e3;
+    const weekday = '星期' + '日一二三四五六'[d.getDay()];
+    if (compact) {
+        if (!days) return G.hm(t);
+        if (days === 1) return '昨天';
+        return days > 1 && days < 7 ? weekday : (d.getMonth() + 1) + '/' + d.getDate();
+    }
+    const label = ({0:'今天', 1:'昨天', '-1':'明天'})[days] || (d.getMonth()+1)+'月'+d.getDate()+'日 '+weekday;
+    return label + ' ' + G.hm(t);
+}
 M.q = v => { Q = v; G.repaint(APP); const i = document.querySelector('#gys_imsg .im-search input'); if (i) { i.focus(); i.selectionStart = i.selectionEnd = i.value.length; } };
 M.rowMenu = async id => {
     const t = thOf(id); if (!t) return;
@@ -222,17 +235,37 @@ M.open = id => {
     const view = { id: 'th_' + id, title: '', cls: 'im-thb', html: () => thHtml(id), foot: () => footHtml(id), after: r => { afterTh(r, id); } };
     if (G.top(APP)?.id?.startsWith('th_')) G.replace(APP, view); else G.push(APP, view);
 };
+function bindHold(el, open) {
+    if (el.__im) return;
+    el.__im = true;
+    let timer, fired = false;
+    const cancel = () => clearTimeout(timer);
+    el.addEventListener('touchstart', () => {
+        cancel();
+        fired = false;
+        timer = setTimeout(() => { fired = true; open(true); }, 480);
+    }, { passive:true });
+    for (const event of ['touchend','touchmove','touchcancel']) el.addEventListener(event, cancel, { passive:true });
+    el.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        cancel();
+        if (!fired || e.pointerType === 'mouse') open(false);
+        fired = false;
+    });
+}
 function afterTh(r, id) {
     const t = thOf(id); if (!t) return;
-    const h = r.querySelector('.gys-hd'); if (h && !h.querySelector('.im-th')) { const b = h.querySelector('b'); if (b) b.outerHTML = `<button type="button" class="im-th" onclick="gysIm.info('${id}')">${thAv(t, 38)}<span><b>${esc(thName(t))} ›</b><small>${t.kind === 'dm' ? esc(phoneOf(t.who)) : (t.members.length + 1) + ' 位成员'}</small></span></button>`; const right = h.querySelector('.gys-hr'); if (right) right.innerHTML = `${t.kind === 'dm' ? `<button type="button" aria-label="FaceTime" onclick="gysIm.ftMenu('${t.who}')">${imIcon('video')}</button>` : ''}<button type="button" class="im-info-button" aria-label="对话详情" onclick="gysIm.info('${id}')">${imIcon('info')}</button>`; }
+    const h = r.querySelector('.gys-hd');
+    if (h && !h.querySelector('.im-th')) {
+        const dm = t.kind === 'dm', title = h.querySelector('b'), right = h.querySelector('.gys-hr');
+        const detail = dm ? esc(phoneOf(t.who)) : (t.members.length + 1) + ' 位成员';
+        if (title) title.outerHTML = `<button type="button" class="im-th" onclick="gysIm.info('${id}')">${thAv(t, 38)}<span><b>${esc(thName(t))} ›</b><small class="${dm ? 'im-phone' : 'im-member-count'}">${detail}</small></span></button>`;
+        if (right) right.innerHTML = `${dm ? `<button type="button" aria-label="FaceTime" onclick="gysIm.ftMenu('${t.who}')">${imIcon('video')}</button>` : ''}<button type="button" class="im-info-button" aria-label="对话详情" onclick="gysIm.info('${id}')">${imIcon('info')}</button>`;
+    }
     const body = r.querySelector('.gys-body'); const n = t.msgs.length + (t.typing ? 1000 : 0) + Object.values(REP).length; if (body && r.__imN !== id + n) { body.scrollTop = body.scrollHeight; r.__imN = id + n; }
-    r.querySelectorAll('[data-mid]').forEach(el => {
-        if (el.__im) return; el.__im = 1; let tm = null;
-        el.addEventListener('contextmenu', e => { e.preventDefault(); M.msgMenu(id, el.getAttribute('data-mid')); });
-        el.addEventListener('touchstart', () => { tm = setTimeout(() => { tm = null; M.msgMenu(id, el.getAttribute('data-mid')); }, 480); }, { passive: true });
-        ['touchend', 'touchmove', 'touchcancel'].forEach(k => el.addEventListener(k, () => { if (tm) clearTimeout(tm); tm = null; }, { passive: true }));
-    });
-    const send = r.querySelector('.im-send'); if (send && !send.__im) { send.__im = 1; let tm = null; send.addEventListener('touchstart', () => { tm = setTimeout(() => { tm = null; send.__long = 1; M.fxMenu(id); }, 480); }, { passive: true }); send.addEventListener('touchend', () => { if (tm) clearTimeout(tm); tm = null; }, { passive: true }); send.addEventListener('contextmenu', e => { e.preventDefault(); M.fxMenu(id); }); }
+    r.querySelectorAll('[data-mid]').forEach(el => bindHold(el, () => M.msgMenu(id, el.dataset.mid)));
+    const send = r.querySelector('.im-send');
+    if (send) bindHold(send, touch => { if (touch) send.__long = 1; M.fxMenu(id); });
     // 新收到的满屏特效
     t.msgs.forEach(m => { if (m.fx && !PLAYED[m.id]) { PLAYED[m.id] = 1; if (Date.now() - m.at < 60e3) playFx(m); } });
 }
@@ -241,12 +274,13 @@ function thHtml(id) {
     const t = thOf(id); if (!t) return '';
     let h = '', lastAt = 0, lastFrom = '';
     h += `<div class="im-service">${t.sms ? '短信' : 'iMessage'}</div>`;
-    const myLast = t.msgs.filter(m => m.from === 'me' && !m.unsent).slice(-1)[0];
+    let lastMine = t.msgs.length - 1;
+    while (lastMine >= 0 && (t.msgs[lastMine].from !== 'me' || t.msgs[lastMine].unsent)) lastMine--;
     t.msgs.forEach((m, i) => {
-        if (m.at - lastAt > 15 * 60e3) { h += `<div class="im-time">${dayStr(m.at)}</div>`; lastFrom = ''; }
+        if (m.at - lastAt > 15 * 60e3) { h += `<div class="im-time">${messageTime(m.at)}</div>`; lastFrom = ''; }
         lastAt = m.at;
         if (m.from === 'sys') { h += `<div class="im-sys">${esc(m.text)}</div>`; lastFrom = ''; return; }
-        const next = t.msgs[i + 1], tail = !next || next.from !== m.from || next.at - m.at > 15 * 60e3;
+        const next = t.msgs[i + 1], tail = !next || next.unsent || next.from !== m.from || next.at - m.at > 15 * 60e3;
         const me = m.from === 'me';
         if (m.unsent) { h += `<div class="im-sys">${me ? '你' : esc(nameOf(m.from))}撤回了一条信息</div>`; lastFrom = ''; return; }
         if (t.kind === 'group' && !me && lastFrom !== m.from) h += `<div class="im-gname">${esc(nameOf(m.from))}</div>`;
@@ -257,15 +291,14 @@ function thHtml(id) {
           ${Object.keys(m.react || {}).length ? `<div class="im-tb">${Object.values(m.react).map(e => `<i>${e}</i>`).join('')}</div>` : ''}
           ${m.edited ? `<div class="im-ed" onclick="gysIm.edits('${id}','${m.id}')">已编辑</div>` : ''}
           ${m.fx && FXN[m.fx] && !['ink'].includes(m.fx) ? `<div class="im-fxn" onclick="gysIm.replay('${id}','${m.id}')">以「${FXN[m.fx].replace(/^\S+\s/, '')}」发送 ↻</div>` : ''}
-          ${me && m === myLast ? `<div class="im-st">${t.sms ? '已发送 · 短信' : m.st === 'read' && (t.kind === 'group' || rrTa(t.who)) ? '已读 ' + G.hm(m.readAt || m.at) : '已送达'}</div>` : ''}</div></div>`;
+          ${i === lastMine ? `<div class="im-st">${t.sms ? '已发送 · 短信' : m.st === 'read' && (t.kind === 'group' || rrTa(t.who)) ? '已读 ' + G.hm(m.readAt || m.at) : '已送达'}</div>` : ''}</div></div>`;
         lastFrom = m.from;
     });
     if (t.typing && !t.sms) h += `<div class="im-m ta tail">${t.kind === 'group' ? '<span class="im-avsp"></span>' : ''}<div class="im-mc"><div class="im-b ta im-typing"><i></i><i></i><i></i></div></div></div>`;
-    (t.sched || []).forEach(s => { h += `<div class="im-m me"><div class="im-mc"><div class="im-b me sched">${esc(s.text)}</div><div class="im-st">🕒 ${dayStr(s.at)} 发送 · <a onclick="gysIm.unsched('${id}','${s.id}')">取消</a></div></div></div>`; });
+    (t.sched || []).forEach(s => { h += `<div class="im-m me"><div class="im-mc"><div class="im-b me sched">${esc(s.text)}</div><div class="im-st">🕒 ${messageTime(s.at)} 发送 · <a onclick="gysIm.unsched('${id}','${s.id}')">取消</a></div></div></div>`; });
     if (t.kind === 'dm') { const f = taFocus(t.who); if (f) h += `<div class="im-focus">${f === 'sleep' ? '🛏️' : '🌙'} ${esc(nameOf(t.who))} 已将通知静音${f !== 'dnd' ? '（' + focusName(f) + '）' : ''}<a onclick="gysIm.urgent('${id}')">仍要通知</a></div>`; }
     return `<div class="im-thw">${h}</div>`;
 }
-function dayStr(t) { const d = new Date(t), n = new Date(); const hm = G.hm(t); if (d.toDateString() === n.toDateString()) return '今天 ' + hm; if (n - d < 2 * 86400e3 && n.getDate() !== d.getDate()) return '昨天 ' + hm; return `${d.getMonth() + 1}月${d.getDate()}日 星期${'日一二三四五六'[d.getDay()]} ${hm}`; }
 function bubble(t, m) {
     const me = m.from === 'me', cls = `im-b ${me ? 'me' : 'ta'}${m.fx && ['slam', 'loud', 'gentle'].includes(m.fx) && !FX[m.id + 'p'] ? ' fx-' + m.fx : ''}${m.fx === 'ink' ? ' ink' : ''}`;
     if (m.fx && ['slam', 'loud', 'gentle'].includes(m.fx)) FX[m.id + 'p'] = 1;
@@ -345,7 +378,7 @@ M.msgMenu = (id, mid) => {
     };
     document.body.appendChild(d);
 };
-M.edits = (id, mid) => { const t = thOf(id), m = t && msgOf(t, mid); if (!m) return; G.push(APP, { title: '编辑记录', html: () => (m.edits || []).map(e => `<div class="im-edrow"><small>${dayStr(e.at)}</small><p>${esc(e.text)}</p></div>`).join('') + `<div class="im-edrow cur"><small>现在</small><p>${esc(m.text)}</p></div>` }); };
+M.edits = (id, mid) => { const t = thOf(id), m = t && msgOf(t, mid); if (!m) return; G.push(APP, { title: '编辑记录', html: () => (m.edits || []).map(e => `<div class="im-edrow"><small>${messageTime(e.at)}</small><p>${esc(e.text)}</p></div>`).join('') + `<div class="im-edrow cur"><small>现在</small><p>${esc(m.text)}</p></div>` }); };
 
 /* ---------------- 特效 ---------------- */
 M.fxMenu = async id => {
@@ -791,7 +824,7 @@ X.action({ key: 'gys_im_album', label: '往你们的共享相簿加一张照片'
 X.action({ key: 'gys_im_group', label: '在 iMessage 群里聊几句', hint: '群里的人自己聊起来', need: c => Object.values(D.th).some(t => t.kind === 'group' && t.members.includes('c:' + c.id)) && rare(c, 'g', 24), run: async c => { mark(c, 'g'); const t = Object.values(D.th).find(t => t.kind === 'group' && t.members.includes('c:' + c.id)); await groupReply(t, `${c.name}先起个话头`); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `💬 <b>${X.esc(thName(t))}</b>`, '群里有新信息', X.go('gysImsgOpenThread', t.id)); return { text: '在 iMessage 群「' + thName(t) + '」里聊了几句', selfNotified: true }; } }, 'gysImsg');
 X.today(() => { const d = X.day(); const rows = Object.values(D.th).map(t => { const L = t.msgs.filter(m => m.from !== 'sys' && X.day(new Date(m.at)) === d); return L.length ? { t: thName(t), x: `${L.length} 条 · ` + preview(t, L[L.length - 1]).slice(0, 26), go: X.go('gysImsgOpenThread', t.id) } : null; }).filter(Boolean); return rows.length ? { title: '💬 iMessage', rows: rows.slice(0, 4) } : null; }, 'gysImsg');
 X.widget('gysImW', { n: 'iMessage', sizes: ['s', 'm'], tap: () => G.open(APP), r: () => { const t = Object.values(D.th).filter(t => t.msgs.length).sort((a, b) => b.at - a.at)[0]; const u = unreadAll(); return `<div style="padding:10px;font-size:12px;line-height:1.6"><b style="color:#34c759">💬 信息</b>${u ? ` <span style="background:#ff3b30;color:#fff;border-radius:9px;padding:0 6px">${u}</span>` : ''}<br>${t ? `${esc(thName(t))}：${esc(preview(t, t.msgs[t.msgs.length - 1])).slice(0, 30)}` : '还没有信息'}</div>`; } }, 'gysImsg');
-X.mem({ k: 'gysIm', ico: '💬', n: 'TA 在 iMessage 说的', d: 'TA 在 iMessage 里发给你的消息（改了就是改内容，删了就没了）', items: c => (D.th['c:' + c.id] || { msgs: [] }).msgs.filter(m => m.from === 'c:' + c.id && m.t === 'text'), text: m => m.text, edit: (m, v) => { m.text = String(v).slice(0, 2000); }, del: (c, i) => { const t = D.th['c:' + c.id]; if (!t) return; const L = t.msgs.filter(m => m.from === 'c:' + c.id && m.t === 'text'); const m = L[i]; if (m) t.msgs = t.msgs.filter(x => x !== m); }, meta: m => dayStr(m.at) + (m.edited ? ' · 已编辑' : ''), save: () => saveD() }, 'gysImsg');
+X.mem({ k: 'gysIm', ico: '💬', n: 'TA 在 iMessage 说的', d: 'TA 在 iMessage 里发给你的消息（改了就是改内容，删了就没了）', items: c => (D.th['c:' + c.id] || { msgs: [] }).msgs.filter(m => m.from === 'c:' + c.id && m.t === 'text'), text: m => m.text, edit: (m, v) => { m.text = String(v).slice(0, 2000); }, del: (c, i) => { const t = D.th['c:' + c.id]; if (!t) return; const L = t.msgs.filter(m => m.from === 'c:' + c.id && m.t === 'text'); const m = L[i]; if (m) t.msgs = t.msgs.filter(x => x !== m); }, meta: m => messageTime(m.at) + (m.edited ? ' · 已编辑' : ''), save: () => saveD() }, 'gysImsg');
 X.ctx(id => {
     const c = X.char(id); if (!c) return ''; const t = D.th['c:' + c.id]; if (!t || !t.msgs.length) return '';
     const L = t.msgs.filter(m => m.from !== 'sys').slice(-6).map(m => lineOf(t, m, 'c:' + c.id).slice(0, 80));
@@ -823,7 +856,6 @@ body.dark-theme .gys-imsg{background:#000;color:#fff}
 .gys-imsg .gys-hd{min-height:60px}
 .im-thb{background:#fff}body.dark-theme .im-thb{background:#000}
 .im-thw{padding:8px 0 14px}
-.im-head{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0 8px}.im-head b{font-size:17px}.im-head small{font-size:12px;color:#8e8e93}
 .im-time{text-align:center;font-size:11.5px;color:#8e8e93;margin:14px 0 6px;font-weight:500}
 .im-sys{text-align:center;font-size:12px;color:#8e8e93;margin:6px 16px}
 .im-gname{font-size:11.5px;color:#8e8e93;margin:6px 0 2px 52px}
@@ -866,7 +898,6 @@ body.dark-theme .gys-imsg{background:#000;color:#fff}
 .im-plus{width:34px;height:34px;border-radius:50%;background:#e9e9eb;color:#8e8e93;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;flex-shrink:0}body.dark-theme .im-plus{background:#262628}
 .im-pill{flex:1;display:flex;align-items:center;border:1px solid #c7c7cc;border-radius:18px;padding:3px 3px 3px 12px;min-width:0}body.dark-theme .im-pill{border-color:#3a3a3c}
 .im-pill input{flex:1;min-width:0;border:none;background:transparent;font-size:16.5px;color:inherit;outline:none;padding:5px 0}
-.im-fxb{font-size:15px;cursor:pointer;padding:0 6px;opacity:.6}
 .im-send{width:28px;height:28px;border-radius:50%;background:#0a84ff;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;cursor:pointer;flex-shrink:0;-webkit-user-select:none;user-select:none}
 .fx-slam{animation:imSlam .7s cubic-bezier(.2,1.4,.4,1)}@keyframes imSlam{0%{transform:scale(3) rotate(-6deg);opacity:0}60%{transform:scale(.9);opacity:1}80%{transform:scale(1.05)}100%{transform:scale(1)}}
 .fx-loud{animation:imLoud 1s}@keyframes imLoud{0%{transform:scale(1)}20%{transform:scale(1.6)}30%,50%,70%{transform:scale(1.6) rotate(-3deg)}40%,60%{transform:scale(1.6) rotate(3deg)}100%{transform:scale(1)}}
@@ -905,7 +936,6 @@ body.dark-theme .gys-imsg{background:#000;color:#fff}
 .tfx-explode .tc{animation:imExp 1.1s ease;animation-delay:calc(var(--i)*.02s)}@keyframes imExp{0%{transform:translate(calc((var(--i) - 4)*6px),-18px) scale(1.6);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:none}}
 .tfx-bloom .tc{animation:imBlm 1s ease;animation-delay:calc(var(--i)*.05s)}@keyframes imBlm{0%{transform:scale(0);opacity:0}70%{transform:scale(1.3)}100%{transform:none;opacity:1}}
 .im-link{display:flex;gap:10px;align-items:center;margin-top:4px;background:#e9e9eb;border-radius:14px;overflow:hidden;width:230px;text-decoration:none;color:inherit}body.dark-theme .im-link{background:#262628}.im-link>span{width:54px;height:54px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:700;flex-shrink:0}.im-link>div{min-width:0;padding-right:10px}.im-link b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.im-link small{display:block;font-size:11.5px;color:#8e8e93;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.im-aa{font-size:14px;font-weight:600;color:#8e8e93;cursor:pointer;padding:0 5px;font-family:Georgia,serif}
 .im-mic{color:#8e8e93;cursor:pointer;padding:0 4px;display:flex}.im-pill.has .im-mic{display:none}.im-pill:not(.has) .im-send{display:none}
 .im-fmt p{font-size:12.5px!important}.im-fmtb,.im-fmtx{display:flex;flex-wrap:wrap;gap:8px;padding:12px;justify-content:center}.im-fmtb span,.im-fmtx span{min-width:44px;padding:8px 12px;border-radius:10px;background:rgba(118,118,128,.12);font-size:17px;cursor:pointer;text-align:center;border:0!important;color:inherit!important}.im-fmtx span{font-size:14px}.im-fmtb span.on,.im-fmtx span.on{background:#0a84ff;color:#fff!important}
 .im-voice{display:flex;align-items:center;gap:8px;min-width:150px;cursor:pointer}.im-vp{font-size:15px}.im-wave{display:flex;align-items:center;gap:2px;flex:1}.im-wave i{width:3px;border-radius:2px;background:currentColor;opacity:.75}.im-voice em{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}.im-voice.playing .im-wave i{animation:imWv .6s infinite alternate}.im-voice.playing .im-wave i:nth-child(odd){animation-delay:.2s}@keyframes imWv{to{transform:scaleY(.4)}}

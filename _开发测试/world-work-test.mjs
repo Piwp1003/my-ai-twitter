@@ -45,6 +45,9 @@ try{
  const tick=(n,h=19)=>page.evaluate(async([n,h])=>{day(n,h);await Promise.all([gySerialTick(),gySerialTick()]);return calls.length},[n,h]);
  assert.equal(await tick(17),1);
  assert.equal(await tick(18,17),1);
+ await page.evaluate(()=>myCharacters.find(c=>c.id==='a').schedule={text:'09:00 全天休假',generatedAt:Date.now()});
+ assert.equal(await tick(18),1);
+ await page.evaluate(()=>myCharacters.find(c=>c.id==='a').schedule.text='12:00 午休\n18:00 下班');
  assert.equal(await tick(18),2);
  assert.equal(await tick(18),2);
  assert.equal(await tick(19),2);

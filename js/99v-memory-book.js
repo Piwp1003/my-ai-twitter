@@ -14,7 +14,7 @@
  function listSource(k,n,arr,text,edit,del,save=persist){return{k,n,rows:arr,text,edit:(id,x,v)=>edit(x,v,id),del,save};}
  function dropVectors(v,seen=new WeakSet()){if(!v||typeof v!=='object'||seen.has(v))return;seen.add(v);delete v.embVec;for(const x of Object.values(v))dropVectors(x,seen)}
  function definitions(){
-  const all=[lineSource('chat','聊天总结',id=>person(id).chatSummary||person(id).summary||'',(id,v)=>{const c=person(id);if(groups().includes(c))c.summary=v;else c.chatSummary=v}),lineSource('posts','推文记忆',id=>person(id).memorySummary||'',(id,v)=>person(id).memorySummary=v)];
+  const all=[lineSource('chat','聊天总结',id=>person(id).chatSummary||person(id).summary||'',(id,v)=>{const c=person(id);if(groups().includes(c)){gyCancelSummaries(c,"group");c.summary=v}else{gyCancelSummaries(c,"chat");c.chatSummary=v}}),lineSource('posts','推文记忆',id=>person(id).memorySummary||'',(id,v)=>{const c=person(id);gyCancelSummaries(c,"post");c.memorySummary=v})];
   all.push(listSource('recall','记忆召回库',id=>memoryEntries[id]||[],x=>x.content||'',(x,v)=>x.content=v,(id,i)=>(memoryEntries[id]||[]).splice(i,1)));
   all.push(listSource('documents','专属资料库',id=>(dataBank||[]).filter(x=>String(x.charId)===id),x=>(x.chunks||[]).map(c=>typeof c==='string'?c:c.text||c.content||'').join('\n'),(x,v)=>{x.chunks=[{text:v}];},(id,i)=>{const x=all.find(s=>s.k==='documents').rows(id)[i];dataBank.splice(dataBank.indexOf(x),1)}));
   for(const [k,n]of[['scheduleHistory','日程归档'],['statusLog','状态历史']])all.push(listSource(k,n,id=>person(id)[k]||[],x=>x.text||x.t||JSON.stringify(x), (x,v)=>{x.text=v;},(id,i)=>(person(id)[k]||[]).splice(i,1)));
@@ -63,6 +63,7 @@
  window.gyMemoryBookRefresh=()=>{clearTimeout(window.__gmbRefreshTimer);window.__gmbRefreshTimer=setTimeout(refresh,30)};
  async function remove(s,id,indexes){if(!indexes.length)return;try{if(s.clear&&indexes.length===s.rows(id).length){await s.clear(id);if(s.rows(id).length)throw Error(s.n+'未完全清除');return}for(const i of indexes.slice().sort((a,b)=>b-a)){const before=s.rows(id).length;await s.del(id,i);if(s.rows(id).length>=before)throw Error(s.n+'存在受保护的关联记录，尚未删除；请先在原功能解除关联。')}}finally{await s.save(id)}}
  async function globalClear(){
+  for(const c of [...chars(),...groups()])gyCancelSummaries(c);
   const ids=new Set([...chars(),...groups()].map(c=>String(c.id)));Object.keys(memoryEntries||{}).forEach(id=>ids.add(id));Object.keys(mvuStats||{}).forEach(id=>ids.add(id));Object.keys(globalChats||{}).forEach(id=>ids.add(id));(dataBank||[]).forEach(x=>ids.add(String(x.charId)));ids.add('__shared__');
   for(const d of definitions())for(const id of d.subjects?.()||[])ids.add(String(id));
   // 从功能存储中找回已移除角色的桶，仍通过各功能自己的删除/保存方法清理。

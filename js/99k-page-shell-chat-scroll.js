@@ -38,6 +38,17 @@
   area.addEventListener('load',settle,true);area.addEventListener('loadedmetadata',settle,true);window.addEventListener('resize',settle);
   return s;
  }
+ // Jump within the existing reader without letting a pending resize snap it back to the end.
+ window.gyChatJumpTo=function(area,index){
+  const row=area.querySelector('[data-chat-index="'+index+'"]');
+  if(!row)return false;
+  const s=stateFor(area);s.follow=false;s.userScrolling=false;
+  area.scrollTop+=row.getBoundingClientRect().top-area.getBoundingClientRect().top-16;
+  if(!nearBottom(area)&&!s.unread){s.badge.textContent='回到最新 ↓';s.badge.hidden=false;s.place();}
+  row.classList.remove('gy-review-target');
+  requestAnimationFrame(()=>row.classList.add('gy-review-target'));
+  return true;
+ };
  window.gyChatScrollBefore=function(area,sid,history){
   const s=stateFor(area),same=s.sid===sid,follow=!same||(s.follow&&!s.userScrolling)||nearBottom(area);
   const r=area.getBoundingClientRect();let anchor=null;

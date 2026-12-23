@@ -343,6 +343,7 @@ function openMemoryModal(charId) {
 }
 function saveCharMemory() {
     const char = myCharacters.find(c => c.id == memoryViewingCharId); if (!char) return;
+    gyCancelSummaries(char);
     char.memorySummary = document.getElementById('memoryEditArea').value.trim();
     char.chatSummary = document.getElementById('chatSummaryEditArea').value.trim();
     saveAllData();
@@ -445,12 +446,16 @@ function saveMemoryHubSummaries(quiet) {
     const chatSummaryArea = document.getElementById('memHubChatSummaryArea');
     if (isGroup) {
         const group = groupChats.find(g => g.id === id);
-        if (group && chatSummaryArea) group.summary = chatSummaryArea.value.trim();
+        if (group && chatSummaryArea) {
+            setGroupSummary(group, chatSummaryArea.value.trim());
+        }
     } else {
         const char = myCharacters.find(c => c.id == id);
         if (char) {
-            if (chatSummaryArea) char.chatSummary = chatSummaryArea.value.trim();
             const postArea = document.getElementById('memHubPostSummaryArea');
+            if (chatSummaryArea && (char.chatSummary || '') !== chatSummaryArea.value.trim()) gyCancelSummaries(char, 'chat');
+            if (postArea && (char.memorySummary || '') !== postArea.value.trim()) gyCancelSummaries(char, 'post');
+            if (chatSummaryArea) char.chatSummary = chatSummaryArea.value.trim();
             if (postArea) char.memorySummary = postArea.value.trim();
         }
     }
@@ -469,7 +474,8 @@ async function gyMemHubClearAll() {
     const name = who.name || '这个';
     const ask = typeof appConfirm === 'function' ? appConfirm : (m => Promise.resolve(confirm(m)));
     if (!(await ask(`清空「${name}」的记忆？\n\n会清掉：聊天总结、推文记忆总结、记忆召回库、向量记忆的标记。\n不动：聊天记录本身、你上传的资料库。\n\n这一步不能撤销。`))) return;
-    if (isGroup) { const g = groupChats.find(x => x.id === id); if (g) g.summary = ''; }
+    gyCancelSummaries(who);
+    if (isGroup) { const g = groupChats.find(x => x.id === id); if (g) setGroupSummary(g, ''); }
     else { const c = myCharacters.find(x => x.id == id); if (c) { c.chatSummary = ''; c.memorySummary = ''; } }
     try { if (typeof memoryEntries === 'object' && memoryEntries) memoryEntries[id] = []; } catch (e) {}
     try { (globalChats[id] || []).forEach(m => { if (m && m.embVec) delete m.embVec; }); } catch (e) {}
@@ -607,7 +613,7 @@ async function renderMemoryHubVectorMemory(sessionId, isGroup) {
     }
     const kindLabel = { diary: '📔 日记', letter: '✉️ 信件', novel: '📖 小说', forum: '💬 论坛', anon: '🕶️ 匿名论坛' };
     let html = embedded.slice().reverse().map(x => {
-        const senderName = x.m.sender === 'me' ? (currentUser?.name || '我') : (x.m.sender === 'system' ? '系统' : (myCharacters.find(c => c.id == x.m.sender)?.name || x.m.sender));
+        const senderName = x.m.sender === 'me' ? (currentUser?.name || '我') : (x.m.sender === 'system' ? '系统' : (x.m.npcName || myCharacters.find(c => c.id == x.m.sender)?.name || x.m.sender));
         const timeStr = x.m.timestamp ? new Date(x.m.timestamp).toLocaleString('zh-CN') : '';
         const preview = (x.m.text || '').length > 150 ? x.m.text.slice(0, 150) + '……' : (x.m.text || '');
         return `<div style="background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
@@ -700,9 +706,45 @@ function renderMemoryHubMvuSnapshot(sessionId) {
 }
 
 
+// 只合并正在处理的同一批消息。请求结束就释放，失败后可以重试。
+const gyPendingSummaries = {chat:new WeakMap(), group:new WeakMap(), post:new WeakMap()};
+function setGroupSummary(group, text) {
+    if (group.summary === text) return;
+    gyCancelSummaries(group);
+    group.summary = text;
+    delete group.latestTopicSince;
+    delete group.topicRanges;
+}
+function gyCancelSummaries(owner, kind) {
+    if (kind) gyPendingSummaries[kind].delete(owner);
+    else for (const pending of Object.values(gyPendingSummaries)) pending.delete(owner);
+}
+function gySummaryLock(owner, kind, rows) {
+    let active = gyPendingSummaries[kind].get(owner);
+    if (!active) gyPendingSummaries[kind].set(owner, active = new Set());
+    const signature = () => JSON.stringify([kind, rows.map(m => [m.id, m.timestamp, m.sender, m.text])]);
+    const key = signature();
+    if (active.has(key)) return null;
+    active.add(key);
+    // 允许新消息追加，但来源被删除、改写、替换，或用户手动清空时丢弃旧结果。
+    function current() {
+        if (gyPendingSummaries[kind].get(owner) !== active || signature() !== key) return false;
+        if (!(kind === 'group' ? groupChats : myCharacters).includes(owner)) return false;
+        if (typeof isAutoOn === 'function' && !isAutoOn(kind === 'post' ? 'postMemory' : 'chatSummary')) return false;
+        const source = kind === 'post' ? globalPosts : globalChats[owner.id];
+        if (!source) return false;
+        const missing = new Set(rows);
+        for (let i=0; i<source.length && missing.size; i++) {
+            missing.delete(source[kind === 'post' ? i : source.length-1-i]);
+        }
+        return !missing.size;
+    }
+    return {current, release: () => active.delete(key)};
+}
+
 async function checkAndAutoSummarizeChat(sessionId) {
     if (typeof isAutoOn === 'function' && !isAutoOn('chatSummary')) return;   // 🔌 设置里关掉了「聊天自动总结」
-    if (sessionId.toString().startsWith('g_')) { checkAndAutoSummarizeGroupChat(sessionId); return; }
+    if (sessionId.toString().startsWith('g_')) return checkAndAutoSummarizeGroupChat(sessionId);
     let session = globalChats[sessionId]; if (!session || session.length === 0) return;
     
     let validMsgs = session.filter(m => m.sender !== 'system');
@@ -717,9 +759,11 @@ async function checkAndAutoSummarizeChat(sessionId) {
     let prompt = buildStructuredMessages('你是一个擅长提炼对话要点的助手，输出总结，不要任何多余说明。' + (curiosity?.prompt || ''),
         [], `请简要总结以下用户与"${char.name}"的最近${interval}条对话内容，提取出关键信息、当前话题和双方的情感状态（100字以内）。说好了但还没做的事，写成"约好了……（还没发生）"，不要写成已经做过。\n\n对话记录：\n${recent20}`);
 
+    const batch = gySummaryLock(char, "chat", validMsgs.slice(-interval));
+    if (!batch) return;
     try {
         let data = await callChatCompletionAPI(api, prompt);
-        if(data.error) return; 
+        if (data.error || !batch.current()) return;
         let newSummary = data.choices?.[0]?.message?.content?.trim() || ""; if(!newSummary) return;
         
         if (curiosity) {
@@ -735,41 +779,55 @@ async function checkAndAutoSummarizeChat(sessionId) {
         char.chatSummary = summaryArr.join('\n');
         saveAllData();
     } catch(e) { console.error("聊天总结失败", e); }
+    finally { batch.release(); }
 }
 
 // 群聊版的"聊天总结"：配置方式和角色个人聊天总结一样（数组化+时间戳，不设条数上限），
 // 区别只是触发频率改成每50条消息一次（群聊人多话多，20条太频繁），总结存在群聊对象自己的 summary 字段上，
 // 不属于任何单个角色，这样群里每个成员发推文时都能读到同一份"群聊话题"。
-async function checkAndAutoSummarizeGroupChat(sessionId) {
+async function checkAndAutoSummarizeGroupChat(sessionId, added=1) {
     if (typeof isAutoOn === 'function' && !isAutoOn('chatSummary')) return;   // 🔌 跟单聊共用「聊天自动总结」这一个开关
     let group = groupChats.find(g => g.id === sessionId); if (!group) return;
     let session = globalChats[sessionId]; if (!session || session.length === 0) return;
 
     let validMsgs = session.filter(m => m.sender !== 'system');
-    const gInterval = groupSummaryInterval || 50;
-    if (validMsgs.length === 0 || validMsgs.length % gInterval !== 0) return;
+    // 自然模式一轮可能跨过总结门槛。只处理完整的区间，尾部留给下一次。
+    const interval = Math.max(1,Math.floor(Number(groupSummaryInterval)||50));
+    const end = validMsgs.length - validMsgs.length % interval;
+    if (!end || end<=validMsgs.length-added) return;
+    const start = Math.max(0,Math.floor((validMsgs.length-added)/interval)*interval);
+    const rows = validMsgs.slice(start,end);
+    if (rows.at(-1).groupSummaryEnd) return;
 
     const api = getApiConfig(true); if (!api.key) return;
 
-    let recent50 = validMsgs.slice(-gInterval).map(m => {
+    let recentGroup = rows.map(m => {
         if (m.sender === 'me') return `${currentUser.name}: ${m.text}`;
-        let c = myCharacters.find(c => c.id == m.sender);
+        const c = gyGroup.sender(m,group);
         return (c ? c.name : m.sender) + ': ' + m.text;
     }).join('\n');
     let prompt = buildStructuredMessages('你是一个擅长提炼对话要点的助手，只输出总结本身，不要任何多余说明。',
-        [], `请简要总结以下群聊"${group.name}"最近${gInterval}条对话内容，提取出当前热门话题、群里的氛围、以及各人的主要观点或立场（150字以内）。\n\n对话记录：\n${recent50}`);
+        [], `请简要总结群聊"${group.name}"以下${rows.length}条对话内容，提取出当前热门话题、群里的氛围、以及各人的主要观点或立场。保留具体人名、书名和未完的约定，明确区分计划与已经发生的事。只写一段，150字以内。\n\n对话记录：\n${recentGroup}`);
 
+    const batch = gySummaryLock(group, "group", rows);
+    if (!batch) return;
     try {
         let data = await callChatCompletionAPI(api, prompt);
-        if (data.error) return;
+        if (data.error || !batch.current()) return;
         let newSummary = data.choices?.[0]?.message?.content?.trim() || ""; if (!newSummary) return;
 
-        // 数组化存储，加入时间戳。不设条数上限
-        let summaryArr = group.summary ? group.summary.split('\n').filter(line => line.trim()) : [];
-        summaryArr.push(`[${new Date().toLocaleString()}] ${newSummary}`);
-        group.summary = summaryArr.join('\n');
+        const summaryArr = (group.summary||'').split('\n').filter(line=>line.trim());
+        const since=Math.min(...rows.map(m=>Number(m.timestamp)||0));
+        const until=Math.max(...rows.map(m=>Number(m.timestamp)||0));
+        // 范围只记行号和时间，不另存一份原文。手动编辑时统一失效。
+        group.topicRanges=[...(group.topicRanges||[]),{index:summaryArr.length,since,until}].slice(-40);
+        summaryArr.push('['+new Date().toLocaleString()+'] '+newSummary.replace(/\s+/g,' '));
+        group.summary=summaryArr.join('\n');
+        group.latestTopicSince=since;
+        rows.at(-1).groupSummaryEnd=true;
         saveAllData();
     } catch (e) { console.error("群聊总结失败", e); }
+    finally { batch.release(); }
 }
 
 // 角色在群聊里参与的话题，拼进发帖/发言的prompt里，让角色"记得"群里最近在聊什么
@@ -780,9 +838,21 @@ function getCharGroupChatTopics(char) {
     return myGroups.map(g => {
         let entries = g.summary.split('\n').filter(l => l.trim());
         let lastEntry = entries[entries.length - 1] || '';
+        if (g.topicRanges?.at(-1)?.withdrawn) return '';
+        const since=gyGroup.sinceFor(g,char.id);
+        if (since && !(g.latestTopicSince>=since)) return '';
         let cleanEntry = lastEntry.replace(/^\[[^\]]*\]\s*/, ''); // 去掉时间戳前缀，prompt里不需要
         return `在群聊"${g.name}"里，最近大家在聊：${cleanEntry}`;
     }).join('\n');
+}
+
+// 本地发布和云端同步均在帖子进入 globalPosts 后调用，故事不计入推文记忆。
+function gyPostMemoryAdded(post) {
+    if (post.isStory) return;
+    const char = post.char;
+    char.postCount = (Number(char.postCount) || 0) + 1;
+    if (char.postCount % (postMemoryInterval || 20) === 0)
+        updateCharMemoryAsync(char).catch(e => console.warn('推文总结失败', e));
 }
 
 async function updateCharMemoryAsync(char) {
@@ -792,10 +862,12 @@ async function updateCharMemoryAsync(char) {
     const posts = getCharRecentPosts(char.id, interval); if (posts.length === 0) return;
     const prompt = `你是记忆管理AI。请用100字以内，总结推特用户"${char.name}"（人设：${char.persona}）最近${interval}条帖子的关注点、情绪和经历规律：\n${posts.map((p, i) => `${i+1}. ${p.text}`).join('\n')}`;
 
+    const batch = gySummaryLock(char, "post", posts);
+    if (!batch) return;
     try {
         const data = await sendChatRequest(api, prompt, { max_tokens: 1200 });
         let newSum = data.choices?.[0]?.message?.content?.trim();
-        if(newSum) {
+        if(newSum && batch.current()) {
             // 数组化存储，加入时间戳。不设条数上限
             let memoryArr = char.memorySummary ? char.memorySummary.split('\n').filter(line => line.trim()) : [];
             memoryArr.push(`[${new Date().toLocaleString()}] ${newSum}`);
@@ -803,6 +875,7 @@ async function updateCharMemoryAsync(char) {
             saveAllData();
         }
     } catch(e) { console.error("推文总结失败", e); }
+    finally { batch.release(); }
 }
 
 // 频率字段（{interval, unit, count}）→ 加了随机抖动的实际毫秒间隔。interval<=0 或没配置时表示"不启用这项自动行为"。
@@ -900,31 +973,68 @@ const ALIVE_BUSY_RE = /手术|开会|会议|上课|讲课|上班|工作|加班|�
 const ALIVE_SLEEP_RE = /睡|眠|午休|打盹|躺下|休息中|歇着/;
 
 // 今天的日程解析成 [{min, text}]（min = 从 00:00 起的分钟数），跟行程插件里那套是同一个思路
+// 日程、主动行动和生活意外共用同一时间段。未标日期的旧存档仍可使用。
 function aliveScheduleLines(char) {
-    const t = (char && char.schedule && char.schedule.text) || '';
-    if (!t) return [];
-    const out = [];
-    t.split('\n').forEach(line => {
-        const m = line.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
-        if (!m) return;
-        const h = parseInt(m[1]), mi = parseInt(m[2]);
-        if (isNaN(h) || isNaN(mi) || h > 23 || mi > 59) return;
-        out.push({ min: h * 60 + mi, text: line.replace(/^[^\d]*\d{1,2}\s*[:：]\s*\d{2}\s*/, '').trim() || line.trim() });
-    });
-    return out.sort((a, b) => a.min - b.min);
+    const schedule=char?.schedule;
+    if(!schedule?.text)return [];
+    const now=new Date(), yesterday=new Date(now);
+    yesterday.setDate(now.getDate()-1);
+    const day=schedule.generatedAt?new Date(schedule.generatedAt).toDateString():now.toDateString();
+    const previous=day===yesterday.toDateString();
+    if(!previous && day!==now.toDateString())return [];
+    const slots=new Map();
+    for(const raw of String(schedule.text).split('\n')){
+        const m=raw.match(/(?:^|[^\d])([01]?\d|2[0-3])\s*[:：]\s*([0-5]\d)(?:\s*(?:[-—–~～至到]+)\s*([01]?\d|2[0-4])\s*[:：]\s*([0-5]\d))?/);
+        if(!m)continue;
+        let min=Number(m[1])*60+Number(m[2]);
+        let endMin=m[3]?Number(m[3])*60+Number(m[4]):null;
+        if(endMin!==null){
+            if(endMin>1440||endMin===min)continue;
+            if(endMin<min)endMin+=1440;
+        }
+        if(previous){
+            if(!(endMin>1440))continue;
+            min-=1440;endMin-=1440;
+        }
+        const text=raw.slice(m.index+m[0].length).replace(/^[\s:：|｜\]】]+/,'').trim();
+        if(text)slots.set(min,{min,text,endMin});
+    }
+    return [...slots.values()].sort((a,b)=>a.min-b.min);
 }
-// 此刻处在日程的哪一行，以及这一行大概什么时候结束
-function aliveNowLine(char) {
-    const lines = aliveScheduleLines(char);
-    if (!lines.length) return null;
-    const now = new Date();
-    const cur = now.getHours() * 60 + now.getMinutes();
-    let idx = -1;
-    for (let i = 0; i < lines.length; i++) if (lines[i].min <= cur) idx = i;
-    if (idx < 0) return null;
-    const endMin = lines[idx + 1] ? lines[idx + 1].min : 24 * 60;
-    const end = new Date(now); end.setHours(0, 0, 0, 0);
-    return { text: lines[idx].text, end: end.getTime() + endMin * 60000 };
+function aliveNowLine(char,now=new Date()) {
+    const cur=now.getHours()*60+now.getMinutes();
+    const lines=aliveScheduleLines(char);
+    const i=lines.findLastIndex(x=>x.min<=cur);
+    if(i<0)return null;
+    const line=lines[i], endMin=Math.min(line.endMin??1440,lines[i+1]?.min??Infinity);
+    if(cur>=endMin)return null;
+    const at=m=>new Date(now.getFullYear(),now.getMonth(),now.getDate(),0,m).getTime();
+    return {text:line.text,start:at(line.min),end:at(endMin)};
+}
+function aliveSlotKind(text) {
+    if(!text)return '';
+    // 取消和结束不是仍在忙。保留后半句的新安排，例如“取消会议，改去上课”。
+    const t=text.replace(/(?:取消|不用|不去|无需|不再|结束了?)(?:今天的|原定的?)?[^，,；;。]*?(?:上班|工作|会议|开会|上课|加班|值班|出差|考试|午休|睡觉)|(?:会议|工作|上课|考试|值班|加班)(?:已)?(?:结束|取消|完成)|不上班|不加班|睡醒|不睡|睡不着|睡前/g,'');
+    if(/午休|午睡|补觉|睡觉|熟睡|入睡|睡了|打盹|就寝/.test(t))return 'sleep';
+    if(ALIVE_BUSY_RE.test(t))return 'busy';
+    return ALIVE_SLEEP_RE.test(t)?'sleep':'';
+}
+function aliveFreshState(char,line) {
+    const at=char?.lifeState?.updatedAt;
+    if(!at || Date.now()-at>=3*3600000 || at<Math.max(line?.start||0,char.schedule?.edited||0))return false;
+    if(!line && new Date(at).toDateString()===new Date().toDateString()){
+        const previous=aliveNowLine(char,new Date(at));
+        if(previous && previous.end<=Date.now())return false;
+    }
+    return true;
+}
+function aliveActivity(char) {
+    const line=aliveNowLine(char);
+    return line?.text || (aliveFreshState(char,line)?char.lifeState.activity:'') || '';
+}
+function aliveActivityKey(char) {
+    const line=aliveNowLine(char);
+    return line?JSON.stringify([line.start,line.end,line.text]):'';
 }
 function aliveInSleepWindow(now) {
     const h = now.getHours();
@@ -948,12 +1058,12 @@ function aliveStateOf(char) {
     const now = new Date();
     const ls = char.lifeState || {};
     // 状态气泡超过 3 小时没更新就不作数了，免得拿半天前的"在手术"把人锁到晚上
-    const fresh = ls.updatedAt && (Date.now() - ls.updatedAt < 3 * 3600000);
+    const line = aliveNowLine(char);
+    const fresh = aliveFreshState(char,line);
     const label = fresh ? (ls.statusTypeLabel || '') : '';
     const act = fresh ? (ls.activity || '') : '';
-    const line = aliveNowLine(char);
     const lineTxt = line ? line.text : '';
-    const lineBusy = lineTxt && ALIVE_BUSY_RE.test(lineTxt) && !ALIVE_SLEEP_RE.test(lineTxt);
+    const lineBusy = aliveSlotKind(lineTxt)==='busy';
 
     // 1）睡着了。日程明写着这会儿在忙（比如夜班）就不算睡——日程比时钟可信。
     // 🐛 修复"大白天角色还停在夜里睡觉"：以前只要状态里带个"睡"字，不管现在几点，一律按
@@ -962,19 +1072,19 @@ function aliveStateOf(char) {
     //    现在分三种：作息时段内 → 睡到起床；日程这一格写着睡 → 睡到这一格结束；
     //    白天、只是状态里写着睡 → 当成打个盹，从状态更新那一刻算一个半小时，过了就当醒了。
     const inWin = aliveInSleepWindow(now);
-    const actSleep = label === '睡觉' || ALIVE_SLEEP_RE.test(act);
-    const lineSleep = ALIVE_SLEEP_RE.test(lineTxt);
+    const actSleep = label === '睡觉' || aliveSlotKind(act)==='sleep';
+    const lineSleep = aliveSlotKind(lineTxt)==='sleep';
     if (!lineBusy && (inWin || actSleep || lineSleep)) {
-        if (inWin) return { kind: 'sleep', why: act || lineTxt || '在睡觉', until: aliveWakeTime(now) };
         if (lineSleep && line) return { kind: 'sleep', why: lineTxt, until: line.end };
+        if (inWin) return { kind: 'sleep', why: act || lineTxt || '在睡觉', until: aliveWakeTime(now) };
         const napEnd = (ls.updatedAt || Date.now()) + 90 * 60000;
         if (napEnd > Date.now()) return { kind: 'sleep', why: act || '在打盹', until: napEnd };
         // 状态早过时了——人早醒了，往下按"有没有在忙"接着判断
     }
     // 2）在忙
-    if (label === '忙' || ALIVE_BUSY_RE.test(act) || lineBusy) {
+    if (label === '忙' || aliveSlotKind(act)==='busy' || lineBusy) {
         const until = line ? line.end : Date.now() + Math.round(20 + Math.random() * 70) * 60000;
-        return { kind: 'busy', why: act || lineTxt || '在忙', until };
+        return { kind: 'busy', why: (lineBusy ? lineTxt : act) || '在忙', until };
     }
     return null;
 }
@@ -1031,7 +1141,8 @@ function aliveGate(sessionId, triggerText) {
         const cap = __taHold ? Date.now() + gyTaGapMs(char, 'aliveHold', Infinity) : (__mh > 0 ? Date.now() + __mh * 3600000 : Infinity);
         aliveHeld[sessionId] = {
             charId: char.id, texts: [triggerText], since: Date.now(),
-            until: Math.min(cap, st.until + pad), kind: st.kind, why: st.why
+            until: Math.min(cap, st.until + pad), kind: st.kind, why: st.why,
+            slot:aliveActivityKey(char),slotEnd:aliveNowLine(char)?.end
         };
         // 💤 角色资料页里那句「忙碌自动回复」——这个字段一直存着，但**从来没有任何代码读过它**
         //    （数据体检时用运行时探针测出来的）。挂起消息正是它本来该干的事：像微信自动回复
@@ -1176,6 +1287,16 @@ function aliveTick() {
         Object.keys(aliveHeld).forEach(sid => {
             const q = aliveHeld[sid];
             if (!q || !q.texts || !q.texts.length) { delete aliveHeld[sid]; return; }
+            // 临时改期或取消后，旧日程不能让消息继续卡住。正常结束仍保留配置的延迟。
+            if(q.slot && now<q.slotEnd && now<q.until){
+                const c=myCharacters.find(x=>String(x.id)===String(q.charId));
+                if(c && aliveActivityKey(c)!==q.slot){
+                    const state=aliveStateOf(c);
+                    q.until=Math.min(q.until,state?.until||now);
+                    if(state){q.why=state.why;q.kind=state.kind;}
+                    q.slot=aliveActivityKey(c);q.slotEnd=aliveNowLine(c)?.end;
+                }
+            }
             if (q.until > now) return;
             const texts = q.texts.slice();
             const mins = Math.round((now - q.since) / 60000);
@@ -1242,7 +1363,9 @@ function aliveCaptureMood(char, parsed) {
         // 跟还没散掉的旧情绪加权混合，避免一轮一个极端来回甩
         const old = aliveMoodValue(char);
         const nv = Math.max(-5, Math.min(5, v * 0.7 + old * 0.3));
-        char.mood = { v: nv, why: why || ((char.mood && char.mood.why) || ''), at: Date.now() };
+        const previousWhy=nv*old>0 ? char.mood?.why : '';
+        char.mood = { v: nv, why: why || previousWhy || '', at: Date.now() };
+        if(window.gyRelRated?.(char,parsed))char.mood.relRated=true;
     } catch (e) { /* 情绪没抓到不影响这一轮回复 */ }
 }
 // 别的模块（比如 js/36「你很久没回」）用文字描述的情绪，落进同一套情绪惯性里。
@@ -1427,7 +1550,7 @@ function aliveFadedSummaryBlock(char) {
         const depth = Math.max(0, Math.round(gyNum(aliveSettings.fadeDepth, 8)));
         let list = aliveSummaryLines(char.chatSummary);
         if (!list.length) return null;
-        list = list.slice(-depth);
+        list = gyDistinctMemory(list,it=>it.raw,depth||Infinity);
         const now = Date.now();
         const body = list.map(it => aliveFadeOne(it, now)).join('\n');
         const anyFaded = /（大概记得）|（只剩个印象）/.test(body);
@@ -1545,8 +1668,8 @@ function getDiaryAwarenessPrompt(char, maxN = 3, perChars = 70) {
         if (!char || !char.diaryData || aliveSettings.knowDiary === false) return '';
         const ds = (char.diaryData.diaries || []).filter(d => d && d.content);
         if (!ds.length) return '';
-        const sorted = ds.slice().sort((a, b) => (a.timestamp || a.date || 0) - (b.timestamp || b.date || 0)).slice(-maxN);
-        const lines = sorted.map(d => {
+        const sorted = ds.slice().sort((a, b) => (a.timestamp || a.date || 0) - (b.timestamp || b.date || 0));
+        const lines = gyDistinctMemory(sorted,gyWrittenKey,maxN).map(d => {
             const when = (typeof timeAgo === 'function' && (d.timestamp || d.date)) ? timeAgo(d.timestamp || d.date) : '之前';
             const body = String(d.content).replace(/\s+/g, ' ').trim();
             return `· ${when}：${body.slice(0, perChars)}${body.length > perChars ? '…' : ''}`;
@@ -1581,13 +1704,16 @@ const GY_BOX_CTX = [
     ['__gyLifeCtxFor',   '生活里的意外'],
     ['__gyPeekCtxFor',   '偷翻过的日记']
 ];
-function getBoxPrompt(char) {
+function getBoxPrompt(char,chatMemory='') {
     if (!char) return '';
     let out = '';
+    const called=new Set();
     GY_BOX_CTX.forEach(([fn, name]) => {
+        if(called.has(fn))return;
+        called.add(fn);
         try {
             if (typeof window[fn] !== 'function') return;
-            const t = window[fn](char.id);
+            const t = fn==='__gyxCtxFor'?window[fn](char.id,chatMemory):window[fn](char.id);
             if (typeof t === 'string' && t.trim()) out += '\n' + t;
         } catch (e) { console.warn('[小功能] ' + name + ' 注入出错，已跳过：', e); }
     });

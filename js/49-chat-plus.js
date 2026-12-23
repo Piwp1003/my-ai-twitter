@@ -60,9 +60,7 @@
             const sid = currentChatSessionId;
             const g = (typeof groupChats !== 'undefined' ? groupChats : []).find(x => String(x.id) === String(sid));
             if (!g) return null;
-            return (g.members || []).map(id =>
-                (typeof myCharacters !== 'undefined' ? myCharacters : []).find(c => String(c.id) === String(id)))
-                .filter(Boolean);
+            return gyGroup.members(g).map(c=>({name:c.tag}));
         } catch (e) { return null; }
     }
     function atClose() { const p = document.getElementById(AT_ID); if (p) p.remove(); atOn = false; }
@@ -111,20 +109,20 @@
     function groupsOf(char) {
         try {
             return (typeof groupChats !== 'undefined' ? groupChats : [])
-                .filter(g => (g.members || []).some(id => String(id) === String(char.id)));
+                .filter(g => !window.gyGroup?.managesIdle(g) && (g.members || []).some(id => String(id) === String(char.id)));
         } catch (e) { return []; }
     }
     async function groupTalk(char) {
-        const gs = groupsOf(char);
+        const gs = groupsOf(char).filter(g=>gyGroup.eligible(g,char));
         if (!gs.length) return '（TA 不在任何群里）';
         const api = (typeof getApiConfig === 'function') ? getApiConfig(true) : null;
         if (!api || !api.key || typeof callChatCompletionAPI !== 'function') return '';
         // 让 TA 自己挑一个群、自己想说什么
         const menu = gs.map((g, i) => {
-            const last = ((typeof globalChats !== 'undefined' && globalChats[g.id]) || []).slice(-4)
+            const last = ((typeof globalChats !== 'undefined' && globalChats[g.id]) || []).slice(-4).filter(m=>gyGroup.canSee(g,char.id,m))
                 .map(m => {
                     const who = m.sender === 'me' ? (currentUser && currentUser.name) || '用户'
-                        : ((myCharacters || []).find(c => String(c.id) === String(m.sender)) || {}).name || '';
+                        : gyGroup.sender(m,g)?.name || '';
                     return `　· ${who}：${String(m.text || '').slice(0, 30)}`;
                 }).join('\n');
             return `${i + 1}. 【${g.name}】（${(g.members || []).length} 人）\n${last || '　（最近没人说话）'}`;
@@ -149,7 +147,7 @@ ${menu}
         if (!m) return '';
         const g = gs[Math.max(0, Math.min(gs.length - 1, parseInt(m[1]) - 1))];
         const say = m[2].replace(/^["'“”「」]+|["'“”「」]+$/g, '').slice(0, 200);
-        if (!g || !say) return '';
+        if (!g || !say || !groupChats.includes(g) || gyGroup.managesIdle(g) || !gyGroup.eligible(g,char)) return '';
         try {
             if (typeof globalChats === 'undefined') return '';
             const arr = globalChats[g.id] = globalChats[g.id] || [];

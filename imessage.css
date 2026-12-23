@@ -42,6 +42,12 @@ html body #gys_imsg .im-mc{max-width:77%;min-width:0}
 html body #gys_imsg .im-b{font-size:15px;line-height:1.5;padding:8px 13px;border-radius:18px;border:0!important;box-shadow:none;max-width:100%;overflow-wrap:anywhere}
 html body #gys_imsg .im-b.ta{background:var(--im-gray);color:var(--im-ink)}
 html body #gys_imsg .im-b.me{background:linear-gradient(#1385ff,#007aff);color:white}
+/* 连发只给最后一条加尾巴，颜色跟随气泡。 */
+html body #gys_imsg .im-m.tail .im-b[data-mid]::before{
+ content:"";position:absolute;pointer-events:none;bottom:0;left:-6px;width:17px;height:16px;
+ background:inherit;clip-path:path("M6 0 C6 8 6 12 0 16 Q10 16 16 10 L12 5 Z")
+}
+html body #gys_imsg .im-m.tail.me .im-b[data-mid]::before{left:auto;right:-6px;transform:scaleX(-1)}
 html body #gys_imsg .im-b.ink:not(.open){color:transparent}
 html body #gys_imsg .im-b.sched{background:transparent;border:1px dashed var(--im-blue)!important;color:var(--im-blue)}
 html body #gys_imsg .im-reacted{margin-top:22px}
@@ -172,6 +178,7 @@ body.dark-theme .im-native-dialog{background:#27272a;color:#fff;border-color:#48
  html body #gys_imsg .im-th>.gys-av,html body #gys_imsg .im-th>.im-gav{width:36px!important;height:36px!important;font-size:16px!important}
  html body #gys_imsg .im-th>span>b{font-size:11px;font-weight:500}
  html body #gys_imsg .im-th>span>small,html body #gys_imsg .im-info-button{display:none}
+ html body #gys_imsg .im-th>span>small.im-phone{display:block;font-size:12px;line-height:15px;letter-spacing:.25px;white-space:nowrap}
  html body #gys_imsg.im-chat-view>.gys-hd>.gys-hr{position:absolute;right:17px;top:30px}
  html body #gys_imsg .im-m{margin-bottom:8px}
  html body #gys_imsg .im-mc{max-width:80%}

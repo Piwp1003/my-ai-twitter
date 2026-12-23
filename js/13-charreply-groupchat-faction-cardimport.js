@@ -314,7 +314,7 @@ window.openChatOptions = function(id, event) {
             inviteBtn.className = 'btn-primary';
             inviteBtn.style.marginTop = '10px';
             inviteBtn.style.width = '100%';
-            inviteBtn.innerHTML = '➕ 邀请新角色进群';
+            inviteBtn.innerHTML = '➕ 邀请成员进群';
             inviteBtn.onclick = window.openInviteGroupModal;
             
             const cancelBtn = box.querySelector('.btn-cancel');
@@ -352,15 +352,17 @@ window.openChatOptions = function(id, event) {
 function renderGroupMuteCheckboxes(g) {
     const box = document.getElementById('groupMuteCheckboxes');
     if (!box) return;
-    if (!g || !g.members || g.members.length === 0) { box.innerHTML = ''; return; }
-    const muted = new Set(g.mutedMembers || []);
-    box.innerHTML = g.members.map(id => {
-        const c = myCharacters.find(ch => ch.id == id);
-        if (!c) return '';
-        return `<label style="display:flex; align-items:center; gap:4px; font-size:12px; background:white; padding:4px 8px; border-radius:9999px; border:1px solid #eff3f4; cursor:pointer;">
-            <input type="checkbox" ${muted.has(id) ? 'checked' : ''} onchange="toggleGroupMuteMember('${g.id}', ${JSON.stringify(id)}, this.checked)"> ${escapeHtml(c.name)}
-        </label>`;
-    }).join('');
+    gyGroup.settings(g);
+    box.replaceChildren();
+    if (!g) return;
+    for (const c of gyGroup.members(g)) {
+        const label=document.createElement('label'), cb=document.createElement('input');
+        label.style.cssText='display:flex;align-items:center;gap:4px;font-size:12px;padding:4px 8px;border-radius:16px;border:1px solid #8899aa55;cursor:pointer';
+        cb.type='checkbox';
+        cb.checked=(g.mutedMembers || []).some(id=>String(id)===String(c.id));
+        cb.onchange=()=>toggleGroupMuteMember(g.id,c.id,cb.checked);
+        label.append(cb,c.tag+(c.npc?' · NPC':'')); box.append(label);
+    }
 }
 
 function toggleGroupMuteMember(groupId, charId, checked) {
@@ -370,7 +372,7 @@ function toggleGroupMuteMember(groupId, charId, checked) {
     if (checked) {
         if (!g.mutedMembers.includes(charId)) g.mutedMembers.push(charId);
     } else {
-        g.mutedMembers = g.mutedMembers.filter(id => id !== charId);
+        g.mutedMembers = g.mutedMembers.filter(id => String(id) !== String(charId));
     }
     saveAllData();
 }
@@ -387,7 +389,7 @@ window.openGroupSummaryModal = function() {
 window.saveGroupSummary = function() {
     const group = groupChats.find(g => g.id === currentSummaryCharId);
     if (!group) return;
-    group.summary = document.getElementById('groupSummaryEditArea').value.trim();
+    setGroupSummary(group, document.getElementById('groupSummaryEditArea').value.trim());
     saveAllData();
     alert('群聊话题总结已保存！');
     closeModal('groupSummaryModal');
@@ -415,59 +417,20 @@ window.openInviteGroupModal = function() {
     const group = groupChats.find(g => g.id === currentSummaryCharId);
     if (!group) return;
     
-    // 找出还不在群里的角色
-    const availableChars = myCharacters.filter(c => !group.members.includes(c.id));
-    if (availableChars.length === 0) {
-        return alert("你创建的所有角色都已经在这个群里了！");
-    }
-    
-    const select = document.getElementById('inviteGroupCharSelect');
-    if (select) {
-        select.innerHTML = availableChars.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-    }
+    gyGroup.invite(group);
     openModal('inviteGroupModal');
 };
 
-// 3. 确认邀请并触发 AI 连环反应
 window.confirmInviteToGroup = async function() {
-    const select = document.getElementById('inviteGroupCharSelect');
-    const charId = select ? parseInt(select.value) : null;
-    // 静默 return 是"点了没反应"的头号来源，一律改成把原因说出来
-    if (!charId) {
-        const msg = select ? '还没选要请谁进来。' : '邀请框没打开好，关掉重新点一次试试。';
-        if (typeof appAlert === 'function') appAlert(msg); else alert(msg);
-        return;
-    }
-    
-    const group = groupChats.find(g => g.id === currentSummaryCharId);
-    const newChar = myCharacters.find(c => c.id === charId);
-    if (!group || !newChar) {
-        const msg = !group ? '没找到这个群聊，关掉重新进一次。' : '没找到这个角色（可能刚被删了）。';
-        if (typeof appAlert === 'function') appAlert(msg); else alert(msg);
-        return;
-    }
-    
-    // ⚠️ 这里以前是裸的 btn.innerText，元素不在就直接 TypeError 把整个邀请流程炸掉，
-    // 而用户看到的只是"点了没反应"。
-    const btn = document.getElementById('btnConfirmInvite');
-    if (btn) { btn.innerText = "成员拉取中..."; btn.disabled = true; }
-    
-    // 将角色加入群数据
-    group.members.push(charId);
-    saveAllData();
-    
+    const group=groupChats.find(g=>g.id===currentSummaryCharId);
+    const c=gyGroup.person(document.getElementById('inviteGroupCharSelect').value);
+    if (!group || !gyGroup.add(group,c,c?.npc && document.getElementById('gyGuest').checked))
+        return alert('无法邀请，请检查成员是否已在群内或已停用。');
     closeModal('inviteGroupModal');
-    if (btn) { btn.innerText = "立即邀请"; btn.disabled = false; }
-    
-    // 写入系统消息
-    if (!globalChats[group.id]) globalChats[group.id] = [];
-    globalChats[group.id].push({ sender: 'system', text: `"${newChar.name}" 被邀请加入了群聊`, timestamp: Date.now() });
-    
-    renderChatCharList();
-    if (currentChatSessionId === group.id) renderChatMessages();
-    
-    // 触发连环 AI 反应机制
-    await triggerGroupWelcomeSequence(group.id, newChar.id);
+    if (c.npc || group.speakOrder==='natural') {
+        const api=getApiMain();
+        if (api.key) await gyGroup.run(group,'@'+c.name,api,gyGroup.begin(group),{welcome:c});
+    } else await triggerGroupWelcomeSequence(group.id,c.id);
 };
 
 // 4. 核心引擎：老成员表态 -> 新成员回应
@@ -481,7 +444,7 @@ window.triggerGroupWelcomeSequence = async function(groupId, newCharId) {
 
     // 抓取目前在群里的老成员（排除本人和刚进来的新人）
     let existingMembers = group.members
-        .filter(id => id !== newCharId && id !== 'me')
+        .filter(id => id !== newCharId && id !== 'me' && !group.mutedMembers?.some(m=>String(m)===String(id)))
         .map(id => myCharacters.find(c => c.id == id))
         .filter(Boolean);
 

@@ -123,14 +123,15 @@ function addTheaterLog(entry) {
     if ((tries || 0) < 12) setTimeout(() => regTheaterSrc((tries || 0) + 1), 500);
 })(0);
 
-async function runTheaterScene(manual, forChar) {
+const theaterParticipants=new WeakSet();
+async function runTheaterScene(manual, forChar, pairAllowed) {
     // 🎬 报一下场景：自主模式调过来的时候外面已经定了场景，这里不抢（Soft）。
     //    所以"自动跑"和"你手动点这一次"能在注入页里分开设。
     if (typeof window.gyInjectInSceneSoft === 'function')
-        return window.gyInjectInSceneSoft('theater', () => runTheaterSceneInner(manual, forChar));
-    return runTheaterSceneInner(manual, forChar);
+        return window.gyInjectInSceneSoft('theater', () => runTheaterSceneInner(manual, forChar,pairAllowed));
+    return runTheaterSceneInner(manual, forChar,pairAllowed);
 }
-async function runTheaterSceneInner(manual, forChar) {
+async function runTheaterSceneInner(manual, forChar,pairAllowed) {
     if (!manual && typeof isAutoOn === 'function' && !isAutoOn('charTheater')) return { blocked: 'switch' };
     if (!isGlobalCharInteractionEnabled()) return { blocked: 'interaction' };
     if (!manual) {
@@ -142,10 +143,14 @@ async function runTheaterSceneInner(manual, forChar) {
     // 寻找存在人物关系的角色对
     // ⚠️ 关系数据在全局 charRelationships 数组里（fromId/toId/label）
     let relatedPairs = [];
+    const automatic=!manual || !!forChar || !!pairAllowed;
+    const available=c=>!automatic || !window.gyContinuity?.reason(c,'theater');
     for (let rel of charRelationships) {
         let charA = myCharacters.find(c => c.id == rel.fromId);
         let charB = myCharacters.find(c => c.id == rel.toId);
         if (charA && charB && charA.id !== charB.id) {
+            if(theaterParticipants.has(charA)||theaterParticipants.has(charB) ||
+                !available(charA)||!available(charB)||(pairAllowed&&!pairAllowed(charA,charB)))continue;
             // 关系是有方向的（A 暗恋 B ≠ B 暗恋 A）：两个方向都写上，对调 A/B 也不会把意思弄反
             const back = charRelationships.find(r2 => r2 !== rel && r2.fromId == rel.toId && r2.toId == rel.fromId);
             const relation = `${charA.name}→${charB.name}：${rel.label || '认识'}` + (back ? `；${charB.name}→${charA.name}：${back.label || '认识'}` : '');
@@ -163,6 +168,8 @@ async function runTheaterSceneInner(manual, forChar) {
 
     const pair = relatedPairs[Math.floor(Math.random() * relatedPairs.length)];
     const charA = pair.charA, charB = pair.charB;
+    const participants=[charA,charB];
+    const snapshot=participants.map(c=>[window.aliveActivityKey?.(c),c.lifeState]);
 
     // 最近他俩已经演过什么，别老演同一出
     const recent = (typeof globalTheaterLogs !== 'undefined' ? globalTheaterLogs : [])
@@ -184,8 +191,8 @@ async function runTheaterSceneInner(manual, forChar) {
                 window.gyDressRecent(c.id, 2).forEach(x => bits.push(`- ${c.name}：${x.text.replace(/^你/, '')}`));
             if (thSrc('phone') && typeof window.gyPhoneSeen === 'function')
                 (window.gyPhoneSeen(c.id) || []).slice(0, 2).forEach(x => bits.push(`- ${c.name} 的手机被用户翻过：${x.gist || x.name}`));
-            if (thSrc('sched') && c.schedule && c.schedule.text)
-                bits.push(`- ${c.name} 今天：${String(c.schedule.text).replace(/\s+/g, ' ').slice(0, 40)}`);
+            const activity=thSrc('sched') && window.gyTimeSenseOn?.()!==false && window.aliveActivity?.(c);
+            if(activity)bits.push(`- ${c.name} 当前安排：${activity.slice(0,80)}`);
             if (thSrc('wallet') && window.gyWallet && typeof window.gyWallet.log === 'function')
                 (window.gyWallet.log(c.id) || []).slice(0, 1).forEach(x => bits.push(`- ${c.name} 最近一笔账：${x.why}`));
         });
@@ -204,9 +211,13 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
 严格输出 JSON，不要有任何多余字符：
 {"scene": "这件事的经过，120字以内，有画面感，可以带一两句对话", "charA_status": "20字以内，${charA.name}此刻的状态", "charB_status": "20字以内，${charB.name}此刻的状态", "event_summary": "15字以内，一句话概括"}`;
 
+    participants.forEach(c=>theaterParticipants.add(c));
     try {
         // 2500 而不是 900：同上，推理模型的思考被中转塞进正文时会把额度吃光
         let data = await sendChatRequest(api, prompt, { max_tokens: 2500 });
+        if(participants.some((c,i)=>!myCharacters.includes(c)||!available(c)||
+            snapshot[i][0]!==window.aliveActivityKey?.(c)||snapshot[i][1]!==c.lifeState) ||
+            (pairAllowed&&!pairAllowed(charA,charB)))return null;
         if (data.error) return null;
         let text = data.choices?.[0]?.message?.content?.trim() || "";
         if (typeof extractAfterFinalMarker === 'function') text = extractAfterFinalMarker(text).trim();
@@ -244,6 +255,7 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
         if (view && view.style.display !== 'none' && typeof renderTheaterPage === 'function') renderTheaterPage();
         return entry;
     } catch (e) { console.log("后台自动互动生成跳过：", e); return null; }
+    finally {participants.forEach(c=>theaterParticipants.delete(c))}
 }
 
 setInterval(() => { runTheaterScene(false); }, 5 * 60000); // 5分钟 = 300,000毫秒
@@ -605,7 +617,8 @@ async function runAutonomyTurn(char, manual) {
         const menu = avail.map(a => `- ${a.key}：${a.label}（${a.hint}${(typeof window.gyTaActNote === 'function') ? window.gyTaActNote(char, a.key) : ''}）`).join('\n');
         const later = (char.autoQueue || []).filter(q => q && q.at > Date.now());
 
-        const ask = `现在的真实时间：${nowStr}。
+        const activity=window.gyTimeSenseOn?.()!==false && window.gyInjectOn?.('mem.schedule')!==false && window.aliveActivity?.(char);
+        const ask = `现在的真实时间：${nowStr}。${activity?'当前安排（仅供参考）：'+JSON.stringify(activity.slice(0,120))+'。忙时可以简短聊天，把需要离开的活动留到有空时。':''}
 
 停一下，想想你自己：这个点，你手头在忙什么，心里搁着什么事，有没有什么想说、想做、想找谁。
 ${window.gyCuriosity?.options(char).coordinate && window.gyCuriosity.options(char).enabled ? '如果有好几件事想联系对方，结合当下的心情、关系和紧迫程度只挑一件。可以先不联系，别跨软件重复问，明确约好的到点提醒仍照常。' : ''}

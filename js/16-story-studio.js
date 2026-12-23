@@ -271,7 +271,7 @@ function ssTurnCharId(session) {
 function buildSsSystemPrompt(session, recentContextText) {
     const charObjs = ssCharObjects(session);
     const charContext = charObjs.map(c => {
-        const extraMemory = c.memorySummary ? `\n[该角色近期的经历记忆]: ${c.memorySummary}` : '';
+        const extraMemory = c.memorySummary ? `\n[该角色近期的经历记忆]: ${gySummaryForPrompt(c.memorySummary)}` : '';
         return `角色【${c.name}】：${c.persona || '暂无设定'}${extraMemory}`;
     }).join('\n\n');
 

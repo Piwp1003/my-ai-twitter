@@ -71,40 +71,32 @@ const r = await page.evaluate(async () => {
   o.total = gyTokenStats.total;
   // Token 用量面板
   showTokenStats(); await sleep(100);
-  const m = document.getElementById('tokenStatsBody');
-  o.tabs = [...m.querySelectorAll('.gytk-tab')].map(b => b.innerText);
-  o.items = [...m.querySelectorAll('.gytk-it .gytk-hd b')].map(b => b.innerText.replace(/^[▸▾]\s*/, ''));
-  o.zero = (m.querySelector('details summary') || {}).innerText || '';
-  o.zeroTxt = (m.querySelector('.gytk-zero') || {}).textContent || ''; o.zeroHasPlugin = /插件 · /.test((m.querySelector('.gytk-zero') || {}).textContent || '');
-  gyTokToggle('m', '聊天'); await sleep(30);
-  o.sub = [...m.querySelectorAll('.gytk-sub div b')].map(b => b.innerText);
-  gyTokSee('m', '打电话'); await sleep(30);
-  o.logRows = m.querySelectorAll('.gytk-row').length;
-  o.logFirst = (m.querySelector('.gytk-row') || {}).innerText || '';
-  gyTokSet('m', 'f', ''); await sleep(30);
-  o.logAll = m.querySelectorAll('.gytk-row').length;
-  gyTokSet('m', 'tab', 'days'); await sleep(30);
-  o.days = m.querySelectorAll('.gytk-day').length;
-  // 实时：开着每次调用的时候来一次新的
-  gyTokSet('m', 'tab', 'log'); await sleep(30);
-  await f1(); await sleep(1800);
-  o.live = m.querySelectorAll('.gytk-row').length;
-  closeModal('tokenStatsModal');
-  // 🌐 此刻 → 花了多少
-  await gynowOpen(); await sleep(200); gynowTab('cost'); await sleep(100);
-  const nb = document.getElementById('gynowBody');
-  o.nowHas = !!nb.querySelector('[data-gytk="now"]');
-  o.nowTabs = [...nb.querySelectorAll('.gytk-tab')].map(b => b.innerText);
-  gyTokSet('now', 'tab', 'log'); await sleep(30);
-  o.nowRows = nb.querySelectorAll('.gytk-row').length;
-  o.nowAuto = /现在开着的自动功能/.test(nb.innerText) && /关着的/.test(nb.innerText);
-  gynowClose && gynowClose();
+  const m=document.getElementById('gyConfirmedPages');
+  const texts=q=>[...m.querySelectorAll(q)].map(x=>x.textContent.trim());
+  o.tabs=texts('.usage-tabs button');
+  o.items=texts('.usage-feature-name b');
+  o.zero=m.querySelector('.usage-idle summary').textContent;
+  o.zeroTxt=m.querySelector('.usage-idle p').textContent;o.zeroHasPlugin=o.zeroTxt.includes('插件 · ');
+  const chat=m.querySelectorAll('.usage-feature')[o.items.indexOf('聊天')];
+  chat.querySelector('summary').click();
+  o.sub=[...chat.querySelectorAll('.usage-feature-detail span')].map(el=>el.textContent.split(' · ')[0]);
+  m.querySelectorAll('.usage-feature-detail button')[o.items.indexOf('打电话')].click();
+  o.logRows=texts('.usage-log-row').length;
+  o.logFirst=texts('.usage-log-row')[0]||'';
+  GYUsage.resetFilters();o.logAll=texts('.usage-log-row').length;
+  GYUsage.set('view','days');o.days=texts('.usage-day-bar').length;
+  GYUsage.set('view','log');await f1();await sleep(1800);o.live=texts('.usage-log-row').length;
+  await gynowOpen();
+  [...m.querySelectorAll('.gyl-tabs button')].find(b=>b.textContent==='Token 用量').click();
+  o.nowHas=!!m.querySelector('.token-console');
+  o.nowTabs=texts('.usage-tabs button');o.nowRows=texts('.usage-log-row').length;
+  o.nowAuto=/现在开着的自动功能/.test(m.textContent)&&/关着的/.test(m.textContent);
   // 💾 保存与导出：导出三种文件（截下载的 Blob）
   const got = {};
   const _co = URL.createObjectURL; URL.createObjectURL = b => { got.last = b; return _co.call(URL, b); };
   const grab = async (fmt) => { got.last = null; gyTokExport('m', fmt); await sleep(300); const b = got.last; if (!b) return null; return new Uint8Array(await b.arrayBuffer()); };
-  showTokenStats(); gyTokSet('m', 'tab', 'save'); await sleep(50);
-  o.saveUi = /每次调用最多存/.test(m.innerText) && /最多存几天/.test(m.innerText) && m.querySelectorAll('.gytk-sel').length === 2;
+  showTokenStats(); GYUsage.set('view','save'); await sleep(50);
+  o.saveUi = /最多保存次数/.test(m.innerText) && /最多保存天数/.test(m.innerText) && m.querySelectorAll('.usage-save-grid input[type=number]').length === 2;
   const xl = await grab('xlsx'), tx = await grab('txt'), pd = await grab('pdf');
   o.xlsx = xl ? Array.from(xl) : null;
   o.txt = tx ? new TextDecoder().decode(tx) : '';
@@ -120,13 +112,13 @@ const r = await page.evaluate(async () => {
   o.cutDays = window.gyTokenLogGet().length === 3 && !gyTokenStats.byDay['2000-01-01'];
   o.cfg = gyTokCfgGet();
   localStorage.removeItem('gyTokCfg');
-  closeModal('tokenStatsModal');
+  GYUsage.set('view','items');GYConfirmed.close();
   // 📘 指南里能搜到、去看看能直接打开
   gyGuideOpen(); await sleep(50); gyGuideSearch('导出 excel'); await sleep(50);
   o.guideHit = /Token 记录存多少/.test(document.getElementById('gyGuideOv').innerText);
   gyGuideGo('api_tok_save'); await sleep(150);
-  o.guideGo = document.getElementById('tokenStatsModal').classList.contains('active') || getComputedStyle(document.getElementById('tokenStatsModal')).display !== 'none';
-  o.guideTab = /每次调用最多存/.test(document.getElementById('tokenStatsBody').innerText);
+  o.guideGo=GYConfirmed.active==='usage';
+  o.guideTab=!!document.querySelector('#gyConfirmedPages .usage-save-grid');
   // 留下来的流水（刷新后还在）
   await new Promise(r => setTimeout(r, 4500));
   o.saved = await localforage.createInstance({ name: 'gyTokenLog', storeName: 'log' }).getItem('log').then(x => (x || []).length); o.mem = window.gyTokenLogGet().map(x=>x.f+'|'+x.d);
@@ -141,8 +133,8 @@ check('⑤ 连文件都没有：导入的插件 / 脚本', L[4] && L[4][0] === '
 check('⑥ 向量：向量记忆 · 按话题翻旧记忆，12 token', L[5] && L[5][0] === '向量记忆' && L[5][2] === '向量' && L[5][4] === 12, JSON.stringify(L[5]));
 check('⑦ 流式：聊天 · 私聊 / 群聊回复，拿到真实用量', L[6] && L[6][0] === '聊天' && L[6][1] === '私聊 / 群聊回复' && L[6][7] === 1 && L[6][4] === 300 && L[6][5] === 40, JSON.stringify(L[6]));
 check('没有「其它」', r.noOther && !r.items.includes('其它'), JSON.stringify(r.items));
-check('面板四个标签：按项目 / 每次调用 / 按天 / 保存与导出', r.tabs.join('|') === '📋 按项目|🧾 每次调用|📅 按天|💾 保存与导出', JSON.stringify(r.tabs));
-check('按项目：用过的列出来，没用过的项目（含插件）也列在下面', r.items.includes('聊天') && r.items.includes('打电话') && r.items.includes('插件 · 测试插件') && /没调用过的项目（\d+）/.test(r.zero) && r.zeroHasPlugin, r.zero + ' ' + r.zeroTxt.slice(0,300) + JSON.stringify(r.items));
+check('面板四个标签：按项目 / 每次调用 / 按天 / 保存与导出', r.tabs.join('|') === '按项目|每次调用|按天|保存与导出', JSON.stringify(r.tabs));
+check('按项目：用过的列出来，没用过的项目（含插件）也列在下面', r.items.includes('聊天') && r.items.includes('打电话') && r.items.includes('插件 · 测试插件') && /此范围内没有调用的项目\s*\d+/.test(r.zero) && r.zeroHasPlugin, r.zero + ' ' + r.zeroTxt.slice(0,300) + JSON.stringify(r.items));
 check('点开项目看细项', r.sub.includes('戳一戳') && r.sub.includes('私聊 / 群聊回复'), JSON.stringify(r.sub));
 check('每次调用：按项目筛 / 全部', r.logRows === 1 && /打电话 · 通话里 TA 说话/.test(r.logFirst) && /副 API/.test(r.logFirst) && r.logAll === 7, r.logFirst);
 check('按天', r.days >= 1);

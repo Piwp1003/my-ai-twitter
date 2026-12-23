@@ -882,16 +882,24 @@ window.gyWorkDays=(()=>{
             finally{button.disabled=custom.disabled=false;select.disabled=!!career;if(picker)picker.disabled=false}
         };
     }
+    // 日记回顾整天。只认明确的全天休假，不把下班、午休或休息一小时当作休假。
+    function dayOff(c,day){
+        const s=c.schedule;
+        if(!s?.text || s.generatedAt && today(s.generatedAt)!==day || window.gyTimeSenseOn?.()===false)return false;
+        const text=String(s.text);
+        const leave=/(?:全天|整天|今天|今日)(?:都)?(?:休息|休假|放假|请假|不上班|不用上班|不营业|休店)|(?:休假|请假|休息|放假|闭店|休店)(?:一整天|一天|全天)|(?:^|\s)(?:公休|调休|年假|休假日|休息日)(?:$|[，。\s])/m;
+        return leave.test(text) && !/取消(?:休假|请假|年假|调休)|改为上班|临时(?:加班|上班|值班)/.test(text);
+    }
     async function automatic(people,now,reserve){
         const d=new Date(now),day=today(now);
         if(d.getDay()===0||d.getDay()===6||d.getHours()<18)return;
         const candidates=people.map(c=>({c,p:autonomous(c)})).filter(x=>x.p).sort((a,b)=>(a.p.attempt||0)-(b.p.attempt||0));
         for(const {c,p} of candidates){
-            if(!p||p.last===day||worked(c,day)||busy.has(String(c.id))||(p.choice&&!contactFor(c,p.choice)))continue;
+            if(!p||p.last===day||worked(c,day)||busy.has(String(c.id))||dayOff(c,day)||(p.choice&&!contactFor(c,p.choice)))continue;
             if(!reserve())return;
             p.last=day;p.attempt=now;delete p.error;
             localStorage.setItem(autoKey(c),JSON.stringify(p));
-            const valid=()=>autonomous(c)?.revision===p.revision;
+            const valid=()=>autonomous(c)?.revision===p.revision && !dayOff(c,day);
             try{
                 await decide(c,p.choice,valid);
                 if(JSON.parse(localStorage.getItem(autoKey(c)))?.revision===p.revision)localStorage.setItem(autoKey(c),JSON.stringify({...p,stage:stage(c)}));
@@ -902,12 +910,12 @@ window.gyWorkDays=(()=>{
         // With a shared daily limit, prioritize roles that have waited longest.
         const due=people.map(c=>({c,p:plan(c)})).filter(x=>x.p).sort((a,b)=>(a.p.attempt||0)-(b.p.attempt||0));
         for(const {c,p} of due){
-            if(!p||p.last===day||busy.has(String(c.id))||worked(c,day))continue;
+            if(!p||p.last===day||busy.has(String(c.id))||worked(c,day)||dayOff(c,day))continue;
             if(p.choice==='random'?!contacts(c).length:p.choice&&!contactFor(c,p.choice))continue;
             if(!reserve())return;
             p.last=day;p.attempt=now;delete p.error;
             localStorage.setItem(key(c),JSON.stringify(p));
-            const valid=()=>plan(c)?.revision===p.revision;
+            const valid=()=>plan(c)?.revision===p.revision && !dayOff(c,day);
             try{await generate(c,p.job,p.choice,valid)}
             catch{
                 if(valid())localStorage.setItem(key(c),JSON.stringify({...p,error:'今天未能生成工作记录，不再自动重试。'}));

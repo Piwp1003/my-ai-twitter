@@ -254,19 +254,23 @@ async function syncStateToCloud(force = false) {
 // 从云端拉取"网页关闭期间，Worker已经生成好的消息/推文"，合并进本地记录，避免重复触发
 async function fetchPendingFromCloud() {
     if (!cloudSyncEnabled || !cloudWorkerUrl || !cloudAuthToken) return;
+    const url = cloudWorkerUrl, token = cloudAuthToken;
+    const active = () => cloudSyncEnabled && cloudWorkerUrl === url && cloudAuthToken === token;
     try {
         const res = await fetch(`${cloudWorkerUrl}/pending`, {
             headers: { 'Authorization': `Bearer ${cloudAuthToken}` },
         });
         const data = await res.json();
+        if (!res.ok || !active()) return;
         const pending = data.pending || [];
         if (pending.length === 0) return;
 
         const consumedIds = [];
         let postsAdded = false;
-        const pendingIdToPostId = {}; // Worker给"post"这条消息分配的临时id -> 本地生成的post.id，供同一批次里的post_reaction找到目标帖子
-
-        for (const item of pending) {
+        // 先处理原帖，再处理反应。重试或分批下发时也能通过云端 ID 找回原帖。
+        const cloudPosts = new Map(globalPosts.filter(p=>p.cloudPendingId).map(p=>[p.cloudPendingId,p]));
+        const ordered = pending.filter(i=>i.type!=='post_reaction').concat(pending.filter(i=>i.type==='post_reaction'));
+        for (const item of ordered) {
             if (item.type === 'interaction') {
                 // 私下互动：更新两个角色的状态气泡，不涉及聊天记录/推文
                 const charA = myCharacters.find(c => c.id === item.charAId || String(c.id) === String(item.charAId));
@@ -288,16 +292,15 @@ async function fetchPendingFromCloud() {
 
             if (item.type === 'post_reaction') {
                 // 围观反应：给某条云端生成的推文补一个点赞或评论
-                const localPostId = pendingIdToPostId[item.targetPendingId];
-                const post = localPostId ? globalPosts.find(p => p.id === localPostId) : null;
+                const post = cloudPosts.get(item.targetPendingId);
                 const reactor = myCharacters.find(c => c.id === item.reactorId || String(c.id) === String(item.reactorId));
                 if (post && reactor) {
-                    if (item.kind === 'like') {
+                    if (item.kind === 'like' && !post.likedBy?.some(id=>String(id)===String(reactor.id))) {
                         post.stats.likes = (parseInt(post.stats.likes) || 0) + 1;
                         if (!post.likedBy) post.likedBy = [];
                         if (!post.likedBy.includes(reactor.id)) post.likedBy.push(reactor.id);
-                    } else if (item.kind === 'comment' && item.text) {
-                        post.replies.push({ id: 'r_' + item.timestamp + Math.floor(Math.random() * 100), parentId: null, char: reactor, text: item.text, timestamp: item.timestamp, likes: 0, liked: false, likedBy: [] });
+                    } else if (item.kind === 'comment' && item.text && !post.replies.some(r=>r.cloudPendingId===item.id)) {
+                        post.replies.push({ cloudPendingId:item.id, id: 'r_' + item.timestamp + Math.floor(Math.random() * 100), parentId: null, char: reactor, text: item.text, timestamp: item.timestamp, likes: 0, liked: false, likedBy: [] });
                         post.stats.comments = (post.stats.comments || 0) + 1;
                     }
                     postsAdded = true;
@@ -312,8 +315,13 @@ async function fetchPendingFromCloud() {
             if (item.type === 'post') {
                 // 云端生成的推文：拼成本地帖子结构塞进feed里
                 // 防重复：如果ack请求之前失败过，Worker那边队列没清掉，同一条会被再次拉到，这里做个去重
-                const dupPost = globalPosts.find(p => p.char && p.char.id === char.id && p.timestamp === item.timestamp && p.text === item.text);
-                if (dupPost) { consumedIds.push(item.id); continue; }
+                const dupPost = cloudPosts.get(item.id) || globalPosts.find(p => !p.cloudPendingId && p.char && p.char.id === char.id && p.timestamp === item.timestamp && p.text === item.text);
+                if (dupPost) {
+                    dupPost.cloudPendingId = item.id;
+                    cloudPosts.set(item.id,dupPost);
+                    consumedIds.push(item.id);
+                    continue;
+                }
                 const post = {
                     id: 'p_' + item.timestamp + Math.floor(Math.random() * 1000),
                     char: char,
@@ -325,9 +333,11 @@ async function fetchPendingFromCloud() {
                     isStory: false, location: '',
                 };
                 globalPosts.unshift(post);
+                gyPostMemoryAdded(post);
                 char.lastPostTime = Math.max(char.lastPostTime || 0, item.timestamp);
                 postsAdded = true;
-                pendingIdToPostId[item.id] = post.id;
+                post.cloudPendingId = item.id;
+                cloudPosts.set(item.id,post);
 
                 // 通知带 id / charId / desc，弹窗带着这条通知：点弹窗、点通知页都跳到这条推文
                 gyPushNotif({ text: `<b>${char.name}</b> 发布了新推文`, postId: post.id, chatCharId: null, timestamp: item.timestamp, charId: String(char.id), desc: String(item.text || '').slice(0, 200) },
@@ -337,15 +347,18 @@ async function fetchPendingFromCloud() {
                 const sessionId = String(char.id);
                 if (!globalChats[sessionId]) globalChats[sessionId] = [];
                 // 防重复：如果ack请求之前失败过，Worker那边队列没清掉，同一条会被再次拉到，这里做个去重
-                const dupChat = globalChats[sessionId].some(m => m.timestamp === item.timestamp && m.text === item.text);
+                const dupChat = globalChats[sessionId].some(m => m.cloudPendingId ? m.cloudPendingId === item.id :
+                    String(m.sender) === sessionId && m.timestamp === item.timestamp && m.text === item.text);
                 if (dupChat) { consumedIds.push(item.id); continue; }
                 if (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false) {
                     consumedIds.push(item.id);
                     continue;
                 }
-                globalChats[sessionId].push({ sender: char.id, text: item.text, timestamp: item.timestamp, readBy: [] });
+                globalChats[sessionId].push({ cloudPendingId:item.id, sender: char.id, text: item.text, timestamp: item.timestamp, readBy: [] });
                 window.gyCuriosity?.cloudReceived(char, item);
                 window.gyContinuity?.recordSent(char,item.timestamp);
+                // 逐条检查，避免一次拉到多条时跨过总结间隔。重复或已失效的消息已在上面跳过。
+                checkAndAutoSummarizeChat(sessionId).catch(e => console.warn('云端聊天总结失败', e));
 
                 // 推进本地的"上次主动发消息时间"，避免网页打开后本地定时器把同一轮再触发一次
                 char.lastChatProactiveTime = Math.max(char.lastChatProactiveTime || 0, item.timestamp);
@@ -362,7 +375,8 @@ async function fetchPendingFromCloud() {
         }
 
         if (postsAdded && typeof renderPosts === 'function') renderPosts();
-        saveAllData();
+        // 延迟写入、暂停写入或存储失败时保留云端队列。
+        if (await saveAllData({immediate:true}) === false || !active()) return;
 
         // 告诉Worker这些消息已经拿到手了，清掉云端队列
         await fetch(`${cloudWorkerUrl}/ack`, {

@@ -340,3 +340,23 @@ body:has(.gy-appearance-page) .sidebar-right{visibility:hidden!important}
 html body #gys_pdd.on{transform:none!important;opacity:1!important;display:flex!important;right:auto!important;max-width:none!important;box-sizing:border-box}
 
 @media(max-width:900px){html body.gy-functional-open #mobileBottomNav{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
+/* 主群聊补看 */
+#gyGroupReview[hidden],#view-chat.gy-chat-list #gyGroupReview{display:none!important}
+#gyGroupReview{position:relative;z-index:12;flex:none;min-width:0;background:#f2f8ff;color:#146fbc;border-bottom:1px solid #dfebf6;font:13px/1.45 system-ui,sans-serif}
+#gyGroupReview button{font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:8px;white-space:nowrap}
+#gyGroupReview .gyr-top{display:flex;align-items:center;padding:0 6px}
+#gyGroupReview .gyr-toggle{flex:1;min-width:0;text-align:left;white-space:normal;font-weight:600}
+#gyGroupReview .gyr-toggle:before{content:'▾';margin-right:6px}
+#gyGroupReview .gyr-toggle[aria-expanded=true]:before{content:'▴'}
+#gyGroupReview .gyr-close{font-size:20px;line-height:1;color:#68819a}
+#gyGroupReview .gyr-panel{position:absolute;top:100%;inset-inline:0;background:white;box-shadow:0 10px 22px #17375521;border-radius:0 0 14px 14px;overflow:hidden}
+#gyGroupReview .gyr-tabs{display:flex;gap:6px;overflow:auto;padding:10px}
+#gyGroupReview .gyr-tabs button{padding:5px 11px;background:#edf5fd;border-radius:20px}
+#gyGroupReview .gyr-tabs [aria-pressed=true]{background:#1476c9;color:white}
+#gyGroupReview .gyr-list{max-height:min(40vh,350px);overflow:auto;overscroll-behavior:contain}
+#gyGroupReview .gyr-item{display:block;text-align:left;width:100%;padding:9px 16px;border-top:1px solid #edf2f7}
+#gyGroupReview .gyr-item span{display:block;overflow:hidden;text-overflow:ellipsis}
+#gyGroupReview .gyr-item span:last-child{font-size:14px;color:#172c42;margin-top:3px}
+.gy-review-target{animation:gy-review-focus 2.2s ease-out}
+@keyframes gy-review-focus{from,30%{background:#56b4ff36;box-shadow:0 0 0 4px #56b4ff36}to{background:transparent}}

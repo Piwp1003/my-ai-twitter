@@ -1,0 +1,97 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const b=await launchBrowser(chromium);
+try {
+ const p=await b.newPage({viewport:{width:390,height:844}});
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+ await p.route(/^https?:/,r=>r.abort());
+ await p.goto(fileUrl(path.resolve('index.html')));
+ await p.waitForFunction(()=>window.__guyuBooted && window.gyGroup);
+ const passed=await p.evaluate(async()=>{
+    const results=[];
+    const check=(ok,msg)=>{if(!ok)throw Error(msg);results.push(msg)};
+    myCharacters=[{id:11,name:'阿明'},{id:12,name:'小夏'},{id:13,name:'阿文'}];
+    const g={id:'g_window',members:[11,12],name:'读书群',speakOrder:'natural',chatSize:'2'};
+    groupChats.push(g);
+    const log=globalChats[g.id]=[];
+    currentUser.name='小林';
+    switchChatSession(g.id);
+    const add=(sender,text,ago=0)=>{const m={sender,text,timestamp:Date.now()-ago,readBy:[]};log.push(m);return m};
+    let output,body,rows;
+    getApiMain=()=>({key:'fixture',url:'https://test.invalid',model:'test'});
+    sendChatRequest=async(api,content)=>{
+        body=JSON.stringify(content);
+        rows=JSON.parse(content.at(-1).content.split('\n').at(-1));
+        const replies=typeof output==='function'?output(rows):output;
+        return {choices:[{message:{content:JSON.stringify({replies})}}]};
+    };
+    async function say(text,lines=[]){
+        output=lines;add('me',text);
+        await triggerAIBatchReply(g.id,text);
+    }
+    const withdraw=m=>{
+        showChatContextMenu(new MouseEvent('contextmenu'),log.indexOf(m));
+        const btn=[...document.querySelectorAll('#chatContextMenu button')].find(b=>b.textContent==='撤回消息');
+        if(!btn) throw Error('没有撤回菜单');
+        btn.click();
+    };
+    setAutoFeature('chatSummary',true,true);
+    groupSummaryInterval=3;
+    getApiConfig=getApiMain;
+    let calls=0,request='',topic='小林约大家周末读《海边来信》，还没确定时间。';
+    callChatCompletionAPI=async(api,prompt)=>{
+        calls++;request=JSON.stringify(prompt);
+        return {choices:[{message:{content:topic}}]};
+    };
+    const first=add('me','下次读海边来信吧',86400000);
+    await say('谁有空？',[{by:1,text:'我周末有空'},{by:2,text:'这是下一段'}]);
+    await new Promise(r=>setTimeout(r,30));
+    check(calls===1 && g.summary.includes(topic) && !request.includes('这是下一段'),'多人回复跨门槛只总结完整区间');
+    await checkAndAutoSummarizeGroupChat(g.id,2);
+    check(calls===1,'重试不会重复总结已完成区间');
+    await say('海边来信读了吗');
+    check(!body.includes(topic),'近期记录已包含的摘要不重复注入');
+    const original=topic;
+    topic='小夏想去植物园拍照。';
+    add(11,'我带相机');
+    await checkAndAutoSummarizeGroupChat(g.id);
+    check(calls===2 && request.includes('这是下一段'),'跨门槛的尾部留给下次');
+    for(let i=0;i<40;i++) add(12,'闲聊'+i);
+    await say('海边来信读完没有');
+    check(body.includes(original) && !body.includes(topic) && calls===2,'按话题找回旧约定，不额外请求模型');
+    await say('午饭吃炒面');
+    check(!body.includes('本群旧话题'),'无关话题不注入');
+    g.topicRecall='ask';
+    await say('海边来信读完没有');
+    check(!body.includes(original),'仅明确问起才回忆');
+    await say('还记得海边来信吗');
+    check(body.includes(original),'明确问起可找回旧事');
+    g.topicRecall='off';
+    await say('还记得海边来信吗');
+    check(!body.includes(original),'本群关闭回忆');
+    g.topicRecall='related';
+    g.memberSince={12:first.timestamp+10};
+    await say('还记得海边来信吗');
+    check(!body.includes(original) && !body.includes(topic),'不可见话题不回退到无关摘要');
+    await say('还记得吗');
+    check(!body.includes(original) && body.includes(topic),'共同回忆按最晚入群时间过滤');
+    await say('@阿明 还记得海边来信吗');
+    check(body.includes(original),'老成员单独被点名可回忆');
+    withdraw(first);
+    await say('@阿明 还记得海边来信吗');
+    check(!body.includes(original),'撤回后停止使用相关摘要');
+    const pending=say('@阿明 还记得植物园吗',[{by:1,text:'这句应该取消'}]);
+    await new Promise(r=>setTimeout(r,60));
+    setGroupSummary(g,'');
+    await pending;
+    check(body.includes(topic) && log.at(-1).sender==='me','清空记忆中止依赖旧摘要的生成');
+    await say('还记得植物园吗');
+    check(!body.includes(topic) && !g.topicRanges,'清空后不残留回忆');
+    return results;
+ });
+ console.log(passed);
+ assert.deepEqual(errors,[]);
+}finally{await b.close()}

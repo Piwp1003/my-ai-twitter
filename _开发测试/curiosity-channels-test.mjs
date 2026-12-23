@@ -5,9 +5,14 @@ import path from 'node:path';
 import fs from 'node:fs';
 const worker=(await import('data:text/javascript;base64,'+fs.readFileSync('worker.js').toString('base64'))).default;
 const kv=new Map(), env={AUTH_TOKEN:'test',PROACTIVE_KV:{get:k=>kv.get(k),put:(k,v)=>kv.set(k,v)}};
+const ackIds=async ids=>worker.fetch(new Request('https://test.invalid/ack',{method:'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify({ids})}),env);
+kv.set('pending',JSON.stringify([{id:'older'}]));
+assert.equal((await ackIds([])).status,400);
+assert.equal(JSON.parse(kv.get('pending')).length,1);
 const prompts=[];
 globalThis.fetch=async(url,opts)=>{
  prompts.push(opts.body);
+ await ackIds(['older']);
  return Response.json({choices:[{message:{content:'白夜行看完了吗？'}}]});
 };
 const sync=async (follow,social)=>{
@@ -25,6 +30,7 @@ await worker.scheduled({},env,{waitUntil:p=>job=p});
 await job;
 assert.equal(JSON.parse(kv.get('state')).characters[0].social.count,2);
 assert(prompts[0]?.includes('白夜行'));
+assert.equal(JSON.parse(kv.get('pending')).length,1);
 assert.equal(JSON.parse(kv.get('pending'))[0].followId,'abc');
 await sync(hint);
 assert(!JSON.parse(kv.get('state')).characters[0].follow);
@@ -33,6 +39,7 @@ const b=await launchBrowser(chromium);
 try{
  const p=await b.newPage();
  p.setDefaultTimeout(15000);
+ p.on('console',m=>{if(m.text().includes('好奇事项'))console.log(m.text())});
  p.on('pageerror',e=>console.log(e.message));
  p.on('dialog',d=>d.dismiss());
  await p.route(/^https?:/,r=>r.abort());
@@ -40,7 +47,7 @@ try{
  await p.goto(fileUrl(path.resolve('index.html')));
  await p.waitForFunction(()=>window.__guyuBooted && window.gysIm && window.gysWx);
  await p.evaluate(()=>GYS.ready());
- await p.waitForTimeout(700);
+ await p.waitForFunction(()=>gyCuriosity.hasChannel('wechat') && gyCuriosity.hasChannel('imsg'));
  await p.evaluate(async()=>{
     myCharacters=[{id:123,name:'林',persona:'爱读书'}];
     const c=myCharacters[0];
@@ -87,7 +94,7 @@ try{
     };
     for(const k of ['im','wx']) await GY_AUTONOMY_ACTIONS.find(a=>a.key==='gys_'+k+'_text').run(c);
     gysWechatOpen('chats');gysWx.open('c:123');
-    if(!gyCuriosity.phone(c,'wechat',gysWxState().th['c:123']))throw Error('channel not ready');
+    if(!gyCuriosity.phone(c,'wechat',gysWxState().th['c:123']))throw Error('channel not ready '+JSON.stringify([gyCuriosity.hasChannel('wechat'),gyCuriosity.options(c),!!gysWxState().th['c:123']]));
  });
  await p.waitForSelector('#wxIn');
  await p.evaluate(()=>{
@@ -157,4 +164,37 @@ try{
    }
  });
  console.log('PASS WeChat and iMessage replies, cross-channel followups, cloud opt-in and privacy');
+ await p.evaluate(async()=>{
+    cloudSyncEnabled=true;cloudWorkerUrl='https://mock.invalid';cloudAuthToken='fixture';
+    const timestamp=Date.now(),charId=123,reactorId=456,targetPendingId='post1';
+    myCharacters.push({id:reactorId,name:'周'});
+    const pending=[
+        {id:'comment1',type:'post_reaction',targetPendingId,reactorId,kind:'comment',text:'好呀',timestamp},
+        {id:'post1',type:'post',charId,text:'去看书',timestamp},
+        {id:'like1',type:'post_reaction',targetPendingId,reactorId,kind:'like',timestamp},
+        {id:'chat1',type:'chat',charId,text:'晚上好',timestamp}
+    ];
+    globalChats['123'].push({sender:'me',text:'晚上好',timestamp});
+    let ack=0,saved=false;
+    window.fetch=async(url,o)=>{
+        if(url.endsWith('/pending'))return Response.json({pending});
+        if(url.endsWith('/ack'))ack++;
+        return Response.json({});
+    };
+    saveAllData=async opts=>!!opts?.immediate && saved;
+    await fetchPendingFromCloud();
+    if(ack)throw Error('ack before save');
+    const post=globalPosts.find(p=>p.cloudPendingId==='post1');
+    if(post?.replies.length!==1 || post.likedBy?.length!==1)throw Error('reaction before post');
+    const likes=post.stats.likes;
+    saved=true;
+    await fetchPendingFromCloud();
+    if(ack!==1 || post.replies.length!==1 || post.stats.likes!==likes ||
+       globalPosts.filter(p=>p.cloudPendingId==='post1').length!==1 ||
+       globalChats['123'].filter(m=>m.cloudPendingId==='chat1').length!==1)throw Error('cloud redelivery');
+    pending.splice(0,2,{...pending[0],id:'comment2',text:'一起去'});
+    await fetchPendingFromCloud();
+    if(post.replies.length!==2 || ack!==2)throw Error('later reaction batch');
+ });
+ console.log('PASS cloud save failure, redelivery, out-of-order and later reactions');
 }finally{await b.close()}

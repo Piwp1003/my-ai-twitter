@@ -207,6 +207,10 @@
               b = clip(b, 30); if (!b) return null;
               const now = new Date();
               const hm = /^\d{1,2}[:：]\d{2}$/.test(a || '') ? a.replace('：', ':') : (String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
+              if(window.isScheduleStale?.(c)){
+                  window.archiveCharSchedule?.(c);
+                  c.schedule=null;
+              }
               c.schedule = c.schedule || { text: '', generatedAt: Date.now() };
               c.schedule.text = String(c.schedule.text || '').replace(/\s+$/, '') + '\n' + hm + ' ' + b + '（临时改的）';
               c.schedule.edited = Date.now();

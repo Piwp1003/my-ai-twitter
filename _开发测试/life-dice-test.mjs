@@ -53,7 +53,11 @@ await page.evaluate((pad0) => {
 }, 0);
 
 // ---------- 一、跟日程走的随机 ----------
-const ch = await page.evaluate(() => ({ out: __gyLifeDiceChance(myCharacters[0]), home: __gyLifeDiceChance(myCharacters[1]) }));
+// 运气取决于角色 ID 和日期。固定同一个角色，单独比较日程带来的概率变化。
+const ch = await page.evaluate(() => ({
+  out: __gyLifeDiceChance(myCharacters[0]),
+  home: __gyLifeDiceChance({...myCharacters[0],schedule:myCharacters[1].schedule})
+}));
 check('出门在外（淘书）比在家补觉更容易碰上事', ch.out > ch.home * 3, JSON.stringify(ch));
 check('不是必然：每 5 分钟只是一个概率', ch.out > 0 && ch.out < 0.5, JSON.stringify(ch));
 

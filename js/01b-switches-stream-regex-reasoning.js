@@ -74,6 +74,8 @@ const GY_CALL_MAP = {
     // 🎧 一起读 / 看 / 听
     '20-reading-together|rtGenerateComments': ['一起阅读', '翻页时 TA 写评论'], '20-reading-together|rtSendDiscuss': ['一起阅读', '跟 TA 讨论'],
     '20-reading-together|rtOpenReflectionGen': ['一起阅读', '读完写感想'],
+    '82b-natural-group|requestIdle': ['聊天', '群友自主聊天'],
+    '82b-natural-group|reply': ['聊天', '自然群聊与 NPC 接话'],
     '21-watch-together|askCharInner': ['一起看电影', 'TA 看到这里说一句'],
     '22-box-music|askCharInner': ['音乐盒', 'TA 听歌说一句'], '22-box-music|gymAskPick': ['音乐盒', 'TA 挑歌'],
     '22-box-music|summarizeListenInner': ['音乐盒', '一起听的记忆总结'], '22-box-music|gymGenTaste': ['音乐盒', 'TA 的口味'],
@@ -130,7 +132,7 @@ const GY_FILE_AREA = {
     '98-push-keepalive': '谷雨自己的通知', '99-mcp': '我的 MCP', '99b-sub-login': '会员 / 一键登录'
 };
 // 只是转手的那几层（包装、发请求本身），认的时候跳过
-const GY_CALL_SKIP = new Set(['sendChatRequestRaw', 'sendChatRequest', 'callChatCompletionAPI', 'streamCompletionText', 'gyDetectFeature', 'gyDetectCall',
+const GY_CALL_SKIP = new Set(['gyTimedCompletion', 'gyRequestBody', 'sendChatRequestRaw', 'sendChatRequest', 'callChatCompletionAPI', 'streamCompletionText', 'gyDetectFeature', 'gyDetectCall',
     'recordTokenUsage', 'gyRecordEmbedUsage', 'getEmbedding', 'w', 'ask', 'smartFetch', 'Error', 'eval', 'next', 'Promise', 'Array', 'forEach', 'map', 'then',
     'track', 'gyTimed', 'fetch', 'Object', 'anonymous', '<anonymous>', 'gyStackFrames']);
 // 新玩法插件公用小工具（_common.js）里的函数：它们写在「先加载的那个插件」的文件里，栈里看着像那个插件，其实不是——跳过
@@ -151,7 +153,7 @@ let gyTokenLog = [];
 // cost 那一栏是实测的量级，只作参考——真实花费还要看你的角色数量、人设长度和世界书大小。
 const AUTO_FEATURE_DEFS = [
     { key: 'autoPost',        label: '角色自动发帖',         desc: '按每个角色设置的发帖频率，定时自己发推文 / 小说论坛帖 / 匿名论坛帖。', cost: '每次一条帖子一次调用，角色多、频率高就很可观', group: '主动', where: '资料页 → 发帖频率；效果在首页时间线 / 小说论坛 / 匿名论坛' },
-    { key: 'proactiveChat',   label: '角色主动找你聊天',     desc: '按每个角色设置的主动频率，隔一段时间自己发消息过来。', cost: '每条主动消息一次调用', group: '主动', where: '资料页 → 主动聊天频率；效果在私聊列表' },
+    { key: 'proactiveChat',   label: '角色主动找你聊天',     desc: '按角色设置的频率主动发消息。也控制已单独开启的群友自主聊天。', cost: '每条主动私聊或每轮自主群聊一次生成', group: '主动', where: '资料页 → 主动聊天频率，群聊选项 → 群友自主聊天' },
     { key: 'proactiveLetter', label: '角色主动给你写信',     desc: '角色隔一段时间自己写一封信寄给你。', cost: '每封信一次调用，信件比聊天长很多', group: '主动', where: '资料页 → 写信频率；效果在「信箱」' },
     { key: 'letterReply',     label: '信件到点自动回信',     desc: '你寄出去的信，等设定的延迟时间到了自动生成回信。', cost: '每封回信一次调用，信件比聊天长很多', group: '主动', where: '你在「信箱」寄信时设的延迟；效果在「信箱」' },
     { key: 'diaryReaction',   label: '角色对你日记的反应',   desc: '你写了日记之后，角色到点自动看到并作出反应。', cost: '每次反应一次调用', group: '主动', where: '你在「我的日记」写完之后；效果在私聊 / 评论' },
@@ -237,7 +239,16 @@ function isAutoOn(key) {
 function gyStackFrames() {
     const out = [];
     try {
-        const lines = String((new Error()).stack || '').split('\n');
+        // 请求保护、错误提示等包装器可能占满默认的 10 层调用栈。
+        const limit = Error.stackTraceLimit;
+        let trace;
+        try {
+            if (typeof limit === 'number' && limit > 0 && limit < 32) Error.stackTraceLimit = 32;
+            trace = new Error();
+        } finally {
+            if (Error.stackTraceLimit !== limit) Error.stackTraceLimit = limit;
+        }
+        const lines = String(trace.stack || '').split('\n');
         for (let i = 1; i < lines.length; i++) {
             const L = lines[i];
             // Chrome："    at async Object.foo (url:1:2)"；Safari/Firefox："foo@url:1:2"
@@ -339,7 +350,8 @@ function recordTokenUsage(data, fallbackChars, call, meta) {
         // Anthropic：input_tokens / output_tokens，缓存命中在 cache_read_input_tokens
         let inTok = u.prompt_tokens != null ? u.prompt_tokens : (u.input_tokens != null ? u.input_tokens : null);
         let outTok = u.completion_tokens != null ? u.completion_tokens : (u.output_tokens != null ? u.output_tokens : null);
-        let cached = (u.prompt_tokens_details && u.prompt_tokens_details.cached_tokens) || u.cache_read_input_tokens || u.prompt_cache_hit_tokens || 0;
+        let cached = Number(u.prompt_tokens_details?.cached_tokens ?? u.input_tokens_details?.cached_tokens ??
+            u.cache_read_input_tokens ?? u.prompt_cache_hit_tokens ?? 0) || 0;
         // Anthropic 的 input_tokens 不含缓存命中的部分，要加回去才是"这次一共读了多少输入"
         if (u.input_tokens != null && (u.cache_read_input_tokens || u.cache_creation_input_tokens)) {
             inTok = u.input_tokens + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
@@ -404,16 +416,6 @@ function gyContentChars(content) {
         return 0;
     } catch (e) { return 0; }
 }
-// 💭 收纳盒开着 + Gemini：默认不把思考发回来，要明说 include_thoughts 才给。
-//    中转不认这个字段报错的话，记下来这个模型以后就不加了，并且这一次不带它重发。
-function gyThoughtsExtra(api) {
-    try {
-        return null;   // 已停用（用户要求）：不再主动让模型把思考发回来
-        if (localStorage.getItem('gy_no_thoughts_' + api.model)) return null;
-        return { extra_body: { google: { thinking_config: { include_thoughts: true } } } };
-    } catch (e) { return null; }
-}
-function gyThoughtsRefused(api) { try { localStorage.setItem('gy_no_thoughts_' + api.model, '1'); } catch (e) {} }
 // Gemini 把思考写成 <thought>…</thought>：统一成 <think>，后面剥离/收纳那一整套都认
 const gyNormThought = t => (typeof t === 'string' && t.indexOf('<thought') !== -1) ? t.replace(/<thought>/g, '<think>').replace(/<\/thought>/g, '</think>') : t;
 // 普通请求覆盖响应正文，流式请求按有效内容续期。原生桥即使不支持取消，也要释放聊天队列。
@@ -440,15 +442,75 @@ async function gyTimedCompletion(run, outer) {
         outer?.removeEventListener('abort', cancel);
     }
 }
-async function sendChatRequestRaw(api, content, extraBody) {
-    return gyTimedCompletion(signal => gyRequestBody(api, content, extraBody, signal));
+// 只给可复用的前缀设置断点。保留完整正文，后面的时间、状态和本轮任务照常发送。
+function gyAnthropicSystem(text) {
+    if (text.length < 2000) return text;
+    const live = text.search(/\n【(?:本轮动态资料】|你现在的情绪余温|你身上此刻的状态|当前真实时间】|时间感知与状态延续|最近的推文动态|TA 想了解你】)/);
+    const end = live < 0 ? text.length : live;
+    if (end < 2000) return text;
+    const memory = text.search(/\n【(?:你的专属推文记忆总结|与用户的历史聊天总结|你对你们聊过的事的记忆|你参与的群聊最近话题|你今天的日程安排|你自己写过的日记)/);
+    const cuts = memory >= 2000 && end-memory >= 1000 ? [memory,end] : [end];
+    const blocks = [];
+    let start = 0;
+    for (const cut of cuts) {
+        blocks.push({type:'text', text:text.slice(start,cut), cache_control:{type:'ephemeral'}});
+        start = cut;
+    }
+    if (end < text.length) blocks.push({type:'text', text:text.slice(end)});
+    return blocks;
 }
-async function gyRequestBody(api, content, extraBody, signal) {
+
+// 普通、流式及兼容重试都从原始消息组装图片，避免重复附加或覆盖已有图文。
+function gyWithImages(prompt, images) {
+    const urls = images?.filter(Boolean);
+    if (!urls?.length) return prompt;
+    const append = content => [
+        ...(Array.isArray(content) ? content : [{ type:'text', text:content }]),
+        ...urls.map(url => ({ type:'image_url', image_url:{ url } }))
+    ];
+    if (!isStructuredMessages(prompt)) return append(prompt);
+    const messages = prompt.slice();
+    for (let i = messages.length - 1; i >= 0; i--) {
+        if (messages[i].role !== 'user') continue;
+        messages[i] = { ...messages[i], content:append(messages[i].content) };
+        if (gySplitChatRequests.has(prompt)) gySplitChatRequests.add(messages);
+        return messages;
+    }
+    return prompt;
+}
+
+const gySingleSystemModels = new Set();
+const gySplitChatRequests = new WeakSet();
+// 仅对本应用拆分过、且明确被接口拒绝的布局重试。其他错误保留原处理路径。
+function gySingleSystemRetry(messages, status, error) {
+    if (![400,422].includes(status) || !/system/i.test(error || '') ||
+        !/first|beginning|only one|multiple|position|not allowed|must be at|at the start|开头|首条|第一条|只能有一个/i.test(error))return null;
+    const merged=gyJoinChatSystem(messages);
+    return merged === messages ? null : merged;
+}
+function gyJoinChatSystem(messages) {
+    const tail=messages.at(-2);
+    if (messages[0]?.role!=='system' || tail?.role!=='system' || messages.length<4)return messages;
+    return [{role:'system',content:messages[0].content+tail.content},...messages.slice(1,-2),messages.at(-1)];
+}
+// 模型兜底和发起请求之间，目标接口或该模型的兼容性记录可能已变。
+function gyChatLayoutForTarget(api, content) {
+    if (!gySplitChatRequests.has(content) || gyChatHistoryLayout(api)) return content;
+    return gyJoinChatSystem(content);
+}
+
+async function sendChatRequestRaw(api, content, extraBody) {
+    const call = gyDetectCall();
+    return gyTimedCompletion(signal => gyRequestBody(api, content, extraBody, signal, call));
+}
+async function gyRequestBody(api, content, extraBody, signal, call) {
     // 🎲 字数/条数设成「TA 定」的：把"不超过 占位数 字"换成"长短你自己定"（js/53）
+    content = gyChatLayoutForTarget(api, content);
+    const splitChat = gySplitChatRequests.has(content);
     if (typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
     extraBody = extraBody || {};
     // 📊 功能归类必须在这里同步取——下面一 await，调用栈就断了（见 recordTokenUsage 的说明）
-    const __gyCall = gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();
+    const __gyCall = call || gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();
     const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
     if (isAnthropicApiUrl(api.url)) {
         try {
@@ -456,15 +518,7 @@ async function gyRequestBody(api, content, extraBody, signal) {
             let restMsgs = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: convertContentForAnthropic(m.content) }));
             if (restMsgs.length === 0) restMsgs = [{ role: 'user', content: '（请继续。）' }];
             const anthropicBody = Object.assign({ model: api.model, max_tokens: 4096, messages: restMsgs }, getSamplerExtraBody(true), extraBody);
-            // 💰 提示词缓存：system 块（人设+世界书+预设，动辄五六千字）每次请求都一模一样地重发一遍。
-            // Anthropic 支持显式标记要缓存的部分，命中之后这一段的输入价格只要 1 折。
-            // 用数组形式的 system 才能挂 cache_control；纯字符串是挂不上的。
-            // 太短的内容不值得（也达不到服务商的最小缓存长度），所以只在够长时才标记。
-            if (systemText) {
-                anthropicBody.system = (systemText.length >= 2000)
-                    ? [{ type: 'text', text: systemText, cache_control: { type: 'ephemeral' } }]
-                    : systemText;
-            }
+            if (systemText) anthropicBody.system = gyAnthropicSystem(systemText);
             const res = await smartFetch(`${api.url}/v1/messages`, {
                 method: 'POST', signal,
                 headers: { 'Content-Type': 'application/json', 'x-api-key': api.key, 'anthropic-version': '2023-06-01' },
@@ -488,15 +542,20 @@ async function gyRequestBody(api, content, extraBody, signal) {
         }
     }
     try {
-        const __th = gyThoughtsExtra(api);
-        const doFetch = (th) => smartFetch(`${api.url}/chat/completions`, {
+        const doFetch = requestMessages => smartFetch(`${api.url}/chat/completions`, {
             method: 'POST', signal,
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${api.key}` },
-            body: JSON.stringify(Object.assign({ model: api.model, messages: messages }, getSamplerExtraBody(false), th || {}, extraBody))
+            body: JSON.stringify(Object.assign({ model: api.model, messages: requestMessages }, getSamplerExtraBody(false), extraBody))
         });
-        let res = await doFetch(__th);
+        let res = await doFetch(messages);
         let raw = await res.json().catch(() => ({ error: { message: 'HTTP ' + res.status } }));
-        if (!signal.aborted && __th && (!res.ok || (raw && raw.error))) { gyThoughtsRefused(api); res = await doFetch(null); raw = await res.json(); }
+        const retry = splitChat && gySingleSystemRetry(messages,res.status,raw?.error?.message);
+        if (retry && !signal.aborted) {
+            res = await doFetch(retry);
+            raw = await res.json();
+        }
+        if (retry && !signal.aborted && res.ok && !raw?.error && raw?.choices?.[0]?.message)
+            gySingleSystemModels.add(JSON.stringify([api.url,api.model]));
         try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(m0.content); } catch (e) {}
         // 不少支持"推理模型"的服务商（DeepSeek-R1、Qwen-QwQ等）不是把思维链直接写在content里，而是单独
         // 放在 message.reasoning_content（少数用 message.reasoning）字段里返回——之前完全没读这个字段，
@@ -609,23 +668,7 @@ async function sendChatRequest(api, content, extraBody) {
 async function callChatCompletionAPI(api, promptContent, maxRetries = 2, images = null, opts = null) {
     // opts.keepReasoning：小说/续写专用，保留思维链交给它们自己折叠展示
     const extraBody = (opts && opts.keepReasoning) ? { __keepReasoning: true } : undefined;
-    let content = promptContent;
-    if (images && images.length > 0) {
-        if (isStructuredMessages(promptContent)) {
-            content = promptContent.map(m => ({ role: m.role, content: m.content }));
-            for (let i = content.length - 1; i >= 0; i--) {
-                if (content[i].role === 'user') {
-                    const parts = [{ type: "text", text: content[i].content }];
-                    images.forEach(imgUrl => { if (imgUrl) parts.push({ type: "image_url", image_url: { url: imgUrl } }); });
-                    content[i].content = parts;
-                    break;
-                }
-            }
-        } else {
-            content = [{ type: "text", text: promptContent }];
-            images.forEach(imgUrl => { if (imgUrl) content.push({ type: "image_url", image_url: { url: imgUrl } }); });
-        }
-    }
+    const content = gyWithImages(promptContent, images);
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
             const data = await sendChatRequest(api, content, extraBody);
@@ -658,7 +701,10 @@ async function callChatCompletionAPI(api, promptContent, maxRetries = 2, images 
 // signal：可选，传入 AbortController.signal 时支持中途取消（比如续写"取消"按钮）——原生App通道
 // (plus.net.XMLHttpRequest) 不支持真正中断，取消功能在那种环境下不生效，只在普通浏览器/webview里有效。
 async function streamCompletionText(api, promptContent, onDelta, images = null, signal = null) {
+    promptContent = gyChatLayoutForTarget(api, promptContent);
+    const splitChat = gySplitChatRequests.has(promptContent);
     if (typeof window.gyTaRewrite === 'function') promptContent = window.gyTaRewrite(promptContent);
+    if (splitChat) gySplitChatRequests.add(promptContent);
     const __gyCall = gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();   // 同上：必须在任何 await 之前取
     const isNativeApp = typeof window !== 'undefined' && window.plus && window.plus.net && window.plus.net.XMLHttpRequest;
     // 用户在设置里关掉了流式：走跟原生App壳子完全一样的那条路——发普通请求，
@@ -673,23 +719,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
     }
 
     return gyTimedCompletion(async (signal, renew) => {
-    let content = promptContent;
-    if (images && images.length > 0) {
-        if (isStructuredMessages(promptContent)) {
-            content = promptContent.map(m => ({ role: m.role, content: m.content }));
-            for (let i = content.length - 1; i >= 0; i--) {
-                if (content[i].role === 'user') {
-                    const parts = [{ type: "text", text: content[i].content }];
-                    images.forEach(imgUrl => { if (imgUrl) parts.push({ type: "image_url", image_url: { url: imgUrl } }); });
-                    content[i].content = parts;
-                    break;
-                }
-            }
-        } else {
-            content = [{ type: "text", text: promptContent }];
-            images.forEach(imgUrl => { if (imgUrl) content.push({ type: "image_url", image_url: { url: imgUrl } }); });
-        }
-    }
+    const content = gyWithImages(promptContent, images);
     const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
 
     try {
@@ -700,12 +730,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
             let restMsgs = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: convertContentForAnthropic(m.content) }));
             if (restMsgs.length === 0) restMsgs = [{ role: 'user', content: '（请继续。）' }];
             const anthropicBody = Object.assign({ model: api.model, max_tokens: 4096, messages: restMsgs, stream: true }, getSamplerExtraBody(true));
-            // 跟非流式那条分支保持一致：system 块够长就打上缓存标记，命中后这一段输入只按 1 折计费
-            if (systemText) {
-                anthropicBody.system = (systemText.length >= 2000)
-                    ? [{ type: 'text', text: systemText, cache_control: { type: 'ephemeral' } }]
-                    : systemText;
-            }
+            if (systemText) anthropicBody.system = gyAnthropicSystem(systemText);
             res = await fetch(`${api.url}/v1/messages`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-api-key': api.key, 'anthropic-version': '2023-06-01' },
@@ -719,19 +744,25 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
     // stream_options.include_usage：OpenAI 兼容接口在流式模式下**默认不返回 usage**，
                 // 加上这个才会在最后多推一个只带 usage 的分片，Token 统计才能拿到真实用量
                 // （不支持这个字段的中转会直接忽略它，不影响正常返回；拿不到就退回按字数估算）。
-                body: JSON.stringify(Object.assign({ model: api.model, messages: messages, stream: true, stream_options: { include_usage: true } }, getSamplerExtraBody(false), gyThoughtsExtra(api) || {})),
+                body: JSON.stringify(Object.assign({ model: api.model, messages: messages, stream: true, stream_options: { include_usage: true } }, getSamplerExtraBody(false))),
                 signal: signal || undefined
             });
         }
 
-        if (!res.ok && gyThoughtsExtra(api)) gyThoughtsRefused(api);   // 可能是不认 include_thoughts，下面的兜底请求就不带了
+        let mergedRetry = null;
+        if (splitChat && [400,422].includes(res.status)) {
+            const error = await res.clone().json().catch(()=>null);
+            mergedRetry = gySingleSystemRetry(promptContent,res.status,error?.error?.message);
+        }
         if (!res.ok || !res.body || !res.body.getReader) {
             res.body?.cancel?.().catch(() => {});
             // 有些中转/代理服务商不支持 stream:true 或者干脆返回非200——自动退回普通(非流式)请求兜底，
             // 避免"这家服务商流式支持不完整"直接导致功能整个用不了
             if (signal.aborted) return { aborted: true };
             renew();
-            const data = await callChatCompletionAPI(api, promptContent, 2, images);
+            const data = await callChatCompletionAPI(api, mergedRetry || promptContent, 2, images);
+            if (mergedRetry && !signal.aborted && !data.error && data.choices?.[0]?.message)
+                gySingleSystemModels.add(JSON.stringify([api.url,api.model]));
             const text = (!data.error && data.choices?.[0]?.message?.content) || '';
             if (text) onDelta(text, true);
             return data;

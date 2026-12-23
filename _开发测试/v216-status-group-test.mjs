@@ -68,12 +68,12 @@ const inn = await page.evaluate(() => {
   document.getElementById('charStatusBubble').style.display = 'none';
   gyInnerOpen(c.id); const pg = document.getElementById('gyInnerOv').innerText; document.getElementById('gyInnerOv').remove();
   const now = gyInnerNowRows(c);
-  return { sw: !!(sw && sw.group === '活人感'), note: /"inner"/.test(note) && /"feel"/.test(note), t: c.inner && c.inner.t, feel: c.inner && c.inner.feel.length, words: c.inner && c.inner.words.join(','), ctx: /心里想的/.test(ctxT), card: myCharacters[1].inner && myCharacters[1].inner.t, cardSrc: myCharacters[1].inner && myCharacters[1].inner.src, popup: /心声/.test(popup) && /有点慌/.test(popup), inBubble, pg: /TA 的状态/.test(pg) && /想她想得要命/.test(pg) && /胃/.test(pg), now: /心声/.test(now) && /胃/.test(now), log: (c.innerLog || []).length };
+  return { sw: !!(sw && sw.group === '活人感'), note: /"inner"/.test(note) && /"feel"/.test(note), t: c.inner && c.inner.t, feel: c.inner && c.inner.feel.length, words: c.inner && c.inner.words.join(','), ctx: /心里想的/.test(ctxT), card: myCharacters[1].inner && myCharacters[1].inner.t, cardSrc: myCharacters[1].inner && myCharacters[1].inner.src, popup: /心声/.test(popup) && /有点慌/.test(popup), inBubble, pg: /TA 的心声/.test(pg) && /想她想得要命/.test(pg) && /胃/.test(pg), now: /心声/.test(now) && /胃/.test(now), log: (c.innerLog || []).length };
 });
 check(`${tag} 心声：新开关在活人感组；打开后格式说明多要 inner/feel/moodWords${BAILU ? '（白露没有模型，不多要）' : ''}`, inn.sw && (BAILU ? !inn.note : inn.note), JSON.stringify(inn));
 check(`${tag} 心声：每轮回复里的心声 / 身体 / 情绪词存在角色身上，下一轮悄悄注回去`, inn.t && inn.feel === 2 && inn.words === '开心,有点慌' && inn.ctx && inn.log >= 1, JSON.stringify(inn));
 check(`${tag} 心声：角色卡自带状态栏里写的心声 / 身体也收下来`, inn.card === '她怎么还不回我' && inn.cardSrc === 'card', JSON.stringify(inn));
-check(`${tag} 心声：单击头像的气泡里有心声便签；「TA 的状态」整页、「此刻」页都能看到`, inn.popup && inn.inBubble && inn.pg && inn.now, JSON.stringify(inn));
+check(`${tag} 心声：单击头像的气泡里有心声便签；「TA 的心声」整页、「此刻」页都能看到`, inn.popup && inn.inBubble && inn.pg && inn.now, JSON.stringify(inn));
 
 // ===== 📦 分模块备份 =====
 const bk = await page.evaluate(async () => {

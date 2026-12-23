@@ -52,7 +52,7 @@ const tp = await page.evaluate(async () => {
   gyTimeFreeze(false);
   // 页面 / 小功能 / 小组件 / 今天 / 记忆总览 / 自主行动
   const ov = document.getElementById('gyTimePlaceOv'); out.page = !!ov && /自定义时间/.test(ov.innerText) && /东京/.test(ov.innerHTML); if (ov) ov.remove();
-  out.mini = (typeof GY_MINI_FEATURES !== 'undefined') && GY_MINI_FEATURES.some(f => f.id === 'timePlace');
+  out.mini = gyCognitionAlias('timePlace') && typeof gyTimePlaceOpen==='function';
   out.act = GY_AUTONOMY_ACTIONS.some(a => a.key === 'time_far_hello' && a.need(c));
   out.widget = !!(window.__gyPmW && window.__gyPmW.WD && window.__gyPmW.WD.gyTimePlaceW) && /东京|你/.test(window.__gyPmW.WD.gyTimePlaceW.r({ size: 'm' }));
   // 不感知：只说在哪，不说几点
@@ -64,7 +64,7 @@ const tp = await page.evaluate(async () => {
 check(`${tag} 所在地：你在上海、TA 在东京（时区不同）→ TA 知道两边各几点、知道你们异地`, tp.far, JSON.stringify(tp));
 check(`${tag} 自定义时间：从 1998-07-15 21:30 开始往后走；发出去的「现在」换成那一天、星期跟着变；一年以前的日期（生日）不动`, tp.mode === 'custom' && /^1998-7-15 21/.test(tp.now) && tp.shift, JSON.stringify(tp));
 check(`${tag} 自定义时间下 TA 那边的时间也按剧情时间算，而且不会被换算两次；「停在这一刻」真的不走`, tp.ctx2 && tp.ctxKept && tp.frozen, JSON.stringify(tp));
-check(`${tag} 时间与所在地：页面、小功能入口、自主行动（异地的 TA 说说自己那边）、两地时间小组件`, tp.page && tp.mini && tp.act && tp.widget, JSON.stringify(tp));
+check(`${tag} 时间与所在地：页面、整合入口、自主行动（异地的 TA 说说自己那边）、两地时间小组件`, tp.page && tp.mini && tp.act && tp.widget, JSON.stringify(tp));
 check(`${tag} 不感知时间时只说在哪不说几点；切回真实时间`, tp.offCtx && tp.back, JSON.stringify(tp));
 
 // ===== 三个插件 =====
@@ -83,7 +83,7 @@ const pl = await page.evaluate(async () => {
   const f = window.__gyxCtxFor('9991'); out.fair = /不矮化|单向的戏/.test(f) && /做饭很好吃/.test(f) && !/某人/.test(f.split('【守则')[1] || '');
   out.acts = ['gyx_bond', 'gyx_spice', 'gyx_fair_praise'].every(k => GY_AUTONOMY_ACTIONS.some(a => a.key === k));
   const W = window.__gyPmW && window.__gyPmW.WD; out.widgets = !!W && ['gyxBondW', 'gyxSpiceW', 'gyxFairW'].every(k => W[k]);
-  out.mini = ['gyxBond', 'gyxSpice', 'gyxFair'].every(id => GY_MINI_FEATURES.some(x => x.id === id));
+  out.mini = gyCognitionAlias('gyxFair') && ['gyxBond','gyxSpice'].every(id=>gyHubAddonAlias(id) && typeof window[id+'Open']==='function');
   out.today = /相处模式/.test(GYX.todayHtml ? GYX.todayHtml() : (window.GYX && window.GYX.todayHtml()) || '');
   // 页面能打开
   gyxBondOpen('9991'); out.bondPage = /欢喜冤家/.test(document.getElementById('gyxBondOv').innerText); document.getElementById('gyxBondOv').remove();
@@ -94,7 +94,7 @@ const pl = await page.evaluate(async () => {
 check(`${tag} 相处模式：给顾言选「欢喜冤家」→ 只有顾言收到这段（侧重 + 禁忌）；自己写的也能用`, pl.bondCtx && pl.bondOther && pl.bondCustom, JSON.stringify(pl));
 check(`${tag} 风格调料：全局勾的所有 TA 都有；单个 TA 用自己的一套 + 自己加的一句`, pl.spiceG && pl.spiceOwn, JSON.stringify(pl));
 check(`${tag} 平视：守则 + 她的真实情况进 prompt；关掉的那条不发`, pl.fair, JSON.stringify(pl));
-check(`${tag} 三个插件都有：自主行动、小组件、小功能入口、今天、页面`, pl.acts && pl.widgets && pl.mini && pl.today && pl.bondPage && pl.spicePage && pl.fairPage, JSON.stringify(pl));
+check(`${tag} 三个插件都有：自主行动、小组件、整合入口、今天、页面`, pl.acts && pl.widgets && pl.mini && pl.today && pl.bondPage && pl.spicePage && pl.fairPage, JSON.stringify(pl));
 check(`${tag} 整个过程没有页面报错`, errs.length === 0, errs.join(' | ').slice(0, 600));
 await browser.close();
 const bad = results.filter(r => !r.ok);

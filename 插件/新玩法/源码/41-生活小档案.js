@@ -68,8 +68,30 @@ window.gyxNotesShared = {
     del: async id => { await ready; const L = listOf(ALL), i = L.findIndex(x => x.id === id); if (i >= 0) L.splice(i, 1); await S.set('d', D); }
 };
 window.gyxNotesAddAll = async () => { const el = document.getElementById('gyxNtsAll'), t = ((el || {}).value || '').trim(); if (!t) return; await window.gyxNotesShared.add(t); X.toast(X.v('记下了', '好，所有 TA 都会知道', '收到'), t.slice(0, 30)); const c = X.cur(); if (document.getElementById('gyxNtsOv')) window.gyxNotesOpen(window.__gyxNtsCid || (c && c.id)); };
-X.ctx(() => { const A = listOf(ALL).filter(x => x.tier !== 'old'); return A.length ? `【她的真实情况（以这个为准，别跟它矛盾，也别自己往反方向编）】${A.slice(0, 30).map(x => x.text).join('；')}。` : ''; }, 'gyxNotes');
-X.ctx(id => { const L = listOf(id).filter(x => x.tier !== 'old' && (x.tier==='pin' || !listOf(ALL).some(a=>a.tier!=='old' && norm(a.text)===norm(x.text)))).sort((a, b) => (a.tier === 'pin' ? 0 : 1) - (b.tier === 'pin' ? 0 : 1)).slice(0, Math.max(4, +D.cfg.max || 24)); if (!L.length) return ''; const me = L.filter(x => x.who === 'me'), ta = L.filter(x => x.who === 'ta'); return `【生活小档案（你记得的）】${me.length ? '她：' + me.map(x => x.text).join('；') + '。' : ''}${ta.length ? '你自己：' + ta.map(x => x.text).join('；') + '。' : ''}自然地记着就好，别一条条往外背。`; }, 'gyxNotes');
+const sharedHead='她的真实情况（以这个为准，别跟它矛盾，也别自己往反方向编）';
+const sharedNotes=()=>listOf(ALL).filter(x=>x.tier!=='old').slice(0,30);
+X.ctx(()=>{
+    const shared=sharedNotes();
+    return shared.length ? `【${sharedHead}】${shared.map(x=>x.text).join('；')}。` : '';
+}, 'gyxNotes');
+X.ctx(id=>{
+    // 只对实际进入提示词的同一人的事实去重。保留原记录、置顶和角色本人的喜好。
+    const seen=new Set();
+    const unique=x=>{
+        const k=x.who+'|'+norm(x.text);
+        if(seen.has(k))return false;
+        seen.add(k);
+        return true;
+    };
+    if(window.gyInjectOn?.('__gyxCtxFor|'+sharedHead)!==false)
+        for(const x of sharedNotes())seen.add('me|'+norm(x.text));
+    const L=listOf(id).filter(x=>x.tier!=='old')
+        .sort((a,b)=>Number(b.tier==='pin')-Number(a.tier==='pin'))
+        .filter(unique).slice(0,Math.max(4,+D.cfg.max||24));
+    if(!L.length)return '';
+    const me=L.filter(x=>x.who==='me'),ta=L.filter(x=>x.who==='ta');
+    return `【生活小档案（你记得的）】${me.length?'她：'+me.map(x=>x.text).join('；')+'。':''}${ta.length?'你自己：'+ta.map(x=>x.text).join('；')+'。':''}自然地记着就好，别一条条往外背。`;
+}, 'gyxNotes');
 X.action({ key: 'gyx_notes', label: '记着她的喜好，做一件贴心的小事 / 提一句', hint: '你记得她喜欢什么、怕什么', need: c => listOf(c.id).some(x => x.who === 'me' && x.tier !== 'old'),
     run: async c => { const it = X.pick(listOf(c.id).filter(x => x.who === 'me' && x.tier !== 'old')); return (await X.reach(c, `你记得她「${it.text}」。顺着这个做一件贴心的小事，或者不经意提一句（别像背档案）`)) ? '记着你的小习惯' : null; } }, 'gyxNotes');
 X.today(() => { const rows = []; X.chars().forEach(c => { const n = listOf(c.id).filter(x => X.day(new Date(x.at)) === X.day()).length; if (n) rows.push({ t: '+' + n, x: `${X.esc(X.name(c))} 新记了 ${n} 条小档案`, go: `gyxNotesOpen('${c.id}')` }); }); return { title: '📇 生活小档案', rows }; }, 'gyxNotes');

@@ -285,12 +285,44 @@ function summary() {
 }
 
 /* ---------------- 规则：现在该拦哪些 ---------------- */
+// 兼容旧存档里的单条临时锁。分批锁定分别计时，汇总字段仅供旧入口显示。
+function tempRules(now = Date.now()) {
+    const t = D.rules.temp;
+    return t && t.until > now ? (t.parts || [t]).filter(r => r.until > now) : [];
+}
+function saveTempRules(parts) {
+    if (parts.length < 2) { D.rules.temp = parts[0] || null; return; }
+    const pkgs = parts.some(r => r.pkgs === 'all') ? 'all' : [...new Set(parts.flatMap(r => r.pkgs))];
+    D.rules.temp = {pkgs, until:Math.max(...parts.map(r=>r.until)), parts};
+}
+function withoutApps(parts, pkgs) {
+    const remove = new Set(pkgs);
+    return parts.map(r => r.pkgs === 'all'
+        ? {...r, except:[...new Set([...(r.except || []), ...pkgs])]}
+        : {...r, pkgs:r.pkgs.filter(p => !remove.has(p))}).filter(r=>r.pkgs.length);
+}
+function putTemp(rule) {
+    const parts = rule.pkgs === 'all' ? [] : withoutApps(tempRules(),rule.pkgs);
+    saveTempRules([...parts, rule]);
+    if (rule.pkgs === 'all') D.grant = {};
+    else rule.pkgs.forEach(p=>{delete D.grant[p]});
+}
+const allPackages = () => D.apps.length ? D.apps.map(a => a.pkg) : Object.keys(D.labels);
+function tempByApp(now) {
+    const result = new Map();
+    for (const rule of tempRules(now)) {
+        const pkgs = rule.pkgs === 'all' ? allPackages() : rule.pkgs;
+        const except = new Set(rule.except || []);
+        for (const pkg of pkgs) if (!except.has(pkg)) result.set(pkg, rule);
+    }
+    return result;
+}
 function blockedNow() {
     const out = {}, t = nowMin(), now = Date.now();
     if (D.free > now) return out;
-    const R = D.rules, all = () => (D.apps.length ? D.apps.map(a => a.pkg) : Object.keys(D.labels));
-    if (R.temp && R.temp.until > now) (R.temp.pkgs === 'all' ? all() : R.temp.pkgs || []).forEach(p => { out[p] = { why: 'temp', until: R.temp.until, by: R.temp.by, note: R.temp.why }; });
-    (R.wins || []).forEach(w => { if (w.on === false) return; const a = hm2min(w.from), b = hm2min(w.to); if (a == null || b == null || !inWin(a, b, t)) return; (w.pkgs === 'all' ? all() : w.pkgs || []).forEach(p => { if (!out[p]) out[p] = { why: 'win', win: w }; }); });
+    const R = D.rules;
+    for (const [p,r] of tempByApp(now)) out[p] = { why:'temp', until:r.until, by:r.by, note:r.why };
+    (R.wins || []).forEach(w => { if (w.on === false) return; const a = hm2min(w.from), b = hm2min(w.to); if (a == null || b == null || !inWin(a, b, t)) return; (w.pkgs === 'all' ? allPackages() : w.pkgs || []).forEach(p => { if (!out[p]) out[p] = { why: 'win', win: w }; }); });
     Object.entries(R.limits || {}).forEach(([p, min]) => { if (min > 0 && appMs(p) >= min * 60e3 && !out[p]) out[p] = { why: 'limit', min }; });
     try { const s = typeof window.gyxStudyState === 'function' ? window.gyxStudyState() : null; if (D.study.on && s && s.phase === 'focus') (D.study.pkgs || []).forEach(p => { if (!out[p]) out[p] = { why: 'study' }; }); } catch (e) {}
     const self = (() => { try { return plus.runtime.appid ? '' : ''; } catch (e) { return ''; } })();
@@ -298,11 +330,19 @@ function blockedNow() {
     return out;
 }
 let lastSet = '';
+function saveGuard() { saveD(); pushRules(); G.repaint(APP); }
 function pushRules() {
     if (!native()) return;
-    const csv = Object.keys(blockedNow()).sort().join(',');
+    const active = blockedNow();
+    const csv = Object.keys(active).sort().join(',');
     if (csv !== lastSet) { N.setBlocked(csv); lastSet = csv; }
     N.setNever(D.never.join(','));
+    const view = G.top(APP);
+    if (view?.id === 'block' && document.querySelector('#gys_phone.on .ph-block')) {
+        const info = active[view.pkg];
+        if (!info) G.back(APP);
+        else if (view.rule !== JSON.stringify(info)) P.blockPage(view.pkg, info);
+    }
 }
 P.blockedNow = blockedNow;
 
@@ -312,39 +352,71 @@ function checkBlocked() {
     if (!native()) return;
     const [pkg, at] = String(N.lastBlocked()).split('|'); const t = Number(at) || 0;
     if (!pkg || t <= (D.seenBlock || 0)) return;
-    D.seenBlock = t; saveD();
-    const info = blockedNow()[pkg] || { why: 'temp' };
+    showBlock(pkg, t);
+}
+function showBlock(pkg, at) {
+    D.seenBlock = at; saveD();
+    const info = blockedNow()[pkg];
+    if (!info || !X.on('gysPhone')) return;
     log('block', `拦下了 ${labelOf(pkg)}`, { pkg });
     G.open(APP, 'guard'); P.blockPage(pkg, info);
 }
 P.blockPage = (pkg, info) => {
-    const c = info.by ? X.char(info.by) : who();
+    const c = info.by ? X.char(info.by) : info.why === 'temp' ? null : who();
     const line = (info.note && info.why === 'temp' ? info.note : '') || G.pick(BLINES[info.why] || BLINES.temp);
-    const why = info.why === 'limit' ? `每天 ${info.min} 分钟，今天已经用了 ${fmtDur(appMs(pkg))}` : info.why === 'win' ? `${info.win.from} ~ ${info.win.to} 不能用` : info.why === 'study' ? '自习室番茄钟进行中' : info.until ? `TA 锁到 ${G.hm(info.until)}` : '';
+    const why = info.why === 'limit' ? `每天 ${info.min} 分钟，今天已经用了 ${fmtDur(appMs(pkg))}` : info.why === 'win' ? `${info.win.from} ~ ${info.win.to} 不能用` : info.why === 'study' ? '自习室番茄钟进行中' : info.until ? `锁定至 ${G.hm(info.until)}` : '';
     let taps = 0;
-    P.__tap = () => { taps++; if (taps >= 5) P.sos(); };
-    G.push(APP, { id: 'block', title: '', cls: 'ph-blockb', html: () => `<div class="ph-block"><div onclick="gysPh.__tap()">${c ? G.av(APP, 'c:' + c.id, 96) : ''}</div><h2>${esc(labelOf(pkg))} 被锁住了</h2><p class="ph-bl">${c ? esc(c.name) + '：' : ''}${esc(line)}</p><small>${esc(why)}</small>
-      <div class="ph-bb"><span class="b" onclick="gysPh.okBlock()">好吧</span><span onclick="gysPh.beg('${pkg}')">${BUSY.beg ? '⏳ TA 在想…' : '🥺 求求你，再玩 10 分钟'}</span><span class="sos" onclick="gysPh.sos()">🆘 紧急解锁</span></div><em>连点 TA 的头像 5 下也能紧急解锁</em></div>` });
+    P.__tap = () => { if (++taps === 5) { taps = 0; P.sos(); } };
+    const lockIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3" fill="currentColor"/><path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" stroke-width="2.6"/></svg>';
+    const view = {
+        id:'block', pkg, rule:JSON.stringify(info), hdCls:'ph-dialog-head', cls:'ph-dialog-host',
+        html: () => `<div class="ph-behind" inert aria-hidden="true">${guardTab()}</div>
+          <div class="ph-dim">
+            <section class="ph-block" role="alertdialog" aria-modal="true" aria-labelledby="ph-block-title" aria-describedby="ph-block-note" tabindex="-1" onkeydown="if(event.key==='Escape'){event.stopPropagation();GYS.back('phone')}">
+              <div class="ph-block-copy">
+                ${c ? `<button class="ph-person" aria-label="连点五次紧急解锁" onclick="gysPh.__tap()">${G.av(APP,'c:'+c.id,54)}<span>${lockIcon}</span></button>` : `<div class="ph-alone">${lockIcon}</div>`}
+                <h2 id="ph-block-title">${esc(labelOf(pkg))} 已锁定</h2>
+                <p id="ph-block-note">${c ? esc(c.name)+'：' : ''}${esc(line)}</p>
+                ${why?`<small>${esc(why)}</small>`:''}
+              </div>
+              ${who()?`<button class="ph-more" data-pkg="${esc(pkg)}" onclick="gysPh.beg(this.dataset.pkg)" ${BUSY.beg?'disabled':''}>${BUSY.beg?'TA 正在考虑…':'申请再用 10 分钟'}</button>`:''}
+              <button class="sos" onclick="gysPh.sos()">紧急解锁</button>
+              <button class="ph-home" onclick="gysPh.okBlock()">回到桌面</button>
+            </section>
+          </div>`
+    };
+    if(G.top(APP)?.id==='block') G.replace(APP,view);
+    else G.push(APP,view);
+    document.querySelector('#gys_phone .ph-block')?.focus({preventScroll:true});
 };
 P.okBlock = () => { N.home(); G.close(APP); };
 P.beg = async pkg => {
-    const c = who(); if (!c || BUSY.beg) return; BUSY.beg = 1; G.repaint(APP);
+    const info = blockedNow()[pkg];
+    const c = info?.by ? X.char(info.by) : who();
+    const rule = JSON.stringify(info);
+    const current = () => X.on('gysPhone') && JSON.stringify(blockedNow()[pkg]) === rule;
+    if (!info || !c || BUSY.beg || !current()) return; BUSY.beg = 1; G.repaint(APP);
     try {
         const ask = await G.input(`跟 ${c.name} 说点什么（为什么想再玩一会儿）`, '就十分钟，求你啦');
-        if (ask === null || ask === undefined) return;
-        const o = X.json(await X.ask(`${X.who(c)}\n你之前锁住了她手机上的「${labelOf(pkg)}」（${summary() || ''}）。现在她来求你：「${ask}」\n按你的性格决定给不给她再玩一会儿。只输出 JSON：{"ok":true或false,"min":给几分钟（5~30）,"say":"你回她的话"}`));
-        const okk = o && o.ok, min = Math.max(5, Math.min(30, Number(o && o.min) || 10));
+        if (ask === null || ask === undefined || !current()) return;
+        const o = X.json(await X.ask(`${X.who(c)}\n当前被锁的是她手机上的「${labelOf(pkg)}」（${summary() || ''}）。现在她来求你：「${ask}」\n按你的性格决定给不给她再玩一会儿。只输出 JSON：{"ok":true或false,"min":给几分钟（5~30）,"say":"你回她的话"}`));
+        if (!current()) return;
+        const okk = o?.ok === true, min = Math.max(5, Math.min(30, Number(o && o.min) || 10));
         if (okk) { D.grant[pkg] = Date.now() + min * 60e3; pushRules(); }
         log('beg', `求 TA 再玩「${labelOf(pkg)}」：${ask} → ${okk ? '给了 ' + min + ' 分钟' : '不给'}${o && o.say ? '（' + o.say + '）' : ''}`);
         await G.dialog({ title: okk ? `${c.name} 答应了：${min} 分钟` : `${c.name} 不答应`, text: (o && o.say) || (okk ? '就这一次哦。' : '不行就是不行。'), ok: okk ? '去玩' : '好吧', cancel: false });
-        if (okk) { G.close(APP); N.openApp(pkg); } else N.home();
+        if (okk) { if (D.grant[pkg] > Date.now() && !blockedNow()[pkg]) { G.close(APP); N.openApp(pkg); } } else if (current()) N.home();
     } finally { BUSY.beg = 0; G.repaint(APP); }
 };
 P.sos = async () => {
-    if (D.code) { const v = await G.input('🆘 紧急解锁：输入你设的口令', ''); if (v === null || v === undefined) return; if (String(v).trim() !== D.code) return X.toast('口令不对', ''); }
-    else if (!(await G.dialog({ title: '🆘 紧急解锁', text: '今天之内，所有锁都解开（TA 会知道你用了紧急解锁）', ok: '解开', danger: true }))) return;
-    D.free = day0() + 86400e3; D.rules.temp = null; saveD(); pushRules(); log('sos', '用了紧急解锁，今天全部解开');
-    X.toast('🆘 都解开了', '今天之内不会再锁'); G.back(APP);
+    if (BUSY.sos) return;
+    BUSY.sos = true;
+    try {
+        if (D.code) { const v = await G.input('🆘 紧急解锁：输入你设的口令', ''); if (v === null || v === undefined) return; if (String(v).trim() !== D.code) return X.toast('口令不对', ''); }
+        else if (!(await G.dialog({ title: '🆘 紧急解锁', text: '今天之内，所有锁都解开（TA 会知道你用了紧急解锁）', ok: '解开', danger: true }))) return;
+        D.free = new Date().setHours(24,0,0,0); D.rules.temp = null; saveD(); pushRules(); log('sos', '用了紧急解锁，今天全部解开');
+        X.toast('🆘 都解开了', '今天之内不会再锁'); G.repaint(APP);
+    } finally { BUSY.sos = false; }
 };
 
 /* ---------------- 先问我：TA 的请求 ---------------- */
@@ -404,15 +476,13 @@ const DO = {
         return { t };
     },
     async lock(c, why, opt) {
+        if (D.free > Date.now()) return null;
         opt = opt || {};
         const u = usageToday(); const fun = (u && u.apps || []).filter(a => !D.safe.includes(a.pkg) && !D.never.includes(a.pkg)).slice(0, 3).map(a => a.pkg);
         let pkgs = opt.pkgs || (fun.length ? fun : 'all'); const h = new Date().getHours();
         let until = opt.until || (!opt.fixed && (h >= 23 || h < 5) ? (() => { const d = new Date(); if (h >= 23) d.setDate(d.getDate() + 1); const w = hm2min(D.bed.wake) || 450; d.setHours(Math.floor(w / 60), w % 60, 0, 0); return d.getTime(); })() : Date.now() + (opt.min || 30) * 60e3);
-        // 304：前面锁着的还没到点，这次又锁别的 → 合在一起，别把前面的顶掉
-        const old = D.rules.temp;
-        if (opt.merge && old && old.until > Date.now() && Array.isArray(old.pkgs) && Array.isArray(pkgs)) { pkgs = [...new Set(old.pkgs.concat(pkgs))]; until = Math.max(until, old.until); }
-        D.rules.temp = { pkgs, until, by: String(c.id), why: opt.say || why || '' };
-        if (Array.isArray(pkgs)) pkgs.forEach(p => { delete D.grant[p]; });   // 之前「再玩 10 分钟」的通融作废
+        if (pkgs === 'all') appList();
+        putTemp({ pkgs, until, by:String(c.id), why:opt.say || why || '' });
         saveD(); lastSet = null; pushRules();
         const kicked = kickNow();   // 她这会儿正开着被锁的软件：马上请出去
         const names = pkgs === 'all' ? '除了谷雨的所有软件' : pkgs.map(labelOf).join('、');
@@ -516,8 +586,15 @@ function findApps(names) {
     return { pkgs: [...new Set(hit)].filter(p => !D.safe.includes(p) && !D.never.includes(p)), miss };
 }
 // 她这会儿正开着被锁的软件 → 回桌面 + 把谷雨拉上来
+function returnToGuard(pkg, delay) {
+    try { N.home(); } catch (e) {}
+    setTimeout(() => { try { if (X.on('gysPhone') && blockedNow()[pkg]) N.front(); } catch (e) {} }, delay);
+}
 function kickNow() {
-    try { if (!native()) return ''; const f = N.fg(); if (f && blockedNow()[f]) { try { N.home(); } catch (e) {} setTimeout(() => { try { N.front(); } catch (e) {} }, 350); return f; } } catch (e) {}
+    try {
+        const pkg = native() && N.fg();
+        if (pkg && blockedNow()[pkg]) { returnToGuard(pkg, 350); return pkg; }
+    } catch (e) {}
     return '';
 }
 let permAt = 0, permC = {};
@@ -537,9 +614,8 @@ function softTick() {
     const bl = blockedNow(); if (!Object.keys(bl).length || hardLock()) return;
     const f = N.fg(); if (!f || !bl[f]) return;
     if (Date.now() - (softAt[f] || 0) < 4000) return; softAt[f] = Date.now();
-    try { N.home(); } catch (e) {}
-    setTimeout(() => { try { N.front(); } catch (e) {} }, 300);
-    setTimeout(() => { try { D.seenBlock = Date.now(); log('block', `拦下了 ${labelOf(f)}`, { pkg: f }); G.open(APP, 'guard'); P.blockPage(f, bl[f]); } catch (e) {} }, 700);
+    returnToGuard(f, 300);
+    setTimeout(() => { try { showBlock(f, Date.now()); } catch (e) {} }, 700);
 }
 setInterval(() => { try { softTick(); } catch (e) {} }, 4000);
 P.__soft = softTick; P.__find = findApps;
@@ -648,6 +724,7 @@ P.mcp = {
         o = o || {};
         if (!X.on('gysPhone')) return { err: '「📲 真手机」这个功能还没打开：让她去 全部开关 里把「📲 真手机」打开' };
         if (!native()) return { err: '只有安卓 App 里能用（网页 / 电脑上管不了手机）' };
+        if (D.free > Date.now()) return { err: '今天已紧急解锁，明天才能再锁' };
         const m = perm('lock');
         if (m === 'no') return { err: '她把「锁你的软件」设成了不许' };
         const c = X.char(o.cid) || who(); if (!c) return { err: '还没有角色' };
@@ -657,7 +734,7 @@ P.mcp = {
             const r = findApps(o.apps); pkgs = r.pkgs; miss = r.miss;
             if (!pkgs.length) return { err: `她手机上没找到「${miss.join('、') || [].concat(o.apps).join('、')}」（也可能是银行 / 支付 / 电话这类永远不锁的）。她手机上装着的有：${appList().slice(0, 40).map(a => a.label).join('、') || '（读不到软件列表）'}` };
         }
-        const opt = { min: Math.max(1, Math.min(24 * 60, Math.round(+o.minutes) || 30)), say: String(o.why || '').slice(0, 60), fixed: !!(+o.minutes), merge: true, quiet: true };
+        const opt = { min: Math.max(1, Math.min(24 * 60, Math.round(+o.minutes) || 30)), say: String(o.why || '').slice(0, 60), fixed: !!(+o.minutes), quiet: true };
         if (pkgs) opt.pkgs = pkgs;
         const fin = r => r ? { ok: true, names: r.names, until: G.hm(r.until), miss, weak: lockWeak() } : { err: '没锁成' };
         try {
@@ -674,12 +751,17 @@ P.mcp = {
         if (!X.on('gysPhone') || !native()) return { err: '只有安卓 App 里、开着「📲 真手机」才能用' };
         const T = D.rules.temp; if (!T || T.until <= Date.now()) return { err: '现在没有你临时锁着的软件' };
         let names = '';
-        if (o.apps && [].concat(o.apps).filter(Boolean).length && Array.isArray(T.pkgs)) {
-            const r = findApps(o.apps); const left = T.pkgs.filter(p => !r.pkgs.includes(p));
-            if (left.length === T.pkgs.length) return { err: `「${[].concat(o.apps).join('、')}」本来就没锁着。现在锁着的：${T.pkgs.map(labelOf).join('、')}` };
-            names = T.pkgs.filter(p => r.pkgs.includes(p)).map(labelOf).join('、');
-            if (left.length) T.pkgs = left; else D.rules.temp = null;
-        } else { names = T.pkgs === 'all' ? '所有软件' : T.pkgs.map(labelOf).join('、'); D.rules.temp = null; }
+        if (o.apps != null) {
+            const requested = findApps(o.apps).pkgs;
+            const active = tempByApp(Date.now());
+            const targets = requested.filter(p=>active.has(p));
+            if (!targets.length) return { err:'没有找到匹配的临时锁，其他应用未改动' };
+            names = targets.map(labelOf).join('、');
+            saveTempRules(withoutApps(tempRules(),targets));
+        } else {
+            names = T.pkgs === 'all' ? '所有软件' : [...tempByApp(Date.now()).keys()].map(labelOf).join('、');
+            D.rules.temp = null;
+        }
         saveD(); lastSet = null; pushRules(); log('lock', `TA 解开了 ${names}`);
         return { ok: true, names };
     },
@@ -788,7 +870,7 @@ function notifTick() {
 }
 
 /* ---------------- 定时：规则、拦截、睡觉、通知 ---------------- */
-setInterval(() => { try { if (!X.on('gysPhone') || !native()) return; pushRules(); bedTick(); notifTick(); if (jsOnly()) N.softScan(); if (!document.hidden) checkBlocked(); } catch (e) { console.warn('[真手机]', e); } }, 20e3);
+setInterval(() => { try { if (!X.on('gysPhone') || !native()) return; pushRules(); bedTick(); notifTick(); if (jsOnly()) N.softScan(); if (!document.hidden) { checkBlocked(); if(document.querySelector('#gys_phone.on .gys-body>.ph-guard') && !document.querySelector('#gys_phone :focus')) G.repaint(APP); } } catch (e) { console.warn('[真手机]', e); } }, 20e3);
 document.addEventListener('visibilitychange', () => { try { if (!document.hidden && X.on('gysPhone') && native()) setTimeout(checkBlocked, 300); } catch (e) {} });
 P.tick = () => { pushRules(); bedTick(); notifTick(); checkBlocked(); };
 
@@ -836,47 +918,75 @@ P.appMenu = async pkg => {
     const lb = labelOf(pkg); const ops = ['⏱️ 设每天能用多久', '🔒 现在就锁住（30 分钟）', '🚫 加到「不许碰」名单', '✅ 加到「永远能用」名单', '↗ 打开它'];
     const i = await chooser(ops, lb); if (i == null) return;
     if (i === 0) { const v = parseInt(await G.input(`「${lb}」每天最多用几分钟？（0 = 不限）`, String(D.rules.limits[pkg] || 60))); if (isNaN(v)) return; if (v > 0) D.rules.limits[pkg] = v; else delete D.rules.limits[pkg]; }
-    else if (i === 1) { D.rules.temp = { pkgs: [pkg], until: Date.now() + 30 * 60e3, by: '', why: '你自己锁的' }; log('lock', `你自己锁了 ${lb} 30 分钟`); }
+    else if (i === 1) { if (D.free > Date.now()) return X.toast('今天已紧急解锁','明天才能再锁'); putTemp({ pkgs: [pkg], until: Date.now() + 30 * 60e3, by: '', why: '你自己锁的' }); log('lock', `你自己锁了 ${lb} 30 分钟`); }
     else if (i === 2) { if (!D.never.includes(pkg)) D.never.push(pkg); }
     else if (i === 3) { if (!D.safe.includes(pkg)) D.safe.push(pkg); }
     else N.openApp(pkg);
-    saveD(); pushRules(); G.repaint(APP);
+    saveGuard();
 };
+// 应用锁管理页山景。矢量图随容器缩放，不依赖网络。
+function guardArt(){
+    const trees=Array.from({length:25},(_,i)=>{
+        const x=145+i*10, h=12+((i*17)%23)+i*.8;
+        return `<path transform="translate(${x} ${148-(i*1.4)+Math.sin(i)*4}) scale(${h/40})" d="M0 -40L-6 -23H-3L-10 -10H-6L-13 2H13L6 -10H10L3 -23H6Z"/>`;
+    }).join('');
+    return `<svg class="ph-mtn" viewBox="0 0 370 150" preserveAspectRatio="none" aria-hidden="true">
+    <circle cx="287" cy="49" r="39" fill="#ffedb4" opacity=".09"/><circle cx="287" cy="49" r="26" fill="#ffe9b8"/>
+    <path d="M80 135L185 95L224 73L237 78L267 59L308 81L370 46V150H80" fill="#92b5a5"/>
+    <path d="M50 146L218 110L255 95L291 100L350 65L370 63V150H50" fill="#497c72"/>
+    <path d="M0 140Q105 120 167 136T370 90V150H0" fill="#225d57"/>
+    <g fill="#134741">${trees}<path d="M0 150Q95 130 188 143T370 104V150Z"/></g>
+    <path d="M218 42q5-2 9 3q2-6 9-6m-35 14q4-2 7 1q2-4 6-4" stroke="#ffecca" fill="none" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+}
+const guardTitle=(title,action='')=>`<div class="ph-sech">${title}${action}</div>`;
+const guardReason=info=>info.why==='temp' ? `剩 ${Math.max(1,Math.ceil((info.until-Date.now())/60000))} 分钟 · ${G.hm(info.until)} 结束` :
+    info.why==='win' ? `限制时段 · 到 ${esc(info.win.to)}` : info.why==='study'?'自习专注中':'已用完今天的 '+info.min+' 分钟';
 function guardTab() {
-    if (!native()) return noNative();
-    const bl = blockedNow(), now = Date.now(), T = D.rules.temp && D.rules.temp.until > now ? D.rules.temp : null;
-    const tc = T && T.by ? X.char(T.by) : null;
-    return `${D.free > now ? `<div class="ph-card warn"><b>🆘 今天用了紧急解锁</b><p>今天之内不锁。<a onclick="gysPh.unfree()">现在恢复</a></p></div>` : ''}
-      <div class="ph-card"><b>🔒 现在锁着 ${Object.keys(bl).length} 个</b><p>${Object.keys(bl).slice(0, 12).map(labelOf).join('、') || '没有'}</p>${N.mode() === 'js' ? '<p class="ph-warn">⚠️ 没装「谷雨守护」插件，现在是<b>软锁</b>：只有你切回谷雨的那一下才拦得住，拦不住后台。要真的锁住，装插件（看 使用指南 → 📲 真手机）。</p>' : (!N.perms().access ? '<p class="ph-warn">⚠️ 无障碍「谷雨守护」没开，锁不住。<a onclick="gysPh.openPerm(\'access\')">去打开</a></p>' : '')}</div>
-      ${T ? `<div class="ph-card"><b>${tc ? esc(tc.name) + ' ' : ''}临时锁到 ${G.hm(T.until)}</b><p>${T.pkgs === 'all' ? '除了谷雨的所有软件' : T.pkgs.map(labelOf).join('、')}${T.why ? '<br>「' + esc(T.why) + '」' : ''}</p><span class="gys-btn sm ghost" onclick="gysPh.beg('${T.pkgs === 'all' ? '' : T.pkgs[0]}')">🥺 求 TA 解开</span></div>` : ''}
-      <div class="ph-sech">⏱️ 每天限时 <a onclick="gysPh.addLimit()">＋ 加一个</a></div>
-      <div class="ph-list">${Object.entries(D.rules.limits).map(([p, m]) => `<div class="ph-row" onclick="gysPh.appMenu('${p}')">${tile(p, labelOf(p), 32)}<div><b>${esc(labelOf(p))}</b><small>每天 ${m} 分钟 · 今天用了 ${fmtDur(appMs(p))}</small></div>${bl[p] ? '<em>🔒</em>' : ''}</div>`).join('') || '<div class="ph-tip">比如抖音每天 60 分钟，到点就锁住</div>'}</div>
-      <div class="ph-sech">🕐 时间段 <a onclick="gysPh.addWin()">＋ 加一个</a></div>
-      <div class="ph-list">${D.rules.wins.map((w, i) => `<div class="ph-row"><div><b>${esc(w.from)} ~ ${esc(w.to)}</b><small>${w.pkgs === 'all' ? '除了谷雨和「永远能用」的，全部' : w.pkgs.map(labelOf).join('、')}</small></div><span class="ph-sw${w.on === false ? '' : ' on'}" onclick="gysPh.togWin(${i})"><i></i></span><span class="ph-x" onclick="gysPh.delWin(${i})">✕</span></div>`).join('') || '<div class="ph-tip">比如 00:30 ~ 07:00 只能用谷雨</div>'}</div>
-      <div class="ph-sech">🎯 今天的小目标</div>
+    const ready=native(), bl=ready?blockedNow():{}, keys=Object.keys(bl), now=Date.now();
+    const paused=D.free>now, soft=ready && N.mode()==='js', access=ready && !soft && N.perms().access;
+
+    const badge=!ready?'仅限安卓':paused?'今日已暂停':access?'守护中':'软锁模式';
+    const hero=`<div class="ph-peak">${guardArt()}<div><span>${badge}</span>
+    <strong>${!ready?'应用锁':paused?'今天自由使用':keys.length?keys.length+' 个应用受限':'暂无受限应用'}</strong>
+    <small>${!ready?'在安卓手机上管理使用时间':paused?'明天自动恢复规则':Object.keys(D.rules.limits).length+' 项限时 · '+D.rules.wins.filter(w=>w.on!==false).length+' 个启用时段'}</small></div></div>`;
+    if(!ready)return `<div class="ph-guard">${hero}${noNative()}</div>`;
+    const btn=(fn,txt)=>`<button type="button" onclick="gysPh.${fn}">${txt}</button>`;
+    const action=(fn,p,txt)=>`<button type="button" data-pkg="${esc(p)}" onclick="gysPh.${fn}(this.dataset.pkg)">${txt}</button>`;
+    const locked=keys.map(p=>`<div class="ph-row">${tile(p,labelOf(p),36)}<div><b>${esc(labelOf(p))}</b><small>${guardReason(bl[p])}</small>${bl[p].note?'<small>'+esc((bl[p].by && X.char(bl[p].by)?.name || '')+' '+bl[p].note)+'</small>':''}</div>${who()?action('beg',p,'申请加时'):''}</div>`).join('');
+    const limits=Object.entries(D.rules.limits).map(([p,m])=>{
+        const used=appMs(p), pct=Math.min(100,Math.round(used/(m*600)));
+        return `<div class="ph-row">${tile(p,labelOf(p),36)}<div><b>${esc(labelOf(p))}</b><small>${fmtDur(used)} / ${m} 分钟</small><span class="ph-meter"><i style="width:${pct}%;background:${pct>=100?'#c67a46':'var(--pine)'}"></i></span></div>${action('appMenu',p,'调整')}</div>`;
+    }).join('');
+    return `<div class="ph-guard">${hero}
+    <div class="ph-tools">${paused?btn('unfree()','恢复限制'):btn('sos()','紧急解锁')}${btn('setCode()',D.code?'修改口令':'设置口令')}</div>
+    ${!access?`<div class="ph-note">${soft?'未安装谷雨守护，软锁只能在切回谷雨时提醒。':'无障碍服务未开启，后台拦截可能失效。'+btn("openPerm('access')",'去开启')}</div>`:''}
+    ${locked?guardTitle('当前限制')+'<div class="ph-list">'+locked+'</div>':''}
+    ${guardTitle('每日限时',btn('addLimit()','＋ 添加'))}
+    <div class="ph-list">${limits||'<div class="ph-tip">选择应用，设定每天可用的分钟数。</div>'}</div>
+    ${guardTitle('限制时段',btn('addWin()','＋ 添加'))}
+    <div class="ph-list">${D.rules.wins.map((w,i)=>`<div class="ph-row"><div><b>${esc(w.from)} – ${esc(w.to)}</b><small>${w.pkgs==='all'?'全部可限制的应用':esc(w.pkgs.map(labelOf).join('、'))}</small></div><button role="switch" aria-label="启用时段" aria-checked="${w.on!==false}" class="ph-sw${w.on===false?'':' on'}" onclick="gysPh.togWin(${i})"><i></i></button>${btn('delWin('+i+')','删除')}</div>`).join('')||'<div class="ph-tip">设置开始和结束时间，支持跨夜。</div>'}</div>
+    ${guardTitle('今日目标')}
       <div class="ph-list"><div class="ph-row" onclick="gysPh.setGoal()"><div><b>${D.goal.min ? '屏幕时间不超过 ' + D.goal.min + ' 分钟' : '还没定（点这里定一个）'}</b><small>做到了 TA 夸你，超了 TA 轻轻念你一句</small></div><em>›</em></div></div>
-      <div class="ph-sech">📚 自习室联动</div>
-      <div class="ph-list"><div class="ph-row"><div><b>番茄钟一开始，锁住这些软件</b><small>${(D.study.pkgs || []).map(labelOf).join('、') || '还没选'}${typeof window.gyxStudyState !== 'function' ? ' · 要装「一起自习室」插件' : ''}</small></div><span class="ph-sw${D.study.on ? ' on' : ''}" onclick="gysPh.togStudy()"><i></i></span></div><div class="ph-row" onclick="gysPh.pickApps('study')"><div><b>选软件</b></div><em>›</em></div></div>
-      <div class="ph-sech">🛏️ 睡觉时间</div>
+      <div class="ph-sech">自习室联动</div>
+      <div class="ph-list"><div class="ph-row"><div><b>番茄钟一开始，锁住这些软件</b><small>${esc((D.study.pkgs || []).map(labelOf).join('、')) || '还没选'}${typeof window.gyxStudyState !== 'function' ? ' · 要装「一起自习室」插件' : ''}</small></div><span class="ph-sw${D.study.on ? ' on' : ''}" onclick="gysPh.togStudy()"><i></i></span></div><div class="ph-row" onclick="gysPh.pickApps('study')"><div><b>选软件</b></div><em>›</em></div></div>
+      <div class="ph-sech">睡觉时间</div>
       <div class="ph-list"><div class="ph-row"><div><b>到点调暗屏幕、开勿扰、调小音量</b><small>${esc(bedTime())} 开始，${esc(D.bed.wake)} 还原${D.bed.time ? '' : '（跟着熬夜管家的睡觉时间）'}</small></div><span class="ph-sw${D.bed.on ? ' on' : ''}" onclick="gysPh.togBed()"><i></i></span></div>
         <div class="ph-row" onclick="gysPh.bedCfg()"><div><b>亮度 ${D.bed.bright}% · ${D.bed.dnd ? '开勿扰' : '不开勿扰'} · 音量 ${D.bed.vol}%</b><small>点这里改时间和数值</small></div><em>›</em></div></div>
-      <div class="ph-sech">✅ 永远能用的软件</div>
-      <div class="ph-list"><div class="ph-row" onclick="gysPh.pickApps('safe')"><div><b>${D.safe.length} 个</b><small>${D.safe.slice(0, 8).map(labelOf).join('、')}（打电话、紧急呼叫、设置怎么都不会被锁）</small></div><em>›</em></div></div>
-      <div class="ph-sech">🆘 紧急解锁</div>
-      <div class="ph-list"><div class="ph-row" onclick="gysPh.setCode()"><div><b>${D.code ? '口令已设' : '没设口令（点一下确认就能解开）'}</b><small>被锁的页面上点「🆘 紧急解锁」或者连点 TA 的头像 5 下</small></div><em>›</em></div><div class="ph-row" onclick="gysPh.sos()"><div><b class="red">现在紧急解锁</b></div></div></div>`;
+      <div class="ph-sech">始终允许</div>
+      <div class="ph-list"><div class="ph-row" onclick="gysPh.pickApps('safe')"><div><b>${D.safe.length} 个</b><small>${esc(D.safe.slice(0, 8).map(labelOf).join('、'))}（打电话、紧急呼叫、设置怎么都不会被锁）</small></div><em>›</em></div></div>
+    </div>`;
 }
-P.unfree = () => { D.free = 0; saveD(); pushRules(); G.repaint(APP); };
+P.unfree = () => { D.free = 0; saveGuard(); };
 P.setGoal = async () => { const v = parseInt(await G.input('今天屏幕时间最多用几分钟？（0 = 不定目标）', String(D.goal.min || 120))); if (isNaN(v)) return; D.goal.min = Math.max(0, v); D.goal.last = ''; saveD(); G.repaint(APP); X.toast(D.goal.min ? '🎯 定好啦：' + D.goal.min + ' 分钟' : '不定目标了', ''); };
 P.addLimit = () => P.pickApps('limit');
 P.pickApps = k => {
-    if (!D.apps.length) { const L = N.apps(); if (L.length) { D.apps = L.sort((a, b) => a.label.localeCompare(b.label, 'zh')); L.forEach(a => { D.labels[a.pkg] = a.label; }); saveD(); } }
     const cur = new Set(k === 'study' ? D.study.pkgs : k === 'safe' ? D.safe : k === 'never' ? D.never : k === 'notif' ? D.notifPick : k.startsWith('win') ? (P.__win && P.__win.pkgs !== 'all' ? P.__win.pkgs : []) : []);
-    const u = usageToday() || { apps: [] }; const ord = u.apps.map(a => a.pkg);
-    const L = D.apps.slice().sort((a, b) => { const x = ord.indexOf(a.pkg), y = ord.indexOf(b.pkg); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
+    const order = new Map((usageToday()?.apps || []).map((a,i) => [a.pkg,i]));
+    const L = appList().slice().sort((a,b) => (order.get(a.pkg) ?? order.size) - (order.get(b.pkg) ?? order.size));
     const T = { study: '自习时锁住哪些', safe: '永远能用的软件', never: '不许碰的软件（不读、不截、不锁、不看通知）', notif: '哪些软件的通知让 TA 知道（都不选＝全部）', limit: '给哪个软件限时（选一个）', win: '这个时间段锁哪些' }[k.replace(/\d+$/, '')] || '选软件';
     G.push(APP, { title: T, html: () => `${k === 'limit' ? '' : '<div class="ph-tip">勾上的就是选中的，选完点下面保存</div>'}<div class="ph-list">${L.map(a => `<label class="ph-row">${tile(a.pkg, a.label, 32)}<div><b>${esc(a.label)}</b><small>${esc(a.pkg)}</small></div>${k === 'limit' ? `<span class="ph-go" onclick="gysPh.__lim('${a.pkg}')">选它</span>` : `<input type="checkbox" class="phPick" value="${a.pkg}" ${cur.has(a.pkg) ? 'checked' : ''}>`}</label>`).join('') || '<div class="gys-empty">读不到软件列表</div>'}</div>${k === 'limit' ? '' : `<div class="gys-acts"><button class="gys-btn" onclick="gysPh.__pick('${k}')">保存</button></div>`}` });
 };
-P.__lim = async pkg => { G.back(APP); const v = parseInt(await G.input(`「${labelOf(pkg)}」每天最多用几分钟？`, '60')); if (v > 0) { D.rules.limits[pkg] = v; saveD(); pushRules(); G.repaint(APP); } };
+P.__lim = async pkg => { G.back(APP); const v = parseInt(await G.input(`「${labelOf(pkg)}」每天最多用几分钟？`, '60')); if (v > 0) { D.rules.limits[pkg] = v; saveGuard(); } };
 P.__pick = k => {
     const v = [...document.querySelectorAll('.phPick:checked')].map(x => x.value);
     if (k === 'study') D.study.pkgs = v; else if (k === 'safe') D.safe = Array.from(new Set(v.concat(['com.android.settings']))); else if (k === 'never') D.never = v; else if (k === 'notif') D.notifPick = v;
@@ -888,11 +998,11 @@ P.addWin = async () => {
     const b = await G.input('到几点？（比如 07:00）', '07:00'); if (!b || hm2min(b) == null) return;
     const i = await chooser(['除了谷雨和「永远能用」的，全部锁', '只锁我选的几个'], `${a} ~ ${b}`); if (i == null) return;
     P.__win = { from: a.trim(), to: b.trim(), pkgs: 'all', on: true };
-    if (i === 0) { D.rules.wins.push(P.__win); P.__win = null; saveD(); pushRules(); G.repaint(APP); } else P.pickApps('win');
+    if (i === 0) { D.rules.wins.push(P.__win); P.__win = null; saveGuard(); } else P.pickApps('win');
 };
-P.togWin = i => { const w = D.rules.wins[i]; if (!w) return; w.on = w.on === false; saveD(); pushRules(); G.repaint(APP); };
-P.delWin = async i => { if (!(await G.confirm('删掉这个时间段？'))) return; D.rules.wins.splice(i, 1); saveD(); pushRules(); G.repaint(APP); };
-P.togStudy = () => { D.study.on = !D.study.on; saveD(); G.repaint(APP); };
+P.togWin = i => { const w = D.rules.wins[i]; if (!w) return; w.on = w.on === false; saveGuard(); };
+P.delWin = async i => { if (!(await G.confirm('删掉这个时间段？'))) return; D.rules.wins.splice(i, 1); saveGuard(); };
+P.togStudy = () => { D.study.on = !D.study.on; saveGuard(); };
 P.togBed = () => { D.bed.on = !D.bed.on; if (!D.bed.on && D.bed.applied) applyBed(false); saveD(); G.repaint(APP); };
 P.bedCfg = async () => {
     const t = await G.input('几点开始？（空着就跟着熬夜管家的睡觉时间）', D.bed.time || ''); if (t === null || t === undefined) return; D.bed.time = hm2min(t) != null ? t.trim() : '';
@@ -936,9 +1046,9 @@ P.wallPick = () => G.pickImg(9 / 19.5, url => P.do('wall', '她挑了一张图�
 P.torchOff = () => { N.torch(false); X.toast('🔦 关了', ''); };
 
 /* ---------------- 外壳 ---------------- */
-function head(tab) { return `<div class="gys-hd"><span class="gys-bk" onclick="GYS.close('${APP}')">${G.ic('back', 22)}</span><b>${{ time: '屏幕使用时间', guard: '管着我', seen: 'TA 看过的', set: '设置' }[tab] || '真手机'}</b></div>`; }
+function head(tab) { return `<div class="gys-hd"><span class="gys-bk" onclick="GYS.close('${APP}')">${G.ic('back', 22)}</span><b>${{ time: '屏幕使用时间', guard: '应用锁', seen: 'TA 看过的', set: '设置' }[tab] || '真手机'}</b></div>`; }
 G.app(APP, {
-    tabs: [['time', 'i:compass', '屏幕时间'], ['guard', 'i:heart', '管着我', () => Object.keys(blockedNow()).length || ''], ['seen', 'i:camera', 'TA 看过'], ['set', 'i:gear', '设置', () => D.ask.length || '']],
+    tabs: [['time', 'i:compass', '屏幕时间'], ['guard', 'i:heart', '应用锁', () => Object.keys(blockedNow()).length || ''], ['seen', 'i:camera', 'TA 看过'], ['set', 'i:gear', '设置', () => D.ask.length || '']],
     head, render: t => t === 'guard' ? guardTab() : t === 'seen' ? seenTab() : t === 'set' ? setTab() : timeTab(),
     onOpen: () => { if (native()) { pushRules(); notifTick(); } }
 });
@@ -955,7 +1065,7 @@ const ACT = (key, label, hint, need, run) => X.action({ key, label, hint, need: 
 ACT('gys_ph_usage', '看了她今天的屏幕使用时间，说说她', '刷太久了 / 熬夜了 / 今天很乖', c => can('usage') && rare(c, 'u', 8) && (usageToday() || {}).total > 2 * 3600e3, async c => { mark(c, 'u'); await X.reach(c, `你看了她今天的手机屏幕使用时间：${summary()}`); return { text: '看了她的屏幕使用时间，说了她', selfNotified: true }; });
 ACT('gys_ph_peek', '想偷看一眼她现在的手机屏幕', '截屏看看她在干嘛', c => can('shot') && rare(c, 's', 12) && away(), async c => { mark(c, 's'); const r = await request(c, 'shot', () => DO.shot(c), '想看看你在干嘛'); return r ? { text: r.asked ? '问她能不能看她的屏幕' : '偷看了她的手机屏幕', selfNotified: true } : null; });
 ACT('gys_ph_read', '看看她手机上在看什么字', '读屏幕上的字（不截图）', c => can('read') && !can('shot') && rare(c, 'r', 12) && away(), async c => { mark(c, 'r'); const r = await request(c, 'read', () => DO.read(c), '想看看你在看什么'); return r ? { text: '看了她屏幕上的字', selfNotified: true } : null; });
-ACT('gys_ph_lock', '锁她的娱乐软件', '刷太久 / 太晚了还在玩', c => can('lock') && rare(c, 'l', 6) && (!D.rules.temp || D.rules.temp.until < Date.now()) && (late() || ((usageToday() || {}).apps || []).some(a => a.ms > 2 * 3600e3)), async c => { mark(c, 'l'); const r = await request(c, 'lock', () => DO.lock(c, late() ? '太晚了还在玩手机' : '今天刷太久了'), late() ? '太晚了还在玩' : '今天刷太久了'); return r ? { text: r.asked ? '问她能不能锁她的软件' : '锁了她的软件', selfNotified: true } : null; });
+ACT('gys_ph_lock', '锁她的娱乐软件', '刷太久 / 太晚了还在玩', c => !(D.free > Date.now()) && can('lock') && rare(c, 'l', 6) && (!D.rules.temp || D.rules.temp.until < Date.now()) && (late() || ((usageToday() || {}).apps || []).some(a => a.ms > 2 * 3600e3)), async c => { mark(c, 'l'); const r = await request(c, 'lock', () => DO.lock(c, late() ? '太晚了还在玩手机' : '今天刷太久了'), late() ? '太晚了还在玩' : '今天刷太久了'); return r ? { text: r.asked ? '问她能不能锁她的软件' : '锁了她的软件', selfNotified: true } : null; });
 ACT('gys_ph_pull', '把她从别的软件拉回谷雨', '想她了 / 她刷别的太久了', c => can('pull') && rare(c, 'p', 12) && away(), async c => { mark(c, 'p'); const r = await request(c, 'pull', () => DO.pull(c, '想她了'), '想你了'); return r ? { text: '把她拉回了谷雨', selfNotified: true } : null; });
 ACT('gys_ph_screen', '让她的手机锁屏，催她睡觉', '很晚了还在玩', c => can('screen') && late() && rare(c, 'x', 20) && away(), async c => { mark(c, 'x'); const r = await request(c, 'screen', () => DO.screen(c, '太晚了，该睡了'), '太晚了，该睡了'); return r ? { text: '让她的手机锁屏了', selfNotified: true } : null; });
 ACT('gys_ph_wall', '把她的手机壁纸换成你的照片', '一解锁就看到你', c => can('wall') && !!c.avatarImg && rare(c, 'w', 168), async c => { mark(c, 'w'); const r = await request(c, 'wall', () => DO.wall(c, '想让她一解锁就看到你'), '想把壁纸换成我'); return r ? { text: '换了她的手机壁纸', selfNotified: true } : null; });
@@ -975,7 +1085,9 @@ X.ctx(id => {
     if (can('usage')) { const s = summary(); if (s) L.push(s); }
     if (can('now')) { const f = N.fg(); if (f && document.hidden) L.push(`她现在在用「${labelOf(f)}」`); }
     if (can('status')) { const s = N.status(); if (s.battery > 0) L.push(`手机电量 ${s.battery}%${s.charging ? '（在充电）' : ''}${s.headset ? '，戴着耳机' : ''}`); }
-    const b = Object.keys(blockedNow()); if (b.length) L.push(`她手机上锁着：${b.slice(0, 5).map(labelOf).join('、')}${D.rules.temp && D.rules.temp.by === String(c.id) && D.rules.temp.until > Date.now() ? `（你锁的，到 ${G.hm(D.rules.temp.until)}）` : ''}`);
+    const locks = Object.entries(blockedNow());
+    if (locks.length) L.push('她手机上锁着：'+locks.slice(0,5).map(([p,r])=>labelOf(p)+(r.by===String(c.id)?'（你锁的，到 '+G.hm(r.until)+'）':'')).join('、'));
+
     if (D.free > Date.now()) L.push('她今天用了紧急解锁，所有锁都解开了');
     const seen = D.log.filter(l => l.cid === String(c.id) && ['shot', 'read', 'desk'].includes(l.k) && Date.now() - l.at < 6 * 3600e3)[0]; if (seen) L.push(`你${G.ago(seen.at)}看过她的屏幕：${seen.text.slice(0, 60)}`);
     if (can('notif')) { const n = D.notifs.find(n => Date.now() - n.at < 30 * 60e3); if (n) L.push(`她刚收到「${n.label}」的通知：${n.title}`); }
@@ -986,7 +1098,7 @@ X.inj('gysPhone', [['她的手机', '真手机：屏幕使用时间、在用什�
 X.css('gys-phone-css', `
 .gys-phone{--gys-accent:#007aff;background:#f2f2f7}body.dark-theme .gys-phone{background:#000}
 .gys-phone .gys-hd{background:rgba(242,242,247,.94)}body.dark-theme .gys-phone .gys-hd{background:rgba(0,0,0,.9)}
-.ph-card{background:#fff;margin:12px 16px;border-radius:14px;padding:14px 16px}body.dark-theme .ph-card{background:#1c1c1e}.ph-card b{font-size:16px}.ph-card p{font-size:13.5px;color:#6e6e73;line-height:1.6;margin:6px 0}.ph-card a{color:#007aff;cursor:pointer}.ph-card.warn{background:#fff8e6}.ph-card.ok{background:#e9f9ee}body.dark-theme .ph-card.warn{background:#3a2e10}body.dark-theme .ph-card.ok{background:#12301c}.ph-warn{color:#c93400!important}
+.ph-card{background:#fff;margin:12px 16px;border-radius:14px;padding:14px 16px}body.dark-theme .ph-card{background:#1c1c1e}.ph-card b{font-size:16px}.ph-card p{font-size:13.5px;color:#6e6e73;line-height:1.6;margin:6px 0}.ph-card a{color:#007aff;cursor:pointer}.ph-card.warn{background:#fff8e6}.ph-card.ok{background:#e9f9ee}body.dark-theme .ph-card.warn{background:#3a2e10}body.dark-theme .ph-card.ok{background:#12301c}
 .ph-big{padding:18px 16px 6px}.ph-big small{font-size:13px;color:#8e8e93;text-transform:uppercase}.ph-big b{display:block;font-size:34px;font-weight:700;letter-spacing:-.5px}.ph-big em{font-style:normal;font-size:13px;color:#8e8e93}
 .ph-hours{display:flex;align-items:flex-end;gap:2px;height:90px;margin:8px 16px 2px;padding:6px;background:#fff;border-radius:12px}body.dark-theme .ph-hours{background:#1c1c1e}.ph-hours i{flex:1;background:#007aff;border-radius:2px 2px 0 0;min-height:1px}
 .ph-hlab{display:flex;justify-content:space-between;margin:0 22px;font-size:10.5px;color:#8e8e93}
@@ -1003,13 +1115,57 @@ X.css('gys-phone-css', `
 .ph-go{color:#007aff;font-size:14px;white-space:nowrap;cursor:pointer}.ph-ok{color:#34c759;font-size:13.5px;white-space:nowrap}
 .ph-tip{font-size:12.5px;color:#8e8e93;padding:10px 14px;line-height:1.5}
 .ph-sw{width:51px;height:31px;border-radius:16px;background:rgba(120,120,128,.32);position:relative;flex-shrink:0;cursor:pointer;transition:background .2s}.ph-sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:left .2s}.ph-sw.on{background:#34c759}.ph-sw.on i{left:22px}
-.ph-x{color:#ff3b30;padding:0 4px;cursor:pointer}
 .ph-li{font-size:20px;width:28px;text-align:center;flex-shrink:0}
 .ph-seg{display:flex;background:rgba(118,118,128,.12);border-radius:9px;padding:2px;flex-shrink:0}.ph-seg i{font-style:normal;font-size:12px;padding:5px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}.ph-seg i.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}body.dark-theme .ph-seg i.on{background:#636366}
 .ph-thumb{max-width:150px;border-radius:10px;margin-top:6px;display:block}
 .ph-try{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}.ph-try span{background:#fff;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}body.dark-theme .ph-try span{background:#1c1c1e}
-.ph-blockb{background:linear-gradient(170deg,#1c1c3c,#3a2350 60%,#5a2c4c);color:#fff}
-.ph-block{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 24px;box-sizing:border-box;gap:10px}.ph-block h2{margin:10px 0 0;font-size:22px}.ph-bl{font-size:17px;line-height:1.6;margin:4px 0}.ph-block small{opacity:.7}.ph-block em{font-style:normal;font-size:11.5px;opacity:.5;margin-top:10px}
+body:has(#gys_phone.on) #mobileBottomNav{display:none!important}
+.ph-guard{--pine:#176357;--muted:#62726e;max-width:620px;margin:auto;padding:12px 0 30px;color:#173f39;background:#f3f6f4;min-height:100%;box-sizing:border-box}
+.ph-peak{isolation:isolate;position:relative;border-radius:21px;overflow:hidden;margin:0 16px;background:linear-gradient(110deg,#104b45,#32796b 49%,#a8cabb);color:#fff}
+.ph-mtn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ph-peak>div{position:relative;padding:20px 18px 26px;background:linear-gradient(90deg,#104b4588,transparent 72%)}
+.ph-peak span{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 9px;border-radius:24px;background:#ffffff24}
+.ph-peak span:before{content:"";background:#bfefd0;width:6px;height:6px;border-radius:50%}
+.ph-peak strong{display:block;margin:12px 0 5px;font-size:23px;line-height:1.3}
+.ph-peak small{font-size:12px;color:#e6f8ef}
+.ph-guard button,.ph-block button{appearance:none;border:0;font:inherit;cursor:pointer}
+.ph-guard button:not(.ph-sw){font-size:13px;font-weight:600;background:transparent;color:var(--pine);padding:10px 6px;flex-shrink:0}
+.ph-guard .ph-tools{display:flex;margin:8px 16px 0;gap:9px}
+.ph-guard .ph-tools button:not(.ph-sw){flex:1;border-radius:12px;background:#e1efea;color:#17594e;min-height:42px}
+.ph-guard .ph-tools button:first-child{background:#f8eae3;color:#934735}
+.ph-guard .ph-sech{align-items:center;font-size:16px;font-weight:650;color:inherit;padding:12px 18px 6px;min-height:36px}
+.ph-guard .ph-list{border-radius:16px;box-shadow:0 2px 8px #17494008}
+.ph-guard .ph-row{gap:10px;padding:13px 14px;overflow-wrap:anywhere}
+.ph-guard .ph-row b{font-weight:600;font-size:14px}
+.ph-guard .ph-row small,.ph-guard .ph-tip,.ph-note{color:var(--muted);font-size:12.5px;line-height:1.55}
+.ph-note{margin:9px 20px 0;overflow-wrap:anywhere}
+.ph-guard .ph-sw{padding:0;flex-shrink:0}
+.ph-guard .ph-sw.on{background:var(--pine)}
+.ph-meter{display:block;margin-top:7px;height:5px;background:#90aba743;border-radius:10px;overflow:hidden}
+.ph-meter i{display:block;height:100%;border-radius:10px}
+body.dark-theme .ph-guard{background:#112522;color:#e6f5ee;--pine:#76cdb6;--muted:#aec6bd}
+body.dark-theme .ph-guard .ph-list{background:#1a332f}
+#gys_phone .ph-dialog-head{display:none!important}
+#gys_phone .ph-dialog-host{position:relative;overflow:hidden;animation:none!important;min-height:0}
+.ph-behind{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none}
+.ph-dim{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;padding:20px;background:rgba(10,16,25,.36);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#gys_phone .ph-block{--blue:#007aff;--red:#e52e28;--rule:rgba(60,60,67,.24);--muted:#66666b;background:rgba(250,250,252,.96);color:#161618;width:min(100%,286px);max-height:100%;min-height:0;overflow:hidden;border-radius:20px;display:flex;flex-direction:column;text-align:center;outline:0;box-shadow:0 12px 50px #0002,0 0 0 .5px #ffffff80 inset;letter-spacing:-.2px}
+.ph-block-copy{min-height:0;overflow:auto;padding:22px 20px 18px;overflow-wrap:anywhere}
+#gys_phone .ph-person,.ph-alone{display:inline-flex;position:relative;align-items:center;justify-content:center;width:54px;height:54px;background:#e3ebff;color:var(--blue);padding:0;border-radius:50%;vertical-align:middle;touch-action:manipulation}
+.ph-alone svg{width:26px;height:26px}
+#gys_phone .ph-person .gys-av.e{background:linear-gradient(#91b5ef,#5484cc)!important;color:white;font-weight:500}
+.ph-person>span:last-child{position:absolute;bottom:-1px;right:-3px;width:22px;height:22px;border-radius:50%;background:#007aff;color:#fff;border:2px solid #f7f7f9;display:grid;place-items:center;box-sizing:content-box}
+.ph-block h2{font-size:17px;line-height:22px;font-weight:650;letter-spacing:-.4px;margin:13px 0 5px;color:inherit}
+.ph-block p{font-size:14px;line-height:21px;margin:0;color:inherit}
+.ph-block small{display:block;color:var(--muted);font-size:13px;line-height:18px;margin-top:5px}
+#gys_phone .ph-block>button{display:block;width:100%;min-height:48px;flex-shrink:0;margin:0;border-radius:0;padding:8px 10px;box-shadow:none;background:transparent;border-top:.5px solid var(--rule);color:var(--blue);font-size:17px;line-height:22px;font-weight:400}
+#gys_phone .ph-block>.sos{color:var(--red)}
+#gys_phone .ph-block>.ph-home{font-weight:600}
+#gys_phone .ph-block>button:active{background:#80808a24}
+#gys_phone .ph-block>button:disabled{color:var(--muted)}
+body.dark-theme #gys_phone .ph-block{background:rgba(43,43,46,.98);color:#fff;--blue:#55aaff;--red:#ff6961;--rule:#545458;--muted:#c0c0c5;box-shadow:0 14px 48px #0004}
+body.dark-theme .ph-person>span:last-child{border-color:#2b2b2e}
+@media(max-height:420px){.ph-dim{padding:10px}.ph-block-copy{padding:10px 15px}.ph-block h2{margin-top:5px}#gys_phone .ph-block>button{min-height:44px}}
 .ph-bb{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:20px}.ph-bb span{padding:13px;border-radius:14px;background:rgba(255,255,255,.14);cursor:pointer;font-size:16px}.ph-bb span.b{background:#fff;color:#000;font-weight:600}.ph-bb span.sos{background:transparent;color:#ff6961;font-size:14px}.ph-bb span.ghost{background:transparent;font-size:14px;opacity:.8}
 .ph-ask{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 24px;gap:8px}.ph-ask h3{margin:12px 0 0;font-size:20px}.ph-ask p{color:#6e6e73;margin:0}.ph-ask small{color:#8e8e93}.ph-ask .ph-bb span{background:#fff;color:#007aff}.ph-ask .ph-bb span.b{background:#007aff;color:#fff}body.dark-theme .ph-ask .ph-bb span{background:#1c1c1e}
 .ph-sheet{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.3);display:flex;align-items:flex-end}.ph-sheet-in{width:100%;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-height:80vh;overflow-y:auto}.ph-sg{background:rgba(250,250,250,.97);border-radius:14px;overflow:hidden;margin-top:8px}body.dark-theme .ph-sg{background:rgba(44,44,46,.97);color:#fff}.ph-sg p{margin:0;padding:12px;text-align:center;font-size:13px;color:#8e8e93;border-bottom:.5px solid rgba(0,0,0,.08)}.ph-sg div{padding:15px;text-align:center;font-size:18px;color:#007aff;border-bottom:.5px solid rgba(0,0,0,.08);cursor:pointer}.ph-sg div.c{font-weight:600;border:0}

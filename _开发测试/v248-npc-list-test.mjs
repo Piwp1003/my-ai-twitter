@@ -47,10 +47,12 @@ const r = await page.evaluate(async () => {
   o.migrated = old && JSON.stringify(old.owners) === '["7001"]' && !('ownerId' in old) && gyNpcMixPct('tweet') === 30;
   // 整页打开，竖着一列
   gyNpcOpen(); await sleep(100);
-  const pg = document.getElementById('gyNpcPage'); const rc = pg.getBoundingClientRect();
-  o.full = pg.classList.contains('on') && rc.width >= 380 && rc.height >= 800 && document.querySelectorAll('#gynpRows .gynp-row').length === 1;
-  // ✨ 生成：照着我和立夏的人设，绑给上面勾的人
-  gyNpcGo('gen'); await sleep(50);
+  const list=document.querySelector('.npc-row')?.parentElement;
+  const rc=list?.closest('#gyConfirmedPages')?.getBoundingClientRect();
+  const navHeight=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-nav-h'))||56;
+  o.box = [rc?.toJSON(),innerWidth,innerHeight,navHeight];
+  o.full = !!rc && rc.width===innerWidth && Math.abs(rc.height+navHeight-innerHeight)<=1 && list.querySelectorAll('.npc-row').length===1 && list.textContent.includes('师父');
+  GYNpcPage.action('gen');await sleep(100);
   document.getElementById('gynpG_me').checked = true;
   document.querySelector('.gynpG-c[value="7001"]').checked = true;
   document.getElementById('gynpG_n').value = 3;
@@ -96,7 +98,7 @@ const r = await page.evaluate(async () => {
 const genBody = JSON.stringify(bodies.find(b => /补充配角|生成住在这个世界里/.test(JSON.stringify(b || {}))) || {});
 const cmtBody = JSON.stringify(bodies.find(b => /模拟\d+个路人NPC网友/.test(JSON.stringify(b || {}))) || {});
 check('老数据（只绑一个角色、cmtPct）刷新后自动搬成新格式，比例跟着搬', r.migrated);
-check('打开就是一整页，NPC 竖着一列', r.full);
+check('打开就是一整页，NPC 竖着一列', r.full,JSON.stringify(r.box));
 check('✨ 生成：照着「我的人设 + 立夏的人设」，生成的人绑给我和立夏，新来的标出来', r.gen && /温柔的上班族/.test(genBody) && /用户本人/.test(genBody), genBody.slice(0, 160));
 check('按「我 / 某个角色」筛', r.fMe && r.fGy);
 check('＋ 自己加一个「通用」的：谁那儿都有', r.add);

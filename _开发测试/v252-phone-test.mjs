@@ -108,6 +108,65 @@ await step('基本信息 + 屏幕时间页', new Function(`return (async()=>{${s
   o.iosShell=!R.classList.contains('framed')&&R.querySelectorAll('.gys-tb svg').length===4&&!!R.querySelector('.gys-bk svg');
 })()`));
 
+if(process.argv.includes('--guard-preview')){
+  await page.evaluate(()=>{
+    const d=gysPhoneState();
+    myCharacters[0].avatarImg='';
+    d.rules.limits={'com.ss.android.ugc.aweme':60,'com.tencent.mm':180};
+    d.rules.wins=[{from:'23:00',to:'07:00',pkgs:['com.ss.android.ugc.aweme'],on:true}];
+    d.rules.temp={pkgs:['com.xingin.xhs'],until:Date.now()+20*60000,by:'9991',why:'先休息一下，等会儿再看吧。'};
+    gysPhoneOpen('guard');
+  });
+  await page.waitForSelector('.ph-guard .ph-peak',{timeout:5000});
+  await page.waitForTimeout(500);
+  const capture=async name=>page.screenshot({path:path.resolve('文档/'+name+'.png')});
+  await capture('应用锁-管理');
+  await page.locator('.ph-guard button[role=switch]').click();
+  check('限制时段切换',await page.evaluate(()=>gysPhoneState().rules.wins[0].on===false));
+  await page.setViewportSize({width:320,height:720});
+  check('窄屏无横向溢出',await page.locator('.ph-guard').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>gysPh.blockPage('com.xingin.xhs',gysPh.blockedNow()['com.xingin.xhs']));
+  await page.waitForSelector('.ph-block .sos');
+  await page.waitForTimeout(400);
+  await capture('应用锁-拦截');
+  const modal=page.getByRole('alertdialog');
+  check('弹窗显示，背景不可操作',await modal.isVisible() && await page.locator('.ph-behind').evaluate(el=>el.inert));
+  await page.evaluate(()=>document.body.classList.add('dark-theme'));
+  await capture('应用锁-拦截深色');
+  await page.setViewportSize({width:320,height:420});
+  await page.evaluate(()=>gysPh.blockPage('com.xingin.xhs',{...gysPh.blockedNow()['com.xingin.xhs'],note:'先休息一会儿。'.repeat(70)}));
+  check('长留言不遮挡操作',await modal.evaluate(el=>{
+    const box=el.getBoundingClientRect(),copy=el.querySelector('.ph-block-copy');
+    return box.top>=0 && box.bottom<=innerHeight && copy.scrollHeight>copy.clientHeight &&
+      [...el.querySelectorAll(':scope>button')].every(b=>b.getBoundingClientRect().bottom<=box.bottom+1);
+  }));
+  await page.evaluate(()=>{
+    window.__actions=[];const p=gysPh;
+    p.sos=()=>__actions.push('unlock');p.beg=pkg=>__actions.push(pkg);p.okBlock=()=>__actions.push('home');
+  });
+  await modal.locator('.ph-more').click({timeout:3000});
+  await modal.locator('.sos').click({timeout:3000});
+  await modal.locator('.ph-home').click({timeout:3000});
+  await modal.locator('.ph-person').click({clickCount:5,timeout:3000});
+  check('加时、紧急解锁、回桌面和头像五连点',await page.evaluate(()=>__actions.join('|')==='com.xingin.xhs|unlock|home|unlock'));
+  await page.keyboard.press('Escape');
+  check('退出弹窗回到管理页',await modal.count()===0 && await page.locator('.ph-guard').isVisible());
+
+  await page.evaluate(()=>{
+    const pkg='com.xingin.xhs';
+    gysPh.blockPage(pkg,gysPh.blockedNow()[pkg]);
+    gysPhoneState().rules.temp.until=Date.now()-10;
+    window.__g._lastBlocked=pkg+'|'+Date.now();
+    gysPh.tick();
+  });
+  check('到期关闭弹窗，延迟拦截不会重新弹出',await modal.count()===0 && await page.locator('.ph-guard').isVisible());
+
+  console.log(results,errs);
+  await browser.close();
+  process.exit(results.every(r=>r.ok)&&!errs.length?0:1);
+}
+
 await step('权限 + 名单 + 限时规则', new Function(`return (async()=>{${sfn}
   const D0=gysPhoneState();o.caps=D0&&D0.perm&&Object.keys(D0.perm).length===0;
   P.setPerm('shot','no');o.setNo=gysPhoneState().perm.shot==='no';P.setPerm('shot','ask');

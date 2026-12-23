@@ -15,8 +15,8 @@
         'chat','help_share','ledger_recall','gys_im_text','gys_wx_text','gys_bb_real','npc_gossip','voice_msg',
         'time_far_hello','stat_tease','weather_care','period_care','silence_nudge','web_share',
         'gyx_promise','gyx_promise_follow','gyx_ritual','gyx_eye','gyx_echo','gyx_notes','gyx_infl_share','gyx_mission',
-        'gyx_bond','gyx_care','gyx_axes','gyx_weather','gyx_makeup','gyx_erase_ask','gyx_regen_talk',
-        'gyx_plan_leak','gyx_coax','gyx_hug','gyx_sleep','gyx_pick','gyx_hotlist','gyx_hot',
+        'gyx_bond','gyx_care','gyx_axes','gyx_evolve','gyx_mood_skin','gyx_weather','gyx_makeup','gyx_erase_ask','gyx_regen_talk',
+        'gyx_plan_leak','gyx_coax','gyx_hug','gyx_sleep','gyx_night','gyx_pick','gyx_hotlist','gyx_hot',
         'gyx_roll','gyx_time','gyx_dual','gyx_past','gyx_trip','gyx_level','gyx_badge',
         'gyx_study','gyx_world','gyx_still','gyx_real','gyx_seek','gyx_loop','gyx_room','gyx_fate',
         'gyx_soup','gyx_quiz','gyx_cook','gyx_game','gyx_avatar','gyx_theater','gyx_side','gyx_swap',
@@ -42,17 +42,18 @@
         const c=role(p.cid);
         if(p.silenced)return false;
         if(!enabled(c))return true;
+        if(p.src==='chat' && (prefersSpace(c) || window.gyParticipation?.proactive(c,{topic:p.what})?.skip))return false;
         if(p.followAt && Date.now()-p.followAt<DAY)return false;
         return !window.gyCuriosity.rows(c).some(x=>related(x,p) &&
             (['stop','done'].includes(x.state) || x.sensitive || x.skips>0 && x.due>Date.now() ||
-              x.asked && Date.now()-x.asked<DAY || x.state==='open' && x.due>Date.now()));
+              x.asked && Date.now()-x.asked<DAY || x.state==='open' && window.gyCuriosity.nextAsk(x,window.gyParticipation?.proactive(c,x))>Date.now()));
     }
     function promiseAsked(c,p) {
         if(!enabled(c))return;
         const items=window.gyCuriosity.rows(c);
         const x=items.find(x=>x.state==='open' && linked(c,x)?.id===p.id);
         if(!x)return;
-        x.asked=p.followAt; x.askedApp=''; x.count++; x.due=p.followAt+DAY;
+        window.gyCuriosity.markAsked(x,p.followAt,'',window.gyParticipation?.proactive(c,x));
         c.curiosity={...c.curiosity,items};
         saveAllData();
     }
@@ -72,7 +73,14 @@
         const count=at && window.gyCuriosity.lastUser(c)<=at?c.socialUnanswered||1:0;
         return {count,until:count?at+(count>=2?6*H:15*60000):0};
     }
+    const extended=new Set(['theater','play_self','watch_self','group_call']);
     function reason(c,k) {
+        // 只限制自主执行，不拦用户手动操作、约好的提醒或单纯发出邀请。
+        if((social.has(k)||extended.has(k)) && window.gyTimeSenseOn?.()!==false && window.isAutoOn?.('aliveOffline')){
+            const kind=window.aliveSlotKind?.(window.aliveNowLine?.(c)?.text);
+            if(kind==='sleep' && (!c.aliveAlwaysOn || extended.has(k)))return '日程正在休息';
+            if(kind==='busy' && extended.has(k))return '日程正在忙，稍后再安排';
+        }
         if(!social.has(k)||!enabled(c))return '';
         if(pending.has(c))return '已有一条主动消息正在发送';
         if(typeof isInQuietHours==='function' && isInQuietHours())return '当前是免打扰时段';
@@ -82,8 +90,10 @@
     // 同一个请求一直持有发送锁，送达前只复查会变化的条件。
     function watch(c) {
         const coordinated=enabled(c), userAt=window.gyCuriosity.lastUser(c);
+        const slot=window.gyTimeSenseOn?.()!==false ? window.aliveActivityKey?.(c) : undefined;
         const proactive=opt(c).enabled && opt(c).proactive, version=c.curiosity;
         return ()=>role(c.id)===c && window.gyCuriosity.lastUser(c)===userAt &&
+            (slot===undefined || window.aliveActivityKey?.(c)===slot) &&
             (!proactive || c.curiosity===version && opt(c).enabled && opt(c).proactive) &&
             (!coordinated || enabled(c) && !(typeof isInQuietHours==='function' && isInQuietHours()));
     }
@@ -232,6 +242,11 @@
             '（'+selected.topic+'）：'+JSON.stringify(selected.text)+' 仅作参考，本轮要求优先，不解释记忆规则。':'';
         return {changed:!!changes.length,quiet,prompt,style:selected?.style};
     }
+    function prefersSpace(c) {
+        return allowed(c,'care') && Array.isArray(c.sharedMoments) &&
+            c.sharedMoments.some(x=>x?.kind==='care' && x.style==='space' && !x.off) &&
+            carePlan(rows(c),[],'','',true).quiet;
+    }
     function plan(c,app,recent,current,proactive) {
         const now=Date.now(),actor=String(c.id);
         const user=current.filter(m=>m.sender==='me' && m.text && m.timestamp);
@@ -296,9 +311,9 @@
                     const t=new Date(now), minute=t.getHours()*60+t.getMinutes();
                     const lines=aliveScheduleLines(c), i=lines.findIndex(l=>l.min>minute);
                     const next=lines[i];
-                    if(next && next.min-minute<=5 && /开会|上课|工作|手术|赶车|开车|值班/.test(next.text)) {
+                    if(next && next.min-minute<=5 && window.aliveSlotKind?.(next.text)==='busy') {
                         hints.push('日程即将开始：'+JSON.stringify(trim(next.text,40))+'。若确实有没说完的话，可先告知再暂停，约'+
-                            Math.min(180,(lines[i+1]?.min||next.min+30)-minute)+'分钟后续聊。紧急情况先回应。');
+                            Math.min(180,Math.min(next.endMin??Infinity,lines[i+1]?.min??next.endMin??next.min+30)-minute)+'分钟后续聊。紧急情况先回应。');
                     }
                 }
             }
@@ -378,5 +393,5 @@
         return rows(c).filter(x=>!x.off && ['guess','pattern','correct','boundary'].includes(x.kind)).slice(0,5)
             .map(x=>'<div class="gyx-tip"><b>'+labels[x.kind]+' · '+esc(x.topic)+'</b><br>'+esc(x.text)+'</div>').join('');
     }
-    window.gyContinuity={allowPromise,linked,closeLinked,reason,reserve,automatic,watch,recordSent,rows,plan,labels,render,rememberEvent,eye,promiseAsked,throttle};
+    window.gyContinuity={allowPromise,linked,closeLinked,reason,reserve,automatic,watch,recordSent,rows,plan,labels,render,rememberEvent,eye,promiseAsked,throttle,prefersSpace};
 })();

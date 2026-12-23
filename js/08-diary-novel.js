@@ -307,11 +307,12 @@ async function deleteCurrentDiary() {
 // 当成上下文喂给AI——不这样做的话，AI每次都只能看到"当前手头这一封信"（回信时）或完全看不到信件历史
 // （主动写信时），完全没法"记得"之前信里聊过什么，用户体感就是"AI回信像失忆一样"。
 // 默认只取最近 maxLetters 封（按数量而不是天数限制，避免信件积攒很多年之后prompt无限膨胀）。
-function buildLetterThreadContext(char, maxLetters = 12) {
+function buildLetterThreadContext(char, maxLetters = 12, replyingTo = null) {
     const letters = (char.diaryData && char.diaryData.letters) || [];
     if (letters.length === 0) return '';
-    const sorted = letters.slice().sort((a, b) => a.date - b.date).slice(-maxLetters);
-    return sorted.map(l => {
+    const sorted = letters.slice().sort((a, b) => a.date - b.date);
+    return gyDistinctMemory(sorted,gyWrittenKey,maxLetters).map(l => {
+        if(replyingTo && (l===replyingTo || (gyWrittenKey(l) && gyWrittenKey(l)===gyWrittenKey(replyingTo))))return "【本次待回的来信，正文见上文】";
         const who = l.author === 'user' ? (l.authorSignature || userDisplayName()) : char.name;
         return `【${who}】《${l.title || '无题'}》：\n${l.content}`;
     }).join('\n\n———\n\n');
@@ -349,7 +350,7 @@ async function generateProactiveLetter(char) {
         let recentChat = getRecentChatContext(char.id);
         let recentPosts = getCharRecentPosts(char.id, 15).map(p => p.text).join('\n');
         const letterThread = buildLetterThreadContext(char);
-        const systemText = buildBasePrompt(char, true, recentChat + '\n' + recentPosts);
+        const systemText = buildBasePrompt(char, true, recentChat + '\n' + recentPosts,{letterThreadIncluded:!!letterThread});
         const userText = `请你结合上述你的核心人设、世界观背景、推文记忆总结、历史聊天总结，以及以下近期的动态、聊天记录，主动写一封寄给用户${userDisplayName()}的信（是你自己想写就写的一封信，不是在回复谁的来信）。字数${letterWordLimit}字左右。${WORD_LIMIT_PRIORITY_NOTE}要深刻体现你的性格情感。
 ${letterThread ? `\n【你和${userDisplayName()}之间目前为止的通信记录，供你了解已经聊过什么、避免重复或前后矛盾——不是每次都要接着信里的话题写，但要记得】：\n${letterThread}\n` : ''}
 最近推文：\n${recentPosts || '暂无'}\n近期聊天记录：\n${recentChat || '暂无'}
@@ -480,14 +481,14 @@ async function resolveLetterReply(char, pending) {
         if (!userLetter) { char.pendingLetterReplies = (char.pendingLetterReplies || []).filter(p => p.id !== pending.id); return; }
 
         let recentChat = getRecentChatContext(char.id);
-        const systemText = buildBasePrompt(char, true, recentChat);
+        const systemText = buildBasePrompt(char, true, recentChat,{letterThreadIncluded:true});
         // 🆕 如果用户这封信是"针对性回复"你之前寄的某一封信（而不是凭空新写的），把那封原信也明确指出来，
         // 避免AI把这次回信当成一个全新话题来写，实际上用户是在接着你们俩之前的通信往下聊。
         const repliedToLetter = userLetter.replyToId ? (char.diaryData.letters || []).find(l => l.id === userLetter.replyToId) : null;
         const replyContextNote = repliedToLetter
             ? `\n【注意】：这封信是用户特意针对你之前寄出的那封《${repliedToLetter.title || '无题'}》写的回信，请确保你的回信真的接得上、记得自己之前信里说了什么，不要答非所问。\n`
             : '';
-        const letterThread = buildLetterThreadContext(char);
+        const letterThread = buildLetterThreadContext(char,12,userLetter);
         // ⏰ 隔了多久才回这封信，是用户在设置里调的（最短/最长等待时间），可以是十分钟也可以是三天。
         // 提示词里不能写死一个时长、也不能什么都不说——什么都不说模型默认"刚收到就回"，
         // 于是设置里调成三天之后，角色还是写"刚收到你的信我就……"，跟界面上显示的时间对不上。
@@ -580,7 +581,7 @@ function collectUserDiarySources(writer) {
             let count = 0;
             for (let i = messages.length-1; i >= 0 && count < 12; i--) {
                 const m = messages[i];
-                if (!m || (m.sender !== 'me' && m.sender != writer.id) || new Date(m.timestamp).toDateString() !== day
+                if (!m || !gyGroup.canSee(group,writer.id,m) || (m.sender !== 'me' && m.sender != writer.id) || new Date(m.timestamp).toDateString() !== day
                     || typeof m.text !== 'string' || !m.text.trim()) continue;
                 recent.push({at:m.timestamp,group:String(group.name || '群聊').slice(0,80),sender:m.sender,text:m.text.trim().slice(0,500)});
                 count++;
@@ -1126,7 +1127,7 @@ async function generateNovelChapter(isRegenerate = false) {
     // 💡 增强：如果勾选了角色，把角色的推文记忆总结也顺带提取进去，实现“推特经历穿越到故事”
     let charContext = selChars.map(id => {
         let c = id === 'me' ? currentUser : myCharacters.find(x => x.id == id);
-        let extraMemory = (c && c.memorySummary) ? `\n[该角色近期的经历记忆]: ${c.memorySummary}` : '';
+        let extraMemory = (c && c.memorySummary) ? `\n[该角色近期的经历记忆]: ${gySummaryForPrompt(c.memorySummary)}` : '';
         return c ? `角色【${c.name}】：${c.persona || '暂无设定'}${extraMemory}` : '';
     }).join('\n\n');
 

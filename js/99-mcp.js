@@ -345,7 +345,8 @@
         }],
         unlock_apps: ['把你之前锁住的软件解开（她好好求你了 / 时间差不多了 / 她有正事要用）。apps 不填就全部解开', O({ apps: { type: 'array', items: { type: 'string' }, description: '只解开这几个；不填 = 全解开' } }), async a => {
             const M = window.gysPh && gysPh.mcp; if (!M || !M.unlock) throw new Error('真手机没加载上');
-            const r = M.unlock({ apps: [].concat((a && (a.apps || a.app || a.name)) || []).filter(Boolean) });
+            const apps = a?.apps ?? a?.app ?? a?.name;
+            const r = M.unlock(apps === undefined ? {} : { apps: [].concat(apps).filter(Boolean) });
             if (r.err) throw new Error(r.err); return '解开了：' + r.names;
         }]
     };
@@ -665,7 +666,9 @@
             const detail = data && data.error && (data.error.message || data.error.code) || '接口未返回有效 JSON';
             const e = new Error('模型请求失败' + (status ? '（HTTP ' + status + '）' : '') + '：' + safeModelMessage(detail, api));
             e.gyMcpModel = true;
-            e.toolUnsupported = (!status || [400, 404, 405, 422].includes(status))
+            // 部分中转把能力错误封在 HTTP 200 的 error 中。仅接受明确的不支持提示。
+            const wrappedUnsupported = status === 200 && /^(?:tools?|function calling) (?:is |are )?(?:not supported|unsupported)[.!]?$/i.test(String(detail).trim());
+            e.toolUnsupported = wrappedUnsupported || (!status || [400, 404, 405, 422].includes(status))
                 && /(?:tools?|tool_choice|function[ _-]?call(?:ing)?)[\s\S]{0,100}(?:unsupported|not supported|not allowed|unknown|unrecognized|invalid)|(?:unsupported|not supported|unknown|unrecognized|invalid)[\s\S]{0,100}(?:tools?|tool_choice|function[ _-]?call(?:ing)?)/i.test(String(detail));
             throw e;
         }
@@ -1119,6 +1122,9 @@
                     const outs = [];
                     for (const call of r.calls.slice(0, 5)) { outs.push({ id: call.id, out: await runCall(call) }); if (gate.status().blocked || task.decisionFailed) break; }
                     if (gate.status().blocked || task.decisionFailed) break;
+                    // 单次锁定/解锁已经完成，不再让文字模式重复下发同一操作。
+                    if (r.calls.length === 1 && items.length === 1 && !items[0].bad &&
+                        ['lock_apps','unlock_apps'].includes(items[0].name)) break;
                     textMsgs.push(...r.append, r.result(outs));
                 }
             }

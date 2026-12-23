@@ -5,13 +5,30 @@ const S = X.store('moodskin');
 const M = { angry: ['😠', '生气', /(生气|气死|哼|滚|烦死|别理我|讨厌你|火大|恼|吃醋)/], sad: ['🌧️', '难过', /(难过|伤心|唉|想哭|委屈|失落|低落|心疼|对不起)/], happy: ['✨', '开心', /(开心|哈哈|嘿嘿|好耶|太好了|高兴|期待|笑死)/], shy: ['💗', '害羞', /(害羞|脸红|不好意思|心跳|喜欢你|想你|抱抱|亲亲)/], night: ['🌌', '深夜', null] };
 let D = { off: {}, lv: .7, log: [], set: {} };   // set[cid]={m,why,at}：TA 自己「换上」的心情
 const saveD = () => S.set('d', D);
+// 预览只改变本机显示，不写入情绪历史或人物上下文。
+const previews=new WeakMap();
+const preview=c=>previews.get(c)?.until>Date.now()?previews.get(c).m:null;
+function currentSkin(c) {
+    const s=D.set[String(c.id)];
+    if(!s || !M[s.m] || s.why==='你点了预览' || Date.now()-s.at>=6*3600e3)return null;
+    return s;
+}
 function moodOf(c) {
     if (!c) return null;
-    const s = D.set[String(c.id)]; if (s && Date.now() - s.at < 6 * 3600e3) return s.m;
+    const test=preview(c);
+    if(test)return test;
+    const s=currentSkin(c);
+    // 新的明确心情优先于旧皮肤和聊天关键词。
+    if(c.mood?.at>(s?.at||0) && Date.now()-c.mood.at<3*3600e3 &&
+        (typeof isAutoOn!=='function'||isAutoOn('aliveMood'))) {
+        const v=typeof aliveMoodValue==='function'?aliveMoodValue(c):c.mood.v;
+        if(v<=-2.5)return s?.m==='angry'?'angry':'sad';
+        if(v>=2.5)return s?.m==='shy'?'shy':'happy';
+    }
+    if(s)return s.m;
     try { const w = c.inner && Date.now() - c.inner.at < 3 * 3600e3 ? (c.inner.words || []).join('') : ''; if (w) for (const k of ['angry', 'sad', 'shy', 'happy']) if (M[k][2].test(w)) return k; } catch (e) {}
     const H = (typeof globalChats !== 'undefined' && globalChats[c.id]) || []; const last = H.slice(-6).filter(m => String(m.sender) === String(c.id)).map(m => X.plain(m.text)).join(' ');
     for (const k of ['angry', 'sad', 'shy', 'happy']) if (M[k][2].test(last)) return k;
-    try { if (c.mood && Date.now() - c.mood.at < 3 * 3600e3) { if (c.mood.v <= -2.5) return 'sad'; if (c.mood.v >= 2.5) return 'happy'; } } catch (e) {}
     const h = new Date().getHours(); if (h >= 22 || h < 5) return 'night';
     return null;
 }
@@ -34,10 +51,12 @@ function apply() {
             : m === 'night' ? Array.from({ length: 50 }, () => `<i style="left:${X.rnd(0, 100)}%;top:${X.rnd(0, 100)}%;animation-delay:${X.rnd(0, 3)}s"></i>`).join('') + '<b></b>'
             : '<u></u>';
     }
-    if (NOW !== m + ':' + c.id) { NOW = m + ':' + c.id; if (m !== 'night') { const last = D.log[0]; if (!last || last.cid !== String(c.id) || last.m !== m || Date.now() - last.at > 3600e3) { D.log.unshift({ id: 'ms' + Date.now().toString(36), cid: String(c.id), at: Date.now(), m, why: (D.set[String(c.id)] || {}).why || '' }); D.log = D.log.slice(0, 120); saveD(); } } }
+    if(preview(c))return;
+    const skin=currentSkin(c);
+    if (NOW !== m + ':' + c.id) { NOW = m + ':' + c.id; if (m !== 'night') { const last = D.log[0]; if (!last || last.cid !== String(c.id) || last.m !== m || Date.now() - last.at > 3600e3) { D.log.unshift({ id: 'ms' + Date.now().toString(36), cid: String(c.id), at: Date.now(), m, why: skin?.m===m ? skin.why : '' }); D.log = D.log.slice(0, 120); saveD(); } } }
 }
 window.gyxMoodSkinSet = async (k, v) => { if (k === 'lv') D.lv = +v; else D.off[k] = !v; await saveD(); apply(); };
-window.gyxMoodSkinTry = async (m) => { const c = X.cur(); if (!c) return; D.set[String(c.id)] = { m, why: '你点了预览', at: Date.now() - 6 * 3600e3 + 60e3 }; await saveD(); X.toast(X.v('预览一分钟', '看看效果'), '去聊天页看'); };
+window.gyxMoodSkinTry = async (m) => { const c = X.cur(); if (!c) return; if(!M[m])return; previews.set(c,{m,until:Date.now()+60000}); apply(); X.toast(X.v('预览一分钟', '看看效果'), '去聊天页看'); };
 window.gyxMoodSkinOpen = function () {
     const c = X.cur(), m = c ? moodOf(c) : null;
     X.panel('gyxMsOv', '🌈 情绪皮肤', `<div class="gyx-tip">${c ? `${X.esc(X.name(c))} 现在：${m ? M[m][0] + ' ' + M[m][1] : '平静（界面不变）'}` : ''}。心情从 TA 的情绪词、情绪惯性、最近几句话里看出来；TA 也会自己「换上」一种心情给你看。</div>
@@ -47,7 +66,7 @@ window.gyxMoodSkinOpen = function () {
 };
 window.gyxMoodSkinData = () => D;
 window.gyxMoodSkinMood = id => moodOf(X.char(id));
-X.ctx(id => { const s = D.set[String(id)]; return s && Date.now() - s.at < 6 * 3600e3 && s.why !== '你点了预览' ? `【你此刻的心情写在了界面上】${M[s.m][1]}（${s.why}）。她看聊天界面就能看出来。` : ''; }, 'gyxMoodSkin');
+X.ctx(id => { const c=X.char(id), s=c && currentSkin(c); return s && !D.off[s.m] && !preview(c) && moodOf(c)===s.m ? `【你此刻的心情写在了界面上】${M[s.m][1]}（${s.why}）。她看聊天界面就能看出来。` : ''; }, 'gyxMoodSkin');
 X.action({ key: 'gyx_mood_skin', label: '把你此刻的心情摆在脸上（她的聊天界面会跟着变）', hint: '生气 / 难过 / 开心 / 害羞，按最近的事来', need: c => !D.set[String(c.id)] || Date.now() - D.set[String(c.id)].at > 864e5,
     run: async c => { const r = X.bailu() ? { m: X.pick(['happy', 'shy']), why: '想你了' } : X.json(await X.ask(`${X.who(c)}\n最近的聊天：\n${X.recent(c, 12)}\n你此刻真实的心情是哪一种：angry（生气/吃醋）、sad（难过/失落）、happy（开心）、shy（害羞/心动）？再写一句原因（15 字以内）。输出 JSON：{"m":"","why":""}`)); if (!r || !M[r.m] || r.m === 'night') return null; D.set[String(c.id)] = { m: r.m, why: X.plain(r.why || '').slice(0, 30), at: Date.now() }; await saveD(); apply(); return (await X.reach(c, `你现在${M[r.m][1]}（${r.why}），这份心情就在你说话的样子里，不用直说「我很${M[r.m][1]}」`)) ? '心情写在脸上：' + M[r.m][1] : null; } }, 'gyxMoodSkin');
 X.today(() => ({ title: '🌈 TA 的心情', rows: D.log.filter(x => X.day(new Date(x.at)) === X.day()).slice(0, 4).map(x => ({ t: new Date(x.at).toTimeString().slice(0, 5), x: `${X.esc(X.name(X.char(x.cid)))} ${M[x.m] ? M[x.m][0] + ' ' + M[x.m][1] : ''}${x.why ? ' · ' + X.esc(x.why) : ''}`, go: 'gyxMoodSkinOpen()' })) }), 'gyxMoodSkin');
