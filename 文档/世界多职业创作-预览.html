@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谷雨 · 多职业创作预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203746;background:#f5f9fc;font:15px/1.6 "Microsoft YaHei",sans-serif}main{max-width:720px;margin:auto;background:white;min-height:100vh}
+button,select{font:inherit;background:white;border:none;color:inherit;cursor:pointer;padding:0}header,nav,.row{display:flex;align-items:center}header{height:62px;border-bottom:1px solid #e5eef4;padding:0 21px;gap:12px}header span{white-space:nowrap;color:#8198a7;font-size:13px}header button{margin-right:5px}header i{font-style:normal;color:#c2d8e5}header b{font-weight:500;font-size:18px}svg{width:23px;height:23px;display:block}select{margin-left:auto;color:#177bab;font-size:13px;max-width:110px}
+.hero{padding:24px 23px 16px;position:relative;overflow:hidden}.hero small{letter-spacing:2px;color:#169fe6;font-size:10px}.hero h1{font-weight:400;font-size:25px;margin:5px 0 3px}.hero p,p{margin:0;color:#768d9c;font-size:13px;line-height:1.85}.hero svg{position:absolute;width:126px;height:92px;right:12px;top:16px;color:#77c9f6;pointer-events:none}
+nav{padding:0 23px;gap:30px;border-bottom:1px solid #e5eef4}nav button{padding:10px 0 12px;border-bottom:2px solid transparent;color:#708796;font-size:14px}nav .on{color:#169fe6;border-color:#169fe6}
+section{padding:0 23px 20px}.date{display:flex;align-items:center;gap:10px;margin:22px 0 15px;font-size:16px}.date span{color:#869dad;font-size:12px}.event{display:grid;grid-template-columns:44px 26px 1fr;text-align:left;width:100%;position:relative}.event time{font-size:12px;color:#8197a5;margin-top:2px;font-variant-numeric:tabular-nums}.rail{position:relative}.rail:before{content:'';position:absolute;left:8px;top:8px;bottom:-10px;border-left:1px solid #dcedf7}.event:last-child .rail:before{display:none}.rail:after{content:'';position:absolute;top:7px;left:5px;border:1.5px solid #6cbaea;background:#fff;border-radius:50%;width:5px;height:5px}.event:first-of-type .rail:after{background:#169fe6;border-color:#169fe6;box-shadow:0 0 0 4px #e8f6ff}.copy{padding-bottom:23px}.copy b{display:block;font-weight:500;font-size:15px;margin:0 0 5px}.copy em{font-style:normal;font-size:12px;display:block;color:#168ac7;margin-top:6px}.copy p{color:#617b8b;line-height:1.7}footer{font-size:11px;text-align:center;color:#8197a5;padding:10px 0 24px}
+article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{font-size:12px;color:#168ac7}article h2{font-size:22px;font-weight:500;margin:10px 0}article p{font-size:15px;color:#425d70;line-height:2}blockquote{border-left:2px solid #85cef7;margin:17px 0;padding:9px 14px;background:#f4faff;color:#345b74;font-size:14px}.meta{font-size:13px;color:#708796;margin-top:16px}.meta span{margin-right:14px;color:#213e52}
+@media(max-width:360px){.hero svg{width:88px}header{gap:8px}nav{gap:23px}}
+</style>
+<main><header><button aria-label="返回时间线" onclick="back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><span>小功能</span><i>/</i><b id="title">创作工作室</b>
+<span style="margin-left:auto;color:#178ac7">小壹</span></header>
+<style>
+header{gap:10px;padding:0 18px}header b{white-space:nowrap}
+nav{gap:0;justify-content:space-between}nav button{min-width:62px}
+.hero{padding-top:20px}.hero h1{font-size:23px}
+section{padding-top:21px}h2{font-weight:500;font-size:20px;margin:13px 0 4px}
+.scene{display:block;width:100%;height:auto;border-radius:5px}
+#art{width:100%;display:block;cursor:zoom-in;position:relative}
+#art span{position:absolute;bottom:11px;right:11px;padding:3px 10px;background:#122d48a8;border-radius:18px;color:white;font-size:12px}
+dialog{border:0;padding:0;background:transparent;width:min(96vw,850px);max-width:96vw}dialog::backdrop{background:#081f34ed}
+dialog button{display:block;margin:15px auto;color:white;padding:8px 24px;border:1px solid #fff6;border-radius:30px}
+dialog svg{max-height:75vh}.caption{display:flex;justify-content:space-between;align-items:center}
+small{font-size:12px;color:#7a95a6}h3{font-weight:500;color:#148acb;font-size:14px;margin:21px 0 9px}
+blockquote{margin:0;border-color:#99d5f8;padding:10px 13px;line-height:1.9}
+footer{padding:2px 16px 25px}.play{background:#159fe6;color:white;border-radius:30px;width:46px;height:46px;flex:none}
+.wave{display:flex;align-items:center;gap:2px;height:54px;flex:1}.wave i{background:#cce9fa;flex:1;border-radius:3px}
+.player{display:flex;align-items:center;gap:14px;margin-top:14px}.clock{display:flex;justify-content:space-between;margin-left:60px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px auto;width:min(100%,310px);background:#173756;padding:17px;border-radius:9px}
+.grid button{aspect-ratio:1;border-radius:7px;background:#254964;color:#7696aa;display:grid;place-items:center}
+.grid button[aria-pressed=true]{background:#376181;color:#ffda90}.grid svg{width:55%;height:55%}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line button{color:#1389cb;font-size:14px;padding:6px 0}
+#status{color:#306080}button:focus-visible{outline:2px solid #169fe6}
+@media(max-width:360px){header span:first-of-type,header i{display:none}}
+</style>
+<div class="hero"><small>AUTHOR STUDIO</small><h1>小壹的工作室</h1><p>海边邮局系列　·　3 件作品</p></div>
+<nav><button>画师</button><button>音乐人</button><button>独立游戏制作人</button></nav>
+<section></section>
+<footer>职业预览 · 本地示例，不写入角色存档</footer>
+<dialog aria-label="插画大图"><div></div><button onclick="this.parentNode.close()">关闭大图</button></dialog>
+<template id="seascape">
+<svg class="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 470" role="img" aria-label="傍晚的海湾，归航的小船和亮灯的灯塔">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6a93bd"/><stop offset=".54" stop-color="#f1c6b1"/><stop offset="1" stop-color="#ffd996"/></linearGradient>
+<linearGradient id="water" x2=".28" y2="1"><stop stop-color="#82b1c5"/><stop offset="1" stop-color="#28577a"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffdc86" stop-opacity=".9"/><stop offset="1" stop-color="#ffda87" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence baseFrequency=".72" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0H600V270H0z"/>
+<circle fill="#fff1c2" cx="180" cy="187" r="49"/>
+<path fill="#fff3db" opacity=".54" d="M0 126q65-8 99-1l110 6-209 2zM224 71q50-7 88-4l120 9-180-2zM44 171l99-6 100 6-48 2zM359 144l140-12 101 3v8z"/>
+<path fill="#ad9ba5" d="M0 205l38-11 40 14 16-3 37 18 61 8 42-11 29 1 42-26 23 2 29-16 44 26 29 1 170-30v96H0z"/>
+<path fill="#748ba5" d="M0 206l79 21 34-1 46 19 53 3 64-9 71-16 38-17 33 6 56-33 74-12 52-36v138H0z"/>
+<path fill="#466784" d="M0 225l82 12 33 14 27 6H0zM600 188l-78 15-37 18-58 5-45 11-37 3-70 22h325z"/>
+<path fill="url(#water)" d="M0 258h600v212H0z"/>
+<g fill="none" stroke-linecap="round" id="ripples"></g>
+<path fill="#1e415c" d="M600 226l-50-2-55 14-37-5-65 24-9 19-47 7-21 19-19 1-17 11 320 19z"/>
+<path fill="#325574" d="M600 224l-67 13-30-2-40 24-63 2-44 20 58-8 41 5 42-11 103-7z"/>
+<g transform="translate(430 81)">
+<path fill="#fff1d7" d="M-14 48h28l12 129h-51z"/><path fill="#c8a39a" d="M2 48h12l12 129H5z"/>
+<path fill="#bf5a48" d="M-16 75h32l3 26h-38zM-22 134h44l2 22h-48z"/>
+<path fill="#203e54" d="M-23 43h46v8h-46zM-16 20h32v23h-32zM-23 20L0 4l23 16zM-3 103h6v13h-6zM-4 159h8v18h-8z"/>
+<path stroke="#213c55" stroke-width="2" d="M0 5V-8M-23 44V32H23V44" fill="none"/>
+<circle cy="31" r="40" fill="url(#glow)"/><path fill="#ffeb9a" d="M-12 23H12V40H-12z"/>
+</g>
+<path fill="#f5d0a2" d="M455 232l20-16 49 3v38h-69z"/><path fill="#a35143" d="M448 233l25-22 50 1 15 20z"/>
+<path fill="#19394f" d="M467 240h10v17h-10zM495 238h13v10h-13z"/>
+<g fill="none" stroke="#354963" stroke-width="3" stroke-linecap="round"><path d="M266 120q12-2 17 6 5-12 17-13M308 92q7 1 10 5 4-8 12-9M94 81q7 0 10 6 4-8 13-9"/></g>
+<g transform="translate(161 363)"><path d="M-40 0l77-2-13 13h-52z" fill="#173852"/><path stroke="#173852" stroke-width="3" d="M0 0v-70"/><path fill="#fff1d7" d="M-4-65L-6-7h-32z"/><path fill="#e3a079" d="M4-47L29-8H4z"/></g>
+<path fill="#102f4c" d="M0 410l46 8 47 20 50 5 79 27H0zM600 327l-86 9-58 33-21 31-56 12-35 24-56 13-34 21h346z"/>
+<path fill="#1f4960" d="M600 320l-65 4-64 27-37 40 72-33 56-4zM435 395l-59 11-47 40 66-21z"/>
+<path filter="url(#grain)" opacity=".09" d="M0 0h600v470H0z"/>
+</svg></template>
+<script>
+const area=document.querySelector('section'),tabs=[...document.querySelectorAll('nav button')],dialog=document.querySelector('dialog');
+let seed=39;
+const random=()=>((seed=seed*16807%2147483647)/2147483647);
+const ripples=document.querySelector('#seascape').content.querySelector('g');
+for(let i=0;i<180;i++){
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path'),sun=i<68;
+ path.setAttribute('d','M'+(sun?180+(random()-.5)*108:random()*600)+' '+(260+random()*202)+'h'+(5+random()*46));
+ path.setAttribute('stroke',sun?'#ffd49b':'#d1edf4');path.setAttribute('opacity',random()*(sun ? .85 : .42));path.setAttribute('stroke-width',1+random()*3);ripples.append(path);
+}
+const scene=document.querySelector('#seascape').innerHTML;
+const note=s=>'<h3>创作手记</h3><blockquote>'+s+'</blockquote>';
+let ctx,timer,offset=0,start=0,active=false;
+function stop(){
+ clearInterval(timer);
+ if(ctx)ctx.close();
+ ctx=null;active=false;
+}
+function back(){if(dialog.open)dialog.close();else if(!tabs[0].classList.contains('on'))show(0);else history.back()}
+function show(i){
+ stop();offset=0;
+ tabs.forEach((t,n)=>{t.classList.toggle('on',i===n);t.setAttribute('aria-pressed',n===i)});
+ if(i===0){
+ area.innerHTML='<button id="art" aria-label="放大插画">'+scene+'<span>放大查看</span></button><h2>等一艘晚归的船</h2><p>数字插画　·　海边邮局系列 01</p>'+note('画到最后，我把船往左挪了一点。这样灯亮起来的时候，船上的人刚好能看见。');
+ document.querySelector('#art').onclick=()=>{dialog.querySelector('div').append(area.querySelector('svg'));dialog.showModal()};
+ dialog.onclose=()=>{if(document.querySelector('#art')&&dialog.querySelector('svg'))document.querySelector('#art').prepend(dialog.querySelector('svg'))};
+ }else if(i===1)music();else game();
+}
+tabs.forEach((t,i)=>t.onclick=()=>show(i));
+window.addEventListener('pagehide',stop);
+show(0);
+</script>
+<script>
+function music(){
+ const melody=[76,79,81,0,79,76,74,0,72,76,79,0,76,74,72,0,69,72,76,79,81,79,76,0,74,76,74,0,67,0,0,0,76,79,81,84,83,79,76,0,74,76,79,0,81,79,76,0,72,74,76,79,74,72,69,0,67,72,76,0,72,0,0,0];
+ const chords=[[48,55,64],[45,52,60],[41,48,57],[43,50,59],[45,52,60],[40,47,55],[41,48,57],[48,55,64]];
+ area.innerHTML=scene+'<h2>邮戳落下之前</h2><p>原创器乐小样　·　海边邮局系列 02</p><div class="player"><button class="play" aria-label="播放">▶</button><div class="wave">'+melody.map(n=>'<i style="height:'+(n?12+(n-67)*1.8:5)+'px"></i>').join('')+'</div></div><div class="clock"><small id="pos">00:00</small><small>00:24</small></div><p role="status"></p>'+note('左手弹的是船桨，右手弹的是灯光。最后空了几拍，留给信封滑进邮筒的声音。');
+ const btn=area.querySelector('button'),bars=area.querySelectorAll('i');
+ function update(){
+   document.querySelector('#pos').textContent='00:'+String(Math.floor(offset)).padStart(2,'0');
+   bars.forEach((b,i)=>b.style.background=i<offset/.375?'#159fe6':'');
+   btn.textContent=active?'Ⅱ':'▶';btn.setAttribute('aria-label',active?'暂停':'播放');
+ }
+ function sound(n,t,length,v){
+    if(!n||t+length<=offset)return;
+    const freq=440*Math.pow(2,(n-69)/12);
+    for(const k of [1,2,3]){
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      const elapsed=Math.max(0,offset-t),at=start+Math.max(t,offset);
+      osc.frequency.value=freq*k;
+      const peak=v/(k*k)*Math.exp(-6*elapsed/length);
+      gain.gain.setValueAtTime(0,at);
+      gain.gain.linearRampToValueAtTime(peak,at+.012);
+      gain.gain.exponentialRampToValueAtTime(.00001,at+.015+length-elapsed);
+      osc.connect(gain).connect(ctx.destination);osc.start(at);osc.stop(at+length-elapsed+.03);
+    }
+ }
+ btn.onclick=async()=>{
+    if(active){offset=Math.max(0,ctx.currentTime-start);stop();update();return}
+    try{
+      const audio=ctx=new AudioContext();active=true;update();await audio.resume();if(audio!==ctx)return;
+      start=ctx.currentTime+.04-offset;
+      melody.forEach((n,i)=>sound(n,i*.375,1.35,.105));
+      chords.forEach((c,i)=>[0,1,2,1].forEach((k,j)=>sound(c[k],i*3+j*.75,1.75,.069)));
+      timer=setInterval(()=>{offset=Math.max(0,ctx.currentTime-start);if(offset>=24){stop();offset=0}update()},80);
+    }catch{stop();update();area.querySelector('[role=status]').textContent='当前浏览器无法播放合成音频。'}
+ };
+}
+function game(){
+ area.innerHTML='<p>益智小游戏　·　海边邮局系列 03</p><h2>灯塔值夜人</h2><p>点一盏灯，它和上下左右的灯都会切换明暗。把九盏灯全部点亮，让船找到回家的路。</p><div class="grid"></div><div class="line"><span id="status" role="status"></span><button id="hint">提示</button><button id="reset">重新开始</button></div><p id="msg"></p>'+note('船到岸前，整座灯塔都得亮起来。我把最后一盏灯留给你。');
+ const grid=area.querySelector('.grid'),state=area.querySelector('#status'),msg=area.querySelector('#msg');
+ let mask,moves;
+ const flip=(m,i)=>m^(1<<i)^(i%3?1<<(i-1):0)^(i%3<2?1<<(i+1):0)^(i>2?1<<(i-3):0)^(i<6?1<<(i+3):0);
+ for(let i=0;i<9;i++){
+    const b=document.createElement('button');
+    b.setAttribute('aria-label','第'+(i+1)+'盏灯');
+    b.innerHTML='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 37h12m-10 5h8M17 32c0-6-6-6-6-15a13 13 0 0 1 26 0c0 9-6 9-6 15Z" fill="currentColor" fill-opacity=".19"/><path d="M24 32V21l-5-5m5 5 5-5"/></svg>';
+    b.onclick=()=>{mask=flip(mask,i);moves++;paint()};grid.append(b);
+ }
+ function paint(){
+    [...grid.children].forEach((b,i)=>{b.disabled=mask===511;b.setAttribute('aria-pressed',!!(mask&(1<<i)))});
+    state.textContent=moves+' 步 · 已亮 '+(mask.toString(2).split('1').length-1)+'/9';
+    msg.textContent=mask===511?'灯塔亮了，晚归的船平安靠岸。':'';
+    area.querySelector('#hint').disabled=mask===511;
+ }
+ area.querySelector('#hint').onclick=()=>{
+    for(let s=1;s<512;s++){
+      let m=mask;
+      for(let i=0;i<9;i++)if(s&(1<<i))m=flip(m,i);
+      if(m===511){msg.textContent='试试第 '+(Math.log2(s&-s)+1)+' 盏灯，从左上角开始，按行计数。';break}
+    }
+ };
+ area.querySelector('#reset').onclick=()=>{mask=[0,4,5,7].reduce(flip,511);moves=0;paint()};
+ area.querySelector('#reset').click();
+}
+</script></main></html>

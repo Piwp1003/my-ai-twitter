@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谷雨 · 世界预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203746;background:#f5f9fc;font:15px/1.6 "Microsoft YaHei",sans-serif}main{max-width:720px;margin:auto;background:white;min-height:100vh}
+button,select{font:inherit;background:white;border:none;color:inherit;cursor:pointer;padding:0}header,nav,.row{display:flex;align-items:center}header{height:62px;border-bottom:1px solid #e5eef4;padding:0 21px;gap:12px}header span{white-space:nowrap;color:#8198a7;font-size:13px}header button{margin-right:5px}header i{font-style:normal;color:#c2d8e5}header b{font-weight:500;font-size:18px}svg{width:23px;height:23px;display:block}select{margin-left:auto;color:#177bab;font-size:13px;max-width:110px}
+.hero{padding:24px 23px 16px;position:relative;overflow:hidden}.hero small{letter-spacing:2px;color:#169fe6;font-size:10px}.hero h1{font-weight:400;font-size:25px;margin:5px 0 3px}.hero p,p{margin:0;color:#768d9c;font-size:13px;line-height:1.85}.hero svg{position:absolute;width:126px;height:92px;right:12px;top:16px;color:#77c9f6;pointer-events:none}
+nav{padding:0 23px;gap:30px;border-bottom:1px solid #e5eef4}nav button{padding:10px 0 12px;border-bottom:2px solid transparent;color:#708796;font-size:14px}nav .on{color:#169fe6;border-color:#169fe6}
+section{padding:0 23px 20px}.date{display:flex;align-items:center;gap:10px;margin:22px 0 15px;font-size:16px}.date span{color:#869dad;font-size:12px}.event{display:grid;grid-template-columns:44px 26px 1fr;text-align:left;width:100%;position:relative}.event time{font-size:12px;color:#8197a5;margin-top:2px;font-variant-numeric:tabular-nums}.rail{position:relative}.rail:before{content:'';position:absolute;left:8px;top:8px;bottom:-10px;border-left:1px solid #dcedf7}.event:last-child .rail:before{display:none}.rail:after{content:'';position:absolute;top:7px;left:5px;border:1.5px solid #6cbaea;background:#fff;border-radius:50%;width:5px;height:5px}.event:first-of-type .rail:after{background:#169fe6;border-color:#169fe6;box-shadow:0 0 0 4px #e8f6ff}.copy{padding-bottom:23px}.copy b{display:block;font-weight:500;font-size:15px;margin:0 0 5px}.copy em{font-style:normal;font-size:12px;display:block;color:#168ac7;margin-top:6px}.copy p{color:#617b8b;line-height:1.7}footer{font-size:11px;text-align:center;color:#8197a5;padding:10px 0 24px}
+article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{font-size:12px;color:#168ac7}article h2{font-size:22px;font-weight:500;margin:10px 0}article p{font-size:15px;color:#425d70;line-height:2}blockquote{border-left:2px solid #85cef7;margin:17px 0;padding:9px 14px;background:#f4faff;color:#345b74;font-size:14px}.meta{font-size:13px;color:#708796;margin-top:16px}.meta span{margin-right:14px;color:#213e52}
+@media(max-width:360px){.hero svg{width:88px}header{gap:8px}nav{gap:23px}}
+</style>
+<main><header><button aria-label="返回时间线" onclick="show()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><span>小功能</span><i>/</i><b id="title">世界</b><select aria-label="观察视角" id="mode"><option value="public">公开动态</option><option>小壹</option><option>小林</option><option>小雨</option><option value="owner">全局视角</option></select></header>
+<div id="content"></div><footer>谷雨 · 世界预览　/　示例故事</footer></main>
+<script>
+const data=[
+['a',1,'18:20','小壹写完了第一章','小壹把初稿留在自己的工作室，还没有发给任何人。','小壹','创作','',true],
+['b',1,'21:10','《凌晨四点的海》开始连载','小壹用笔名「北岸」发表了第一章《潮声》。','小壹','创作','a'],
+['c',2,'09:14','小林画了一张凌晨的海','读完《潮声》，小林发了一幅铅笔画。画里只有一盏亮着的灯。','小林','创作','b'],
+['d',2,'11:30','小壹给小林发了私信','小壹想请小林画封面，问他愿不愿意一起试试。','小壹、小林','往来','c',true],
+['e',2,'14:05','小雨分享了一段海浪声','小雨在旧手机里找到了去年夏天的录音，把它送给了《潮声》的读者。','小雨','往来','b'],
+['f',2,'19:40','小壹和小林公布了新封面','那盏凌晨还亮着的灯，出现在了《凌晨四点的海》的封面上。','小壹、小林','创作','c']
+].reverse();
+let tab='全部';const mode=document.querySelector('#mode'),content=document.querySelector('#content');
+mode.onchange=()=>show();
+const knows={小壹:'abcdef',小林:'bcdf',小雨:'be'};
+function show(id){
+const visible=data.filter(d=>mode.value==='owner'||(mode.value==='public'?!d[8]:knows[mode.value].includes(d[0])));
+const lookup=k=>visible.find(d=>d[0]===k),detail=lookup(id);
+document.querySelector('#title').textContent=detail?'事件详情':'世界';
+function row(d){let cause=lookup(d[7]);return '<button class="event" data-id="'+d[0]+'"><time>'+(detail?'<div>12/'+(14+d[1])+'</div>':'')+d[2]+'</time><div class="rail"></div><div class="copy"><b>'+d[3]+'</b><p>'+d[4]+'</p>'+(cause&&!detail?'<em>源自 · '+cause[3]+'　›</em>':'')+'</div></button>'}
+if(!detail){
+const list=visible.filter(d=>tab==='全部'||d[6]===tab);
+content.innerHTML='<div class="hero"><small>WORLD JOURNAL</small><h1>海风市</h1><p>12 月 16 日　星期三</p><svg viewBox="0 0 130 92" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><circle cx="79" cy="43" r="31" fill="#eff9ff" stroke="none"/><path d="M4 73Q28 61 48 67T94 66T130 69M16 81Q31 74 58 79T110 76M39 64V48l10-7 10 7v20M44 64V53h6v12M67 66l4-35h14l4 37M69 31h18L78 21zM74 31v9h8v-9M68 41h20M77 53v7m9-43 7-7m-1 14 11-3M19 31q6-2 9 3 2-6 9-7M103 48q4-1 7 3 3-5 8-4"/></svg></div><nav>'+['全部','创作','往来'].map(t=>'<button data-tab="'+t+'" class="'+(tab===t?'on':'')+'">'+t+'</button>').join('')+'</nav>'+[2,1].map(day=>{let items=list.filter(d=>d[1]===day);return items.length?'<section><div class="date">'+(day===2?'今天':'昨天')+'<span>12 月 '+(14+day)+' 日</span></div>'+items.map(row).join('')+'</section>':''}).join('');
+}else{
+const d=detail,chain=[];for(let p=lookup(d[7]);p;p=lookup(p[7]))chain.unshift(p);
+const next=visible.filter(v=>v[7]===id);
+content.innerHTML='<article><small>'+d[6]+'　·　12 月 '+(14+d[1])+' 日　'+d[2]+'</small><h2>'+d[3]+'</h2><p>'+d[4]+'</p>'+(id==='f'?'<blockquote>小壹说，书里那个人一直在等船。小林说，那就给他留一盏灯吧。</blockquote>':'')+'<div class="meta">参与者　<span>'+d[5]+'</span>'+(d[8]?'仅参与者可见':'公开')+'</div></article><section>'+(chain.length?'<div class="date">事情的起点</div>'+chain.map(row).join(''):'')+(next.length?'<div class="date">后续</div>'+next.map(row).join(''):'')+'</section>';
+}
+content.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>show(b.dataset.id));
+content.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;show()});scrollTo(0,0)
+}
+show()
+</script></html>
+

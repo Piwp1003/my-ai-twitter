@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谷雨 · 作品互动预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203746;background:#f5f9fc;font:15px/1.6 "Microsoft YaHei",sans-serif}main{max-width:720px;margin:auto;background:white;min-height:100vh}
+button,select{font:inherit;background:white;border:none;color:inherit;cursor:pointer;padding:0}header,nav,.row{display:flex;align-items:center}header{height:62px;border-bottom:1px solid #e5eef4;padding:0 21px;gap:12px}header span{white-space:nowrap;color:#8198a7;font-size:13px}header button{margin-right:5px}header i{font-style:normal;color:#c2d8e5}header b{font-weight:500;font-size:18px}svg{width:23px;height:23px;display:block}select{margin-left:auto;color:#177bab;font-size:13px;max-width:110px}
+.hero{padding:24px 23px 16px;position:relative;overflow:hidden}.hero small{letter-spacing:2px;color:#169fe6;font-size:10px}.hero h1{font-weight:400;font-size:25px;margin:5px 0 3px}.hero p,p{margin:0;color:#768d9c;font-size:13px;line-height:1.85}.hero svg{position:absolute;width:126px;height:92px;right:12px;top:16px;color:#77c9f6;pointer-events:none}
+nav{padding:0 23px;gap:30px;border-bottom:1px solid #e5eef4}nav button{padding:10px 0 12px;border-bottom:2px solid transparent;color:#708796;font-size:14px}nav .on{color:#169fe6;border-color:#169fe6}
+section{padding:0 23px 20px}.date{display:flex;align-items:center;gap:10px;margin:22px 0 15px;font-size:16px}.date span{color:#869dad;font-size:12px}.event{display:grid;grid-template-columns:44px 26px 1fr;text-align:left;width:100%;position:relative}.event time{font-size:12px;color:#8197a5;margin-top:2px;font-variant-numeric:tabular-nums}.rail{position:relative}.rail:before{content:'';position:absolute;left:8px;top:8px;bottom:-10px;border-left:1px solid #dcedf7}.event:last-child .rail:before{display:none}.rail:after{content:'';position:absolute;top:7px;left:5px;border:1.5px solid #6cbaea;background:#fff;border-radius:50%;width:5px;height:5px}.event:first-of-type .rail:after{background:#169fe6;border-color:#169fe6;box-shadow:0 0 0 4px #e8f6ff}.copy{padding-bottom:23px}.copy b{display:block;font-weight:500;font-size:15px;margin:0 0 5px}.copy em{font-style:normal;font-size:12px;display:block;color:#168ac7;margin-top:6px}.copy p{color:#617b8b;line-height:1.7}footer{font-size:11px;text-align:center;color:#8197a5;padding:10px 0 24px}
+article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{font-size:12px;color:#168ac7}article h2{font-size:22px;font-weight:500;margin:10px 0}article p{font-size:15px;color:#425d70;line-height:2}blockquote{border-left:2px solid #85cef7;margin:17px 0;padding:9px 14px;background:#f4faff;color:#345b74;font-size:14px}.meta{font-size:13px;color:#708796;margin-top:16px}.meta span{margin-right:14px;color:#213e52}
+@media(max-width:360px){.hero svg{width:88px}header{gap:8px}nav{gap:23px}}
+</style>
+<main><header><button aria-label="返回时间线" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><span>小功能</span><i>/</i><b id="title">作品互动</b>
+<select aria-label="作品"><option>凌晨四点的海</option></select></header>
+<style>
+.row{justify-content:space-between;border-bottom:1px solid #e5eef4;padding:17px 0;gap:12px}
+.row small{color:#77909f;display:block;font-size:12px}
+.row select{font-size:14px}
+input{accent-color:#169fe6;width:19px;height:19px;flex:none}
+h2{font-size:20px;font-weight:500;margin:6px 0 12px}
+.progress{height:5px;border-radius:6px;background:#eaf4f9;margin:16px 0 8px}
+.progress i{display:block;background:#169fe6;border-radius:6px;width:25%;height:5px}
+.line{display:flex;justify-content:space-between;color:#728a99;font-size:12px}
+h3{font-size:13px;color:#168ac7;font-weight:500;margin:16px 0 0}
+button#save{background:#169fe6;color:white;border-radius:24px;padding:12px;width:100%;margin:22px 0 12px}
+</style>
+
+<style>
+.hero h1{font-size:24px}.hero{padding-bottom:22px}h2{font-weight:500;font-size:17px}section{padding-top:22px}
+.book{display:grid;grid-template-columns:78px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid #e5eef4}.cover{height:108px;position:relative;border-radius:2px;background:#e2f4fc;color:#285778;overflow:hidden;padding:10px;font:16px/1.45 "SimSun",serif;letter-spacing:2px;box-shadow:inset 4px 0 #0001}.cover:after{content:'';position:absolute;bottom:-18px;left:-10px;width:130px;height:52px;transform:rotate(-13deg);border-radius:40%;background:#81c3df;box-shadow:0 -7px #fff9,0 -18px #aeddf0}.night{background:#304562;color:#fff}.night:after{background:#516886;box-shadow:0 -7px #8198ae,0 -18px #657c97}.note{border-left:2px solid #9dd8f7;padding:2px 14px;margin:18px 0}.note p{color:#395267;font-size:15px}small{color:#77909f}strong{font-size:16px;font-weight:500}button.read{color:#148acb;font-size:13px;margin-top:7px}.meta{margin-top:6px}nav{justify-content:space-between;gap:8px}.line{margin:8px 0 12px}.progress{height:4px;margin-top:12px}.tools{display:flex;justify-content:space-between}.tools span{font-size:13px;color:#168ac7}footer{padding-top:32px}dialog{border:none;border-radius:14px;width:min(350px,90%);padding:22px;color:#203746}dialog::backdrop{background:#142b4055}
+</style>
+
+<style>
+.hero h1{max-width:none;margin-bottom:8px}section{padding-top:0}
+.row{align-items:start}.row strong{display:block;margin-bottom:5px}.row p{font-size:14px;color:#395267}
+.avatar{background:#e3f5ff;color:#168ac7;border-radius:50%;width:36px;line-height:36px;text-align:center;flex:none}
+.row div{flex:1}.row small{margin-top:5px}.row:last-child{border:0}
+button.read{margin-right:14px}footer{padding:18px}
+</style>
+<div class="hero"><small>READERS &amp; LETTERS</small><h1>凌晨四点的海</h1><p>小壹 著　·　第 2 章　·　十年前的邮戳</p></div>
+<nav><button>读者来信</button><button>合作邀约</button><button>稿费</button></nav>
+<section></section><footer>互动预览 · 示例数据 · 仅限本地虚拟世界</footer>
+<script>
+const pages=[
+'<div class="row"><span class="avatar">林</span><div><strong>小林</strong><p>老人把灯往窗边挪的时候，我还以为他在等船。读到收件人的名字才明白，他等的也是一封信。</p><small>读完第 2 章　·　今天 08:30</small><button class="read">查看作者回复　›</button><blockquote hidden>小壹　你发现那盏灯了！下一章我想写写他为什么从来不关灯。</blockquote></div></div><div class="row"><span class="avatar">乔</span><div><strong>阿乔</strong><p>信纸上的字会不会是他小时候写的？</p><small>读完第 2 章　·　昨天 21:46</small></div></div>',
+'<div class="row"><span class="avatar">乔</span><div><strong>阿乔想合写一篇番外</strong><p>想从送信人的角度，写一趟退回原址的旅程。正文留给你，我只写那条海上的邮路。</p><small>预计 1 章　·　独立草稿</small><button class="read">查看约稿内容　›</button><blockquote hidden>《退回原址》 · 阿乔执笔<br>只参考已发布章节，草稿由作者检查后再公开。</blockquote></div></div>',
+'<div class="row"><div><small>本月虚拟稿费</small><h2>120 谷雨币</h2><p>仅供角色使用，无法提现。</p></div></div><div class="row"><div><strong>海风月刊 · 转载稿费</strong><small>12 月 15 日　·　第 1 章</small></div><strong>+120</strong></div>'
+];
+const buttons=document.querySelectorAll('nav button'),body=document.querySelector('section');
+function paint(i){
+ buttons.forEach((b,j)=>b.classList.toggle('on',i===j));
+ body.innerHTML=pages[i];
+ const more=body.querySelector('button');
+ if(more){const label=more.textContent;more.onclick=()=>{const quote=more.nextElementSibling;quote.hidden=!quote.hidden;more.textContent=quote.hidden?label:'收起'}}
+}
+buttons.forEach((b,i)=>b.onclick=()=>paint(i));paint(0);
+</script></main></html>
