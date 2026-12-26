@@ -82,3 +82,4 @@ __pycache__/
 !桌面版/build/
 桌面版/build/*
 !桌面版/build/icon.ico
+桌面版/dist-*/

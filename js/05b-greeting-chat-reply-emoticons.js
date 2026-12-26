@@ -1240,6 +1240,28 @@ function gyNoRepeatNote() {
     } catch (e) {}
     return GY_NOREPEAT_DEF;
 }
+// 群聊只拆自然停顿，保留链接、翻译和动作协议的完整性。
+window.gyGroupParts = function(text) {
+    if (typeof text !== 'string' || /https?:|[\[<`]|【|「|“/i.test(text)) return [text];
+    const parts=[];
+    for (let line of text.split(/\n+/).map(s=>s.trim()).filter(Boolean)) {
+        while (line.length>22) {
+            const stops=[...line.matchAll(/[。！？!?…]+|[，；,;]\s*|\.\s+/g)].map(m=>m.index+m[0].length);
+            const end=stops.find(i=>i>=5 && i<=24 && /[。！？!?…]/.test(line[i-1])) ||
+                stops.filter(i=>i>=6 && i<=24).pop() || stops.find(i=>i>24);
+            if (!end || end>=line.length) break;
+            parts.push(line.slice(0,end).trim());
+            line=line.slice(end).trim();
+        }
+        if(line) parts.push(line);
+    }
+    return parts.length>4 ? [...parts.slice(0,3),parts.slice(3).join(' ')] : parts;
+};
+window.gyRecentDuplicate = function(rows,text) {
+    if (!gyNoRepeatOn()) return false;
+    const n=gyReplyNorm(text);
+    return n.length>=6 && rows.slice(-12).some(m=>gyReplySim(gyReplyNorm(m.text),n)>=0.82);
+};
 function gyReplyNorm(t) {
     return String(t || '').replace(/<gy_translation\s*>[\s\S]*?<\/gy_translation\s*>/gi, '').replace(/<\/?gy_translation\b[^>]*>/gi, '').replace(/\[[A-Za-z_]+(?::[^\]]*)?\]/g, '').replace(/[（(【][^）)】]{0,80}[）)】]/g, '').replace(/[\s\p{P}\p{S}]/gu, '').toLowerCase();
 }
@@ -1471,7 +1493,10 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
             // 这里 streamedCount 保持 0，全部由下面那次完整解析一次性入队 —— 就是老行为。
             const replyQueue = [];
             let queueClosed = false, queueWake = null, streamedCount = 0;
-            const pushReply = (r) => { if (!r) return; replyQueue.push(r); if (queueWake) { const w = queueWake; queueWake = null; w(); } };
+            const pushReply = (r) => { if (!r) return; if (isGroup && typeof r.text==='string' && !r.translation && !r.original) {
+                    window.gyGroupParts(r.text).forEach((text,i)=>replyQueue.push(i?{text,delay:0.7}:{...r,text}));
+                } else replyQueue.push(r);
+                if (queueWake) { const w = queueWake; queueWake = null; w(); } };
             const closeQueue = () => { queueClosed = true; if (queueWake) { const w = queueWake; queueWake = null; w(); } };
 
             let data = null;
@@ -1654,7 +1679,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 if (quoteMatch) {
                     const qIdx = parseInt(quoteMatch[1], 10) - 1;
                     const qTarget = quotable.list[qIdx];
-                    if (qTarget) repQuote = {...qTarget};
+                    if (qTarget && !globalChats[sessionId].slice(-6).some(m=>m.sender===char.id && m.quote)) repQuote = {...qTarget};
                     repText = repText.replace(/\[\s*QUOTE\s*:\s*\d+\s*\]/ig, '').trim();
                 }
 

@@ -768,9 +768,9 @@ W.dmSend = async (w, sticker) => {
     if (myAcc() !== 'me' && c) who += `\n（给你发私信的是一个叫「${nameOf(myAcc())}」的陌生网友——其实是${X.me(c)}的小号，你不知道。）`;
     BUSY['d' + k] = 1; G.repaint(APP);
     try {
-        const r = await X.ask(P('wb.dm', DEF_DM, { 我是谁: who, 记录: th.msgs.slice(-12).map(m => (m.from === w ? nameOf(w) : nameOf(myAcc())) + '：' + m.t).join('\n') }));
+        const r = await X.ask(P('wb.dm', DEF_DM, { 我是谁: who, 记录: th.msgs.slice(-12).map(m => (m.from === w ? nameOf(w) : nameOf(myAcc())) + '：' + m.t).join('\n') }) + G.topicHint(th,w));
         if (!r) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
-        String(r || '').split('\n').map(X.plain).filter(Boolean).slice(0, 3).forEach(s => th.msgs.push({ from: w, t: s.replace(/^[^：:]{1,12}[：:]/, '').slice(0, 200), at: Date.now() }));
+        String(r || '').split('\n').map(X.plain).filter(Boolean).slice(0, 3).forEach(s => !G.chatRepeat(th,w,s) && th.msgs.push({ from: w, t: s.replace(/^[^：:]{1,12}[：:]/, '').slice(0, 200), at: Date.now() }));
         th.at = Date.now(); if (!G.isOpen(APP)) th.unread = true; saveD();
     } finally { delete BUSY['d' + k]; G.repaint(APP); }
 };

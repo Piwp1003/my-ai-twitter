@@ -136,7 +136,7 @@ ${list}
     } catch (e) {}
     S.isOpen = key => { const r = document.getElementById('gys_' + key); return !!(r && r.classList.contains('on')); };
     // 往里推一页：view = {title, html: fn|str, right: html, cls, back}
-    S.push = (key, view) => { const A = SHELL[key]; A.stack.push(view); S.__anim = key; S.paint(key); const b = root(key).querySelector('.gys-body'); if (b) b.scrollTop = 0; };
+    S.push = (key, view) => { const A = SHELL[key]; A.stack.push(view); S.__anim = key; S.paint(key); };
     S.replace = (key, view) => { const A = SHELL[key]; if (A.stack.length) A.stack[A.stack.length - 1] = view; else A.stack.push(view); S.paint(key); };
     const leave = v => { if (v && typeof v.onLeave === 'function' && !v.__left) { v.__left = 1; try { v.onLeave(); } catch (e) {} } };   // 页面被退掉时（草稿箱用）
     S.__leave = leave;
@@ -173,15 +173,109 @@ ${list}
                 }
             }
         }
+        const opening=S.__anim===key || (v && r.__last!==v.id);
         S.__anim = null; swipe(r, key);
         const nb = r.querySelector('.gys-body'); if (nb && st) nb.scrollTop = st;
         r.__last = v ? v.id || v.title : A.tab;
         if (v && v.after) try { v.after(r); } catch (e) {} else if (!v && A.after) try { A.after(r); } catch (e) {}
+        if (v && /^(th_|dm_|room_|ch_|tgchat)/.test(v.id||'') && opening && nb) {
+            const bottom=()=>{if(nb.isConnected) nb.scrollTop=nb.scrollHeight};
+            bottom();
+            requestAnimationFrame(bottom);
+            const follow=()=>{if(nb.scrollHeight-nb.clientHeight-nb.scrollTop>64)nb.removeEventListener('load',bottom,true)};
+            nb.addEventListener('load',bottom,true);
+            nb.addEventListener('scroll',follow,{passive:true});
+        }
         if (A.afterPage) try { A.afterPage(r, v); } catch (e) { console.error('[软件布局]', key, e); }
     };
     S.stickers = () => (typeof globalEmoticons !== 'undefined' && Array.isArray(globalEmoticons) ? globalEmoticons : [])
         .filter(e => e && typeof e.url === 'string' && e.url)
         .map(e => ({ img: e.url, text: e.desc || '表情包' }));
+    S.topicHint = (t,w) => {
+        const lines=t.msgs.slice(-60,-18).filter(m=>(!w || m.from===w) && m.from!=='me' && m.from!=='sys' && !m.recalled && !m.unsent && (m.text||m.t)?.length>=6)
+            .slice(-5).map(m=>String(m.text||m.t).slice(0,60));
+        return '\n直接回应最新消息，不复述或引用对方的话。'+(lines.length? '以下是早先发过的话，只用于避重，除非对方重提或有新进展，否则别再绕回这些话题：'+JSON.stringify(lines):'');
+    };
+    S.chatHint = t => {
+        const library=S.stickers().slice(0,40).map(s=>String(s.text).slice(0,40));
+        return S.topicHint(t,t.who)+'\n紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
+            (t.kind==='group' ? '各自严格按本人身份、口吻、关系远近和可知信息发言，别混用记忆或替用户说话。by 只填成员名。不要轮流表态、强行@人或无缘无故发钱。每条只说一个意思，长句分成多个对象。'+(t.chatSize?'最多'+t.chatSize+'位不同成员发言。':'') : '')+
+            '\n可选字段 sticker 只填单个 emoji'+(library.length?'或以下收藏表情原名 '+JSON.stringify(library):'')+'，不用时留空。';
+    };
+    S.chatSticker = value => {
+        if(typeof value!=='string') return null;
+        const text=value.trim().replace(/^\[?(?:表情包|贴纸)[:：]\s*(.+?)\]?$/,'$1').trim();
+        if(!text || /^(?:无|没有|空|null|undefined|false|true|none|表情包|🖼️?)$/i.test(text)) return null;
+        const match=S.stickers().find(s=>s.text===text);
+        if(match) return {t:'sticker',...match};
+        if(/^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]*$/u.test(text)) return {t:'sticker',text};
+        return null;
+    };
+    S.chatMember = (w,name) => {
+        const b=S.base(w)||{};
+        return '· '+name+(b.name && b.name!==name?'（'+b.name+'）':'')+'：'+[b.persona,b.tone].filter(Boolean).join('；').slice(0,1600);
+    };
+    S.chatRepeat = (t,w,text) => window.gyRecentDuplicate(t.msgs.slice(-60).filter(m=>m.from===w && !m.recalled && !m.unsent).map(m=>({text:m.text||m.t})),text);
+    S.chatQuote = (t,her,flag) => {
+        if(flag!==true || !her || her.recalled || her.unsent || t.msgs.slice(-10).some(m=>m.from!=='me' && (m.quote||m.reply))) return '';
+        const prior=t.msgs[t.msgs.indexOf(her)-1];
+        return prior?.from==='me' ? her.id : '';
+    };
+    // 每个会话独立存模式和未回复条数。定时器不写入存档。
+    S.chatControls = (app,api,alias,lookup,save,busy,respond) => {
+        const timers=new WeakMap();
+        function flush(t,urgent=false) {
+            clearTimeout(timers.get(t));
+            if (!t.pendingReplies || lookup(t.id)!==t) return;
+            if (busy[t.id]) {
+                timers.set(t,setTimeout(()=>flush(t,urgent),400));
+                return;
+            }
+            const count=t.pendingReplies;
+            t.pendingReplies=0;
+            save();
+            const start=t.msgs.at(-1);
+            Promise.resolve(respond(t,urgent)).catch(e=>console.warn('[聊天回复]',e)).finally(()=>{
+                if(t.batchReply && lookup(t.id)===t && !t.msgs.slice(t.msgs.indexOf(start)+1).some(m=>m.from!=='me' && m.from!=='sys')) {
+                    t.pendingReplies=(t.pendingReplies||0)+count;
+                    save();
+                    S.repaint(app);
+                }
+            });
+            S.repaint(app);
+        }
+        api.replyMode=id=>{
+            const t=lookup(id);
+            if(!t) return;
+            clearTimeout(timers.get(t));
+            t.batchReply=!t.batchReply;
+            save();
+            if(!t.batchReply) flush(t);
+            S.repaint(app);
+        };
+        api.replyNow=id=>{const t=lookup(id);if(t) flush(t,true)};
+        api.chatSize=id=>{
+            const t=lookup(id);
+            if(!t) return;
+            const n=t.members.length;
+            S.sheet(['自动',...Array.from({length:n},(_,i)=>'最多 '+(i+1)+' 人')],'群聊回复人数').then(i=>{
+                if(i!=null){t.chatSize=i;save();S.repaint(app)}
+            });
+        };
+        const button=(t,key,label)=>`<button type="button" style="font:inherit;color:inherit;border:0;background:transparent;padding:3px 7px;cursor:pointer" onclick="${alias}.${key}(${S.esc(JSON.stringify(t.id))})">${label}</button>`;
+        return {
+            bar(t) {
+                return `<div class="gys-reply-mode" style="display:flex;align-items:center;font-size:12px;line-height:18px;color:${app==='wechat'?'#07875c':'#087df1'}">${button(t,'replyMode',t.batchReply?'积攒回复 ⇄':'发完就回 ⇄')}${t.kind==='group'?button(t,'chatSize',t.chatSize?'最多 '+t.chatSize+' 人':'人数自动'):''}${t.batchReply && t.pendingReplies?button(t,'replyNow','现在回复 ('+t.pendingReplies+')'):''}</div>`;
+            },
+            send(t,opt) {
+                t.pendingReplies=(t.pendingReplies||0)+1;
+                save();
+                clearTimeout(timers.get(t));
+                if(t.batchReply && !opt?.urgent) return S.repaint(app);
+                timers.set(t,setTimeout(()=>flush(t,!!opt?.urgent),350));
+            }
+        };
+    };
     S.stickerButton = (action, who) => `<button type="button" aria-label="表情包" style="flex:0 0 34px;width:34px;height:36px;padding:0;border:0;background:transparent;color:inherit;font-size:24px" onclick="GYS.pickSticker(s=>${action}(${S.esc(JSON.stringify(who))},s))">☺</button>`;
     S.messageHtml = (m, text) => m.sticker ? `<img loading="lazy" style="width:104px;max-width:100%;max-height:128px;object-fit:contain" src="${S.esc(m.sticker)}" alt="${S.esc(text)}">` : S.esc(text);
     S.pickSticker = send => {

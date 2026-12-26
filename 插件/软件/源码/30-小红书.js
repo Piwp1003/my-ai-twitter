@@ -483,9 +483,9 @@ R.dmSend = async (w, sticker) => {
     BUSY['dm' + w] = 1; G.repaint(APP);
     try {
         const c = charOfW(w);
-        const r = await X.ask(P('red.dm', DEF_DM, { 我是谁: whoAmI(w) + (c ? '' : `\n给你发私信的人在小红书上叫「${nameOf('me')}」`), 记录: th.msgs.slice(-12).map(m => (m.from === 'me' ? (c ? X.me(c) : nameOf('me')) : '你') + '：' + m.t).join('\n') }));
+        const r = await X.ask(P('red.dm', DEF_DM, { 我是谁: whoAmI(w) + (c ? '' : `\n给你发私信的人在小红书上叫「${nameOf('me')}」`), 记录: th.msgs.slice(-12).map(m => (m.from === 'me' ? (c ? X.me(c) : nameOf('me')) : '你') + '：' + m.t).join('\n') }) + G.topicHint(th,w));
         if (!r) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
-        X.plain(r || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(s => th.msgs.push({ from: w, t: s.slice(0, 300), at: Date.now() }));
+        X.plain(r || '').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 3).forEach(s => !G.chatRepeat(th,w,s) && th.msgs.push({ from: w, t: s.slice(0, 300), at: Date.now() }));
         th.at = Date.now(); saveD();
     } finally { BUSY['dm' + w] = 0; G.repaint(APP); }
 };
