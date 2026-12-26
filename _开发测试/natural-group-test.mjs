@@ -98,6 +98,9 @@ try {
     await inFlight;
     check(!log.some(m=>m.text==='禁言前的回复') && calls.length===before+1,'生成中禁言阻止发送');
     toggleGroupMuteMember(id,'npc:a',false);
+    g.chatSize='random';
+    const counts=new Set(Array.from({length:60},()=>gyGroup.select(g,'聊聊天',log).length));
+    check(counts.has(1) && counts.size>1 && Math.max(...counts)<=g.members.length,'随机人数重新抽取且不超过群成员数');
     g.chatSize='1';
     check(gyGroup.select(g,'聊聊天',log).length===1,'安静模式只选一位');
     g.speakOrder='mentioned';

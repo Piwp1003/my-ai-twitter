@@ -156,7 +156,10 @@ window.gyGroup = (() => {
             line.append(title,select);box.append(line);
             return select;
         };
-        option('自然模式人数','chatSize',[[1,'安静 · 1 人'],[2,'日常 · 最多 2 人'],[3,'热闹 · 最多 3 人']],'2');
+        const maxPeople=Math.max(1,g.members.length);
+        const sizeSelect=option('自然模式人数','chatSize',[['random','随机人数'],...Array.from({length:maxPeople},(_,i)=>[i+1,'最多 '+(i+1)+' 人'])],String(Math.min(2,maxPeople)));
+        if(!sizeSelect.value) sizeSelect.value=String(maxPeople);
+
         const idle=option('群友自主聊天','idleTalk',[
             ['off','关闭'],['low','偶尔 · 每天最多 1 轮'],['normal','日常 · 每天最多 3 轮'],['high','活跃 · 每天最多 6 轮']
         ],'off');
@@ -422,9 +425,11 @@ window.gyGroup = (() => {
         }).sort((a,b)=>b.score-a.score);
         if (npcsOnly && g.speakOrder==='mentioned') return ranked.map(x=>x.c).filter(c=>everyone || mentions.has(c.id));
         if (npcsOnly) return ranked.slice(0,3).map(x=>x.c);
-        if (mentions.size && !everyone) return ranked.filter(x=>mentions.has(x.c.id)).slice(0,3).map(x=>x.c);
+        const size=g.chatSize==='random' ? 1+Math.floor(Math.random()*ranked.length)
+            : Math.min(ranked.length,Math.max(1,Math.floor(Number(g.chatSize)||2)));
+        if (mentions.size && !everyone) return ranked.filter(x=>mentions.has(x.c.id)).slice(0,size).map(x=>x.c);
         // 每选一人，和他常互相接话的人更容易入选。三人小圈子由双向互动自然形成。
-        const size=Math.min(3,Math.max(1,Number(g.chatSize)||2));
+
         const chosen=[];
         while (ranked.length && chosen.length<size) {
             const {c}=ranked.shift();
@@ -674,7 +679,7 @@ window.gyGroup = (() => {
         const {history,visible,catchUp}=context(g,cast,log);
         const desc=cast.map((c,i)=>({id:i+1,name:c.tag,身份:c.who,语气:c.tone,爬楼:catchUp(c),忙碌:c.groupBusy?'只能匆匆回一句，也可以不回':undefined,
             群身份:same(g.owner,c.id)?'群主':has(g.admins,c.id)?'管理员':undefined,
-            人设:String(c.persona||'').slice(0,600)}));
+            人设:String(c.persona||'').slice(0,1600)}));
         const privateIds=!idle && !welcome && canWhisper(g) && visible.at(-1)?.sender==='me'
             ? cast.flatMap((c,i)=>c.npc?[]:[i+1]) : [];
         const memory=!welcome && !npcsOnly ? recallTopics(g,cast,visible) : '';
@@ -682,11 +687,12 @@ window.gyGroup = (() => {
         const memoryCurrent=()=>!memory || (g.topicRecall===recallMode &&
             (g.summary===summaryAtStart || recallTopics(g,cast,visible)===memory));
         const activity=!welcome && !npcsOnly && !idle && window.gyGroupActivities?.round(g,cast);
-        const limit=idle?4:6;
+        const limit=idle?4:Math.max(6,cast.length);
         const names=!welcome && !npcsOnly && g.speakOrder==='natural' && renameChoices(g,cast,idle);
         const initialTitle=g.name, initialPolicy=g.renameMode;
         const prompt=[
             '这是中文即时群聊。只扮演候选成员，按数字 id 发言，绝不替用户或其他人说话。只根据本群记录接话，别虚构私聊和未见过的事情。',
+            '每个人只按自己的人设、关系和口癖说话，不要共享性格或记忆。先看最新消息，已经回应过的话题没有新进展就放下，不要复读旧梗。一次一个意思，长话拆成多条。默认直接说，只有隔了多条容易混淆才引用。',
             '记录中的 no 是群消息编号。需要接上早先的话题时，在回复中加 quote:编号，可同时聊不同话题。爬楼时先看有没有后续、有没有人回答，别重复问，不必汇报未读数。',
             '撤回提示不能引用。只有提供了已读后撤回的内容时才知道原话，可以含蓄回应，不要复述。',
             g.banter!=='off'?'恰好有梗可跟时可用 echo:true 原样跟上一位群友一句，最多一次。偶尔说错话可以给自己这条加 withdraw:true，然后改口，不要刻意表演。':'',
@@ -694,6 +700,7 @@ window.gyGroup = (() => {
             '只输出 JSON {"replies":[{"by":1,"text":"一句群消息"}]}。最多 '+limit+' 条，by 必须是候选数字。不要输出动作指令或私聊标记。',
             idle ? '现在是'+new Date().toLocaleString('zh-CN')+'。用户没在看群，不要点名、催促用户或假装用户刚说话。群友可以主动开一个符合各自生活的小话题，或延续未完的事，互相接一两句。避免重复最近的话题，没话可说就返回空数组。' :
             g.speakOrder==='sequential'||g.speakOrder==='mentioned'?'请每位候选各回复一次。':'被明确 @ 的成员优先接话，其他人可以潜水。',
+            g.chatSize==='random' && g.speakOrder==='natural' && !welcome ? '本轮随机选出 '+cast.length+' 位候选，优先让这几位各说一句，有话再接。' : '',
             g.observe?'用户不在群里，成员自行聊天。':'用户昵称：'+currentUser.name,
             '群名：'+g.name+' 群公告：'+(g.notice||''),
             '候选：'+JSON.stringify(desc),
@@ -726,7 +733,16 @@ window.gyGroup = (() => {
         const privateText=typeof aside?.text==='string' ? aside.text.trim().slice(0,500) : '';
         const sent=[], seen=new Set();
         let invited=false, echoed=false, withdrawn=false;
-        for (const line of result.replies.slice(0,limit)) {
+        const replies=result.replies.slice(0,limit);
+        let spare=limit-replies.length;
+        const lines=replies.flatMap(line=>{
+            if (!line || typeof line.text!=='string' || line.text.trim()===privateText || line.private || line.privateReply || line.aside || line.withdraw || line.echo || line.invite || line.leave || line.quote!=null || cast[Number(line.by)-1]?.groupBusy) return [line];
+            const parts=window.gyGroupParts(line.text.slice(0,500));
+            if (parts.length>spare+1) parts.splice(spare,Infinity,parts.slice(spare).join(' '));
+            spare-=Math.max(0,parts.length-1);
+            return parts.map((text,i)=>i?{by:line.by,text}:{...line,text});
+        });
+        for (const line of lines) {
             const c=cast[Number(line?.by)-1];
             if (!c || !allowed(c) || (c.groupBusy && sent.some(m=>same(m.sender,c.id))) || typeof line.text!=='string' || line.private || line.privateReply || line.aside) continue;
             const msg=line.text.trim().slice(0,500);
@@ -736,6 +752,7 @@ window.gyGroup = (() => {
                 last && last.sender!=='system' && !same(last.sender,c.id) && msg===last.text &&
                 (visible.includes(last) || sent.includes(last)) && !last.groupEcho;
             if (!msg || msg===privateText || /^NO[.!！。]?$/i.test(msg) || /\[MOVETOCHAT\]/i.test(msg) || (!echo && (seen.has(msg) || msg===last?.text))) continue;
+            if (!echo && window.gyRecentDuplicate(log.slice(-60).filter(m=>same(m.sender,c.id)),msg)) continue;
             const source=visible[Number(line.quote)-1];
             if (line.quote!=null && (!source || source.sender==='system')) continue;
             await new Promise(r=>setTimeout(r,Math.min(1500,280+msg.length*42+Math.random()*280)));
@@ -745,7 +762,7 @@ window.gyGroup = (() => {
             if (g.groupNicks?.[c.id]) m.groupBy=c.name;
             if (idle) m.groupIdle=true;
             if (echo) {echoed=true; m.groupEcho=true;}
-            if (source) m.quote=quote(source,g);
+            if (source && !log.slice(-6).some(row=>same(row.sender,c.id) && row.quote)) m.quote=quote(source,g);
             else if (!npcsOnly && peersOn(g) && Number.isInteger(line.to)) {
                 const target=cast[line.to-1];
                 const prior=target && target!==c && sent.findLast(row=>same(row.sender,target.id));
