@@ -12,9 +12,12 @@
         const dialog = document.querySelector('dialog[open]');
         if (dialog) return dialog;
         const candidates = [...document.querySelectorAll(
-            '.modal-overlay,#gyMysOv,[data-gy-overlay],.gy-aspage,#gyConfirmedPages,#gyPmSheet.on,#gyCallModal,' + features
-        )].filter(el => !el.closest('.gsu-help-embedded,.gsu-embedded,.gy-space-native,[data-gy-merged]') &&
-            (vis(el) || (el.id === 'gyPmSheet' && vis(el.firstElementChild))));
+            '.modal-overlay,#gyMysOv,[data-gy-overlay],.gy-aspage,#gyConfirmedPages,#gyPmSheet.on,#gyCallModal,' +
+            '.custom-context-menu,#chatMoreMenu.on,.gys-sheet,.gys-alert,.gys-imgv,#gyPhotoModal.on,#gyGalModal.on,#gymMgr.on,#gyPmNC.on,.gy-library.gl-editing .gl-editor,' + features
+        )].filter(el => !el.matches('[data-gy-image]') &&
+            !el.closest('.gsu-help-embedded,.gsu-embedded,.gy-space-native,[data-gy-merged]') &&
+            (vis(el) || (el.matches('.gys-alert,.gys-sheet') && el.getClientRects().length) ||
+                (el.id === 'gyPmSheet' && vis(el.firstElementChild))));
         const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
         return candidates.sort((a,b) => b.contains(a) ? -1 : a.contains(b) ? 1 : z(b)-z(a) ||
             (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1))[0];
@@ -75,7 +78,7 @@
     // Never mount duplicate ids, active form controls, media or nested WebViews.
     const recent = [];
     function preview(el) {
-        if (!el || innerWidth > 900 || el.getElementsByTagName('*').length > 1600) return;
+        if (!el || innerWidth > 900 || el.getElementsByTagName('*').item(1600)) return;
         const copy = el.cloneNode(true);
         copy.querySelectorAll('script,style,link,iframe,object,embed,audio,video,form,dialog,[data-gy-overlay]').forEach(n=>n.remove());
         for (const node of [copy,...copy.querySelectorAll('*')]) {
@@ -98,23 +101,75 @@
         }
         return p;
     };
+    // The list is hidden in a conversation. Capture just the visible rows
+    // before that happens so the first drag frame never clones a long list.
+    let listPreview;
+    window.gyRememberChatList = () => {
+        const list = byId('chatListVertical');
+        listPreview = null;
+        if (innerWidth > 900 || !list?.clientHeight || !list.firstElementChild?.matches('.chat-list-row')) return;
+        listY = list.scrollTop;
+        const rows = list.children, rect = list.getBoundingClientRect();
+        let lo = 0, hi = rows.length;
+        while (lo < hi) {
+            const mid = (lo + hi) >>> 1;
+            if (rows[mid].getBoundingClientRect().bottom <= rect.top) lo = mid + 1;
+            else hi = mid;
+        }
+        if (!rows[lo]) return;
+        const slice = list.cloneNode(false);
+        const offset = rows[lo].getBoundingClientRect().top - rect.top;
+        for (let i=lo; i<Math.min(rows.length,lo+32); i++) {
+            if (rows[i].getBoundingClientRect().top > rect.bottom) break;
+            slice.append(rows[i].cloneNode(true));
+        }
+        const p = preview(slice);
+        if (p) listPreview = {...p,offset,width:innerWidth};
+    };
     function chatPreview() {
-        const p = preview(byId('chatListVertical'));
+        const list = byId('chatListVertical');
+        const p = listPreview?.width === innerWidth ? listPreview : preview(list);
         if (!p?.copy) return;
         p.copy.style.cssText += ';padding:12px 20px;box-sizing:border-box';
+        if (p.offset != null) {
+            p.copy.style.paddingTop = Math.max(0,p.offset)+'px';
+            p.copy.firstElementChild.style.marginTop = Math.min(0,p.offset)+'px';
+        }
         const header = document.createElement('div');
         header.textContent = '消息';
         header.style.cssText = 'font-size:27px;padding:16px 20px';
         const box = document.createElement('div');
         box.style.cssText = 'display:flex;flex-direction:column;height:100%';
         box.append(header,p.copy);
-        return {copy:box, scroller:p.copy, top:listY};
+        return {copy:box, scroller:p.copy, top:p.offset == null ? listY : 0};
     }
 
     // Resolve once on direction lock, and recheck before committing a drag.
     function target() {
         const el = topOverlay();
         if (el) {
+            if (el.matches('.custom-context-menu')) return {el,run:()=>{el.style.display='none';}};
+            if (el.id === 'chatMoreMenu') return {el,run:()=>{
+                el.classList.remove('on');
+                byId('chatMoreBtn')?.setAttribute('aria-expanded','false');
+            }};
+            // Let each modal settle its own promise. Back must never mean OK.
+            if (el.matches('.gys-alert')) {
+                const dismiss = el.querySelector('[data-v="0"]');
+                return {el:dismiss ? el : null,run:()=>dismiss?.click()};
+            }
+            if (el.matches('.gys-sheet,.gys-imgv')) return {el,run:()=>el.click()};
+            if (el.id === 'gyPmNC') return {el,run:()=>gyPmNC(false)};
+            if (el.id === 'gymMgr') return {el,run:()=>gymCloseMgr()};
+            if (el.id === 'gyPhotoModal') return {el,run:()=>gyPhotoClose()};
+            if (el.id === 'gyGalModal') return {el,run:()=>gyGalleryClose()};
+            if (el.id === 'gyBillModal') return {el,run:()=>gyBillClose()};
+            if (el.id === 'gyGameHall') {
+                const inner = el.querySelector('#gghBack:not([data-gy-page-back])');
+                if (inner) return {el,token:inner,run:()=>inner.click()};
+            }
+            if (el.id === 'gymallModal') return {el,run:()=>gymallClose()};
+            if (el.matches('.gl-editor')) return {el,run:()=>el.querySelector('.gl-editor-head button')?.click()};
             if (el.matches('dialog')) return {el,run:()=>el.close()};
             if (el.id === 'gyPmSheet') return {el,run:()=>window.gyPmCloseSheet ? gyPmCloseSheet() : el.classList.remove('on')};
             if (el.id === 'gyCallModal') return {el,run:()=>window.gyCallMin?.()};
@@ -153,6 +208,7 @@
             if (vis(btn)) btn.click();
             else (window.gyChatBack || backToContactList)();
             byId('chatListVertical').scrollTop = listY;
+            listPreview = null;
         }};
         if (typeof viewHistory !== 'undefined' && viewHistory.length > 1) {
             const prev = routes[viewHistory.length-2];
@@ -343,8 +399,17 @@
         }
         requestAnimationFrame(frame);
     }
-    function reserved(el) {
-        if (el.closest('input,textarea,select,[contenteditable=true],video,audio,canvas,[role=slider],[draggable=true],[data-no-back],.swiper,.swiper-container,.carousel,.gyvc-track,.gys-homebar')) return true;
+    const controls = [
+        'input,textarea,select,[contenteditable]:not([contenteditable=false]),video,audio,canvas,[role=slider]',
+        '[draggable=true],[data-no-back],.swiper,.swiper-container,.carousel,.gyvc-track,.gys-homebar',
+        '#cropModal,#gyGalView,#grh-graph,.gys-imgv,.mu-flow-stage,.mu-prog,.mu2-prog,#gymRoot,.gy-w-grip',
+        '#gyPmFloat .gb,#gyPmPip .gb,#gyPmPip.snap,.pm-ncgrab,.pm-sb,[onpointerdown*="startDragResize"]'
+    ].join(',');
+    function reserved(el,x) {
+        if (el.closest(controls)) return true;
+        // The record/lyrics switcher owns horizontal movement except its left edge.
+        if (x>=30 && el.closest('.mu-player')) return true;
+        if (document.body.matches('.gyphm-edit,.pm-fl-drag')) return true;
         if (!window.getSelection()?.isCollapsed) return true;
         for (let n=el; n && n!==document.body; n=n.parentElement) {
             if (n.scrollWidth>n.clientWidth+3 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
@@ -356,7 +421,7 @@
         if (settling || predictive || e.touches.length!==1 || e.defaultPrevented) return;
         const t = e.touches[0], x = t.clientX;
         if (innerWidth>900 && (x>26 || e.target.closest('.gys-root'))) return;
-        if (reserved(e.target) || (e.target.closest('.gys-root') && window.GYS?.ui?.swipe===false)) return;
+        if (e.target.closest('.gys-root') && window.GYS?.ui?.swipe===false) return;
         drag = {x,y:t.clientY,dir:x>=innerWidth-28?-1:1,width:innerWidth,time:e.timeStamp,dx:0,velocity:0};
     },{passive:true});
     document.addEventListener('touchmove',e=>{
@@ -366,7 +431,8 @@
         const t = e.touches[0], dx = d.dir*(t.clientX-d.x), dy = Math.abs(t.clientY-d.y);
         if (!d.paint) {
             if (Math.max(Math.abs(dx),dy)<10) return;
-            if (dx<dy*1.5 || e.timeStamp-d.time>450) return cancel();
+            // Avoid reading layout along the ancestor chain on taps and vertical scrolls.
+            if (dx<dy*1.5 || e.timeStamp-d.time>450 || reserved(e.target,d.x)) return cancel();
             d.target = target();
             if (!d.target?.el) return cancel();
             if (e.target.closest('.chat-bubble')) window.chatBubbleTouchEnd?.(e);

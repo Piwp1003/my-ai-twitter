@@ -1084,6 +1084,7 @@ function buildQuotableRecentMessages(sessionId, char, isGroup) {
 
 
 function switchChatSession(id) {
+    window.gyRememberChatList?.();
     if(pendingChatQuote?.workKey&&pendingChatQuote.workOwner!==String(id))clearChatQuote();
     window.gyChatEnterLatest?.();
     currentChatSessionId = id.toString();
