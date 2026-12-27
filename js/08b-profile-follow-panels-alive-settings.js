@@ -1309,7 +1309,7 @@ function openSettingsPanel(key) {
     const title = document.getElementById('settingsTitle');
     if (title) title.innerText = GY_SETTINGS_PANELS[key];
     // 开关列表是空壳，进这一页才画（画一次不贵，但没必要在打开设置页时就画）
-    if (key === 'auto' && typeof renderAutoFeatureList === 'function') renderAutoFeatureList();
+    if (key === 'auto' && (!panel?.dataset.controlTab || panel.dataset.controlTab==='auto') && typeof renderAutoFeatureList === 'function') renderAutoFeatureList();
     if (key === 'alive' && typeof renderAlivePanel === 'function') renderAlivePanel();
     // 🔎 美化页里的选择器速查表也是进来才扫（要遍历整棵 DOM，不进这一页就不做）
     if (key === 'appearance') {

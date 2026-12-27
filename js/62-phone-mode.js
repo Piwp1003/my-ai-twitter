@@ -939,19 +939,27 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
             if (pull || e.button!==0 || !e.isPrimary) return;
             const handle=e.target.closest('.cat-pull-handle,.cat-panel header');
             const closing=handle && sheet.contains(handle) && (handle.classList.contains('cat-pull-handle') || !e.target.closest('button'));
-            if (!closing && (!edge.contains(e.target) || blocked())) return;
-            const host=closing ? handle : edge;
-            pull={id:e.pointerId,x:e.clientX,y:e.clientY,controls:closing || e.target===edge.lastElementChild,
-                closing:!!closing,started:false,distance:0,host};
-            try {host.setPointerCapture(e.pointerId);} catch {}
+            const atEdge=edge.contains(e.target);
+            // 系统会先截获屏幕边缘的下滑。桌面和应用标题栏也可直接呼出控制中心。
+            const surface=e.target.closest('#gyPmHome .pm-grid,#gyPmHome .pm-cat-role,#gyPmBar .nav');
+            if (!closing && !atEdge && (!surface || e.target.closest('input,textarea,select,[contenteditable=true],[data-mc],[data-todo],[data-todoadd],.pm-lock,[role=slider]'))) return;
+            if (!closing && blocked()) return;
+            const host=closing ? handle : (atEdge ? edge : surface);
+            pull={id:e.pointerId,x:e.clientX,y:e.clientY,controls:closing || !atEdge || e.target===edge.lastElementChild,
+                closing:!!closing,started:false,distance:0,host,atEdge};
+            // Wait for direction lock before capturing a tap on an icon or navigation button.
+            if (closing || atEdge) try {host.setPointerCapture(e.pointerId);} catch {}
         }
         function move(e) {
             const d=pull;
             if (!d || e.pointerId!==d.id) return;
             const y=(e.clientY-d.y)*(d.closing?-1:1),x=Math.abs(e.clientX-d.x);
             if (!d.started) {
-                if (Math.max(Math.abs(y),x)<8) return;
-                if (y<1.2*x || y<0) {pull=null;return;}
+                if (Math.max(Math.abs(y),x)<7) return;
+                if (y<1.2*x || y<0 || document.body.classList.contains('gyphm-edit')) {pull=null;return;}
+                if (!d.atEdge && !d.closing) {
+                    try {d.host.setPointerCapture(d.id);} catch {}
+                }
                 if (d.controls) {
                     if (!d.closing) window.gyPmCatControls();
                     sheet.classList.add('pm-pulling');
@@ -974,17 +982,18 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         function end(e) {
             const d=pull;
             if (!d || (e?.pointerId!=null && d.id!==e.pointerId)) return;
+            if (e?.type==='lostpointercapture' && e.target!==d.host) return;
             pull=null;
             if (!d.started) return;
-            const commit=e?.type==='pointerup' && d.distance>=Math.min(74,d.height*.2);
+            const commit=e?.type==='pointerup' && d.distance>=(d.closing ? 60 : 32);
             if (!d.controls) {window.gyPmNC(commit);return;}
             if (sheet.firstElementChild!==d.panel || !sheet.classList.contains('on')) return;
             sheet.classList.remove('pm-pulling');
             sheet.style.removeProperty('--pull-y');
-            if (d.closing && d.host.classList.contains('cat-pull-handle')) {
+            if (!d.atEdge) {
                 const suppress=ev=>{ev.stopImmediatePropagation();ev.preventDefault();};
                 d.host.addEventListener('click',suppress,{once:true,capture:true});
-                setTimeout(()=>d.host.removeEventListener('click',suppress,true),350);
+                setTimeout(()=>d.host.removeEventListener('click',suppress,true),60);
             }
             if (d.closing===commit) {closeSheet();return;}
             if (d.panel.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

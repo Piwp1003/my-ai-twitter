@@ -185,7 +185,7 @@ window.submitCustomCharReply = async function() {
         }
         
         try {
-            text = (await sendChatRequest(api, promptStr)).choices?.[0]?.message?.content?.trim() || "";
+            text = (await sendChatRequest(api, promptStr+(t.type==="forum"?"":gyCommentLanguageNote))).choices?.[0]?.message?.content?.trim() || "";
             text = text.replace(/^["“]|["”]$/g, '');
         } catch(e) {
             console.error("生成代打回复失败:", e);

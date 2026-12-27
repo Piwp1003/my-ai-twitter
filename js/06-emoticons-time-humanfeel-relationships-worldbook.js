@@ -662,7 +662,19 @@ ${gyPL('core.timeRules', GY_PL_TIMERULES)}
 
 // ===== 真人聊天感模块（已按要求移除，保留空函数避免调用处报错）=====
 function getChatNaturalnessPrompt(sessionId, mode) {
-    return window.gyChatModePrompt?.(sessionId, mode) || '';
+    const live = (mode || window.gyChatModeGet?.(sessionId)) === 'offline';
+    const recent = (globalChats[sessionId] || []).slice(-24);
+    const meal = /吃(?:了|过|没|点|饭|东西|什么|饱)|[早午晚]饭|[早午晚]餐|饿(?:了|不|吗)|点外卖|按时吃|好好吃|have you eaten/i;
+    const repeated = recent.some(m=>m.sender!=='me' && m.sender!=='system' && meal.test(m.text||''));
+    const invited = recent.slice(-4).some(m=>m.sender==='me' && meal.test(m.text||'') && !/(?:别|不要|不想|总是|老是|又在).{0,8}(?:催|提|问|吃)/.test(m.text||''));
+    const care = invited ? '对方刚提到饮食，可以顺着聊，已经说过的事不要再盘问。'
+        : repeated ? '最近已经提过吃饭或饥饿，这次不要再问、提醒、猜测或借外卖动作重提，也别换成喝水睡觉的例行检查。'
+        : '没有饮食话题或明确约定时，不要因为到了饭点就问吃了没、催吃饭或点外卖。';
+    return (window.gyChatModePrompt?.(sessionId,mode)||'')+'\n【这一轮怎么接话】'+care+
+        '关心可以是记住对方之前在意的小事，接住此刻的情绪，或分享自己对这件事的真实反应。只用已知细节，不编造旧事。对方在玩梗时可以顺着玩，也可以只回应一句，不必想办法解决问题。'+
+        (live ? '' : '把连续几条消息当作同一段话，优先回应最值得接的那个点，紧急的事优先。语气词、重复和岔题可以略过，不必按顺序逐一回答。不照抄上一句，稍后话题自然转回来才简短补接。按人设和已设条数、字数发消息，一条接一个意思，长短随情绪，不靠重复凑条数。')+
+        '没有真想知道的事就停在陈述或反应上，别习惯性在结尾追问。\n';
+
 }
 
 
@@ -1385,7 +1397,7 @@ async function triggerRelatedCharacterReactions(sourceChar, contextText, target)
 如果不会主动过来，只输出"NO"。
 如果会，直接输出你要说的话（不超过${typeof commentWordLimit !== 'undefined' ? commentWordLimit : 30}字，不要带引号，语气要体现你和ta的关系，不要直接把关系标签念出来）。即使这只是一条简短互动而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为内容短就省略。${typeof WORD_LIMIT_PRIORITY_NOTE !== 'undefined' ? WORD_LIMIT_PRIORITY_NOTE : ''}${actionStrictRule}
 ${getFinalAnswerMarkerPromptNote()}`;
-            const data = await sendChatRequest(api, prompt);
+            const data = await sendChatRequest(api, prompt+(target.type==='forum'?'':gyCommentLanguageNote));
             let repText = data.choices?.[0]?.message?.content?.trim();
             // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
             if (repText) repText = stripLeadingReasoningBlocks(repText).rest.trim();

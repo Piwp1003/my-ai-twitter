@@ -21,8 +21,14 @@ const drag=async(x,y,dx,dy,end='touchEnd')=>{
 };
 const sh=p.locator('#gyPmSheet'),nc=p.locator('#gyPmNC');
 await p.waitForTimeout(550);
-await drag(295,18,0,48);
+await drag(295,18,0,22);
 assert(!await sh.isVisible(),'short pull');
+for(const [x,y] of [[205,550],[110,117],[282,354]]){
+    await drag(x,y,1,39);
+    assert(await sh.isVisible(),'short pull away from system bar '+y);
+    await p.evaluate(()=>gyPmCloseSheet());
+    assert(!await p.evaluate(()=>document.body.classList.contains('gyphm-app')),'no accidental app launch');
+}
 await drag(295,18,0,300,null);
 const r=await sh.locator('.box').boundingBox();
 assert(r && r.y<0 && Math.abs(r.y+r.height-332)<4, JSON.stringify(r));
@@ -34,7 +40,7 @@ await p.screenshot({path:out+'/下拉控制中心.png'});
 const handle=await p.locator('.cat-pull-handle').boundingBox();
 await drag(195,handle.y+12,0,-35);
 assert(await sh.isVisible(),'handle cancelled');
-await drag(145,72,0,-62);
+await drag(145,72,0,-42);
 assert(await sh.isVisible(),'short upward drag');
 await drag(195,handle.y+12,0,-175);
 assert(!await sh.isVisible(),'upward close');
@@ -45,7 +51,7 @@ await p.evaluate(()=>gyPmOpen('set'));
 await p.waitForTimeout(400);
 await drag(310,18,-200,5);
 assert(!await sh.isVisible() && await p.locator('#pmCatSettings').isVisible(),'horizontal gesture');
-await drag(310,18,0,260);
+await drag(185,57,1,38);
 assert(await sh.isVisible(),'open over app');
 for(const label of ['小手机亮度','音乐盒音量']){
     const input=p.getByLabel(label,{exact:true});

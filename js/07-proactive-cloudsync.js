@@ -666,7 +666,7 @@ function switchMainView(viewId, param = null) {
     // 「全开/全关」）。这些页面里直接收起来。
     try {
         const fab = document.getElementById('fabPost');
-        if (fab) fab.style.display = ['settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
+        if (fab) fab.style.display = ['postDetail', 'settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
     } catch (e) {}
     // 手机顶栏中间显示当前页面名。这里的 id 以前写成 mobileTopTitle（元素其实叫 mtbCenterTitle），
     // 拿到的永远是 null，加上有 if 判空所以不报错——顶栏标题就一直是空的，谁也没发现。
@@ -718,7 +718,7 @@ function switchMainView(viewId, param = null) {
         // 直接把目录摆出来比"接着上次"更好找。
         if (typeof closeSettingsPanel === 'function') closeSettingsPanel();
         if(typeof renderCharReplyToggleList === 'function') renderCharReplyToggleList();
-        if(typeof renderRegexScriptsList === 'function') renderRegexScriptsList();
+        if(!window.gyOpenControlCenter && typeof renderRegexScriptsList === 'function') renderRegexScriptsList();
     }
     else if (viewId === 'worldbook') {
         document.getElementById('view-worldbook').style.display = 'flex';

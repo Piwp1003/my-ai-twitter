@@ -5,6 +5,7 @@
 // 直接 return，评论发不出去、角色/NPC自然也不会有任何回应。现在改成和 renderSinglePostDetail /
 // submitInlineReply 一致的写法：根据 postId 前缀（tb_）判断是不是营销号帖子，分别处理。
 // ==========================================
+const gyCommentLanguageNote = '\n仅在实际发表外语或粤语评论时，正文末尾紧接 <gy_translation>自然的简体中文译文</gy_translation>。中文评论和操作指令不要加。';
 async function postUserComment(postId) {
     const input = document.getElementById('myCommentInput'); if (!input) return;
     const text = input.value ? input.value.trim() : "";
@@ -150,7 +151,7 @@ async function runCharRepliesToComment(post, postId, newReply, text, opts) {
             prompt = isCoolTowardUser(char) ? `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${ownerReminder}${moveToChatOption}用户刚刚评论了。你性格高冷，通常只点赞，但也必须对用户的评论有所反应，不能完全无视。请输出"LIKE"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}` : `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}${ownerReminder}${moveToChatOption}针对上述推文和用户的评论，你必须插话反应一下，不能完全无视。如果想认真回复，请紧扣推文内容直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若用表情附[EMO:ID]；如果只是随手点赞，输出"LIKE"。只能二选一，不允许输出"NO"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}`;
         }
         try {
-            let data = await callChatCompletionAPI({ url: myApiUrl, key: myApiKey, model: myModel }, prompt, 2, commentImages.length > 0 ? commentImages : null);
+            let data = await callChatCompletionAPI({ url: myApiUrl, key: myApiKey, model: myModel }, prompt+gyCommentLanguageNote, 2, commentImages.length > 0 ? commentImages : null);
             if (data.error) { console.error(`角色"${char.name}"回复评论失败：`, data.error); continue; }
             // ⚠️ 修复"评论带思考过程"：这里之前直接把AI原始输出.trim()当成评论正文，没有像其它评论生成
             // 场景（NPC路人评论/论坛回帖等）那样过一遍"正式输出标记"截取+"超长自动扔掉前面思考草稿"这两层
@@ -823,7 +824,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
 
     try {
         // 🆕 识图：帖子本身带图的话，让路人NPC的吃瓜评论也能看图说话，而不是只针对文字反应。
-        const resData = await callChatCompletionAPI(api, prompt, 2, post.mediaUrl ? [post.mediaUrl] : null);
+        const resData = await callChatCompletionAPI(api, prompt+'\n若评论是外语或粤语，保留原文 text，在同一对象增加 translation 字段写简体中文译文。', 2, post.mediaUrl ? [post.mediaUrl] : null);
         if (resData.error) { console.error("NPC 评论生成失败（API返回错误）：", resData.error); return; }
         const rawContent = resData.choices?.[0]?.message?.content || '';
         const arr = extractJsonArray(rawContent) || [];
@@ -840,6 +841,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     charId: 'npc', name: c.name || '路人网友', text: c.text, timestamp: Date.now(),
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id; // 记下这条NPC评论真实存下来的id，供下面"角色回应NPC评论"精确挂楼中楼用
                 // 【新增：小报推文收到NPC回复的弹窗】
@@ -853,6 +855,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     charId: 'npc', anonName: c.name || '路人网友', anonId: 'NPC', text: c.text, timestamp: Date.now(),
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id;
                 // 【新增：匿名推文收到NPC回复的弹窗】
@@ -875,6 +878,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     likedBy: [],
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id;
 
@@ -1146,7 +1150,7 @@ async function maybeCharsReactToNpcComments(npcComments, target) {
             const postDesc = target.postText ? `【被评论的内容】：\"${target.postText}\"\n` : '';
             const roleDesc = isAuthor ? '这是你自己发的内容，' : `这不是你发的，是"${target.authorName || '别人'}"发的，你只是刚好刷到这条下面的这些评论，`;
             const prompt = `${buildBasePrompt(char, true, commentsText)}\n${postDesc}【刚刚有几个路人网友评论说】：\n${commentsText}\n这些只是路人NPC，不是重要的人。${roleDesc}请结合你的人设自行判断要不要搭理/插一嘴——高冷、懒得理人、只活在自己世界里的性格完全可以选择无视，不需要勉强互动。如果决定要回应，**第一行只写一个 [回复N] 标记**（N 是上面那些评论的编号，表示你在回哪一条；只能选一条，挑你最想回的那条），从第二行开始再写你要说的话。话术要紧扣你选中的那条评论（不超过${commentWordLimit}字。即使这只是一条评论回复而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为是评论场景就省略。${WORD_LIMIT_PRIORITY_NOTE}）；不想搭理就直接输出"NO"。\n${getFinalAnswerMarkerPromptNote()}`;
-            let repText = (await callChatCompletionAPI(api, prompt, 2, reactImages)).choices?.[0]?.message?.content?.trim() || "";
+            let repText = (await callChatCompletionAPI(api, prompt+gyCommentLanguageNote, 2, reactImages)).choices?.[0]?.message?.content?.trim() || "";
             // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
             repText = stripLeadingReasoningBlocks(repText).rest.trim();
             repText = stripUndelimitedReasoningIfOverLength(repText, commentWordLimit);
@@ -1337,7 +1341,7 @@ async function submitInlineReply(postId, replyIdx) {
     try {
         // 🆕 识图：原帖的图、被回复那条评论的图、用户这条楼中楼回复顺手附的图，一起交给角色识别。
         const inlineReplyImages = [post.mediaUrl, targetReply && targetReply.mediaUrl, newReply.mediaUrl].filter(Boolean);
-        const data = await callChatCompletionAPI(api, prompt, 2, inlineReplyImages.length > 0 ? inlineReplyImages : null);
+        const data = await callChatCompletionAPI(api, prompt+gyCommentLanguageNote, 2, inlineReplyImages.length > 0 ? inlineReplyImages : null);
         let repText = data.choices?.[0]?.message?.content?.trim() || "";
         // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
         repText = stripLeadingReasoningBlocks(repText).rest.trim();

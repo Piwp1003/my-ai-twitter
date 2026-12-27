@@ -47,6 +47,7 @@
  };
  window.gyBilingualTranslateMessage=async function(msg,sid){const source=String(msg.text||''),pair=split(source,stored(msg));if(pair.translation)return pair.translation;const value=await translate(pair.original);if(String(msg.text||'')===source&&(globalChats[sid]||[]).includes(msg)){msg.translation=value;msg.gyTranslationSource=source;await saveAllData({immediate:true});redraw(sid);}return value;};
  document.addEventListener('click',e=>{const button=e.target.closest('[data-gy-translation-retry]');if(!button)return;const msg=(globalChats[currentChatSessionId]||[])[+button.dataset.gyTranslationRetry];if(msg){states.delete(msg);renderChatMessages();}});
+ window.gyTranslateSocialText=translate;
  window.gyBilingualReplyText=replyText;
  window.gyBilingualSplit=split;
  window.gyBilingualTranslationHtml=function(text){return text?'<p class="gy-chat-translation" aria-label="中文翻译" lang="zh-CN">'+renderPlainChatText(text)+'</p>':''};

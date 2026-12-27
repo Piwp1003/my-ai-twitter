@@ -1097,32 +1097,16 @@ let __rsnHtml = '';
 if (typeof gyPeelReasoningForDisplay === 'function') { const __pr = gyPeelReasoningForDisplay(text); text = __pr.rest; __rsnHtml = __pr.html; }
 let html = renderMarkdownLite(text, charId, 0, opts);
 
-// 💡 修复：#话题标签 / @提及 高亮的正则之前是对整个渲染后的HTML字符串做全局替换，没有跳过HTML标签本身。
-// 角色卡自带的富文本状态栏卡片里到处是十六进制颜色值（style="...background:...#e8636f..."这种），
-// #(\S+) 会把这些颜色值一路匹配到下一个空白字符为止，把好端端的style属性值从中间硬拆开塞进一个
-// <span class="clickable-tag">，直接打穿了原本合法的HTML结构，表现为大段样式代码变成可见乱码文字，
-// 甚至能把 onmouseout="this.style.color='#ddd'" 这种事件属性也拆坏。这里先保护两层：
-// 1) <script>...</script> 和 <style>...</style> 整块（含内部代码），不能只护住标签本身——
-//    脚本代码里同样一大堆 '#e8636f' 这种字符串，只保护标签边界的话内部JS代码里的#还是会被
-//    当成话题标签拆开插入<span>，把好端端的JS语句拆成语法错误（实测会报 Unexpected identifier）。
-// 2) 剩下所有HTML标签本身（<...>，包括属性），只在标签与标签之间的纯文本部分做话题标签/提及高亮。
-let protectedTags = [];
-html = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (m) => {
-    protectedTags.push(m);
-    return `___TAG_PLACEHOLDER_${protectedTags.length - 1}___`;
+// 在原始文本节点上一次识别话题和提及，不再二次匹配刚生成的标签或事件属性。
+html = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:[^>"']|"[^"]*"|'[^']*')+>|[^<]+/gi, part => {
+    if (part.startsWith('<')) return part;
+    return part.replace(/&(?:#\d+|#x[\da-fA-F]+);|#[^#@\s<>]+#|#[^\s#@<>，。！？、；：…]+|@[\p{L}\p{N}_-]+/gu, token => {
+        if (token.startsWith('&')) return token;
+        if (token.startsWith('@')) return '<span class="mention-tag" onclick="event.stopPropagation();">'+token+'</span>';
+        const tag=token.replace(/&(?:amp|quot|lt|gt|#39);/g,e=>({'&amp;':'&','&quot;':'"','&lt;':'<','&gt;':'>','&#39;':"'"}[e]));
+        return '<span class="clickable-tag" onclick="event.stopPropagation(); switchMainView(\'tag\', \''+escapeJsArg(tag)+'\')">'+escapeHtml(tag)+'</span>';
+    });
 });
-html = html.replace(/<[^>]+>/g, (m) => {
-    protectedTags.push(m);
-    return `___TAG_PLACEHOLDER_${protectedTags.length - 1}___`;
-});
-
-html = html.replace(/#(\S+)/g, (m, tag) =>
-        // 标签文本要转义两次：onclick 里那份是"属性里的 JS 字符串"，显示的那份是普通文本。
-        // 以前直接拼 $1，遇到 #can't、#老王's笔记 这种带撇号的标签属性会被提前截断。
-        `<span class="clickable-tag" onclick="event.stopPropagation(); switchMainView('tag', '#${escapeJsArg(tag)}')">#${escapeHtml(tag)}</span>`)
-           .replace(/@(\S+)/g, '<span class="mention-tag" onclick="event.stopPropagation();">@$1</span>');
-
-html = html.replace(/___TAG_PLACEHOLDER_(\d+)___/g, (m, idx) => protectedTags[idx]);
 return __rsnHtml + html;
 }
 
