@@ -154,7 +154,7 @@
         if (key==='p3d') window.gyPmHomeRender();
         else window.gyPmApplyPrefs();
         window.gyPmCatControls();
-        if (key==='p3d'||key==='labels') document.querySelector('.cat-panel details').open=true;
+
     };
     window.gyPmCatMusicBox = () => { window.gyPmCloseSheet(); window.gyPmOpen('music'); };
     // Only dim this app. Do not touch the device's system brightness.
@@ -187,28 +187,141 @@
         window.gyPmPage(cfg().pages.findIndex(pg=>pg.includes(todo)));
         window.gyPmTodoAdd(todo.id);
     };
+    // 同一套谷雨入口供大卡片和分页快捷键使用。
+    const glyphs={
+        sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+        speaker:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/>',
+        prev:'<path d="M5 5v14M19 5 8 12l11 7z" fill="currentColor"/>',
+        next:'<path d="M19 5v14M5 5l11 7-11 7z" fill="currentColor"/>',
+        play:'<path d="M6 4v16l13-8z" fill="currentColor"/>',
+        pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+        dark:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+        recent:'<path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>',
+        saver:'<path d="M20 4C8 3 2 8 5 17c9 5 15-1 15-13ZM3 21l11-11"/>',
+        edit:'<path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
+        todo:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="m8 11 3 3 5-5"/>',
+        more:'<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3.4"/>',
+        close:'<path d="m6 6 12 12M6 18 18 6"/>'
+    };
+    const glyph=k=>glyphs[k]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${glyphs[k]}</svg>`:window.__gyPm.svg(k,1.7);
+    const quickPages=[
+        ['beauty','todo','saver','lock','calendar','dark','lockscr','kit','wallet','map','mem','library'],
+        ['home','theater','book','film','forum','anon','gossip','mall','days','rel','now','emo'],
+        ['labels','p3d','edit','music','set','notif','recent','mini','today','diary','photos','chat']
+    ];
+    let musicTimer;
     window.gyPmCatControls = () => {
-        const C=cfg(), icon=window.__gyPm.svg;
-        const tiles=[
-            ['gear','自动功能省电',window.gyPmSaverOn?.(),'gyPmSaver();gyPmCatControls()'],
-            ['lock','进入时锁屏',C.lock!==false,"gyPmCatToggle('lock')"],
-            ['today','深色桌面',!!C.dark,"gyPmCatToggle('dark')"],
-            ['music','音乐盒',null,'gyPmCatMusicBox()']
-        ];
-        const sheet=window.gyPmSheet(`<section class="cat-panel">
-            <header>控制中心<button type="button" aria-label="关闭控制中心" onclick="gyPmCloseSheet()">×</button></header>
-            <div class="cat-quiet"><img alt="" src="${asset('cat-wall-pair')}"><span>留一点安静给自己<small>ฅ( ̳• · • ̳)ฅ</small></span></div>
-            <div class="cat-controls">${tiles.map(([key,label,on,action])=>`<button type="button" ${on==null?'':'aria-pressed="'+on+'"'} onclick="${action}">${icon(key,1.5)}<b>${label}</b></button>`).join('')}</div>
-            <label>小手机亮度<input type="range" min="40" max="100" value="${Number(C.catBrightness)||100}" oninput="gyPmCatBrightness(this.value)" onchange="gyPmDesktopSave()"></label>
-            <button onclick="gyPmCloseSheet();gyPmNC(true)">通知中心</button>
-            <button onclick="gyPmCloseSheet();gyPmLockNow(true)">锁定手机</button>
-            <button onclick="gyPmCatRecent()">最近打开的应用</button>
-            <button onclick="gyPmCatTodo()">便签与待办</button>
-            <details><summary>更多桌面设置</summary>
-                <button onclick="gyPmCatToggle('labels')">图标名称 · ${C.labels===false?'关':'开'}</button>
-                <button onclick="gyPmCatToggle('p3d')">壁纸视差 · ${C.p3d?'开':'关'}</button>
-                <button onclick="gyPmBeauty()">壁纸与美化</button>
-            </details><button class="cat-pull-handle" aria-label="收起控制中心" onclick="gyPmCloseSheet()"><i></i></button></section>`);
+        const C=cfg(), apps=window.__gyPm.APPS;
+        const actions={
+            recent:['recent','最近打开的应用',window.gyPmCatRecent],
+            nc:['bell','通知中心',()=>{window.gyPmCloseSheet();window.gyPmNC(true);}],
+            todo:['todo','便签与待办',window.gyPmCatTodo],
+            edit:['edit','编辑桌面',()=>{window.gyPmHome();window.gyPmEdit(true);}],
+            library:['apps','应用库',()=>{window.gyPmHome();window.gyPmLibrary();}],
+            lock:['lock','进入时锁屏',()=>window.gyPmCatToggle('lock'),C.lock!==false],
+            lockscr:['lock','锁定手机',()=>{window.gyPmCloseSheet();window.gyPmLockNow(true);}],
+            dark:['dark','深色桌面',()=>window.gyPmCatToggle('dark'),!!C.dark],
+            saver:['saver','自动功能省电',()=>{window.gyPmSaver();window.gyPmCatControls();},!!window.gyPmSaverOn?.()],
+            labels:['home','图标名称',()=>window.gyPmCatToggle('labels'),C.labels!==false],
+            p3d:['image','壁纸视差',()=>window.gyPmCatToggle('p3d'),!!C.p3d],
+            more:['more','更多快捷键',()=>turn(2)],
+            close:['close','关闭控制中心',window.gyPmCloseSheet]
+        };
+        const previous=document.querySelector('#gyPmSheet.on .cat-pages');
+        const page=previous?.clientWidth?Math.round(previous.scrollLeft/previous.clientWidth):0;
+        function keyButton(key,showName=true,sub='') {
+            const app=apps.find(a=>a[0]===key);
+            const [icon,name,,on]=actions[key]||[app[2],app[1]];
+            const short={saver:'自动功能省电',recent:'最近应用',todo:'便签待办',lock:'进入时锁屏'}[key]||name;
+            return `<button type="button" data-quick="${key}" aria-label="${esc(name)}" title="${esc(name)}" ${on==null?'':'aria-pressed="'+on+'"'}><i>${glyph(icon)}</i>${showName?`<span>${esc(short)}${sub?`<small>${esc(sub)}</small>`:''}</span>`:''}</button>`;
+        }
+        const slider=(icon,name,value,min)=>`<label class="cat-meter" style="--level:${(value-min)*100/(100-min)}%"><input type="range" aria-label="${name}" min="${min}" max="100" value="${value}">${glyph(icon)}</label>`;
+        const unread=(typeof globalNotifications!=='undefined'?globalNotifications:[]).filter(n=>n&&!n.read).length;
+        const recent=window.gyPmRecentApps();
+        const sheet=window.gyPmSheet(`<section class="cat-panel" aria-label="控制中心">
+          <header><div><time></time><span>控制中心</span></div>
+            <div><strong></strong>${['edit','set','more'].map(k=>keyButton(k,false)).join('')}</div></header>
+          <div class="cat-wide">${keyButton('nc',true,unread?unread+' 条未读':'暂无未读')}${keyButton('recent',true,recent[0]?.[1]||'暂无记录')}</div>
+          <div class="cat-media">
+            <div class="cat-player">
+              <button type="button" data-quick="music" aria-label="音乐盒"><img alt=""><span>音乐盒</span></button>
+              <b></b>
+              <div>${['prev','play','next'].map((k,i)=>`<button type="button" data-player="${k}" aria-label="${['上一首','播放','下一首'][i]}">${glyph(k)}</button>`).join('')}</div>
+            </div>
+            ${slider('sun','小手机亮度',Number(C.catBrightness)||100,40)}
+            ${slider('speaker','音乐盒音量',Math.round((window.gymState?.()?.volume??.8)*100),0)}
+          </div>
+          <div class="cat-squares">${['chat','chars','photos','diary'].map(k=>keyButton(k,false)).join('')}</div>
+          <div class="cat-pages">${quickPages.map(keys=>`<div>${keys.map(k=>keyButton(k)).join('')}</div>`).join('')}</div>
+          <footer>${quickPages.map((_,i)=>`<button aria-label="第${i+1}页" data-page="${i}"></button>`).join('')}</footer>
+          <button class="cat-pull-handle" aria-label="收起控制中心" onclick="gyPmCloseSheet()"><i></i></button></section>`);
+        const panel=sheet.querySelector('.cat-panel'), pages=panel.querySelector('.cat-pages');
+        const dots=panel.querySelectorAll('footer button');
+        function updateDots(){
+            const index=Math.round(pages.scrollLeft/pages.clientWidth);
+            dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===index)));
+        }
+        function turn(i){pages.scrollLeft=pages.clientWidth*i;updateDots();}
+        pages.onscroll=updateDots;
+        turn(page);
+        panel.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{
+            const k=btn.dataset.quick;
+            if (actions[k]) return actions[k][2]();
+            window.gyPmCloseSheet();
+            if (k!=='beauty') window.gyPmHome();
+            window.gyPmOpen(k);
+        });
+        dots.forEach((dot,i)=>dot.onclick=()=>turn(i));
+        const [light,volume]=panel.querySelectorAll('input');
+        for(const input of [light,volume])input.oninput=()=>{
+            const value=Number(input.value),min=Number(input.min);
+            input.parentElement.style.setProperty('--level',(value-min)*100/(100-min)+'%');
+            if(input===light) window.gyPmCatBrightness(value);
+            else window.gymSetVolume(value/100);
+        };
+        light.onchange=save;
+        // Older WebViews render range controls horizontally even in vertical writing mode.
+        for (const input of [light,volume]) {
+            let bounds;
+            const drag=e=>{
+                if (!bounds || !input.hasPointerCapture(e.pointerId)) return;
+                input.value=Math.round(+input.min+(100-input.min)*(bounds.bottom-e.clientY)/bounds.height);
+                input.oninput();
+            };
+            input.onpointerdown=e=>{
+                if (!e.isPrimary || e.button!==0) return;
+                e.preventDefault();
+                bounds=input.getBoundingClientRect();
+                input.setPointerCapture(e.pointerId);
+                drag(e);
+            };
+            input.onpointermove=drag;
+            input.onlostpointercapture=()=>{bounds=null;if(input===light)save();};
+        }
+        const player=panel.querySelector('.cat-player'), cover=player.querySelector('img'), play=player.querySelector('[data-player=play]');
+        let lastTrack;
+        function refresh(){
+            if (!panel.isConnected || !sheet.classList.contains('on')) {clearInterval(musicTimer);return;}
+            const now=window.gymNowInfo?.(), d=new Date();
+            panel.querySelector('time').textContent=d.toTimeString().slice(0,5);
+            panel.querySelector('strong').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
+            const state=[now?.id,now?.title,now?.playing].join('|');
+            if(lastTrack===state)return;
+            lastTrack=state;
+            cover.src=now?.cover||asset('cat-widget-music');
+            player.querySelector('b').textContent=now?.title||'未在播放';
+            play.innerHTML=glyph(now?.playing?'pause':'play');
+            play.setAttribute('aria-label',now?.playing?'暂停':'播放');
+            player.querySelectorAll('[data-player]:not([data-player=play])').forEach(b=>b.disabled=!now);
+        }
+        player.querySelectorAll('[data-player]').forEach(btn=>btn.onclick=()=>{
+            if(!window.gymNowInfo?.())return window.gyPmCatMusicBox();
+            ({prev:window.gymPrev,next:window.gymNext,play:window.gymToggle})[btn.dataset.player]();
+            refresh();
+        });
+        clearInterval(musicTimer);
+        musicTimer=setInterval(refresh,1000);
+        refresh();
         return sheet;
     };
     // 组件选择器沿用原注册表、尺寸和编辑器，仅补主题素材。

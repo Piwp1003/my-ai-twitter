@@ -937,8 +937,8 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         function start(e) {
             if (pull && e.pointerId!==pull.id) end();
             if (pull || e.button!==0 || !e.isPrimary) return;
-            const handle=e.target.closest('.cat-pull-handle,.cat-panel header,.cat-quiet');
-            const closing=handle && sheet.contains(handle) && !e.target.closest('button');
+            const handle=e.target.closest('.cat-pull-handle,.cat-panel header');
+            const closing=handle && sheet.contains(handle) && (handle.classList.contains('cat-pull-handle') || !e.target.closest('button'));
             if (!closing && (!edge.contains(e.target) || blocked())) return;
             const host=closing ? handle : edge;
             pull={id:e.pointerId,x:e.clientX,y:e.clientY,controls:closing || e.target===edge.lastElementChild,

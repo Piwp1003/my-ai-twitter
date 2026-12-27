@@ -10,11 +10,11 @@ await p.route(/^https?:/,r=>r.abort());const errors=[];p.on('pageerror',e=>error
 await p.evaluate(async()=>{AUTO_FEATURE_DEFS.forEach(d=>setAutoFeature(d.key,false,true));myCharacters=[{id:'t',name:'林知夏',avatarImg:'./img/phone-cat/cat-app-characters.png',worldbooks:[]},{id:'a',name:'晚风'}];globalChats.t=Array.from({length:4},(_,i)=>({sender:i%2?'me':'t',text:['今天要去哪里？','出去散散步吧。','好呀，一起去公园。','那我们等会见。'][i],timestamp:Date.now(),read:true}));chatListViewMode='list';switchMainView('settings');gyPmSet(true,true);await gyPmHomeLoad();gyPmUnlock();gyPmResponsiveSync()});
 
 p.setDefaultTimeout(3000);
-const capture=async name=>{await p.waitForTimeout(480);await p.screenshot({path:out+'/'+name+'.png'})};
+const capture=async name=>{await p.waitForTimeout(1000);await p.screenshot({path:out+'/'+name+'.png'})};
 const click=label=>p.getByRole('button',{name:label,exact:true}).last().click();
 await p.evaluate(()=>{globalNotifications.splice(0,globalNotifications.length,{id:'t1',chatCharId:'t',text:'林知夏发来一条消息',timestamp:Date.now()},{id:'t2',text:'收到一封信',desc:'有些话，想慢慢写给你。',timestamp:Date.now()-1080000});gyPmOpen('set');gyPmCatControls()});
 await capture('控制中心');
-const range=p.locator('.cat-panel input');
+const range=p.getByLabel('小手机亮度');
 await range.fill('65');
 assert.equal(await p.locator('#pmCatDim').evaluate(el=>getComputedStyle(el).opacity),'0.35');
 await range.fill('100');
