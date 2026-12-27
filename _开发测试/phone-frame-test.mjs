@@ -26,6 +26,7 @@ await p.evaluate(()=>{showToast('','提醒','有新消息');showToast('','提醒
 await p.waitForTimeout(480);
 assert(await p.locator('#toastContainer .toast-item').count()>=2);
 assert(await p.locator('#toastContainer .toast-item').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).boxShadow==='none')));
+await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#toastContainer .toast-item')).opacity)>.95,null,{timeout:3000});
 await shot('无阴影通知');
 await drag(310,128,1,50);
 assert(await sh.isVisible(),'pull over notification');
@@ -49,6 +50,7 @@ assert(!await p.locator('#gyPmXDr.on').isVisible(),'edge back');
 assert(await p.locator('#gyPmHome').isVisible(),'returned to launcher');
 await p.evaluate(()=>{gyPmOpen('home');gyPmXGo('search')});
 await p.waitForTimeout(550);
+if(!await p.locator('#gyPmXEx .xt').isVisible()) console.log(await p.evaluate(()=>[document.body.className,document.getElementById('view-search').style.cssText,document.getElementById('gyPmXEx')?.style.cssText,document.getElementById('gyPmXHead')?.className,viewHistory.at(-1)]));
 assert(Math.abs((await p.locator('#gyPmXEx .xt').boundingBox()).y-(await p.locator('#gyPmBar').boundingBox()).y-44)<3);
 await p.evaluate(()=>gyPmXGo('dm'));
 await p.waitForTimeout(400);

@@ -23,6 +23,13 @@ try{for(const width of [1440,320]){
  },selector);
  for(const key of keys){
   await page.evaluate(k=>{gyPmHome();gyPmOpen(k);gyPmResponsiveSync();},key);await page.waitForTimeout(250);
+  if(key==='home' && width===320){
+   const hidden=!await page.locator('#gyPmBar .nav .l').isVisible();
+   await page.evaluate(()=>gyBack('test'));
+   await page.waitForTimeout(400);
+   results.push({name:'320:推特首页无返回按钮且系统返回可用',ok:hidden&&await atHome()});
+   continue;
+  }
   let steps=[],returned=false;
   for(let i=0;i<5;i++){
    if(await atHome()){returned=true;break;}

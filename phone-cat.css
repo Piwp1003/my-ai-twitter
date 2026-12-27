@@ -510,7 +510,7 @@ html body.gyphm.gyphm-xa:not(.pm-dark) #view-chat #chatListVertical .chat-list-n
 html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab{color:var(--xs)!important}
 html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab.active{color:var(--xf)!important}
 html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab.active::after{background:var(--xa)!important}
-html body.gyphm.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home) .nav .l{display:none!important}
+html body.gyphm.gyphm-mob.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home) .nav .l{display:none!important}
 html body.gyphm #gyPmBar .nav #gyPmXHead.x-home{padding:0!important}
 html body.gyphm #gyPmXHead.x-home button.xl{background:none!important;border:0!important;padding:8px;cursor:pointer}
 html body.gyphm #gyPmXDr.dr .pane{left:auto;right:0;transform:translateX(100%);padding-top:20px}
@@ -541,4 +541,10 @@ html body.gyphm:not(.pm-dark) #toastContainer .toast-item:not(.anon-toast){
 }
 html body.gyphm.gyphm-xa:not(.pm-dark) #toastContainer .toast-item:not(.anon-toast){
  background:var(--xb)!important;border-color:var(--xl)!important
+}
+
+/* App navigation owns horizontal edge gestures. */
+html,body{overscroll-behavior-x:none}
+@media(hover:none){
+ html body #toastContainer .toast-item{animation-play-state:running!important}
 }
