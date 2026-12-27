@@ -484,10 +484,12 @@ html body.gyphm:not(.gyphm-edit,.gyphm-float) :is(#gyPmHome,#toastContainer,.gys
 
 /* One camera region shared by the shell and the active page. */
 html body.gyphm.gyphm-mob{
- --pm-inset:max(env(safe-area-inset-top,0px),var(--pm-hardware-inset,var(--app-safe-top,32px)));
+ --pm-status:max(32px,env(safe-area-inset-top,0px),var(--pm-hardware-inset,0px),var(--app-safe-top,0px));
+ --pm-inset:max(52px,var(--pm-status));
  --pm-edge:var(--pm-card)
 }
 html body.gyphm.gyphm-mob::before{background:var(--pm-edge)}
+html body.gyphm.gyphm-mob #toastContainer{top:calc(var(--pm-status) + 6px)!important}
 html body.gyphm.gyphm-mob:is(.gys-on,.gyphm-layer,.gyphm-app)::before{z-index:100000}
 html body.gyphm.gyphm-mob:is(.gys-on,.gyphm-layer){--pm-edge:#fff}
 html body.gyphm.gyphm-mob.pm-dark{--pm-edge:var(--pm-card)}
@@ -516,9 +518,14 @@ html body.gyphm #gyPmXHead.x-home button.xl{background:none!important;border:0!i
 html body.gyphm #gyPmXDr.dr .pane{left:auto;right:0;transform:translateX(100%);padding-top:20px}
 html body.gyphm #gyPmXDr.dr.on .pane{transform:none}
 @media(max-width:900px){
+ html.native-host body:not(.gyphm){
+  --app-safe-top:max(52px,env(safe-area-inset-top,0px),var(--native-status-height,0px));
+ }
+ html.native-host body:not(.gyphm) #toastContainer{top:calc(max(32px,env(safe-area-inset-top,0px),var(--native-status-height,0px)) + 6px)!important}
  html body #gyHomeHeader #gyHomeAvatar,html body #view-home>.gy-page-back{display:none!important}
  html body:not(.gyphm) #gyHomeHeader{min-height:calc(52px + var(--app-safe-top,env(safe-area-inset-top,0px)));padding:var(--app-safe-top,env(safe-area-inset-top,0px)) 10px 0}
- html body:not(.gyphm) #view-home{padding-top:calc(52px + var(--app-safe-top,env(safe-area-inset-top,0px)))!important}
+ /* The main column already reserves the status bar. */
+ html body:not(.gyphm) #view-home{padding-top:52px!important}
  html body:not(.gyphm).gy-home-active #mobileDrawer{right:0;left:auto;transform:translateX(100%)}
  html body:not(.gyphm).gy-home-active #mobileDrawer.open{transform:none}
 }

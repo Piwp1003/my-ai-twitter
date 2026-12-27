@@ -18,7 +18,7 @@
             if(active && previousFullscreen===undefined) {
                 previousFullscreen=nav.isFullscreen();
                 const height=Number(nav.getStatusbarHeight?.());
-                if(height>0) document.body.style.setProperty('--pm-hardware-inset',Math.min(height,56)+'px');
+                if(height>0) document.body.style.setProperty('--pm-hardware-inset',height+'px');
                 fitCamera(true);
                 if(!previousFullscreen) nav.setFullscreen(true);
             } else if(!active && previousFullscreen!==undefined) {

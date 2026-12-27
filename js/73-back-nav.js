@@ -335,6 +335,7 @@
         } catch (err) { console.warn('[系统手势] 使用普通返回',err); }
     }
     function interruptGesture() {
+        drawerSwipe=null;
         exitAt = 0;
         cancel();
         resetPrediction();
@@ -481,6 +482,45 @@
         }
         return false;
     }
+    // Observe the timeline before feed children can consume touch events.
+    // The outer strips still belong to back, even for a fast flick.
+    const edgeWidth=28;
+    let drawerSwipe=null;
+    function homeSurface(el) {
+        return document.body.matches('.gy-home-active:not(.gyphm-layer):not(.gyphm-edit)') &&
+            (!document.body.matches('.gyphm') || document.querySelector('#gyPmXHead.x-home')) &&
+            (el.matches('.main-content') || el.closest('#view-home,#gyPmXHead.x-home')) &&
+            !document.querySelector('#gyPmXDr.on,#mobileDrawer.open,.gys-root.on,#gyPmSheet.on,#gyPmNC.on');
+    }
+    window.addEventListener('touchstart',e=>{
+        drawerSwipe=null;
+        if (innerWidth>900 || settling || predictive || e.touches.length!==1) return;
+        const {clientX:x,clientY:y}=e.touches[0];
+        if (x<=edgeWidth || x>=innerWidth-edgeWidth || !document.body.classList.contains('gy-home-active')) return;
+        drawerSwipe={x,y};
+    },{capture:true,passive:true});
+    function trackDrawer(e) {
+        const d=drawerSwipe;
+        if (!d) return;
+        const t=e.changedTouches?.[0] || e.touches[0];
+        if (!t) return;
+        const dx=d.x-t.clientX, dy=Math.abs(t.clientY-d.y);
+        if (Math.max(Math.abs(dx),dy)<8) return;
+        if (dx<dy*1.35 || (!d.active && (!homeSurface(e.target) || reserved(e.target,d.x)))) {
+            drawerSwipe=null;
+            return;
+        }
+        d.active=true;
+        cancel();
+        if (e.cancelable) e.preventDefault();
+        if (e.type==='touchend' && dx>=36 && !predictive && !settling && homeSurface(e.target)) {
+            if(document.body.classList.contains('gyphm-xa')) window.gyPmXDrawer(true);
+            else window.openDrawer();
+        }
+    }
+    window.addEventListener('touchmove',trackDrawer,{capture:true,passive:false});
+    window.addEventListener('touchend',e=>{trackDrawer(e);drawerSwipe=null;},{capture:true,passive:false});
+    window.addEventListener('touchcancel',()=>{drawerSwipe=null;},{capture:true,passive:true});
     document.addEventListener('touchstart',e=>{
         cancel();
         if (settling || predictive || e.touches.length!==1 || e.defaultPrevented) return;
@@ -488,25 +528,13 @@
         const t = e.touches[0], x = t.clientX;
         if (innerWidth>900 && (x>26 || e.target.closest('.gys-root'))) return;
         if (e.target.closest('.gys-root') && window.GYS?.ui?.swipe===false) return;
-        drag = {x,y:t.clientY,dir:x>=innerWidth-28?-1:1,width:innerWidth,time:e.timeStamp,dx:0,velocity:0};
+        drag = {x,y:t.clientY,dir:x>=innerWidth-edgeWidth?-1:1,width:innerWidth,time:e.timeStamp,dx:0,velocity:0};
     },{passive:true});
     document.addEventListener('touchmove',e=>{
         const d = drag;
         if (!d) return;
         if (e.touches.length!==1 || e.defaultPrevented || !e.cancelable) return cancel();
         const t = e.touches[0], dx = d.dir*(t.clientX-d.x), dy = Math.abs(t.clientY-d.y);
-        // A leftward swipe begun inside the timeline owns only this direction.
-        // Both edge strips remain available for Android predictive back.
-        if (d.drawer || (!d.paint && dx < -10 && d.dir===1 && d.x>=40 && d.x<=d.width-40 &&
-            d.width<=900 && (e.target.matches('.main-content') || e.target.closest('#view-home,#gyPmXHead.x-home')) &&
-            document.body.matches('.gy-home-active:not(.gyphm-layer)') &&
-            !document.querySelector('#gyPmXDr.on,#mobileDrawer.open,.gys-root.on') && !reserved(e.target,d.x))) {
-            if (dy*1.6 > -dx) return cancel();
-            d.drawer=true;
-            d.distance=-dx;
-            e.preventDefault();
-            return;
-        }
         if (!d.paint) {
             if (Math.max(Math.abs(dx),dy)<10) return;
             // Avoid reading layout along the ancestor chain on taps and vertical scrolls.
@@ -527,14 +555,6 @@
     document.addEventListener('touchend',e=>{
         const d = drag;
         drag = null;
-        if (d?.drawer) {
-            if (e.cancelable) e.preventDefault();
-            if (d.distance>=48 && document.body.classList.contains('gy-home-active')) {
-                if(document.body.classList.contains('gyphm-xa')) window.gyPmXDrawer(true);
-                else window.openDrawer();
-            }
-            return;
-        }
         if (!d?.paint) return;
         if (e.cancelable) e.preventDefault();
         const speed = e.timeStamp-d.time<100 ? d.velocity : 0;

@@ -121,8 +121,11 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
     function setSafeTop() {
         try {
             if (!window.plus || !plus.navigator) return;
+            document.documentElement.classList.add('native-host');
             var immersed = plus.navigator.isImmersedStatusbar ? plus.navigator.isImmersedStatusbar() : false;
-            var top = immersed && plus.navigator.getStatusbarHeight ? plus.navigator.getStatusbarHeight() : 0;
+            const height = Number(plus.navigator.getStatusbarHeight?.()) || 0;
+            const top = immersed ? height : 0;
+            document.documentElement.style.setProperty('--native-status-height', height + 'px');
             document.documentElement.style.setProperty('--app-safe-top', top + 'px');
         } catch (e) { /* 拿不到就维持 CSS 里 env() 的默认行为 */ }
     }

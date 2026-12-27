@@ -36,7 +36,7 @@ for(const [x,y] of [[88,124],[105,442],[32,610]]){
 }
 await drag(295,18,0,300,null);
 const r=await sh.locator('.box').boundingBox();
-assert(r && r.y<0 && Math.abs(r.y+r.height-332)<4, JSON.stringify(r));
+assert(r && r.y<0 && Math.abs(r.y+r.height-352)<4, JSON.stringify(r));
 await touch('touchCancel');
 assert(!await sh.isVisible(),'cancel');
 await drag(295,18,0,240);
