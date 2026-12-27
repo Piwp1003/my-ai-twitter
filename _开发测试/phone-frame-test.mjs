@@ -26,7 +26,9 @@ await p.evaluate(()=>{showToast('','提醒','有新消息');showToast('','提醒
 await p.waitForTimeout(480);
 assert(await p.locator('#toastContainer .toast-item').count()>=2);
 assert(await p.locator('#toastContainer .toast-item').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).boxShadow==='none')));
-await p.waitForFunction(()=>Number(getComputedStyle(document.querySelector('#toastContainer .toast-item')).opacity)>.95,null,{timeout:3000});
+await p.waitForFunction(()=>Math.abs(document.querySelector('#toastContainer .toast-item').getBoundingClientRect().top-38)<1,null,{timeout:3000});
+const toast=await p.locator('#toastContainer .toast-item').first().boundingBox();
+assert(Math.abs(toast.y-38)<2,'top inset plus six pixels');
 await shot('无阴影通知');
 await drag(310,128,1,50);
 assert(await sh.isVisible(),'pull over notification');

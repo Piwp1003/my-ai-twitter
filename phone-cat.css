@@ -15,7 +15,7 @@ body.gyphm #gyPmIsl.m-idle,body.gyphm #gyPmIsl.m-flash{display:none!important}
 body.gyphm:has(.pm-lock) #gyPmIsl{display:none!important}
 /* 通知横幅避开应用标题栏，不能挡住返回按钮。 */
 html body.gyphm.gyphm-app #gyPmIsl,html body.gyphm:has(.gys-root.on,#gyConfirmedPages,#gyLifeSpaces,#gyImageHub) #gyPmIsl{top:calc(var(--pm-st) + 52px)!important}
-html body.gyphm #toastContainer{top:calc(var(--pm-st) + 64px)!important;left:calc(var(--pm-sl) + var(--pm-sw) / 2)!important;right:auto!important;transform:translateX(-50%)!important;width:calc(var(--pm-sw) - 36px)!important;max-width:calc(var(--pm-sw) - 36px)!important;max-height:calc(var(--pm-sh) - 140px);box-sizing:border-box}
+html body.gyphm #toastContainer{top:calc(var(--pm-st) + 6px)!important;left:calc(var(--pm-sl) + var(--pm-sw) / 2)!important;right:auto!important;transform:translateX(-50%)!important;width:calc(var(--pm-sw) - 36px)!important;max-width:calc(var(--pm-sw) - 36px)!important;max-height:calc(var(--pm-sh) - 140px);box-sizing:border-box}
 body.gyphm #gyPmHome{padding-top:18px!important;box-sizing:border-box;overflow:hidden!important}
 body.gyphm #gyPmHome:not(.has-wall):not(.dark-wall):not(.cat-color-wall)>.pm-wall .bg{background:linear-gradient(145deg,#fffaf5,#f8f3ed 55%,#f3edf2)!important}
 body.gyphm #gyPmHome:not(.has-wall)::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;transform:none;border-radius:0;width:auto;height:auto;background-image:url('./img/phone-cat/cat-wall-cat.png'),url('./img/phone-cat/cat-wall-pair.png'),url('./img/phone-cat/cat-wall-paws.png'),linear-gradient(#d9cebf22 1px,transparent 1px),linear-gradient(90deg,#d9cebf22 1px,transparent 1px);background-size:91px,63px,44px,23px 23px,23px 23px;background-position:right 19px bottom 177px,left 24px bottom 245px,right 57px top 52%,0 0,0 0;background-repeat:no-repeat,no-repeat,no-repeat,repeat,repeat;opacity:.46}
@@ -547,4 +547,17 @@ html body.gyphm.gyphm-xa:not(.pm-dark) #toastContainer .toast-item:not(.anon-toa
 html,body{overscroll-behavior-x:none}
 @media(hover:none){
  html body #toastContainer .toast-item{animation-play-state:running!important}
+}
+
+@media(max-width:900px){
+ html body:not(.gyphm) #toastContainer{top:calc(var(--app-safe-top,env(safe-area-inset-top,0px)) + 6px)!important}
+ html body.gyphm.gyphm-mob #toastContainer{width:calc(100% - 24px)!important;max-width:none!important;padding:0!important;gap:6px!important}
+ html body #toastContainer .toast-item{padding:11px 14px!important;gap:12px!important;border-radius:18px!important;align-items:center!important}
+ html body #toastContainer .toast-desc{-webkit-line-clamp:2;line-height:1.4}
+}
+
+/* Preserve the back target without pushing banners below the app bar. */
+html body.gyphm:is(.gyphm-app,.gys-on,.gyphm-layer) #toastContainer{
+ left:calc(var(--pm-sl) + 48px)!important;transform:none!important;
+ width:calc(var(--pm-sw) - 60px)!important;max-width:none!important;padding:0!important
 }

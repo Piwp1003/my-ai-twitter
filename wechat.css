@@ -369,3 +369,37 @@ html body #gys_wechat.wx-redesign .wx-call-actions .end svg{width:42px;height:42
 html body #gys_wechat.wx-redesign .wx-call-person{margin-top:80px}
 html body #gys_wechat.wx-redesign .wx-call-person .wx-av{width:58px!important;height:58px!important}
 }
+
+/* Mobile directory and tabs share the measurements of the interactive phone preview. */
+html body #gys_wechat.wx-redesign .wx-directory .wx-cells{margin:0!important;border:0!important}
+html body #gys_wechat.wx-redesign .wx-directory .wx-cells>div{height:55px!important;padding:0 28px 0 16px!important;gap:15px!important;line-height:1.25}
+html body #gys_wechat.wx-redesign .wx-directory .wx-cells>div+div:before{left:71px!important}
+html body #gys_wechat.wx-redesign .wx-directory .wx-sec{margin:0;padding:0 16px;line-height:32px;font-size:12px;background:var(--wx-wash);color:var(--wx-muted)}
+html body #gys_wechat.wx-redesign .wx-dir-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:5px;color:#fff}
+html body #gys_wechat.wx-redesign .wx-directory .wx-cn{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16.5px}
+html body #gys_wechat.wx-redesign .wx-directory .wx-cn small{display:block}
+html body #gys_wechat.wx-redesign .wx-count{text-align:center;padding:20px;color:var(--wx-muted);font-size:14px}
+html body #gys_wechat.wx-redesign .wx-index{position:absolute;right:0;top:calc(48px + var(--wx-safe));bottom:calc(56px + env(safe-area-inset-bottom,0px));width:23px;display:flex;flex-direction:column;justify-content:center;z-index:6;touch-action:none;user-select:none}
+html body #gys_wechat.wx-redesign .wx-index button{display:grid;place-items:center;flex:0 1 17.5px;width:100%;min-height:0;margin:0;padding:0!important;border:0;background:none!important;box-shadow:none!important;font:11px/1 sans-serif;color:inherit}
+html body #gys_wechat.wx-redesign .wx-index button:active{color:#07c160}
+@media(max-width:899px){
+ html body.gyphm-mob #gys_wechat.wx-redesign:not(.wx-has-view)>.wx-hd>.gys-bk{visibility:hidden!important;pointer-events:none}
+ html body #gys_wechat.wx-redesign:not(.wx-has-view)>.wx-hd>b{font-size:17px!important;font-weight:400!important}
+ html body #gys_wechat.wx-redesign .wx-settings>div{height:55px;min-height:55px;padding:0 18px 0 16px;box-sizing:border-box}
+ html body #gys_wechat.wx-redesign .wx-settings{margin:0 0 8px}
+ html body #gys_wechat.wx-redesign .wx-settings .wx-cn{gap:15px}
+ html body #gys_wechat.wx-redesign .wx-ch{gap:12px}
+ html body #gys_wechat.wx-redesign .wx-ch .wx-av{width:48px!important;height:48px!important}
+ html body #gys_wechat.wx-redesign .gys-tabs .gys-tb{gap:2px;font-size:11px!important;font-weight:400!important}
+ html body #gys_wechat.wx-redesign .gys-tabs .gys-tb.on{color:#07c160!important}
+ html body #gys_wechat.wx-redesign .wx-ch .wx-av,html body #gys_wechat.wx-redesign .wx-directory .wx-av{border-radius:5px!important}
+}
+
+html body #gys_wechat.wx-redesign .wx-code-btn{float:right;color:#77839d;display:grid;place-items:center;width:30px;height:30px;margin:-3px -4px 0 0;border:0;background:transparent;padding:0}
+html body #gys_wechat.wx-redesign .wx-code-card{background:var(--wx-paper);border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:14px;margin:30px auto;width:88%;max-width:370px;padding:25px 10px;overflow-wrap:anywhere}
+html body #gys_wechat.wx-redesign .wx-code-card>img{width:86%;height:auto}
+html body #gys_wechat.wx-redesign .wx-settings .wx-line-icon{display:grid;place-items:center;flex:0 0 24px;width:24px}
+html body #gys_wechat.wx-redesign .wx-settings .wx-line-icon svg{width:22px;height:22px}
+html body #gys_wechat.wx-redesign .wx-me>div{flex:1}
+html body.gyphm.gyphm-mob.gys-on:has(#gys_wechat.wx-me-view.on){--pm-edge:#fff}
+html body.gyphm.gyphm-mob.gys-on.dark-theme:has(#gys_wechat.on){--pm-edge:#191919}
