@@ -33,7 +33,7 @@ def man(s):
         elif name not in replace.group(1):
             tag = tag[:replace.end(1)] + ',' + name + tag[replace.end(1):]
         attr = 'android:enableOnBackInvokedCallback="true"'
-        if 'android:enableOnBackInvokedCallback' in tag:
+        if re.search(r'android:enableOnBackInvokedCallback\s*=', tag):
             return re.sub(r'''android:enableOnBackInvokedCallback\s*=\s*["'][^"']*["']''', attr, tag)
         return tag.replace('<application', '<application ' + attr, 1)
     s = re.sub(r'<application\b[^>]*>', enable, s, count=1)

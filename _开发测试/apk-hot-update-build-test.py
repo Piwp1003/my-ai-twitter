@@ -93,7 +93,7 @@ class BuildChecks(unittest.TestCase):
         data.mkdir(parents=True)
         (data / 'dcloud_control.xml').write_text('<hbuilder><apps><app appid="SAMPLE" appver=""/></apps></hbuilder>', encoding='utf-8')
         (data / 'dcloud_properties.xml').write_text('<properties><features></features></properties>', encoding='utf-8')
-        (sdk / 'src/main/AndroidManifest.xml').write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:enableOnBackInvokedCallback="false"></application></manifest>', encoding='utf-8')
+        (sdk / 'src/main/AndroidManifest.xml').write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application></application></manifest>', encoding='utf-8')
         cmd = [sys.executable, str(ROOT / 'android-build/patch.py'), str(sdk), 'H5C498173', 'plus.H5C498173', 'test-only-key']
         for _ in range(2):
             result = subprocess.run(cmd, cwd=ROOT, capture_output=True, env={**__import__('os').environ, 'PYTHONIOENCODING': 'utf-8'})
