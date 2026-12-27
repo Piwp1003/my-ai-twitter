@@ -76,11 +76,17 @@ try {
         thread.chatSize=1;
         return r;
     }),['random',1,2]);
-    await root.locator('.gys-reply-mode button').first().evaluate(b=>b.click());
+    if(app==='wechat'){
+        await root.locator('.gys-hr>span').click();
+        await root.getByText('回复模式',{exact:true}).click();
+        await p.getByText('积攒回复',{exact:true}).last().click();
+        await root.locator('.gys-bk').click();
+    }else await root.locator('.gys-reply-mode button').first().evaluate(b=>b.click());
     await p.evaluate(async()=>{await send('你好');await send('在吗')});
     await p.waitForTimeout(650);
     assert.deepEqual(await p.evaluate(()=>[calls.length,thread.pendingReplies]),[0,2]);
-    await root.locator('.gys-reply-mode button').last().evaluate(b=>b.click());
+    if(app==='wechat')await root.locator('.wx-reply-now').click();
+    else await root.locator('.gys-reply-mode button').last().evaluate(b=>b.click());
     await p.waitForFunction(()=>calls.length && !thread.typing);
     const rows=await p.evaluate(()=>thread.msgs.slice(57));
     assert(rows.length>=4 && rows.every(m=>m.from==='c:a'),JSON.stringify(rows));

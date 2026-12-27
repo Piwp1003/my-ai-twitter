@@ -603,7 +603,7 @@ ${sched ? '\n' + sched + '\n' : ''}
         } catch (e) {}
     }
 
-    /* ================= ☎️ TA 打进来（全屏来电） ================= */
+    /* ================= ☎️ TA 打进来（顶部横幅） ================= */
     let IN = null;   // { id, char, timer, left }
     function ensureIn() {
         let m = document.getElementById('gyCallIncoming');
@@ -611,16 +611,20 @@ ${sched ? '\n' + sched + '\n' : ''}
         m = document.createElement('div');
         m.id = 'gyCallIncoming';
         m.innerHTML = `
-<div class="gyin-box">
-  <div class="gyin-av" id="gyInAv"></div>
-  <div class="gyin-name" id="gyInName"></div>
-  <div class="gyin-sub" id="gyInSub">邀请你语音通话…</div>
-  <div class="gyin-why" id="gyInWhy"></div>
+<div class="gyin-box" role="region" aria-label="语音来电">
+  <button type="button" class="gyin-info" aria-label="来电详情" aria-expanded="false">
+    <span class="gyin-av" id="gyInAv"></span>
+    <span class="gyin-text"><span class="gyin-name" id="gyInName" aria-live="polite"></span>
+    <span class="gyin-sub" id="gyInSub">邀请你语音通话</span></span>
+  </button>
   <div class="gyin-btns">
-    <button type="button" class="gyin-no" onclick="gyCallReject()"><span>✕</span>挂断</button>
-    <button type="button" class="gyin-yes" onclick="gyCallAccept()"><span>✆</span>接听</button>
+    <button type="button" class="gyin-no" aria-label="拒接" onclick="gyCallReject()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 14C1 5 23 5 23 14V17Q23 18 21 18L17 16Q16 16 16 15V12Q12 10 8 12V15Q8 16 7 16L3 18Q1 18 1 17Z"/></svg></button>
+    <button type="button" class="gyin-yes" aria-label="接听" onclick="gyCallAccept()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3L6 1Q7 1 8 3L10 7Q10 8 8 10Q10 14 14 16Q16 13 17 14L22 17Q23 18 22 19L20 22Q18 24 12 20Q4 15 2 8Q1 5 3 3Z"/></svg></button>
   </div>
+  <div class="gyin-why" id="gyInWhy"></div>
 </div>`;
+        const info=m.querySelector('.gyin-info');
+        info.onclick=()=>info.setAttribute('aria-expanded',String(info.getAttribute('aria-expanded')!=='true'));
         document.body.appendChild(m);
         return m;
     }
@@ -632,17 +636,17 @@ ${sched ? '\n' + sched + '\n' : ''}
         if (C || IN) return false;                     // 已经在通话/已经在响了就别叠
         const m = ensureIn();
         IN = { id: String(s.raw.id), char: s.raw, why: String(why || ''), left: Math.max(1, Math.round(gyNum(S.ringSec, 20))) };
-        document.getElementById('gyInName').innerText = s.raw.name || '';
+        m.querySelector('.gyin-info').setAttribute('aria-expanded','false');
+        document.getElementById('gyInName').innerText = s.raw.name || '未知联系人';
         document.getElementById('gyInWhy').innerText = why ? '“' + String(why) + '”' : '';
-        try { document.getElementById('gyInAv').innerHTML = (typeof getAvatarHTML === 'function') ? getAvatarHTML(s.raw, 120) : ''; } catch (e) {}
-        document.getElementById('gyInSub').innerText = '邀请你语音通话…';
+        try { document.getElementById('gyInAv').innerHTML = (typeof getAvatarHTML === 'function') ? getAvatarHTML(s.raw, 44) : ''; } catch (e) {}
+        document.getElementById('gyInSub').innerText = '邀请你语音通话';
         m.classList.add('on');
         try { if (typeof addNotification === 'function') addNotification(`<b>${esc(s.raw.name)}</b> 正在呼叫你 📞`, null, s.raw.id, s.raw, ''); } catch (e) {}
         IN.timer = setInterval(() => {
             if (!IN) return;
             IN.left--;
-            const sub = document.getElementById('gyInSub');
-            if (sub) sub.innerText = '邀请你语音通话…（' + IN.left + '）';
+            m.querySelector('.gyin-info').title = '查看来电详情 · 剩余 ' + IN.left + ' 秒';
             if (IN.left <= 0) {
                 const id = IN.id, ch = IN.char, w = IN.why;
                 gyCallReject(true);
@@ -926,29 +930,34 @@ ${sched ? '\n' + sched + '\n' : ''}
     border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
     font-size: 15px; line-height: 1; }
 
-/* ☎️ 来电：全屏，跟真打电话一样 */
-#gyCallIncoming { position: fixed; inset: 0; z-index: 12500; display: none;
-    align-items: center; justify-content: center;
-    background: linear-gradient(180deg, #2b3641 0%, #161c23 100%); color: #eef1f4; }
-#gyCallIncoming.on { display: flex; animation: gyin-in .22s ease; }
-@keyframes gyin-in { from { opacity: 0; transform: scale(1.03); } }
-#gyCallIncoming .gyin-box { text-align: center; width: min(420px, 92vw); }
-#gyCallIncoming .gyin-av { display: flex; justify-content: center; margin-bottom: 18px;
-    animation: gyin-pulse 1.6s ease-in-out infinite; }
-@keyframes gyin-pulse { 50% { transform: scale(1.05); } }
-#gyCallIncoming .gyin-av .avatar { width: 120px !important; height: 120px !important;
-    border-radius: 18px !important; border: 0 !important; box-shadow: none !important; font-size: 44px !important; }
-#gyCallIncoming .gyin-name { font-size: 24px; font-weight: 700; }
-#gyCallIncoming .gyin-sub { font-size: 14px; opacity: .6; margin-top: 6px; }
-#gyCallIncoming .gyin-why { font-size: 14px; opacity: .8; margin-top: 12px; min-height: 20px; }
-#gyCallIncoming .gyin-btns { display: flex; justify-content: center; gap: 70px; margin-top: 54px; }
-#gyCallIncoming .gyin-btns button { width: 66px; height: 66px; border: 0; border-radius: 50%;
-    color: #fff; font-size: 12px; cursor: pointer; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 2px; }
-#gyCallIncoming .gyin-btns button span { font-size: 22px; line-height: 1; }
-#gyCallIncoming .gyin-no { background: #f4212e; }
-#gyCallIncoming .gyin-yes { background: #07c160; animation: gyin-shake 1.4s ease-in-out infinite; }
-@keyframes gyin-shake { 0%,100% { transform: none; } 45% { transform: translateY(-5px); } }
+/* 来电横幅外的区域继续响应页面操作 */
+#gyCallIncoming{position:fixed;display:none;top:calc(env(safe-area-inset-top,0px) + clamp(12px,6.2dvh,54px));left:50%;transform:translateX(-50%);width:min(440px,91vw);z-index:2140000020;color:white}
+#gyCallIncoming.on{display:block}
+@media(prefers-reduced-motion:no-preference){
+ #gyCallIncoming.on{animation:gyin-in .2s ease-out}
+ @keyframes gyin-in{from{opacity:0;transform:translate(-50%,-14px)}}
+}
+#gyCallIncoming .gyin-box{box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:clamp(22px,9.8vw,38px) clamp(12px,4.8vw,20px);border-radius:11px;background:rgba(18,18,20,.74);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);max-height:80dvh;overflow:auto;scrollbar-width:none}
+#gyCallIncoming .gyin-box button{display:flex;align-items:center;justify-content:center;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;color:white!important;cursor:pointer;min-width:0}
+#gyCallIncoming .gyin-info{flex:1;gap:9px;text-align:left}
+#gyCallIncoming .gyin-text{flex:1;min-width:0}
+#gyCallIncoming .gyin-text>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:21px;text-shadow:none}
+#gyCallIncoming .gyin-name{font-size:16px;font-weight:500}
+#gyCallIncoming .gyin-sub{font-size:14px;font-weight:400;color:#ffffffad;margin-top:4px}
+#gyCallIncoming .gyin-av{flex:none;display:flex;animation:none!important}
+html body #gyCallIncoming #gyInAv .avatar{height:44px!important;width:44px!important;min-width:44px!important;border-radius:5px!important;margin:0!important;border:0!important;box-shadow:none!important;font-size:18px!important}
+#gyCallIncoming .gyin-btns{display:flex;gap:clamp(12px,8vw,34px)}
+#gyCallIncoming .gyin-btns button{height:44px!important;width:44px!important;border-radius:50%!important}
+#gyCallIncoming .gyin-btns .gyin-no{background:#dd5155!important}
+#gyCallIncoming .gyin-btns .gyin-yes{background:#09b317!important}
+#gyCallIncoming .gyin-btns svg{width:22px;height:22px;fill:currentColor}
+#gyCallIncoming .gyin-btns button:active{transform:scale(.94)}
+#gyCallIncoming .gyin-info[aria-expanded=false]~:is(.gyin-why,.cp-why),#gyCallIncoming .gyin-why:empty{display:none!important}
+#gyCallIncoming .gyin-info[aria-expanded=true] .gyin-name{white-space:normal;overflow-wrap:anywhere}
+#gyCallIncoming .gyin-box :is(.gyin-why,.cp-why){width:100%;margin:0;color:white;font-size:14px;overflow-wrap:anywhere}
+#gyCallIncoming>.gyxr-bg{display:none!important}
+#gyCallIncoming>.gyxr-sp{top:100%;bottom:auto;margin-top:4px;background:#202124dc}
+@media(max-width:350px){#gyCallIncoming .gyin-btns{gap:10px}#gyCallIncoming .gyin-box{gap:8px;padding-inline:12px}}
 
 /* 🗗 小窗：通话缩起来之后 */
 /* 小窗是个**正方形**：头像 + 名字 + 一直在走的时长（到秒），底下一颗挂断 */

@@ -535,10 +535,14 @@ function renderChatMessages() {
             return '';
         }
     };
+    container.classList.toggle('gy-group-messages',isGroup);
+    container.classList.toggle('gy-use-separators',!!chatTimeSepEnabled);
     container.innerHTML=history.map((msg,idx)=>{
         const html=String(renderRow(msg,idx)||'');
         return sepHtml(msg?.timestamp)+html.replace(/^\s*<[a-z][\w-]*/i,tag=>tag+' data-chat-index="'+idx+'"');
     }).join('');
+    const receipts=container.querySelectorAll('.me .chat-read-status');
+    receipts[receipts.length-1]?.closest('.chat-sender-name')?.classList.add('gy-latest-receipt');
     if (__markedAnyRead) saveAllData();   // 整轮只存一次，不再每条一次
     if (window.gyChatScrollAfter) gyChatScrollAfter(container, currentChatSessionId, history, __scrollSnapshot);
     else container.scrollTop = container.scrollHeight;

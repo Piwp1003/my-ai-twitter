@@ -13,7 +13,7 @@
         if (dialog) return dialog;
         const candidates = [...document.querySelectorAll(
             '.modal-overlay,#gyMysOv,[data-gy-overlay],.gy-aspage,#gyConfirmedPages,#gyPmSheet.on,#gyCallModal,' +
-            '.custom-context-menu,#chatMoreMenu.on,.gys-sheet,.gys-alert,.gys-imgv,#gyPhotoModal.on,#gyGalModal.on,#gymMgr.on,#gyPmNC.on,.gy-library.gl-editing .gl-editor,' + features
+            '.custom-context-menu,#chatMoreMenu.on,.gys-sheet,.gys-alert,.gys-imgv,#gyPhotoModal.on,#gyGalModal.on,#gymMgr.on,#gyPmNC.on,#gyPmXDr.on,.gy-library.gl-editing .gl-editor,' + features
         )].filter(el => !el.matches('[data-gy-image]') &&
             !el.closest('.gsu-help-embedded,.gsu-embedded,.gy-space-native,[data-gy-merged]') &&
             (vis(el) || (el.matches('.gys-alert,.gys-sheet') && el.getClientRects().length) ||
@@ -176,6 +176,7 @@
                 return {el:dismiss ? el : null,run:()=>dismiss?.click()};
             }
             if (el.matches('.gys-sheet,.gys-imgv')) return {el,run:()=>el.click()};
+            if (el.id === 'gyPmXDr') return {el:null,run:()=>gyPmXDrawer(false)};
             if (el.id === 'gyPmNC') return {el,run:()=>gyPmNC(false)};
             if (el.id === 'gymMgr') return {el,run:()=>gymCloseMgr()};
             if (el.id === 'gyPhotoModal') return {el,run:()=>gyPhotoClose()};
@@ -494,6 +495,18 @@
         if (!d) return;
         if (e.touches.length!==1 || e.defaultPrevented || !e.cancelable) return cancel();
         const t = e.touches[0], dx = d.dir*(t.clientX-d.x), dy = Math.abs(t.clientY-d.y);
+        // A leftward swipe begun inside the timeline owns only this direction.
+        // Both edge strips remain available for Android predictive back.
+        if (d.drawer || (!d.paint && dx < -10 && d.dir===1 && d.x>=40 && d.x<=d.width-40 &&
+            d.width<=900 && (e.target.matches('.main-content') || e.target.closest('#view-home,#gyPmXHead.x-home')) &&
+            document.body.matches('.gy-home-active:not(.gyphm-layer)') &&
+            !document.querySelector('#gyPmXDr.on,#mobileDrawer.open,.gys-root.on') && !reserved(e.target,d.x))) {
+            if (dy*1.6 > -dx) return cancel();
+            d.drawer=true;
+            d.distance=-dx;
+            e.preventDefault();
+            return;
+        }
         if (!d.paint) {
             if (Math.max(Math.abs(dx),dy)<10) return;
             // Avoid reading layout along the ancestor chain on taps and vertical scrolls.
@@ -514,6 +527,14 @@
     document.addEventListener('touchend',e=>{
         const d = drag;
         drag = null;
+        if (d?.drawer) {
+            if (e.cancelable) e.preventDefault();
+            if (d.distance>=48 && document.body.classList.contains('gy-home-active')) {
+                if(document.body.classList.contains('gyphm-xa')) window.gyPmXDrawer(true);
+                else window.openDrawer();
+            }
+            return;
+        }
         if (!d?.paint) return;
         if (e.cancelable) e.preventDefault();
         const speed = e.timeStamp-d.time<100 ? d.velocity : 0;

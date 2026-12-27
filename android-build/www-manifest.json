@@ -5,8 +5,8 @@
   "id": "H5C498173",
   "name": "谷雨",
   "version": {
-    "name": "1.74",
-    "code": 174
+    "name": "1.75",
+    "code": 175
   },
   "description": "谷雨",
   "launch_path": "index.html",
@@ -47,6 +47,7 @@
     "Share": {}
   },
   "plus": {
+    "statusbar": {"immersed": true, "style": "dark", "background": "#FFFFFF"},
     "splashscreen": {
       "autoclose": true,
       "waiting": false

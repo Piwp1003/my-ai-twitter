@@ -924,13 +924,14 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         const sheet=document.getElementById('gyPmSheet');
         const nc=document.getElementById('gyPmNC');
         let pull=null;
+        const pullSurface='#gyPmHome,#gyPmBar .nav,#toastContainer,.gys-root.on>.gys-hd,#gyHomeHeader,#gyPmXEx .xt,#socialNotificationTabs';
         function blocked() {
-            return !window.gyPmIsOn() || document.body.matches('.gyphm-edit,.gyphm-float,.gyphm-layer')
-                || document.querySelector('#gyPmHome .pm-lock:not(.out),#gyPmSheet.on,#gyPmNC.on,dialog[open],.gys-root.on,#gyConfirmedPages,#gyImageHub')
+            return !window.gyPmIsOn() || document.body.matches('.gyphm-edit,.gyphm-float')
+                || document.querySelector('#gyPmHome .pm-lock:not(.out),#gyPmSheet.on,#gyPmNC.on,dialog[open],.gys-sheet,.gys-alert,.gys-imgv')
                 || Array.from(document.querySelectorAll('.modal-overlay')).some(el=>el.getClientRects().length && getComputedStyle(el).visibility!=='hidden');
         }
         edge.addEventListener('click',e=>{
-            if (e.detail || blocked()) return;
+            if (blocked()) return;
             if (e.target===edge.lastElementChild) window.gyPmCatControls();
             else window.gyPmNC(true);
         });
@@ -941,14 +942,14 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
             const closing=handle && sheet.contains(handle) && (handle.classList.contains('cat-pull-handle') || !e.target.closest('button'));
             const atEdge=edge.contains(e.target);
             // 系统会先截获屏幕边缘的下滑。桌面和应用标题栏也可直接呼出控制中心。
-            const surface=e.target.closest('#gyPmHome .pm-grid,#gyPmHome .pm-cat-role,#gyPmBar .nav');
+            const surface=e.target.closest(pullSurface);
             if (!closing && !atEdge && (!surface || e.target.closest('input,textarea,select,[contenteditable=true],[data-mc],[data-todo],[data-todoadd],.pm-lock,[role=slider]'))) return;
-            if (!closing && blocked()) return;
+            if (!closing && (blocked() || (surface?.id==='gyPmHome' && document.body.matches('.gyphm-layer,.gys-on')))) return;
             const host=closing ? handle : (atEdge ? edge : surface);
-            pull={id:e.pointerId,x:e.clientX,y:e.clientY,controls:closing || !atEdge || e.target===edge.lastElementChild,
+            pull={id:e.pointerId,x:e.clientX,y:e.clientY,controls:closing || e.clientX>=edge.getBoundingClientRect().left+edge.offsetWidth/2,
                 closing:!!closing,started:false,distance:0,host,atEdge};
             // Wait for direction lock before capturing a tap on an icon or navigation button.
-            if (closing || atEdge) try {host.setPointerCapture(e.pointerId);} catch {}
+            if (closing) try {host.setPointerCapture(e.pointerId);} catch {}
         }
         function move(e) {
             const d=pull;
@@ -957,7 +958,7 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
             if (!d.started) {
                 if (Math.max(Math.abs(y),x)<7) return;
                 if (y<1.2*x || y<0 || document.body.classList.contains('gyphm-edit')) {pull=null;return;}
-                if (!d.atEdge && !d.closing) {
+                if (!d.closing) {
                     try {d.host.setPointerCapture(d.id);} catch {}
                 }
                 if (d.controls) {
@@ -986,15 +987,15 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
             pull=null;
             if (!d.started) return;
             const commit=e?.type==='pointerup' && d.distance>=(d.closing ? 60 : 32);
+            if (!d.closing) {
+                const suppress=ev=>{ev.stopImmediatePropagation();ev.preventDefault();};
+                d.host.addEventListener('click',suppress,{once:true,capture:true});
+                setTimeout(()=>d.host.removeEventListener('click',suppress,true),100);
+            }
             if (!d.controls) {window.gyPmNC(commit);return;}
             if (sheet.firstElementChild!==d.panel || !sheet.classList.contains('on')) return;
             sheet.classList.remove('pm-pulling');
             sheet.style.removeProperty('--pull-y');
-            if (!d.atEdge) {
-                const suppress=ev=>{ev.stopImmediatePropagation();ev.preventDefault();};
-                d.host.addEventListener('click',suppress,{once:true,capture:true});
-                setTimeout(()=>d.host.removeEventListener('click',suppress,true),60);
-            }
             if (d.closing===commit) {closeSheet();return;}
             if (d.panel.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 const from=d.closing ? -d.distance : d.distance-d.height;
@@ -1064,8 +1065,17 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         const inX = xOn() && bd.contains('gyphm-app') && !S.native && (S.view === 'home' || S.view === 'chat' || S.view === 'search') && (S.app === 'home' || S.app === 'chat' || S.app === 'x');
         const thread = bd.contains('gyphm-app') && !S.native && chatOpen();
         const show = inX && !thread;
+        if (!inX || S.view!=='search') {
+            const ex=document.getElementById('gyPmXEx');
+            if(ex){
+                ex.remove();
+                const feed=document.getElementById('searchFeedSection');
+                if(feed)feed.style.removeProperty('display');
+            }
+        }
         bd.toggle('gyphm-xa', inX); bd.toggle('gyphm-xs', inX && S.view === 'search'); bd.toggle('gyphm-xt', thread); bd.toggle('gyphm-x', show); bd.toggle('gyphm-xdm', inX && S.view === 'chat'); const inXP = xOn() && bd.contains('gyphm-app') && !S.native && (S.view === 'profile' || S.view === 'postDetail') && (S.app === 'home' || S.app === 'chat' || S.app === 'x'); bd.toggle('gyphm-xp', inXP); bd.toggle('gyphm-xk', (inX || inXP) && typeof window.gyPmXTheme === 'function' && window.gyPmXTheme() === 'black'); if (inX || inXP) { try { xBmButtons(); } catch (e) {} }
         if (!inX && XPREV != null) { const previous = XPREV; XPREV = null; if (chatListViewMode !== previous) { try { chatListViewMode = previous; renderChatCharList(); } catch (e) {} } }
+        if (!inX && document.querySelector('#gyPmXDr.on')) window.gyPmXDrawer(false);
         if (!show) { if (b) b.style.display = 'none'; xHead(thread ? 'thread' : false); return; }
         if (!b) { b = document.createElement('div'); b.id = 'gyPmX'; document.body.appendChild(b); }
         const n = unread ? unread() : 0;
@@ -1085,7 +1095,7 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         if (tab === 'search') { const key = 'search|' + me.length; if (h.__h === key && !force) return; if (h.__h !== key) { h.innerHTML = `<span class="xa" onclick="gyPmXDrawer()">${me}</span><label class="xq">${xs('search', 18)}<input id="gyPmXQ" placeholder="搜索" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();gyPmXSearch(this.value);this.blur()}"><i onclick="event.preventDefault();gyPmXSearch('')" style="${XQ ? '' : 'display:none'}">${xs('close', 14)}</i></label><span class="xr"><i onclick="typeof openSettingsPanel==='function'&&openSettingsPanel()">${xs('gear', 22)}</i></span>`; h.__h = key; } const i = h.querySelector('#gyPmXQ'); if (i && document.activeElement !== i) i.value = XQ; const c = h.querySelector('.xq>i'); if (c) c.style.display = XQ ? '' : 'none'; return; }
         if (tab === 'thread') { let id = null; try { id = currentChatSessionId; } catch (e) {} const ss = sessOf(id) || {}; let av = ''; try { av = getAvatarHTML(ss, 26); } catch (e) {} const html = `<span class="xb" onclick="gyPmBack()">${xs('back', 22)}</span><span class="xm" onclick="switchMainView('profile', ${JSON.stringify(id).replace(/"/g, '&quot;')})">${av}<b>${xEsc(ss.remark || ss.name || '')}</b></span><span class="xr"><i onclick="switchMainView('profile', ${JSON.stringify(id).replace(/"/g, '&quot;')})">${xs('info', 22)}</i><i role="button" aria-label="更多" onclick="gyChatMoreToggle(event)">${xs('more',22)}</i></span>`; if (h.__h !== html) { h.innerHTML = html; h.__h = html; } return; }
         const html = tab === 'dm' ? `<span class="xa" onclick="gyPmXDrawer()">${me}</span><b class="xt">私信</b><span class="xr"><i onclick="openSettingsPanel && openSettingsPanel('notify')">${xs('gear', 22)}</i><i onclick="gyPmXNew()">${xs('newmsg', 22)}</i></span>`
-            : `<span class="xa" onclick="gyPmXDrawer()">${me}</span><span class="xl">${xs('logo', 26)}</span><span class="xr"></span>`;
+            : `<button type="button" class="xl" onclick="gyPmXDrawer()" aria-label="打开侧边栏">${xs('logo', 26)}</button>`;
         if (h.__h !== html) { h.innerHTML = html; h.__h = html; }
     }
     window.gyPmXNew = async function () { try { const L = chars(); if (!L.length) return; window.gyPmXGo('dm'); } catch (e) {} };
@@ -1102,7 +1112,7 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
             } else switchMainView('home');
         } catch (e) {}
         S.nav = false; S.app = 'home';
-        const t = k === 'dm' ? '私信' : k === 'search' ? '搜索' : '推特'; setTitle(t); S.stack = [{ v: k === 'dm' ? 'chat' : k === 'search' ? 'search' : 'home', t }]; syncNav(); xBar(); if (k === 'search') { xExPaint(); if (!(XEX.L[XEX.tab] || []).length) xExGen(XEX.tab, 'refresh'); }
+        const t = k === 'dm' ? '私信' : k === 'search' ? '搜索' : '推特'; setTitle(t); S.stack = [{ v: k === 'dm' ? 'chat' : k === 'search' ? 'search' : 'home', t }]; syncNav(); xBar(); if (k === 'search') { xExPaint(); if (!(XEX.L[XEX.tab] || []).length && getApiConfig(true)?.key) xExGen(XEX.tab, 'refresh'); }
         try { document.querySelector('.main-content').scrollTop = 0; } catch (e) {}
     };
     setInterval(() => { try { if (document.body.classList.contains('gyphm-xa')) xBar(); } catch (e) {} }, 1500);
@@ -1426,6 +1436,7 @@ body.gyphm.gyphm-xs #view-search{background:var(--xb)!important;color:var(--xf)}
         stopTransitions();
         layout();
         try { if (on) { if (window.gymWxCollapse) window.gymWxCollapse(); } else if (window.gymWxRestore && !(window.gyWxIsOn && window.gyWxIsOn())) window.gymWxRestore(); } catch (e) {}
+        if (!on) {window.gyPmNC(false);xBar();}
         if (on) { if (window.gyPmLockNow) window.gyPmLockNow(); else renderHome(); } else { closeSheet(); if (window.gyPmEdit) window.gyPmEdit(false); ['gyphm-desk', 'gyphm-mob'].forEach(c => document.body.classList.remove(c)); }
         paintEntry();
         if (!quiet && typeof showToast === 'function') { try { showToast('', on ? '📱 已切到小手机模式' : '🌾 已切回谷雨', on ? '点图标打开，底下小横杠回桌面' : '', null, null, false); } catch (e) {} }

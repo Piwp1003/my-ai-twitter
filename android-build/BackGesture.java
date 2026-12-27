@@ -10,6 +10,32 @@ import java.lang.ref.WeakReference;
 
 /** Native.js entry point. Only primitives cross the bridge on each frame. */
 public final class BackGesture {
+    private static WeakReference<android.view.Window> cutoutWindow;
+    private static int priorCutout;
+
+    // Fullscreen alone leaves a black strip on phones that exclude display cutouts.
+    public static void phoneScreen(Activity activity, boolean enabled) {
+        if (activity == null || Build.VERSION.SDK_INT < 28) return;
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) return;
+            android.view.Window window = activity.getWindow();
+            android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            boolean tracked = cutoutWindow != null && cutoutWindow.get() == window;
+            if (enabled) {
+                if (!tracked) {
+                    priorCutout = lp.layoutInDisplayCutoutMode;
+                    cutoutWindow = new WeakReference<>(window);
+                }
+                lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            } else {
+                if (!tracked) return;
+                lp.layoutInDisplayCutoutMode = priorCutout;
+                cutoutWindow = null;
+            }
+            window.setAttributes(lp);
+        });
+    }
+
     public interface Listener {
         void onGesture(String phase, int edge, float progress);
     }

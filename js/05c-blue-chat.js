@@ -55,6 +55,26 @@
   more.className='gy-chat-icon';more.title='聊天功能';more.setAttribute('aria-label','聊天功能');more.setAttribute('aria-controls','chatMoreMenu');more.setAttribute('aria-expanded','false');
   more.innerHTML=svg('<path d="M3 6h18M3 18h18M8 3v6m8 6v6"/><circle cx="8" cy="6" r="2.5" fill="white"/><circle cx="16" cy="18" r="2.5" fill="white"/>');
   header.append(more,menu);
+  // 只变更显示方式，不重绘消息或触发翻译。
+  const area=document.getElementById('chatMessagesArea');
+  const layout=document.createElement('label');
+  layout.className='gy-translation-layout';
+  layout.innerHTML='译文位置<select aria-label="译文位置"><option value="outside">气泡外</option><option value="inside">气泡内</option></select>';
+  const picker=layout.querySelector('select');
+  const key='gyChatTranslationLayout';
+  try{if(localStorage.getItem(key)==='inside')picker.value='inside'}catch{}
+  area.dataset.translationLayout=picker.value;
+  picker.onchange=()=>{
+    const bottom=area.scrollHeight-area.clientHeight-area.scrollTop<4;
+    const top=area.getBoundingClientRect().top;
+    const anchor=bottom?null:Array.from(area.querySelectorAll('[data-chat-index]')).find(row=>row.getBoundingClientRect().bottom>top);
+    const y=anchor?.getBoundingClientRect().top;
+    area.dataset.translationLayout=picker.value;
+    if(bottom)area.scrollTop=area.scrollHeight;
+    else if(anchor)area.scrollTop+=anchor.getBoundingClientRect().top-y;
+    try{localStorage.setItem(key,picker.value)}catch{}
+  };
+  menu.prepend(layout);
   const emptyWrap=view.querySelector('.chat-more-wrap');if(emptyWrap)emptyWrap.remove();
   const title=document.createElement('span');title.id='gyBlueMessagesTitle';title.textContent='消息';title.setAttribute('aria-label','消息');top.prepend(title);
   const toggle=document.getElementById('chatListViewToggleBtn');

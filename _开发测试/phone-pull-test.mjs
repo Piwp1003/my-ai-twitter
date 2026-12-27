@@ -6,7 +6,7 @@ import {chromium} from 'playwright';
 import {launchBrowser,fileUrl} from './_launch.mjs';
 const b=await launchBrowser(chromium),p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 try{
-await p.route(/^https?:/,r=>r.abort());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(fileUrl(process.cwd()+'/index.html'));await p.waitForFunction(()=>window.__guyuBooted&&window.__gyPmResponsiveLoaded);await p.waitForTimeout(700);
+await p.route(/^https?:/,r=>r.abort());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>localStorage.setItem('gyPlayOn','1'));await p.goto(fileUrl(process.cwd()+'/index.html'));await p.waitForFunction(()=>window.__guyuBooted&&window.__gyPmResponsiveLoaded);await p.waitForTimeout(700);
 await p.evaluate(async()=>{AUTO_FEATURE_DEFS.forEach(d=>setAutoFeature(d.key,false,true));myCharacters=[{id:'t',name:'林知夏',avatarImg:'./img/phone-cat/cat-app-characters.png',worldbooks:[]},{id:'a',name:'晚风'}];globalChats.t=Array.from({length:4},(_,i)=>({sender:i%2?'me':'t',text:['今天要去哪里？','出去散散步吧。','好呀，一起去公园。','那我们等会见。'][i],timestamp:Date.now(),read:true}));chatListViewMode='list';switchMainView('settings');gyPmSet(true,true);await gyPmHomeLoad();gyPmUnlock();gyPmResponsiveSync()});
 
 p.setDefaultTimeout(3000);
@@ -23,11 +23,16 @@ const sh=p.locator('#gyPmSheet'),nc=p.locator('#gyPmNC');
 await p.waitForTimeout(550);
 await drag(295,18,0,22);
 assert(!await sh.isVisible(),'short pull');
-for(const [x,y] of [[205,550],[110,117],[282,354]]){
+for(const [x,y] of [[205,550],[270,117],[282,354]]){
     await drag(x,y,1,39);
     assert(await sh.isVisible(),'short pull away from system bar '+y);
     await p.evaluate(()=>gyPmCloseSheet());
     assert(!await p.evaluate(()=>document.body.classList.contains('gyphm-app')),'no accidental app launch');
+}
+for(const [x,y] of [[88,124],[105,442],[32,610]]){
+    await drag(x,y,2,48);
+    assert(await nc.isVisible(),'notification pull at '+y);
+    await p.evaluate(()=>gyPmNC(false));
 }
 await drag(295,18,0,300,null);
 const r=await sh.locator('.box').boundingBox();
@@ -51,7 +56,7 @@ await p.evaluate(()=>gyPmOpen('set'));
 await p.waitForTimeout(400);
 await drag(310,18,-200,5);
 assert(!await sh.isVisible() && await p.locator('#pmCatSettings').isVisible(),'horizontal gesture');
-await drag(185,57,1,38);
+await drag(235,57,1,38);
 assert(await sh.isVisible(),'open over app');
 for(const label of ['小手机亮度','音乐盒音量']){
     const input=p.getByLabel(label,{exact:true});

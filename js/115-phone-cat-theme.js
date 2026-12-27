@@ -4,6 +4,12 @@
     const asset = name => `./img/phone-cat/${name}.png`;
     // Preserve the host's previous status bar setting when leaving phone mode.
     let previousFullscreen;
+    function fitCamera(enabled) {
+        const a=window.plus?.android;
+        if(!a?.importClass) return;
+        try {a.importClass('com.guyu.guard.BackGesture')?.phoneScreen?.(a.runtimeMainActivity(),enabled);}
+        catch(e){console.warn('[小手机摄像头区域]',e);}
+    }
     function syncFullscreen() {
         const nav=window.plus?.navigator;
         const active=document.body.classList.contains('gyphm-mob');
@@ -12,9 +18,11 @@
             if(active && previousFullscreen===undefined) {
                 previousFullscreen=nav.isFullscreen();
                 const height=Number(nav.getStatusbarHeight?.());
-                if(height>0) document.body.style.setProperty('--pm-hardware-inset',height+'px');
+                if(height>0) document.body.style.setProperty('--pm-hardware-inset',Math.min(height,56)+'px');
+                fitCamera(true);
                 if(!previousFullscreen) nav.setFullscreen(true);
             } else if(!active && previousFullscreen!==undefined) {
+                fitCamera(false);
                 if(!previousFullscreen) nav.setFullscreen(false);
                 previousFullscreen=undefined;
                 document.body.style.removeProperty('--pm-hardware-inset');
@@ -22,6 +30,14 @@
         } catch(e) {console.warn('[小手机全屏]',e);}
     }
     document.addEventListener('plusready',syncFullscreen);
+    document.addEventListener('resume',()=>{
+        syncFullscreen();
+        if(document.body.classList.contains('gyphm-mob')){
+            const nav=window.plus?.navigator;
+            if(nav?.isFullscreen && !nav.isFullscreen())nav.setFullscreen(true);
+            fitCamera(true);
+        }
+    });
     new MutationObserver(syncFullscreen).observe(document.body,{attributes:true,attributeFilter:['class']});
     syncFullscreen();
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

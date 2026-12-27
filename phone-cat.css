@@ -455,3 +455,90 @@ html body.gyphm #gyPmSheet .cat-panel :is(header,.cat-pull-handle){touch-action:
 /* 保留横向翻页，竖向下拉由小手机接收。正文和聊天记录沿用原滚动。 */
 body.gyphm:not(.gyphm-edit,.gyphm-float) #gyPmHome .pm-grid,
 body.gyphm:not(.gyphm-float) #gyPmBar .nav{touch-action:pan-x}
+
+/* The phone frame already accounts for the camera inset. */
+html body.gyphm #gys_wechat.wx-redesign{--wx-safe:0px}
+html body.gyphm.gyphm-mob :is(#gyGameHall,#gySupportHub,#gyCognitionHub,#gyMorningHub,#gysMap3d){
+ top:var(--pm-st)!important;bottom:auto!important;height:var(--pm-sh)!important;max-height:var(--pm-sh)!important;box-sizing:border-box!important
+}
+html body.gyphm.gyphm-app:not(.gyphm-float) .main-content>:is(#view-home,#view-search,#view-notifications,#view-chat){
+ margin-top:0!important;padding-top:0!important;align-self:stretch!important
+}
+html body.gyphm.gyphm-mob.gyphm-app:not(.gyphm-float) .main-content{justify-content:flex-start!important;align-content:start!important;scroll-padding-top:0}
+html body.gyphm.gyphm-app #view-notifications>.header-title,
+html body.gyphm.gyphm-app #gyHomeHeader .avatar,
+html body.gyphm:not(.gy-home-active) #fabPost,
+body:not(.gyphm.gyphm-xs) #gyPmXEx{display:none!important}
+html body.gyphm.gyphm-x.gyphm-mob:not(.gyphm-float) .main-content{
+ height:calc(var(--pm-sh) - var(--pm-top) - 76px - env(safe-area-inset-bottom,0px))!important;
+ padding-bottom:0!important
+}
+html body.gyphm.gyphm-mob #gyPmBar .nav .t{margin:0 auto;text-align:center}
+html body.gyphm #gyPmBar .nav .t:has(#gyPmXHead){margin:0}
+html body.gyphm.gyphm-app #view-settings{min-height:0!important;height:100%!important}
+html body.gyphm #gyPmPullEdge{z-index:100001}
+html body.gyphm:not(.gyphm-edit,.gyphm-float):not(:has(.pm-lock:not(.out),#gyPmSheet.on,#gyPmNC.on,dialog[open])) #gyPmPullEdge{display:flex}
+html body.gyphm :is(#gyPmNC,#gyPmSheet){z-index:100010!important}
+html body.gyphm:has(#gyPmNC.on,#gyPmNC.drag,#gyPmSheet.on) #toastContainer{visibility:hidden!important}
+html body.gyphm:not(.gyphm-edit,.gyphm-float) :is(#gyPmHome,#toastContainer,.gys-root.on>.gys-hd,#gyHomeHeader,#gyPmXEx .xt,#socialNotificationTabs){touch-action:pan-x}
+
+/* One camera region shared by the shell and the active page. */
+html body.gyphm.gyphm-mob{
+ --pm-inset:max(env(safe-area-inset-top,0px),var(--pm-hardware-inset,var(--app-safe-top,32px)));
+ --pm-edge:var(--pm-card)
+}
+html body.gyphm.gyphm-mob::before{background:var(--pm-edge)}
+html body.gyphm.gyphm-mob:is(.gys-on,.gyphm-layer,.gyphm-app)::before{z-index:100000}
+html body.gyphm.gyphm-mob:is(.gys-on,.gyphm-layer){--pm-edge:#fff}
+html body.gyphm.gyphm-mob.pm-dark{--pm-edge:var(--pm-card)}
+html body.gyphm.gyphm-mob:has(#view-notifications[style*="display: block"]):not(.gys-on,.gyphm-layer).gyphm-app{--pm-edge:var(--pm-card)}
+html body.gyphm.gyphm-app:not(.pm-dark) #view-notifications{min-height:100%;background:var(--pm-card)}
+html body.gyphm.gyphm-app:not(.pm-dark) #socialNotificationTabs button.active{color:var(--pm-accent)!important;border-color:var(--pm-accent)!important}
+html body.gyphm.gyphm-xa #gyHomeHeader .top-tabs{margin:0!important}
+html body.gyphm.gyphm-mob.gys-on:has(#gys_wechat.on){--pm-edge:#ededed}
+html body.gyphm.gyphm-mob.gys-on:has(#gys_douyin.on){--pm-edge:#000}
+html body.gyphm.gyphm-mob.gys-on:has(#gys_wechat.wx-dark.on){--pm-edge:#191919}
+html body.gyphm.gyphm-mob :is(#gyInteractionPages,#gyCustomizationManager,#gyxSvrOv,#gyxLangOv){
+ top:var(--pm-st)!important;bottom:auto!important;max-height:var(--pm-sh)!important;height:var(--pm-sh)!important;box-sizing:border-box!important
+}
+html body.gyphm.gyphm-mob .main-content>#view-mini-hub{min-height:0!important;height:100%!important}
+html body.gyphm.gyphm-xa{--pm-edge:var(--xb)}
+html body.gyphm.gyphm-xa:not(.pm-dark) :is(#gyPmBar,#gyHomeHeader,#gyHomeHeader .top-tabs,.main-content,#view-home,#view-search,#view-chat #chatListVertical,#view-chat #chatListVertical .chat-list-row){
+ background:var(--xb)!important;color:var(--xf)!important
+}
+html body.gyphm.gyphm-xa:not(.pm-dark) #view-chat #chatListVertical .chat-list-name{color:var(--xf)!important}
+html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab{color:var(--xs)!important}
+html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab.active{color:var(--xf)!important}
+html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab.active::after{background:var(--xa)!important}
+html body.gyphm.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home) .nav .l{display:none!important}
+html body.gyphm #gyPmBar .nav #gyPmXHead.x-home{padding:0!important}
+html body.gyphm #gyPmXHead.x-home button.xl{background:none!important;border:0!important;padding:8px;cursor:pointer}
+html body.gyphm #gyPmXDr.dr .pane{left:auto;right:0;transform:translateX(100%);padding-top:20px}
+html body.gyphm #gyPmXDr.dr.on .pane{transform:none}
+@media(max-width:900px){
+ html body #gyHomeHeader #gyHomeAvatar,html body #view-home>.gy-page-back{display:none!important}
+ html body:not(.gyphm) #gyHomeHeader{min-height:calc(52px + var(--app-safe-top,env(safe-area-inset-top,0px)));padding:var(--app-safe-top,env(safe-area-inset-top,0px)) 10px 0}
+ html body:not(.gyphm) #view-home{padding-top:calc(52px + var(--app-safe-top,env(safe-area-inset-top,0px)))!important}
+ html body:not(.gyphm).gy-home-active #mobileDrawer{right:0;left:auto;transform:translateX(100%)}
+ html body:not(.gyphm).gy-home-active #mobileDrawer.open{transform:none}
+}
+
+/* Notification banners keep their own theme, without a shadow behind the stack. */
+html body #toastContainer,
+html body #toastContainer .toast-item,
+html body #toastContainer .toast-item :is(.avatar,img),
+html body #gyPmNC .nc-n,
+html body #gyPmHome .pm-lock .lk-n{
+ box-shadow:none!important;filter:none!important
+}
+html body #toastContainer .toast-item{
+ border:1px solid var(--pm-hair,rgba(145,155,165,.22))!important;
+ box-sizing:border-box!important
+}
+html body #toastContainer .toast-item *{text-shadow:none!important;box-shadow:none!important}
+html body.gyphm:not(.pm-dark) #toastContainer .toast-item:not(.anon-toast){
+ background:var(--pm-card,#fffdfb)!important
+}
+html body.gyphm.gyphm-xa:not(.pm-dark) #toastContainer .toast-item:not(.anon-toast){
+ background:var(--xb)!important;border-color:var(--xl)!important
+}

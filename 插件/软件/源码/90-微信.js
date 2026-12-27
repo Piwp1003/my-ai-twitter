@@ -78,7 +78,7 @@ function lineOf(t, m, viewer) {
 }
 const recLines = (t, viewer, n) => t.msgs.slice(-(n || 18)).map(m => lineOf(t, m, viewer)).join('\n') || '（还没聊过）';
 function situ(t, w) { const L = []; const h = new Date().getHours(); L.push(`现在 ${h} 点`); const last = t.msgs.filter(m => m.from === 'me').slice(-1)[0]; if (last && Date.now() - last.at > 3600e3) L.push('她这条是隔了挺久才回的'); const st = statusOf('me'); if (st) L.push(`她的微信状态：${st.ico} ${st.t}`); const ps = t.msgs.filter(m => m.t === 'pat' && m.from === 'me' && Date.now() - m.at < 120e3); if (ps.length) L.push('她刚拍了拍你'); return L.join('；'); }
-const durS = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const durS = s => String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
 /* ---------------- TA 回 ---------------- */
 async function taReply(t, extra) {
@@ -159,35 +159,77 @@ const wav = (w, sz) => `<span class="wx-av" style="width:${sz}px;height:${sz}px"
 function chatsTab() {
     const L = Object.values(D.th).filter(t => t.msgs.length || t.kind === 'group' || G.top(APP)?.id==='th_'+t.id).sort((a, b) => (b.pin - a.pin) || (b.at - a.at));
     const run = runOn() && (G.chars().length || mySteps()) ? (() => { const RL = runList(), me = RL.findIndex(x => x.w === 'me'); const nl = Object.keys(runDay().lkMe).length; return `<div class="wx-ch" onclick="gysWx.run()"><span class="wx-av wx-runav" style="width:48px;height:48px">🏃</span>${nl && (D.runSeen || 0) < Math.max(...Object.values(runDay().lkMe)) ? '<i class="wx-dot"></i>' : ''}<div><b>微信运动</b><small>${nl ? `[${nl}个赞] ` : ''}[应用消息] 今天 ${fmtN(mySteps())} 步，排名第 ${me + 1}</small></div><em>${G.hm(Date.now())}</em></div>`; })() : '';
-    return `<div class="wx-srch" onclick="gysWx.search()">🔍 搜索</div>${run}${L.map(t => { const m = t.msgs.filter(x => x.t !== 'sys').slice(-1)[0]; return `<div class="wx-ch${t.pin ? ' pin' : ''}" onclick="gysWx.open('${t.id}')" oncontextmenu="event.preventDefault();gysWx.rowMenu('${t.id}')">${t.kind === 'group' ? `<span class="wx-gav">${t.members.slice(0, 4).map(w => G.av(APP, w, 20)).join('')}</span>` : wav(t.who, 48)}${t.unread ? (t.mute ? '<i class="wx-dot"></i>' : `<i class="wx-red">${t.unread > 99 ? '99+' : t.unread}</i>`) : ''}<div><b>${esc(thName(t))}</b><small>${t.typing ? '对方正在输入…' : esc(preview(t, m)).slice(0, 40)}</small></div><em>${m ? timeShort(m.at) : ''}${t.mute ? '<br>🔕' : ''}</em></div>`; }).join('') || '<div class="gys-empty">还没有聊天<br>去「通讯录」点一个人发消息</div>'}`;
+    return `<div class="wx-srch" onclick="gysWx.search()">🔍 搜索</div>${run}${L.map(t => { const m = t.msgs.filter(x => x.t !== 'sys').slice(-1)[0]; return `<div class="wx-ch${t.pin ? ' pin' : ''}" onclick="gysWx.open('${t.id}')" data-wx-row="${esc(t.id)}">${t.kind === 'group' ? `<span class="wx-gav">${[...t.members,'me'].slice(0, 4).map(w => G.av(APP, w, 20)).join('')}</span>` : wav(t.who, 48)}${t.unread ? (t.mute ? '<i class="wx-dot"></i>' : `<i class="wx-red">${t.unread > 99 ? '99+' : t.unread}</i>`) : ''}<div><b>${esc(thName(t))}</b><small>${t.typing ? '对方正在输入…' : esc(preview(t, m)).slice(0, 40)}</small></div><em>${m ? timeShort(m.at) : ''}${t.mute ? '<br><span class="wx-muted">'+G.ic('bell',14)+'</span>' : ''}</em></div>`; }).join('') || '<div class="gys-empty">还没有聊天<br>去「通讯录」点一个人发消息</div>'}`;
 }
 W.rowMenu = async id => { const t = thOf(id); if (!t) return; const ops = [t.pin ? '取消置顶' : '置顶该聊天', t.mute ? '开启新消息提醒' : '消息免打扰', t.unread ? '标为已读' : '标为未读', '删除该聊天']; const i = await G.sheet(ops); if (i == null) return; if (i === 0) t.pin = !t.pin; else if (i === 1) t.mute = !t.mute; else if (i === 2) t.unread = t.unread ? 0 : 1; else if (await G.confirm('删除和' + thName(t) + '的聊天记录？')) delete D.th[id]; saveD(); G.repaint(APP); };
 function contactsTab() {
     const L = G.chars().map(c => 'c:' + c.id).concat(G.npcs().map(n => 'n:' + n.id)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'zh'));
     const groups = Object.values(D.th).filter(t => t.kind === 'group');
-    return `<div class="wx-srch" onclick="gysWx.search()">🔍 搜索</div><div class="wx-cells"><div onclick="gysWx.newGroup()"><span class="wx-ci" style="background:#07c160">👥</span>发起群聊</div><div onclick="gysWx.groupsPage()"><span class="wx-ci" style="background:#07c160">💬</span>群聊<em>${groups.length || ''}</em></div><div onclick="gysWx.subsPage()"><span class="wx-ci" style="background:#2782d7">📰</span>公众号</div></div>
+    return `<div class="wx-srch" onclick="gysWx.search()">🔍 搜索</div><div class="wx-cells"><div onclick="gysWx.newGroup()"><span class="wx-ci" style="background:#07c160">${G.ic('people',23)}</span>发起群聊</div><div onclick="gysWx.groupsPage()"><span class="wx-ci" style="background:#07c160">${G.ic('chat',23)}</span>群聊<em>${groups.length || ''}</em></div><div onclick="gysWx.subsPage()"><span class="wx-ci" style="background:#2782d7">${G.ic('book',23)}</span>公众号</div></div>
       <div class="wx-sec">我的朋友（${L.length}）</div><div class="wx-cells">${L.map(w => { const s = statusOf(w); return `<div onclick="gysWx.card('${w}')">${wav(w, 40)}<span class="wx-cn">${esc(nameOf(w))}${s ? `<small>${esc(s.ico)} ${esc(s.t)}</small>` : ''}</span></div>`; }).join('')}</div>`;
 }
+function wxLink(icon,color,label,action,value=''){
+    return wxSetting(`<span class="wx-line-icon" style="color:${color}">${['wallet','smile'].includes(icon)?wxIcon(icon):G.ic(icon,22)}</span>${label}`,action,value);
+}
 function discoverTab() {
-    const mo = moments().length;
-    return `<div class="wx-cells"><div onclick="gysWx.moments()"><span class="wx-ci" style="background:linear-gradient(135deg,#f5a623,#f76b1c)">🌀</span>朋友圈${newMoments() ? `<i class="wx-dot r"></i>` : ''}<em>${mo || ''}</em></div></div>
-      <div class="wx-cells">${G.APPS.douyin && window.gysDouyinOpen ? `<div onclick="GYS.close('wechat');gysDouyinOpen('home')"><span class="wx-ci" style="background:#f6b900">▶️</span>视频号<em>看抖音</em></div>` : ''}<div onclick="gysWx.subsPage()"><span class="wx-ci" style="background:#2782d7">📰</span>看一看（公众号）</div><div onclick="gysWx.search()"><span class="wx-ci" style="background:#fa5151">🔍</span>搜一搜</div></div>
-      <div class="wx-cells">${window.gyxAppsOpen ? `<div onclick="gyxAppsOpen()"><span class="wx-ci" style="background:#7b68ee">🧩</span>小程序<em>AI 小程序</em></div>` : ''}${window.gysMusicOpen ? `<div onclick="GYS.close('wechat');gysMusicOpen('home')"><span class="wx-ci" style="background:#e33">🎵</span>听一听</div>` : ''}${window.gyWalletPanel ? `<div onclick="gyWalletPanel()"><span class="wx-ci" style="background:#07c160">💰</span>服务（钱包）</div>` : ''}</div>`;
+    const feed=wxLink('disc','#07b66a','朋友圈'+(newMoments()?'<i class="wx-dot r"></i>':''),'gysWx.moments()');
+    const video=G.APPS.douyin&&window.gysDouyinOpen?wxLink('film','#ef962c','视频号',"GYS.close('wechat');gysDouyinOpen('home')"):'';
+    const music=window.gysMusicOpen?wxLink('disc','#df565c','听一听',"GYS.close('wechat');gysMusicOpen('home')"):'';
+    const apps=window.gyxAppsOpen?wxLink('compass','#7567c4','小程序','gyxAppsOpen()'):'';
+    return wxBlock(feed)+(video||music?wxBlock(video+music):'')+
+        wxBlock(wxLink('book','#e5ac36','看一看','gysWx.subsPage()')+wxLink('search','#e05b58','搜一搜','gysWx.search()'))+
+        wxBlock(apps+wxLink('bag','#07b66a','服务','gysWx.services()'));
 }
 function meTab() {
-    const p = G.prof(APP, 'me'), s = statusOf('me');
-    return `<div class="wx-me" onclick="gysWx.editMe()">${wav('me', 64)}<div><b>${esc(p.nick || G.meName())}</b><small>微信号：${esc(p.handle || 'wxid_' + (G.meName().length * 7919 % 100000))}</small><span class="wx-st" onclick="event.stopPropagation();gysWx.setStatus()">${s ? `${esc(s.ico)} ${esc(s.t)}` : '＋ 状态'}</span></div><em>›</em></div>
-      <div class="wx-cells"><div onclick="${window.gyWalletPanel ? 'gyWalletPanel()' : "X.toast('钱包没开','设置 → 全部开关 里打开')"}"><span class="wx-ci" style="background:#07c160">💰</span>服务</div></div>
-      <div class="wx-cells"><div onclick="gysWx.favsPage()"><span class="wx-ci" style="background:#f6b900">⭐</span>收藏<em>${D.favs.length || ''}</em></div><div onclick="gysWx.moments('me')"><span class="wx-ci" style="background:#2782d7">🖼️</span>朋友圈</div><div onclick="gysWx.patSet()"><span class="wx-ci" style="background:#fa9d3b">👋</span>拍一拍<em>${esc(D.pat.me || '没设')}</em></div></div>
-      <div class="wx-cells"><div onclick="gysWx.settings()"><span class="wx-ci" style="background:#2782d7">⚙️</span>设置</div></div>`;
+    const p=G.prof(APP,'me'), st=statusOf('me');
+    return `<div class="wx-me" onclick="gysWx.editMe()">${wav('me',64)}<div>
+      <b>${esc(p.nick||G.meName())}</b><small>微信号：${esc(p.handle||'wxid_'+(G.meName().length*7919%100000))}</small>
+      <span class="wx-st" onclick="event.stopPropagation();gysWx.setStatus()">${st?esc(st.ico+' '+st.t):'＋ 状态'}</span>
+      <span class="wx-st" onclick="event.stopPropagation();GYS.tab('wechat','contacts')">${G.chars().length+G.npcs().length} 个朋友</span></div><i class="wx-arrow"></i></div>`+
+      wxBlock(wxLink('bag','#07b66a','服务','gysWx.services()'))+
+      wxBlock(wxLink('star','#edab38','收藏','gysWx.favsPage()',D.favs.length||'')+
+        wxLink('camera','#4783cb','朋友圈',"gysWx.moments('me')")+
+        wxLink('note','#4783cb','作品','gysWx.works()')+
+        wxLink('wallet','#4783cb','卡包','gysWx.cards()')+
+        wxLink('smile','#edab38','表情','gysWx.stickers()'))+
+      wxBlock(wxLink('gear','#4783cb','设置','gysWx.settings()'));
 }
+W.works=()=>G.push(APP,{title:'作品',html:()=>`<div class="wx-saved">
+    <article class="wx-publish"><button onclick="gysWx.post()">发表</button>朋友圈<small>用照片和文字记录此刻</small></article>
+    <article onclick="gysWx.moments('me')">我的朋友圈<small>共 ${D.my.length} 条动态</small></article></div>`});
+W.stickers=()=>G.push(APP,{title:'表情',html:()=>`<div class="wx-sticker-gallery">${G.stickers().map(s=>`<img loading="lazy" src="${esc(s.img)}" alt="${esc(s.text)}" onclick="GYS.imgView(this.src)">`).join('')}</div>`});
+const walletReady=()=>window.gyWallet&&X.on('walletOn');
+W.wallet=()=>{
+    if(!window.openUserProfileModal||!window.openUserPanel)return;
+    G.close(APP);window.openUserProfileModal();window.openUserPanel('wallet');
+};
+function wxWalletTotal(){
+    // 与谷雨钱包面板共用首次打开时的默认卡片。
+    gyWallet.cards('me');
+    return '¥'+gyWallet.total('me').toFixed(2);
+}
+W.services=()=>G.push(APP,{title:'服务',html:()=>`<section class="wx-service">
+    <div><span onclick="gysWx.wallet()">${wxIcon('transfer')}收付款</span>
+    <span onclick="gysWx.wallet()">${wxIcon('wallet')}钱包<small>${walletReady()?wxWalletTotal():'未开启'}</small></span></div>
+    <section>常用服务<div>${[['book','卡包','cards','#428ada'],['star','收藏','favsPage','#efa435'],['people','群聊','groupsPage','#07b66a'],['note','公众号','subsPage','#428ada']].map(([ic,label,method,color])=>`<span onclick="gysWx.${method}()"><i style="color:${color}">${G.ic(ic,27)}</i>${label}</span>`).join('')}</div></section></section>`});
+W.cards=()=>G.push(APP,{title:'卡包',html:()=>{
+    if(!walletReady())return wxBlock(wxLink('bag','#07b66a','钱包','gysWx.wallet()','未开启'));
+    const cards=gyWallet.cards('me');
+    return [['debit','credit'],['balance','redpacket']].map(kinds=>cards.filter(c=>kinds.includes(c.kind)).map(c=>
+        wxLink(c.kind==='redpacket'?'mail':'wallet',({debit:'#3188df',credit:'#eda728',balance:'#07b66a',redpacket:'#fa5151'})[c.kind],esc(c.name),'gysWx.wallet()',kinds.includes('debit')&&c.no4?'尾号 '+c.no4:'')
+    ).join('')).filter(Boolean).map(wxBlock).join('');
+}});
+
 const HEAD_T = { chats: '微信', contacts: '通讯录', discover: '发现', me: '' };
-function head(tab) { const u = unreadAll(); return `<div class="gys-hd wx-hd"><span class="gys-bk" onclick="GYS.close('wechat')">${G.ic('back', 22)}</span><b>${HEAD_T[tab] || '微信'}${tab === 'chats' && u ? `(${u})` : ''}</b>${tab === 'chats' || tab === 'contacts' ? `<span class="gys-hr"><span onclick="gysWx.plusMenu()" style="font-size:22px">＋</span></span>` : ''}</div>`; }
-W.plusMenu = async () => { const i = await G.sheet(['💬 发起群聊', '👤 发消息给…', '💰 收付款（钱包）'], ''); if (i === 0) W.newGroup(); else if (i === 1) { const L = G.chars(); const k = await G.sheet(L.map(c => nameOf('c:' + c.id)), '发给谁？'); if (k != null) W.open('c:' + L[k].id); } else if (i === 2 && window.gyWalletPanel) window.gyWalletPanel(); };
+function head(tab) {
+    const u=unreadAll();
+    return `<div class="gys-hd wx-hd"><span class="gys-bk" onclick="GYS.close('wechat')">${G.ic('back',22)}</span><b>${tab==='me'?'':HEAD_T[tab]||'微信'}${tab==='chats'&&u?'('+u+')':''}</b><span class="gys-hr">${tab==='me'?'':`<span onclick="gysWx.search()">${G.ic('search',22)}</span><span onclick="gysWx.plusMenu()">${wxIcon('plus')}</span>`}</span></div>`;
+}
+W.plusMenu = async () => { const i = await G.sheet(['💬 发起群聊', '👤 发消息给…', '💰 收付款（钱包）'], ''); if (i === 0) W.newGroup(); else if (i === 1) { const L = G.chars(); const k = await G.sheet(L.map(c => nameOf('c:' + c.id)), '发给谁？'); if (k != null) W.open('c:' + L[k].id); } else if (i === 2) W.wallet(); };
 
 /* ---------------- 聊天页 ---------------- */
 let QUOTE = {}, PLUS = 0, EMO = 0;
-W.open = id => { const t = thOf(id) || (String(id).startsWith('c:') || String(id).startsWith('n:') ? dmOf(id) : null); if (!t) return; t.unread = 0; saveD(); PLUS = 0; EMO = 0; G.push(APP, { id: 'th_' + t.id, get title() { const st = t.kind === 'dm' ? statusOf(t.who) : null; return `${esc(thName(t))}${t.typing ? '<small class="wx-sub">对方正在输入…</small>' : st ? `<small class="wx-sub">${esc(st.ico)} ${esc(st.t)}</small>` : ''}`; }, right: `<span onclick="gysWx.info('${t.id}')" style="font-size:20px">···</span>`, cls: 'wx-tb', html: () => thHtml(t), foot: () => footHtml(t), after: r => { applyBg(r, t); const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; bindLong(r, t); } }); };
+W.open = id => { const t = thOf(id) || (String(id).startsWith('c:') || String(id).startsWith('n:') ? dmOf(id) : null); if (!t) return; t.unread = 0; saveD(); PLUS = 0; EMO = 0; G.push(APP, { id: 'th_' + t.id, get title() { const st = t.kind === 'dm' ? statusOf(t.who) : null; return `${esc(thName(t))}${t.mute?` <span class="wx-muted">${G.ic('bell',15)}</span>`:''}${t.typing ? '<small class="wx-sub">对方正在输入…</small>' : st ? `<small class="wx-sub">${esc(st.ico)} ${esc(st.t)}</small>` : ''}`; }, right: `<span onclick="gysWx.info('${t.id}')" style="font-size:20px">···</span>`, cls: 'wx-tb', html: () => thHtml(t), foot: () => footHtml(t), after: r => { applyBg(r, t); const b = r.querySelector('.gys-body'); if (b) b.scrollTop = b.scrollHeight; bindLong(r, t); } }); };
 function thHtml(t) {
     let last = 0;
     const rows = t.msgs.map(m => { let tm = ''; if (m.at - last > 5 * 60e3) tm = `<div class="wx-tm">${timeShort(m.at)}${new Date(m.at).toDateString() !== new Date().toDateString() ? ' ' + G.hm(m.at) : ''}</div>`; last = m.at; return tm + bubble(t, m); }).join('');
@@ -198,25 +240,25 @@ function bubble(t, m) {
     if (m.recalled) return `<div class="wx-sys">${m.from === 'me' ? '你' : '"' + esc(nameOf(m.from)) + '"'}撤回了一条消息${m.from === 'me' && m.t === 'text' ? ` <a onclick="gysWx.reEdit('${t.id}','${m.id}')">重新编辑</a>` : ''}</div>`;
     const pair=wxPair(m), me = m.from === 'me', q = m.quote && msgOf(t, m.quote);
     let inner;
-    if (m.t === 'voice') inner = `<div class="wx-b wx-voice" style="width:${Math.min(220, 70 + (m.sec || 3) * 6)}px" onclick="gysWx.play('${t.id}','${m.id}')">${me ? `<em>${m.sec || 3}"</em><i>)))</i>` : `<i>(((</i><em>${m.sec || 3}"</em>`}</div>${m.showTx ? `<div class="wx-vtx">${esc(pair.original)}<button type="button" class="wx-tx-collapse" onclick="gysWx.hideText('${t.id}','${m.id}')">收起</button></div>` : ''}`;
+    if (m.t === 'voice') inner = `<div class="wx-b wx-voice" style="width:${Math.min(220, 99 + (Number(m.sec) || 3) * 2)}px" onclick="gysWx.play('${t.id}','${m.id}')">${me ? `<em>${m.sec || 3}"</em>${wxIcon('voice')}` : `${wxIcon('voice')}<em>${m.sec || 3}"</em>`}</div>${m.showTx ? `<div class="wx-vtx">${esc(pair.original)}<button type="button" class="wx-tx-collapse" onclick="gysWx.hideText('${t.id}','${m.id}')">收起</button></div>` : ''}`;
     else if (m.t === 'img') inner = m.img ? `<img class="wx-img" src="${m.img}" onclick="GYS.imgView(this.src)">` : `<div class="wx-imgd" style="background:${bgOf(m.desc)}"><em>📷 ${esc(m.desc || '照片')}</em></div>`;
-    else if (m.t === 'sticker' && m.img) inner = `<img style="width:112px;max-height:140px;object-fit:contain" src="${esc(m.img)}" alt="${esc(m.text)}">`;
+    else if (m.t === 'sticker' && m.img) inner = `<img class="wx-sticker-img" src="${esc(m.img)}" alt="${esc(m.text)}">`;
     else if (m.t === 'sticker') inner = `<div class="wx-stk">${/^\p{Extended_Pictographic}/u.test(m.text) && m.text.length <= 4 ? `<b>${esc(m.text)}</b>` : `<span>${esc(m.text || "表情包")}</span>`}</div>`;
     else if (m.t === 'hb') inner = `<div class="wx-hb${m.st ? ' done' : ''}" onclick="gysWx.hb('${t.id}','${m.id}')"><div><i>🧧</i><b>${esc(m.note || '恭喜发财，大吉大利')}</b>${m.st ? `<small>${m.st === 'open' ? '已领取' : '已退回'}</small>` : ''}</div><small>微信红包</small></div>`;
     else if (m.t === 'zz') inner = `<div class="wx-hb zz${m.st ? ' done' : ''}" onclick="gysWx.hb('${t.id}','${m.id}')"><div><i>${m.st === 'open' ? '✓' : '⇄'}</i><b>¥${Number(m.amt).toFixed(2)}</b><small>${m.st === 'open' ? (me ? '已被接收' : '已收款') : m.st === 'back' ? '已退还' : (m.note || (me ? '你发起了一笔转账' : '请收款'))}</small></div><small>微信转账</small></div>`;
     else if (m.t === 'loc') inner = `<div class="wx-loc"><b>${esc(m.text)}</b><small>${esc(m.sub || '')}</small><div class="wx-map">📍</div></div>`;
     else if (m.t === 'card') inner = `<div class="wx-card" onclick="gysWx.card('${m.card}')"><div>${wav(m.card, 40)}<div><b>${esc(nameOf(m.card))}</b><span class="wx-card-handle">微信号：${esc(G.prof(APP,m.card).handle||String(m.card).replace(/^c:/,''))}</span></div></div><small>个人名片</small></div>`;
-    else if (m.t === 'call') inner = `<div class="wx-b">${m.video ? '📹' : '📞'} ${m.sec ? '通话时长 ' + durS(m.sec) : me ? '已取消' : '对方已取消'}</div>`;
+    else if (m.t === 'call') inner = `<div class="wx-b wx-call-record">${m.video ? G.ic("video",19) : wxReceiver()} ${m.sec ? '通话时长 ' + durS(m.sec) : me ? '已取消' : '对方已取消'}</div>`;
     else if (m.t === 'post') { const c = m.card || {}, A = G.APPS[c.app] || { n: '链接', ico: '🔗' }; inner = `<div class="wx-link" onclick="gysWx.openCard('${t.id}','${m.id}')"><b>${esc(c.title || String(c.text || '').slice(0, 30) || A.n)}</b><div><p>${esc(String(c.text || '').slice(0, 60))}</p>${c.img ? `<span style="background-image:url('${c.img}')"></span>` : `<span class="e">${A.ico}</span>`}</div><small>${A.ico} ${esc(A.n)}</small></div>`; }
     else inner = `<div class="wx-b">${esc(pair.original).replace(/\n/g, '<br>')}</div>`;
-    return `<div class="wx-row ${me ? 'me' : ''}" data-mid="${m.id}"><span class="wx-ra" ondblclick="gysWx.pat('${t.id}','${m.from}')" onclick="${me ? '' : `gysWx.card('${m.from}')`}">${wav(m.from, 40)}</span><div class="wx-bw">${t.kind === 'group' && !me ? `<small class="wx-nm">${esc(nameOf(m.from))}</small>` : ''}${inner}${pair.translation&&(m.t==='text'||(m.t==='voice'&&m.showTx))?`<div class="wx-translation"><div>${esc(pair.translation).replace(/\n/g,'<br>')}</div><small>译文</small></div>`:''}${q ? `<div class="wx-q">${esc(q.from === 'me' ? G.meName() : nameOf(q.from))}：${esc(preview(t, q)).slice(0, 40)}</div>` : ''}</div></div>`;
+    return `<div class="wx-row ${me ? 'me' : ''}" data-mid="${m.id}"><span class="wx-ra" ondblclick="gysWx.pat('${t.id}','${m.from}')" onclick="${me ? '' : `gysWx.card('${m.from}')`}">${wav(m.from, 40)}</span><div class="wx-bw">${t.kind === 'group' && !me && !t.hideNames ? `<small class="wx-nm">${esc(nameOf(m.from))}</small>` : ''}${inner}${pair.translation&&(m.t==='text'||(m.t==='voice'&&m.showTx))?`<div class="wx-translation"><div>${esc(pair.translation).replace(/\n/g,'<br>')}</div><small>译文</small></div>`:''}${q ? `<div class="wx-q">${esc(q.from === 'me' ? G.meName() : nameOf(q.from))}：${esc(preview(t, q))}</div>` : ''}</div></div>`;
 }
 const bgOf = s => { let h = 0; for (const ch of String(s || 'x')) h = (h * 31 + ch.charCodeAt(0)) % 360; return `linear-gradient(135deg,hsl(${h},50%,72%),hsl(${(h + 40) % 360},55%,58%))`; };
 function footHtml(t) {
     const q = QUOTE[t.id] && msgOf(t, QUOTE[t.id]);
     const EM = ['😀', '😂', '🥹', '😘', '😭', '😡', '🤔', '😴', '🥺', '👍', '🙏', '❤️', '🌹', '🎉', '[旺柴]', '[捂脸]', '[让我看看]', '[叹气]', '[社会社会]', '[裂开]', '[苦涩]', '[哇]'];
     const PL = [['🖼️', '相册', 'img'], ['📷', '拍摄', 'shot'], ['📹', '视频通话', 'vcall'], ['📞', '语音通话', 'call'], ['📍', '位置', 'loc'], ['🧧', '红包', 'hb'], ['⇄', '转账', 'zz'], ['👤', '名片', 'card'], ['⭐', '收藏', 'fav'], ['⌨', '文字生成语音', 'typedvoice']];
-    return `<div class="wx-in">${controls.bar(t)}${q ? `<div class="wx-qbar">${esc(q.from === 'me' ? G.meName() : nameOf(q.from))}：${esc(preview(t, q)).slice(0, 30)}<i onclick="gysWx.unquote('${t.id}')">✕</i></div>` : ''}<div class="wx-inr"><button type="button" class="wx-tool" aria-label="${WX_VOICE[t.id]?'切换键盘':'切换语音'}" onclick="gysWx.toggleVoice('${t.id}')">${wxIcon(WX_VOICE[t.id]?'keyboard':'voice')}</button>${WX_VOICE[t.id]?`<button type="button" class="wx-hold" data-wx-hold="${esc(t.id)}">按住 说话</button>`:`<textarea id="wxIn" inputmode="text" data-wx-thread="${esc(t.id)}" aria-label="微信聊天输入" rows="1" oninput="gysWx.draft('${t.id}',this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();gysWx.send('${t.id}')}" onfocus="gysWx.__closePanels()">${esc(WX_DRAFT[t.id]||'')}</textarea>`}<button type="button" class="wx-tool wx-emoji-tool" aria-label="表情" onclick="gysWx.emo()">${wxIcon('smile')}</button><button type="button" class="wx-tool wx-more-tool" aria-label="更多功能" onclick="gysWx.plus()">${wxIcon('plus')}</button><button type="button" class="wx-send" onclick="gysWx.send('${t.id}')" ${!(WX_DRAFT[t.id]||'').trim()?'disabled':''}>发送</button></div>
+    return `<div class="wx-in">${q ? `<div class="wx-qbar">${esc(q.from === 'me' ? G.meName() : nameOf(q.from))}：${esc(preview(t, q)).slice(0, 30)}<i onclick="gysWx.unquote('${t.id}')">✕</i></div>` : ''}<div class="wx-inr"><button type="button" class="wx-tool" aria-label="${WX_VOICE[t.id]?'切换键盘':'切换语音'}" onclick="gysWx.toggleVoice('${t.id}')">${wxIcon(WX_VOICE[t.id]?'keyboard':'voice')}</button>${WX_VOICE[t.id]?`<button type="button" class="wx-hold" data-wx-hold="${esc(t.id)}">按住 说话</button>`:`<textarea id="wxIn" placeholder="可按住 转文字" inputmode="text" data-wx-thread="${esc(t.id)}" aria-label="微信聊天输入" rows="1" oninput="gysWx.draft('${t.id}',this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&event.keyCode!==229){event.preventDefault();gysWx.send('${t.id}')}" onfocus="gysWx.__closePanels()">${esc(WX_DRAFT[t.id]||'')}</textarea>`}<button type="button" class="wx-tool wx-emoji-tool" aria-label="表情" onclick="gysWx.emo()">${wxIcon('smile')}</button><button type="button" class="wx-tool wx-more-tool" aria-label="更多功能" onclick="gysWx.plus()">${wxIcon('plus')}</button><button type="button" class="wx-send" onclick="gysWx.send('${t.id}')" ${!(WX_DRAFT[t.id]||'').trim()?'disabled':''}>发送</button>${t.batchReply&&t.pendingReplies?`<button type="button" class="wx-reply-now" onclick="gysWx.replyNow('${t.id}')">回复</button>`:''}</div>
       ${EMO ? `<div class="wx-emo">${G.stickers().map((s,i) => `<span onclick="gysWx.sendSaved('${t.id}',this)"><img loading="lazy" style="width:42px;height:42px;object-fit:contain" src="${esc(s.img)}" alt="${esc(s.text)}"></span>`).join('')}${EM.map(e => `<span onclick="gysWx.sendStk('${t.id}','${e}')">${e}</span>`).join('')}<span onclick="gysWx.stkAsk('${t.id}')">✏️ 描述一个表情包</span></div>` : ''}
       ${PLUS ? `<div class="wx-plus">${PL.map(([i, n, k]) => `<span onclick="gysWx.act('${t.id}','${k}')"><i>${wxActionIcon(k)}</i><em>${n}</em></span>`).join('')}</div>` : ''}</div>`;
 }
@@ -281,7 +323,31 @@ W.pat = (tid, w) => {
     if (t.kind === 'dm' && Math.random() < 0.8) setTimeout(() => taReply(t, '她刚拍了拍你'), 1500);
 };
 W.patSet = async () => { const v = await G.input('拍一拍后面加的话（比如：的小脑袋）', D.pat.me || ''); if (v === null || v === undefined) return; D.pat.me = X.plain(v).slice(0, 16); saveD(); G.repaint(APP); };
-W.info = id => { const t = thOf(id); if (!t) return; if (t.kind === 'dm') return W.dmInfo(id); G.push(APP, { title: '聊天信息', html: () => `<div class="wx-gm">${t.members.map(w => `<span onclick="gysWx.card('${w}')">${wav(w, 50)}<i>${esc(nameOf(w))}</i></span>`).join('')}<span onclick="gysWx.gAdd('${id}')"><b>＋</b><i>邀请</i></span></div><div class="wx-cells"><div onclick="gysWx.gName('${id}')">群聊名称<em>${esc(t.name || '未命名')}</em></div><div onclick="gysWx.toggle('${id}','mute')">消息免打扰<em>${t.mute ? '开' : '关'}</em></div><div onclick="gysWx.toggle('${id}','pin')">置顶聊天<em>${t.pin ? '开' : '关'}</em></div></div><div class="wx-cells"><div onclick="gysWx.bgSet('${id}')">设置当前聊天背景<em>${t.bg ? '已设置' : ''}</em></div></div><div class="wx-cells"><div class="red" onclick="gysWx.leave('${id}')">删除并退出</div></div>` }); };
+function wxSetting(label,action,value='',toggle=false){
+    return `<div onclick="${esc(action)}"><span class="wx-cn">${label}</span>${toggle?`<i class="wx-switch ${value?'enabled':''}"></i>`:`<em>${esc(value)}</em><i class="wx-arrow"></i>`}</div>`;
+}
+const wxBlock=rows=>`<div class="wx-cells wx-settings">${rows}</div>`;
+W.modePicker=async id=>{
+    const i=await G.sheet(['发完就回','积攒回复'],'回复模式');
+    const t=thOf(id);
+    if(t&&(i===0||i===1)&&!!t.batchReply!==(i===1))W.replyMode(id);
+};
+W.info=id=>{
+    const t=thOf(id); if(!t)return;
+    const group=t.kind==='group';
+    const item=(title,method,v)=>wxSetting(title,`gysWx.${method}('${id}')`,v);
+    const flip=(title,k)=>wxSetting(title,`gysWx.toggle('${id}','${k}')`,!!t[k],true);
+    G.push(APP,{id:'info_'+id,get title(){return '聊天信息'+(group?' ('+(t.members.length+1)+')':'')},
+        right:`<span onclick="gysWx.searchIn('${id}')">${G.ic('search',22)}</span>`,
+        html:()=>`<div class="wx-gm">${(group?[...t.members,'me']:[t.who]).map(w=>`<span onclick="gysWx.card('${w}')">${wav(w,55)}<i>${esc(nameOf(w))}</i></span>`).join('')}<span onclick="${group?`gysWx.gAdd('${id}')`:'gysWx.newGroup()'}"><b>＋</b></span></div>
+        ${group?wxBlock(item('群聊名称','gName',t.name)):''}
+        ${wxBlock(item('查找聊天记录','searchIn'))}
+        ${wxBlock(item('回复模式','modePicker',t.batchReply?'积攒回复':'发完就回')+(group?item('群聊人数','chatSize',t.chatSize==='random'?'随机人数':t.chatSize?'最多 '+t.chatSize+' 人':'自动'):''))}
+        ${wxBlock(flip('消息免打扰','mute')+flip('置顶聊天','pin')+(group?wxSetting('显示群成员昵称',`gysWx.toggle('${id}','hideNames')`,!t.hideNames,true):''))}
+        ${wxBlock(item('设置当前聊天背景','bgSet')+item('清空聊天记录','clearTh'))}
+        ${group?`<div class="wx-cells"><div class="red" onclick="gysWx.leave('${id}')">删除并退出</div></div>`:''}`});
+};
+
 W.toggle = (id, k) => { const t = thOf(id); t[k] = !t[k]; saveD(); G.repaint(APP); };
 W.gName = async id => { const t = thOf(id); const v = await G.input('群聊名称', t.name || ''); if (v === null || v === undefined) return; t.name = X.plain(v).slice(0, 20); addMsg(t, { from: 'sys', t: 'sys', text: `你修改群名为“${t.name}”` }); G.repaint(APP); };
 W.gAdd = async id => { const t = thOf(id); const L = G.chars().map(c => 'c:' + c.id).concat(G.npcs().map(n => 'n:' + n.id)).filter(w => !t.members.includes(w)); if (!L.length) return; const i = await G.sheet(L.map(nameOf), '邀请谁？'); if (i == null) return; t.members.push(L[i]); addMsg(t, { from: 'sys', t: 'sys', text: `你邀请"${nameOf(L[i])}"加入了群聊` }); G.repaint(APP); };
@@ -300,21 +366,58 @@ W.shareIn = (who, card, note, from) => { const t = dmOf(who); from = from || 'me
 /* ---------------- 通话 ---------------- */
 let CALL = null;
 W.call = (w, video) => {
-    const c = charOfW(w); if (!c) return; CALL = { w, video, t0: 0, lines: [], ring: 1 };
-    G.push(APP, { id: 'call', title: '', cls: 'wx-callb', html: () => callHtml(), foot: () => CALL && !CALL.ring ? `<div class="wx-cin"><input id="wxCallIn" placeholder="说点什么…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysWx.callSay()"><span onclick="gysWx.callSay()">说</span></div>` : '' });
-    setTimeout(async () => { if (!CALL) return; if (Math.random() < 0.08) { CALL.missed = 1; return W.hang(); } CALL.ring = 0; CALL.t0 = Date.now(); G.repaint(APP); await callStep('刚接通，先开口。'); }, G.rnd(2500, 5000));
+    const c = charOfW(w); if (!c || CALL) return; const session = CALL = { w, video, t0: 0, lines: [], ring: 1 };
+    G.push(APP, { id: 'call', title: '', cls: 'wx-callb', html: () => callHtml(), foot: () => CALL && !CALL.ring && CALL.input ? `<div class="wx-cin"><input id="wxCallIn" value="${esc(CALL.draft||'')}" oninput="gysWx.callDraft(this.value)" placeholder="说点什么…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gysWx.callSay()"><span onclick="gysWx.callSay()">说</span></div>` : '' });
+    setTimeout(async () => { if (CALL!==session) return; if (Math.random() < 0.08) { CALL.missed = 1; return W.hang(); } CALL.ring = 0; CALL.t0 = Date.now(); G.repaint(APP); await callStep('刚接通，先开口。'); }, G.rnd(2500, 5000));
     clearInterval(W.__ct); W.__ct = setInterval(() => { if (!CALL) return clearInterval(W.__ct); const e = document.querySelector('#gys_wechat .wx-call em'); if (e && CALL.t0) e.textContent = durS((Date.now() - CALL.t0) / 1000); }, 1000);
 };
-function callHtml() { if (!CALL) return ''; const w = CALL.w; return `<div class="wx-call${CALL.video ? ' v' : ''}" style="${CALL.video ? `background-image:url('${G.avSrc(APP, w)}')` : ''}">${wav(w, 96)}<b>${esc(nameOf(w))}</b><em>${CALL.ring ? (CALL.video ? '等待对方接受邀请…' : '等待对方接听…') : durS((Date.now() - CALL.t0) / 1000)}</em><div class="wx-cl">${CALL.lines.map((l, i) => [l, i]).slice(-6).map(([l, i]) => `<p class="${l.me ? 'me' : ''}">${esc(l.t)}${l.me ? '' : ` <span class="wx-lp" onclick="gysWx.callPlay(${i})" title="点一下听">▶</span>`}</p>`).join('')}</div><span class="wx-hang" onclick="gysWx.hang()">📞</span></div>`; }
-async function callStep(why) { const c = charOfW(CALL && CALL.w); if (!c || BUSY.call) return; BUSY.call = 1; try { const r = X.plain(await X.ask(P('wx.call', DEF_CALL, { 我是谁: X.who(c), 类型: CALL.video ? '视频通话（你看得到她，她也看得到你）' : '语音通话', 情况: why || '', 记录: CALL.lines.slice(-10).map(l => (l.me ? '她' : '你') + '：' + l.t).join('\n') || '（刚接通）' })) || '').slice(0, 200); if (r && CALL) { CALL.lines.push({ t: r }); G.repaint(APP); } } catch (e) {} finally { BUSY.call = 0; } }
+function wxReceiver(){
+    return '<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M2 13C3 5 21 5 22 13L21 16L16 14L16 11Q12 10 8 11L8 14L3 16Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/></svg>';
+}
+W.callDraft=value=>{if(CALL)CALL.draft=value};
+W.callControl=key=>{
+    if(!CALL)return;
+    CALL[key]=!CALL[key];
+    if(key==='speaker'&&!CALL.speaker)X.stopSpeak?.();
+    G.repaint(APP);
+    if(key==='input'&&CALL.input)document.getElementById('wxCallIn')?.focus();
+};
+function callHtml(){
+    if(!CALL)return '';
+    const {w,ring,input,speaker,compact,video,t0}=CALL;
+    const avatar=G.avSrc(APP,w);
+    const btn=(action,icon,label,cls='')=>`<button type="button" class="${cls}" onclick="gysWx.${action}"><i>${icon}</i>${label}</button>`;
+    const audio=`<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9H6L12 4V20L6 15H2Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19${speaker?'':'M2 2L22 22'}"/></svg>`;
+    return `<section class="wx-call ${compact?'compact':''} ${video?'v':''}">
+      ${avatar?`<img class="wx-call-bg" alt="" src="${esc(avatar)}">`:''}
+      <div class="wx-call-top"><button aria-label="切换紧凑布局" onclick="gysWx.callControl('compact')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 16H3V3H16V8"/><rect x="11" y="11" width="10" height="10" rx="2"/></svg></button>
+      <em>${ring?'':durS((Date.now()-t0)/1000)}</em><button aria-label="切换通话类型" onclick="gysWx.callControl('video')">${G.ic(video?'mic':'video',18)}</button></div>
+      <div class="wx-call-person">${wav(w,96)}<b>${esc(nameOf(w))}</b>
+      ${ring?'<div class="wx-ringing" aria-label="等待接听"><i></i><i></i><i></i></div>':''}</div>
+      <div class="wx-cl">${CALL.lines.map((l, i) => [l, i]).slice(-6).map(([l, i]) => `<p class="${l.me ? 'me' : ''}">${esc(l.t)}${l.me ? '' : ` <span class="wx-lp" onclick="gysWx.callPlay(${i})" title="点一下听">▶</span>`}</p>`).join('')}</div>
+      <div class="wx-call-actions">
+        ${btn("callControl('input')",G.ic('chat',32),input?'输入已开':'文字输入',input?'active':'')}
+        ${btn('hang()',wxReceiver(),ring?'取消':'挂断','end')}
+        ${btn("callControl('speaker')",audio,speaker?'朗读已开':'朗读已关',speaker?'active':'')}
+      </div></section>`;
+}
+async function callStep(why) { const session=CALL,c=charOfW(CALL && CALL.w); if (!c || BUSY.call===session) return; BUSY.call=session; try { const r = X.plain(await X.ask(P('wx.call', DEF_CALL, { 我是谁: X.who(c), 类型: CALL.video ? '视频通话（你看得到她，她也看得到你）' : '语音通话', 情况: why || '', 记录: CALL.lines.slice(-10).map(l => (l.me ? '她' : '你') + '：' + l.t).join('\n') || '（刚接通）' })) || '').slice(0, 200); if (r && CALL===session) { CALL.lines.push({ t: r }); G.repaint(APP); if(CALL.speaker)W.callPlay(CALL.lines.length-1); } } catch (e) {} finally { if(BUSY.call===session)BUSY.call = 0; } }
 W.callPlay = i => { const l = CALL && CALL.lines[i], c = CALL && charOfW(CALL.w); if (!l || !c || !X.speak) return; try { if (X.stopSpeak) X.stopSpeak(); X.speak(c, l.t); } catch (e) {} };   // 284：TA 的话点 ▶ 才念
-W.callSay = async () => { const i = document.getElementById('wxCallIn'); if (!i || !CALL) return; const t = i.value.trim(); if (!t) return; i.value = ''; CALL.lines.push({ me: 1, t }); G.repaint(APP); await callStep(''); };
-W.hang = () => { if (!CALL) return; const t = dmOf(CALL.w), sec = CALL.t0 ? Math.round((Date.now() - CALL.t0) / 1000) : 0; addMsg(t, { from: 'me', t: 'call', video: CALL.video, sec, lines: CALL.lines.slice(-20) }); if (X.stopSpeak) try { X.stopSpeak(); } catch (e) {} const missed = CALL.missed; CALL = null; clearInterval(W.__ct); if (G.top(APP) && G.top(APP).id === 'call') G.back(APP); else G.repaint(APP); if (missed) { X.toast('对方无应答', ''); setTimeout(() => taReply(t, '她刚给你打微信电话你没接到'), 2000); } };
+W.callSay = async () => { const i = document.getElementById('wxCallIn'); if (!i || !CALL) return; const t = i.value.trim(); if (!t) return; i.value = ''; CALL.draft=''; CALL.lines.push({ me: 1, t }); G.repaint(APP); await callStep(''); };
+W.hang = () => { if (!CALL) return; const t = dmOf(CALL.w), sec = CALL.t0 ? Math.max(1,Math.round((Date.now() - CALL.t0) / 1000)) : 0; addMsg(t, { from: 'me', t: 'call', video: CALL.video, sec, lines: CALL.lines.slice(-20) }); if (X.stopSpeak) try { X.stopSpeak(); } catch (e) {} const missed = CALL.missed; CALL = null; clearInterval(W.__ct); if (G.top(APP) && G.top(APP).id === 'call') G.back(APP); else G.repaint(APP); if (missed) { X.toast('对方无应答', ''); setTimeout(() => taReply(t, '她刚给你打微信电话你没接到'), 2000); } };
 
 /* ---------------- 通讯录：名片 ---------------- */
+W.callMenu=async w=>{
+    const i=await G.sheet(['语音通话','视频通话'],'音视频通话');
+    if(i===0||i===1)W.call(w,i===1);
+};
+W.friendSettings=w=>G.push(APP,{title:'朋友设置',html:()=>wxBlock(
+    wxSetting('设置朋友资料',`GYS.editProf('wechat','${w}')`)+
+    wxSetting('备注名',`gysWx.remark('${w}')`,D.remark[w]||'')+
+    wxSetting('拍一拍',`gysWx.patSetOf('${w}')`,D.pat[w]||''))});
 W.card = w => {
     if(w==='me')return W.editMe();
-    G.push(APP,{id:'card_'+w,title:'详细资料',html:()=>{const p=G.prof(APP,w),st=statusOf(w),ms=moments().filter(m=>m.who===w).slice(0,3);return `<section class="wx-contact-profile"><header class="wx-contact-identity">${wav(w,66)}<div><h2>${esc(nameOf(w))}</h2>${D.remark[w]?`<p>昵称：${esc(G.nick(APP,w))}</p>`:''}<p>微信号：${esc(p.handle||'wxid_'+String(w).replace(/\W/g,'').slice(-8))}</p>${p.loc?`<p>地区：${esc(p.loc)}</p>`:''}${st?`<span class="wx-st">${esc(st.ico)} ${esc(st.t)}</span>`:''}</div></header><div class="wx-contact-fields"><button type="button" onclick="gysWx.remark('${w}')"><span>备注和标签</span><b>${esc(D.remark[w]||'设置备注')}</b><i>›</i></button><button type="button" onclick="gysWx.patSetOf('${w}')"><span>拍一拍</span><b>${esc(D.pat[w]||'设置拍一拍')}</b><i>›</i></button>${p.bio?`<div><span>个性签名</span><b>${esc(p.bio)}</b></div>`:''}<button type="button" onclick="gysWx.moments('${w}')"><span>朋友圈</span><b>${esc(ms.map(m=>m.text.slice(0,10)).join(' · ')||'查看朋友的近况')}</b><i>›</i></button></div><div class="wx-contact-actions"><button type="button" onclick="gysWx.open('${w}')">${G.ic('chat',26)}<span>发消息</span></button>${charOfW(w)?`<button type="button" onclick="gysWx.call('${w}',false)">${G.ic('mic',26)}<span>语音通话</span></button><button type="button" onclick="gysWx.call('${w}',true)">${G.ic('video',26)}<span>视频通话</span></button>`:''}</div><footer><button type="button" onclick="GYS.editProf('wechat','${w}')">编辑资料</button></footer></section>`;}});
+    G.push(APP,{id:'card_'+w,title:'详细资料',right:`<span class="wx-friend-tool" onclick="gysWx.remark('${w}')">${G.ic('compose',23)}</span><span class="wx-friend-tool" onclick="gysWx.friendSettings('${w}')">${G.ic('more',23)}</span>`,html:()=>{const p=G.prof(APP,w),st=statusOf(w),ms=moments().filter(m=>m.who===w),pics=ms.flatMap(m=>m.imgs||[]).slice(0,4);return `<section class="wx-contact-profile"><header class="wx-contact-identity">${wav(w,66)}<div><h2>${esc(nameOf(w))}</h2>${D.remark[w]?`<p>昵称：${esc(G.nick(APP,w))}</p>`:''}<p>微信号：${esc(p.handle||'wxid_'+String(w).replace(/\W/g,'').slice(-8))}</p>${p.loc?`<p>地区：${esc(p.loc)}</p>`:''}${st?`<span class="wx-st">${esc(st.ico)} ${esc(st.t)}</span>`:''}</div></header><div class="wx-contact-fields"><button type="button" onclick="gysWx.remark('${w}')"><span>朋友资料</span><b>${esc(D.remark[w]||'设置备注')}</b><i>›</i></button><button type="button" onclick="gysWx.patSetOf('${w}')"><span>拍一拍</span><b>${esc(D.pat[w]||'设置拍一拍')}</b><i>›</i></button>${p.bio?`<div><span>个性签名</span><b>${esc(p.bio)}</b></div>`:''}<button type="button" onclick="gysWx.moments('${w}')"><span>朋友圈</span><b>${pics.length?`<span class="wx-strip">${pics.map(wxThumb).join('')}</span>`:esc(ms[0]?.text?.slice(0,16)||'')}</b><i>›</i></button></div><div class="wx-contact-actions"><button type="button" onclick="gysWx.open('${w}')">${G.ic('chat',26)}<span>发消息</span></button>${charOfW(w)?`<div class="wx-call-menu" onclick="gysWx.callMenu('${w}')">${G.ic('video',22)} 音视频通话</div><button type="button" onclick="gysWx.call('${w}',false)">${G.ic('mic',26)}<span>语音通话</span></button><button type="button" onclick="gysWx.call('${w}',true)">${G.ic('video',26)}<span>视频通话</span></button>`:''}</div><footer><button type="button" onclick="GYS.editProf('wechat','${w}')">编辑资料</button></footer></section>`;}});
 };
 W.remark = async w => { const v = await G.input('备注名（空着就用昵称）', D.remark[w] || ''); if (v === null || v === undefined) return; D.remark[w] = X.plain(v).slice(0, 20); if (!D.remark[w]) delete D.remark[w]; saveD(); G.repaint(APP); };
 W.patSetOf = async w => { const v = await G.input('拍一拍 TA 后面加的话', D.pat[w] || ''); if (v === null || v === undefined) return; D.pat[w] = X.plain(v).slice(0, 16); saveD(); G.repaint(APP); };
@@ -333,11 +436,44 @@ function moments() {
 const whoName = n => { const c = G.chars().find(x => x.name === n); return c ? 'c:' + c.id : 'x:' + n; };
 const momOf = id => moments().find(m => m.id === id);
 const newMoments = () => moments().some(m => m.who !== 'me' && m.at > (D.moSeen || 0));
-let MOW = '';
-W.moments = w => { MOW = w || ''; D.moSeen = Date.now(); saveD(); G.push(APP, { id: 'moments', title: '朋友圈', cls: 'wx-mob', html: () => momentsHtml(),foot:()=>wxCommentFoot() }); };
-function momentsHtml() {
-    const me = G.prof(APP, 'me'), who = MOW || 'me', p = G.prof(APP, who), L = moments().filter(m => !MOW || m.who === MOW);
-    return `<div class="wx-mo"><div class="wx-mocv" style="${p.bg ? `background-image:url('${p.bg}')` : ''}" onclick="${who === 'me' ? "gysWx.editMe()" : ''}"><span class="wx-mob-b" onclick="event.stopPropagation();GYS.back('wechat')">‹</span>${!MOW || MOW === 'me' ? `<span class="wx-mob-c" onclick="event.stopPropagation();gysWx.post()">${G.ic('camera',22)}</span>` : ''}<div class="wx-mome"><b>${esc(nameOf(who))}</b>${wav(who, 64)}</div></div>${p.bio ? `<p class="wx-mosig">${esc(p.bio)}</p>` : ''}
+function wxThumb(x) {
+    return /^(data:image\/|https?:|gylive:|blob:)/i.test(x)
+        ? `<img class="wx-thumb" loading="lazy" src="${esc(x)}" alt="">`
+        : `<span class="wx-thumb" style="background:${bgOf(x)}">${esc(x)}</span>`;
+}
+function wxAlbum(list){
+    let previous='';
+    return `<section class="wx-album">${list.map(m=>{
+        const date=new Date(m.at), same=previous===date.toDateString();
+        previous=date.toDateString();
+        const pics=(m.imgs||[]).slice(0,4);
+        const year=date.getFullYear()!==new Date().getFullYear()?`<small>${date.getFullYear()}年</small>`:'';
+        return `<article onclick="gysWx.momentDetail('${m.id}')">
+          <time>${same?'':`${String(date.getDate()).padStart(2,'0')}<sub>${date.getMonth()+1}月</sub>${year}`}</time>
+          ${pics.length?`<div class="wx-tiles n${pics.length}">${pics.map(wxThumb).join('')}</div>`:''}
+          <div class="wx-caption"><p>${esc(m.text)}</p>${m.loc?`<small>${esc(m.loc)}</small>`:''}</div>
+        </article>`;
+    }).join('')||'<div class="gys-empty">还没有朋友圈动态</div>'}</section>`;
+}
+W.moments = w => {
+    WX_MO_MENU=''; WX_COMMENT=null;
+    if(!w){D.moSeen=Date.now();saveD();}
+    G.push(APP,{id:'moments',title:'朋友圈',cls:'wx-mob',html:()=>momentsHtml(w),foot:()=>w?'':wxCommentFoot()});
+};
+W.momentDetail=id=>{
+    WX_MO_MENU=''; WX_COMMENT=null;
+    G.push(APP,{id:'momentDetail',title:'详情',html:()=>momentsHtml('',id),foot:wxCommentFoot});
+};
+function momentsHtml(w,detail){
+    const who=w||'me', p=G.prof(APP,who);
+    const L=moments().filter(m=>detail?m.id===detail:!w||m.who===w);
+    const cover=detail?'':`<div class="wx-mocv" style="${p.bg?`background-image:url('${esc(p.bg)}')`:''}" onclick="${who==='me'?'gysWx.editMe()':''}">
+      <span class="wx-mob-b" aria-label="返回" onclick="event.stopPropagation();GYS.back('wechat')">${G.ic('back',22)}</span>
+      ${who==='me'?`<span class="wx-mob-c" onclick="event.stopPropagation();gysWx.post()">${G.ic('camera',22)}</span>`:''}
+      <div class="wx-mome"><b>${esc(nameOf(who))}</b>${wav(who,66)}</div></div>
+      <p class="wx-mosig">${esc(p.bio||'')}</p>`;
+    if(w)return `<div class="wx-mo wx-personal">${cover}${wxAlbum(L)}</div>`;
+    return `<div class="wx-mo">${cover}
       ${L.map(m => `<div class="wx-mi">${wav(m.who, 42)}<div><b onclick="gysWx.card('${m.who}')">${esc(nameOf(m.who))}</b><p>${esc(m.text)}</p>${m.imgs && m.imgs.length ? `<div class="wx-moimg n${Math.min(3, m.imgs.length)}">${m.imgs.slice(0, 9).map(x => /^(data:|https?:|gylive:|blob:)/.test(x) ? `<span style="background-image:url('${x}')" onclick="GYS.imgView('${x}')"></span>` : `<span class="t" style="background:${bgOf(x)}"><em>${esc(x)}</em></span>`).join('')}</div>` : ''}${m.loc ? `<small class="wx-moloc">${esc(m.loc)}</small>` : ''}<div class="wx-mot"><small>${G.ago(m.at)}${visTag(m)}${m.who === 'me' ? ` <a onclick="gysWx.moDel('${m.id}')">删除</a>` : ''}</small><span class="wx-mo-more" onclick="gysWx.moAct('${m.id}')">··</span>${WX_MO_MENU===m.id?`<div class="wx-mo-menu"><button onclick="gysWx.moLike('${m.id}')">${wxIcon('heart')}${m.likes.includes('me')?'取消':'赞'}</button><button onclick="gysWx.moStartComment('${m.id}','')">${G.ic('chat',17)}评论</button></div>`:''}</div>${(m.likes.length || m.cm.length) ? `<div class="wx-mofb">${m.likes.length ? `<div class="lk">♡ ${m.likes.map(w => esc(nameOf(w))).join('，')}</div>` : ''}${m.cm.map(c => `<p onclick="gysWx.moStartComment('${m.id}','${c.by}')"><b>${esc(nameOf(c.by))}</b>${c.to ? '回复<b>' + esc(nameOf(c.to)) + '</b>' : ''}：${esc(c.t)}</p>`).join('')}</div>` : ''}</div></div>`).join('') || '<div class="gys-empty">朋友圈还没有内容</div>'}</div>`;
 }
 function momWrite(m) { if (m.src === 'me') { const x = D.my.find(y => y.id === m.id); if (x) { x.likes = m.likes; x.cm = m.cm; } } else { const e = m.ref; e.wx = e.wx || { likes: [], cm: [] }; e.wx.likes = m.likes; e.wx.cm = m.cm.filter(c => c.wx); try { if (typeof saveAllData === 'function') saveAllData(); } catch (er) {} } saveD(); }
@@ -348,7 +484,7 @@ W.moCmt = async (id, to, provided) => {
     const c = charOfW(to) || (m.who !== 'me' ? charOfW(m.who) : null); if (!c) return;
     setTimeout(async () => { const r = X.plain(await X.ask(`${X.who(c)}\n微信朋友圈${m.who === 'c:' + c.id ? '你发的「' + m.text + '」' : nameOf(m.who) + ' 发的「' + m.text + '」'}下面，她${to ? '回复你' : '评论'}：「${t}」。你回她一句（朋友圈评论区，共同好友也看得到，短）。只写那一句。`) || '').slice(0, 120); if (!r) return; const mm = momOf(id); if (!mm) return; mm.cm.push({ by: 'c:' + c.id, t: r, to: 'me', wx: 1 }); momWrite(mm); G.repaint(APP); G.notify(APP, c, `💚 <b>${X.esc(c.name)}</b> 回复了你`, r, X.go('gysWechatOpenMoments', '')); }, G.rnd(4, 15) * 1000);
 };
-W.moDel = async id => { if (!(await G.confirm('删除这条朋友圈？'))) return; D.my = D.my.filter(x => x.id !== id); saveD(); G.repaint(APP); };
+W.moDel = async id => { if (!(await G.confirm('删除这条朋友圈？'))) return; D.my = D.my.filter(x => x.id !== id); saveD(); if(G.top(APP)?.id==='momentDetail')G.back(APP);else G.repaint(APP); };
 W.post = async () => {
     const text = await G.input('这一刻的想法…', ''); if (text === null || text === undefined) return;
     const imgs = await new Promise(res => { G.sheet(['🖼️ 配几张图', '不配图'], '').then(i => { if (i === 0) G.pickImgs(9, L => res(L)); else res([]); }); });
@@ -371,7 +507,7 @@ async function taMoment(c) {
 /* ---------------- 公众号（TA 自己的号） ---------------- */
 const subOf = w => D.subs.find(s => s.who === w);
 function ensureSub(c) { const w = 'c:' + c.id; let s = subOf(w); if (!s) { s = { id: G.uid('gz'), who: w, name: c.name + '的小站', arts: [], fans: G.rnd(30, 3000), sub: true }; D.subs.push(s); saveD(); } return s; }
-W.subsPage = () => G.push(APP, { title: '公众号', right: G.chars().length ? `<span onclick="gysWx.askArt()">✍️ 叫 TA 写</span>` : '', html: () => { const A = D.subs.filter(s => s.sub).flatMap(s => s.arts.map(a => ({ s, a }))).sort((x, y) => y.a.at - x.a.at); return `<div class="wx-sec">订阅号消息</div>${A.map(({ s, a }) => `<div class="wx-art" onclick="gysWx.art('${s.id}','${a.id}')"><div><small>${esc(s.name)} · ${G.ago(a.at)}</small><b>${esc(a.title)}</b><p>${esc(a.digest || '')}</p></div><span style="background:${bgOf(a.title)}">📰</span></div>`).join('') || '<div class="gys-empty">TA 们的公众号写了文章会出现在这里</div>'}<div class="wx-sec">我关注的</div><div class="wx-cells">${D.subs.map(s => `<div onclick="gysWx.subRen('${s.id}')"><span class="wx-ci" style="background:#2782d7">📰</span>${esc(s.name)}<em>${s.arts.length} 篇 · ${G.fmtN(s.fans)} 关注</em></div>`).join('')}</div>`; } });
+W.subsPage = () => G.push(APP, { title: '公众号', right: G.chars().length ? `<span onclick="gysWx.askArt()">✍️ 叫 TA 写</span>` : '', html: () => { const A = D.subs.filter(s => s.sub).flatMap(s => s.arts.map(a => ({ s, a }))).sort((x, y) => y.a.at - x.a.at); return `<div class="wx-sec">订阅号消息</div>${A.map(({ s, a }) => `<div class="wx-art" onclick="gysWx.art('${s.id}','${a.id}')"><div><small>${esc(s.name)} · ${G.ago(a.at)}</small><b>${esc(a.title)}</b><p>${esc(a.digest || '')}</p></div><span style="background:${bgOf(a.title)}">${G.ic('book',23)}</span></div>`).join('') || '<div class="gys-empty">TA 们的公众号写了文章会出现在这里</div>'}<div class="wx-sec">我关注的</div><div class="wx-cells">${D.subs.map(s => `<div onclick="gysWx.subRen('${s.id}')"><span class="wx-ci" style="background:#2782d7">${G.ic('book',23)}</span>${esc(s.name)}<em>${s.arts.length} 篇 · ${G.fmtN(s.fans)} 关注</em></div>`).join('')}</div>`; } });
 W.art = (sid, aid) => { const s = D.subs.find(x => x.id === sid), a = s && s.arts.find(x => x.id === aid); if (!a) return; a.reads = (a.reads || 0) + 1; saveD(); G.push(APP, { title: '', cls: 'wx-artb', html: () => `<div class="wx-artp"><h2>${esc(a.title)}</h2><small>${esc(s.name)} · ${new Date(a.at).toLocaleDateString()}</small>${String(a.body || '').split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}<div class="wx-artf"><span>阅读 ${G.fmtN(a.reads * 37 + G.rnd(10, 99))}</span><span class="${a.liked ? 'on' : ''}" onclick="gysWx.artLike('${sid}','${aid}')">👍 ${a.liked ? '已赞' : '赞'}</span><span onclick="gysWx.artShare('${sid}','${aid}')">↗ 分享</span></div></div>` }); };
 W.artLike = (sid, aid) => { const s = D.subs.find(x => x.id === sid), a = s && s.arts.find(x => x.id === aid); if (!a) return; a.liked = !a.liked; saveD(); G.repaint(APP); };
 W.artShare = (sid, aid) => { const s = D.subs.find(x => x.id === sid), a = s && s.arts.find(x => x.id === aid); if (a) G.share({ app: APP, kind: '公众号文章', by: s.who, byName: s.name, title: a.title, text: a.digest || '', img: '', at: a.at, go: X.go('gysWechatOpenArt', sid, aid) }); };
@@ -381,9 +517,13 @@ W.askArt = async () => { const cs = G.chars(); let c = cs[0]; if (cs.length > 1)
 
 /* ---------------- 搜索 / 收藏 / 设置 ---------------- */
 W.search = async () => { const q = await G.input('搜索聊天记录、联系人', ''); if (!q) return; const hits = []; Object.values(D.th).forEach(t => t.msgs.forEach(m => { if ((m.text || '').includes(q)) hits.push({ t, m }); })); const ppl = G.people().filter(w => w !== 'me' && nameOf(w).includes(q)); G.push(APP, { title: '搜索：' + esc(q), html: () => `${ppl.length ? `<div class="wx-sec">联系人</div><div class="wx-cells">${ppl.map(w => `<div onclick="gysWx.card('${w}')">${wav(w, 36)}<span class="wx-cn">${esc(nameOf(w))}</span></div>`).join('')}</div>` : ''}<div class="wx-sec">聊天记录（${hits.length}）</div><div class="wx-cells">${hits.slice(0, 60).map(({ t, m }) => `<div onclick="gysWx.open('${t.id}')">${wav(m.from === 'sys' ? t.who : m.from, 36)}<span class="wx-cn">${esc(thName(t))}<small>${esc(m.text).slice(0, 40)}</small></span></div>`).join('') || '<div>没找到</div>'}</div>` }); };
-W.favsPage = () => G.push(APP, { title: '收藏', html: () => `<div class="wx-cells">${D.favs.map(f => `<div onclick="gysWx.favDel('${f.id}')"><span class="wx-cn">${esc(f.text)}<small>${esc(nameOf(f.from))} · ${G.ago(f.at)}</small></span></div>`).join('') || '<div>还没收藏，长按消息「收藏」</div>'}</div>` });
+W.favsPage=()=>G.push(APP,{title:'收藏',html:()=>`<section class="wx-saved"><input type="search" placeholder="搜索" aria-label="搜索收藏" oninput="for(const item of this.parentNode.querySelectorAll('article'))item.hidden=!item.textContent.includes(this.value.trim())">
+    ${D.favs.map(f=>`<article onclick="gysWx.favDel('${f.id}')">${esc(f.text)}<small>${esc(nameOf(f.from))} · ${G.ago(f.at)}</small></article>`).join('')||'<div class="gys-empty">长按聊天消息即可收藏</div>'}</section>`});
 W.favDel = async id => { if (await G.confirm('删掉这条收藏？')) { D.favs = D.favs.filter(f => f.id !== id); saveD(); G.repaint(APP); } };
-W.settings = () => G.push(APP, { title: '设置', html: () => `<label class="gys-f"><span>每个聊天最多留几条（${D.cfg.keep}）</span><select onchange="gysWx.__keep(this.value)">${[300, 800, 3000, 10000].map(n => `<option ${+D.cfg.keep === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="gys-acts"><span class="gys-btn sm ghost" onclick="gysWx.export()">导出聊天记录（.txt）</span></div>` });
+W.settings=()=>G.push(APP,{title:'设置',html:()=>`<div class="wx-sec">账号</div>
+    ${wxBlock(wxSetting('个人资料','gysWx.editMe()')+wxSetting('拍一拍','gysWx.patSet()',D.pat.me||''))}
+    <div class="wx-sec">聊天</div>
+    ${wxBlock(wxSetting('聊天背景','gysWx.bgSet()')+`<div>聊天记录保留条数<select aria-label="聊天记录保留条数" onchange="gysWx.__keep(this.value)">${[300,800,3000,10000].map(n=>`<option ${+D.cfg.keep===n?'selected':''}>${n}</option>`).join('')}</select></div>`+wxSetting('导出聊天记录','gysWx.export()','.txt'))}`});
 W.__keep = v => { D.cfg.keep = +v; saveD(); };
 W.export = () => { const L = ['💚 微信聊天记录 ' + new Date().toLocaleString()]; Object.values(D.th).forEach(t => { L.push('', '【' + thName(t) + '】'); t.msgs.forEach(m => L.push(`${new Date(m.at).toLocaleString()} ${m.from === 'me' ? '我' : m.from === 'sys' ? '' : nameOf(m.from)}：${preview(t, m)}`)); }); const s = L.join('\n'); try { if (typeof saveTextFileForApp === 'function') return saveTextFileForApp(s, '微信聊天记录.txt'); } catch (e) {} const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/plain' })); a.download = '微信聊天记录.txt'; a.click(); };
 
@@ -411,7 +551,7 @@ function runHtml(k) {
     const lkn = w => (w === 'me' ? Object.keys(d.lkMe).length : (d.lk[w] ? 1 : 0) + (hsh(w + k) % 4));
     const row = (x, i) => `<div class="wx-rr${x.w === 'me' ? ' me' : ''}"><em>${i + 1}</em>${wav(x.w, 40)}<b onclick="${x.w === 'me' ? '' : `gysWx.card('${x.w}')`}">${esc(nameOf(x.w))}</b><span class="n${x.n >= 10000 ? ' hi' : ''}" onclick="gysWx.runEdit('${x.w}','${k}')">${fmtN(x.n)}</span><i class="${x.w === 'me' ? (Object.keys(d.lkMe).length ? 'on' : '') : (d.lk[x.w] ? 'on' : '')}" onclick="gysWx.runLike('${x.w}','${k}')">${d.lk[x.w] || (x.w === 'me' && Object.keys(d.lkMe).length) ? '♥' : '♡'}<small>${lkn(x.w) || ''}</small></i></div>`;
     const days = Object.keys(D.run || {}).sort((a, b) => D.run[b].at - D.run[a].at).slice(0, 7);
-    return `<div class="wx-run"><div class="wx-runcv" style="${tp.bg ? `background-image:url('${tp.bg}')` : ''}"><span class="wx-mob-b" onclick="GYS.back('wechat')">‹</span><div><b>${top ? esc(nameOf(top.w)) : ''}</b> 夺得${k === dk() ? '今日' : k.replace(/^\d+-/, '').replace('-', '月') + '日'}排行榜冠军</div>${top ? wav(top.w, 56) : ''}</div>
+    return `<div class="wx-run"><div class="wx-runcv" style="${tp.bg ? `background-image:url('${tp.bg}')` : ''}"><span class="wx-mob-b" aria-label="返回" onclick="GYS.back('wechat')">‹</span><div><b>${top ? esc(nameOf(top.w)) : ''}</b> 夺得${k === dk() ? '今日' : k.replace(/^\d+-/, '').replace('-', '月') + '日'}排行榜冠军</div>${top ? wav(top.w, 56) : ''}</div>
       ${me >= 0 ? `<div class="wx-rmine">${row(L[me], me)}<p>${mySteps(k) ? (runDay(k).me != null ? '自己填的步数 · 点数字改' : '「陪你散步」数到的步数 · 点数字可以自己填') : '还没有步数 · 点 0 自己填，或者开「陪你散步」出门走走'}</p></div>` : ''}
       <div class="wx-rlist">${L.map(row).join('')}</div>
       ${days.length > 1 ? `<div class="wx-sec">往日排行</div><div class="wx-cells">${days.filter(x => x !== k).map(x => `<div onclick="GYS.back('wechat');gysWx.run('${x}')">${x.replace(/^\d+-/, '').replace('-', '月')}日<em>我 ${fmtN(mySteps(x))} 步</em></div>`).join('')}</div>` : ''}
@@ -434,11 +574,7 @@ W.bgSet = (id) => {
 const bgOfTh = t => (t && t.bg) || D.cfg.bg || '';
 function applyBg(r, t) { const b = r.querySelector('.gys-body'); if (!b) return; const v = bgOfTh(t); if (!v) { b.style.removeProperty('background'); return; } b.style.setProperty('background', /^#|^rgb|^hsl/.test(v) ? v : `url('${v}') center/cover no-repeat`, 'important'); }
 // 单聊的「聊天信息」：照真微信 —— 头像 + 「＋」，查找聊天记录，免打扰 / 置顶 / 提醒，设置当前聊天背景，清空聊天记录
-W.dmInfo = id => { const t = thOf(id); if (!t) return; G.push(APP, { title: '聊天信息', html: () => `<div class="wx-gm"><span onclick="gysWx.card('${t.who}')">${wav(t.who, 50)}<i>${esc(nameOf(t.who))}</i></span><span onclick="gysWx.newGroup()"><b>＋</b><i></i></span></div>
-  <div class="wx-cells"><div onclick="gysWx.searchIn('${id}')">查找聊天记录</div></div>
-  <div class="wx-cells"><div onclick="gysWx.toggle('${id}','mute')">消息免打扰<em>${t.mute ? '开' : '关'}</em></div><div onclick="gysWx.toggle('${id}','pin')">置顶聊天<em>${t.pin ? '开' : '关'}</em></div></div>
-  <div class="wx-cells"><div onclick="gysWx.bgSet('${id}')">设置当前聊天背景<em>${t.bg ? '已设置' : ''}</em></div></div>
-  <div class="wx-cells"><div class="red" onclick="gysWx.clearTh('${id}')">清空聊天记录</div></div>` }); };
+W.dmInfo = W.info;
 W.searchIn = async id => { const t = thOf(id); const q = await G.input('搜索这个聊天里的内容', ''); if (!q) return; const L = t.msgs.filter(m => (m.text || m.desc || '').includes(q)); G.push(APP, { title: '“' + esc(q) + '”', html: () => `<div class="wx-cells">${L.map(m => `<div onclick="GYS.back('wechat');GYS.back('wechat')"><span class="wx-cn">${esc(m.text || m.desc || '')}<small>${esc(m.from === 'me' ? G.meName() : nameOf(m.from))} · ${new Date(m.at).toLocaleString()}</small></span></div>`).join('') || '<div>没有找到</div>'}</div>` }); };
 W.clearTh = async id => { if (!(await G.confirm('清空和 TA 的微信聊天记录？（清了就没了）'))) return; const t = thOf(id); if (t) { t.msgs = []; t.unread = 0; } saveD(); G.back(APP); G.repaint(APP); };
 
@@ -587,9 +723,14 @@ X.css('gys-wechat-run-css', `
 `);
 
 /* Confirmed WeChat presentation, backed entirely by the existing store/controllers. */
-function wxIcon(k){const p={location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',red:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 7c4 6 10 6 14 0m-9 6h4m-2-2v6"/>',transfer:'<path d="M4 8h16l-5-5M20 16H4l5 5"/>',voice:'<path d="M7 8a6 6 0 0 1 0 8m5-11a10 10 0 0 1 0 14m5-17a14 14 0 0 1 0 20"/>',keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/>',smile:'<circle cx="12" cy="12" r="10"/><path d="M7 14a5 5 0 0 0 10 0M8 8h.1m8 0h.1"/>',plus:'<circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/>',heart:'<path d="M20 5c-3-3-7-1-8 2-1-3-5-5-8-2s-1 7 8 15c9-8 11-12 8-15Z"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[k]||'')+'</svg>';}
+function wxIcon(k){const p={wallet:'<path d="M3 5h18v15H3zM3 5l16-3v3M21 10h-6a2.5 2.5 0 0 0 0 5h6m-5-2.5h.1"/>',location:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',red:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 7c4 6 10 6 14 0m-9 6h4m-2-2v6"/>',transfer:'<path d="M4 8h16l-5-5M20 16H4l5 5"/>',voice:'<path d="M7 8a6 6 0 0 1 0 8m5-11a10 10 0 0 1 0 14m5-17a14 14 0 0 1 0 20"/>',keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M7 16h10"/>',smile:'<circle cx="12" cy="12" r="10"/><path d="M7 14a5 5 0 0 0 10 0M8 8h.1m8 0h.1"/>',plus:'<circle cx="12" cy="12" r="10"/><path d="M6 12h12m-6-6v12"/>',heart:'<path d="M20 5c-3-3-7-1-8 2-1-3-5-5-8-2s-1 7 8 15c9-8 11-12 8-15Z"/>'};return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[k]||'')+'</svg>';}
 function wxActionIcon(key){const icons={img:'camera',shot:'camera',vcall:'video',call:'mic',card:'person',fav:'star'};return icons[key]?G.ic(icons[key],24):wxIcon(({loc:'location',hb:'red',zz:'transfer',typedvoice:'keyboard'})[key]||'plus');}
-W.draft=(id,input)=>{WX_DRAFT[id]=input.value;const b=document.querySelector('#gys_wechat .wx-send');if(b)b.disabled=!input.value.trim()};
+function wxGrow(input){
+    if(!input||(!G.framed()&&G.viewportWidth()>=900))return;
+    input.style.height='40px';
+    input.style.height=Math.min(100,Math.max(40,input.scrollHeight))+'px';
+}
+W.draft=(id,input)=>{WX_DRAFT[id]=input.value;const b=document.querySelector('#gys_wechat .wx-send');if(b)b.disabled=!input.value.trim();wxGrow(input)};
 W.toggleVoice=id=>{WX_VOICE[id]=!WX_VOICE[id];PLUS=EMO=0;G.repaint(APP);if(!WX_VOICE[id])document.getElementById('wxIn')?.focus()};
 W.hideText=(tid,mid)=>{const m=msgOf(thOf(tid),mid);if(m){m.showTx=false;saveD();G.repaint(APP)}};
 W.moAct=id=>{WX_MO_MENU=WX_MO_MENU===id?'':id;G.repaint(APP)};
@@ -601,8 +742,57 @@ W.moSendComment=()=>{const c=WX_COMMENT,text=document.getElementById('wxMomentCo
 const wxNativePaint=G.paint;G.paint=function(key){if(key===APP){const input=document.getElementById('wxIn'),v=G.top(APP);if(input){const tid=input.dataset.wxThread||(v?.id?.startsWith('th_')?v.id.slice(3):null);if(tid)WX_DRAFT[tid]=input.value;}}const result=wxNativePaint.apply(this,arguments);if(key===APP)wxLayout();return result;};
 const wxNativeTab=G.tab;G.tab=function(key,tab){if(key===APP)WX_TAB=tab;return wxNativeTab.apply(this,arguments)};
 const wxNativeOpen=G.open;G.open=function(key,tab){if(key===APP&&tab)WX_TAB=tab;return wxNativeOpen.apply(this,arguments)};
-function wxLayout(){const r=document.getElementById('gys_wechat');if(!r?.classList.contains('on'))return;r.classList.add('wx-redesign');const top=G.top(APP);r.classList.toggle('wx-has-view',!!top);r.classList.toggle('wx-chat-view',!!top?.id?.startsWith('th_'));r.classList.toggle('wx-contact-view',!!top?.id?.startsWith('card_'));r.classList.toggle('wx-moments-view',top?.id==='moments');if(G.viewportWidth()>=900&&!G.framed()){const side=document.createElement('aside');side.className='wx-desktop-sidebar';side.innerHTML=(WX_TAB==='contacts'?contactsTab:WX_TAB==='discover'?discoverTab:WX_TAB==='me'?meTab:chatsTab)();const search=side.querySelector('.wx-srch');if(search){const row=document.createElement('div');row.className='wx-desktop-search-row';search.before(row);row.append(search);const plus=document.createElement('button');plus.type='button';plus.textContent='＋';plus.setAttribute('aria-label','发起聊天');plus.onclick=W.plusMenu;row.append(plus);} const rail=document.createElement('nav');rail.className='wx-desktop-rail';rail.innerHTML=wav('me',36)+[['chats','chat','微信'],['contacts','people','通讯录'],['discover','compass','发现'],['me','person','我']].map(([key,ic,label])=>`<button aria-label="${label}" class="${WX_TAB===key?'active':''}" onclick="GYS.tab('wechat','${key}')">${G.ic(ic,24)}</button>`).join('')+`<button class="wx-rail-settings" aria-label="设置" onclick="gysWx.settings()">${G.ic('more',24)}</button><button aria-label="关闭微信" onclick="GYS.close('wechat')">${G.ic('back',22)}</button>`;r.prepend(rail,side);if(!top){const b=r.querySelector(':scope>.gys-body');if(b)b.innerHTML='<div class="wx-desktop-empty"><div>'+G.ic('chat',72)+'<p>选择一个联系人，开始聊天</p><button type="button" onclick="gysWx.plusMenu()">发起聊天</button></div></div>';}else if(!top.id?.startsWith('th_')&&top.id!=='moments'&&!top.id?.startsWith('card_')){const body=r.querySelector(':scope>.gys-body'),wrap=document.createElement('div');wrap.className='wx-desktop-document';while(body.firstChild)wrap.appendChild(body.firstChild);body.appendChild(wrap);}}
-const t=top?.id?.startsWith('th_')?thOf(top.id.slice(3)):null;if(t){const hold=r.querySelector('[data-wx-hold]');if(hold){hold.onpointerdown=e=>{e.preventDefault();wxRecordStart(t,e.clientY)};hold.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();wxRecordStart(t,0)}};hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter')wxRecordEnd(false)}}}
+// 指示条浮在内容上，出现和消失都不占用列表宽度。
+function wxScrollHint(root) {
+    if(root.wxClearHint){root.wxClearHint();return;}
+    let timer, pane, thumb, x, y;
+    function clear(){
+        clearTimeout(timer);
+        thumb?.remove();
+        thumb=pane=null;
+    }
+    function position(){
+        if(!thumb)return;
+        const h=pane.clientHeight, total=pane.scrollHeight;
+        if(!pane.isConnected||total<=h)return clear();
+        const r=root.getBoundingClientRect(), b=pane.getBoundingClientRect();
+        const scale=r.height/root.offsetHeight;
+        if(!scale)return clear();
+        const size=Math.min(h,Math.max(25,Math.round(h*h/total)));
+        const fraction=Math.max(0,Math.min(1,pane.scrollTop/(total-h)));
+        thumb.style.cssText=`height:${size}px;left:${(b.right-r.left)/scale-5}px;top:${(b.top-r.top)/scale+(h-size)*fraction}px`;
+    }
+    function consider(e){
+        const el=e.target.closest('.gys-body,.wx-desktop-sidebar,.wx-emo,.wx-plus,textarea');
+        if(!el||el.scrollHeight<=el.clientHeight)return clear();
+        const edge=el.getBoundingClientRect().right-e.clientX;
+        if(edge<0||edge>(e.pointerType==='touch'?22:14))return clear();
+        if(pane===el&&(thumb||Math.hypot(x-e.clientX,y-e.clientY)<6))return;
+        clear();
+        pane=el;x=e.clientX;y=e.clientY;
+        timer=setTimeout(()=>{
+            if(!el.isConnected||!root.classList.contains('on'))return clear();
+            thumb=document.createElement('i');
+            thumb.className='wx-scroll-hint';
+            thumb.setAttribute('aria-hidden','true');
+            root.append(thumb);
+            position();
+        },1200);
+    }
+    root.wxClearHint=clear;
+    root.addEventListener('pointermove',consider,{passive:true});
+    root.addEventListener('pointerdown',consider,{passive:true});
+    for(const event of ['pointerleave','pointerup','pointercancel'])root.addEventListener(event,clear);
+    root.addEventListener('scroll',e=>{
+        if(e.target===pane)thumb?position():clear();
+    },{capture:true,passive:true});
+}
+function wxLayout(){const r=document.getElementById('gys_wechat');if(!r?.classList.contains('on'))return;r.classList.add('wx-redesign');wxScrollHint(r);const top=G.top(APP);r.classList.toggle('wx-has-view',!!top);r.classList.toggle('wx-in-call',top?.id==='call');if(CALL&&top?.id!=='call'){const active=CALL;queueMicrotask(()=>{if(CALL===active&&G.top(APP)?.id!=='call')W.hang()})}r.classList.toggle('wx-chat-view',!!top?.id?.startsWith('th_'));r.classList.toggle('wx-contact-view',!!top?.id?.startsWith('card_'));r.classList.toggle('wx-moments-view',top?.id==='moments');r.classList.toggle('wx-album-view',!!r.querySelector('.wx-personal'));if(G.viewportWidth()>=900&&!G.framed()){const side=document.createElement('aside');side.className='wx-desktop-sidebar';side.innerHTML=(WX_TAB==='contacts'?contactsTab:WX_TAB==='discover'?discoverTab:WX_TAB==='me'?meTab:chatsTab)();const search=side.querySelector('.wx-srch');if(search){const row=document.createElement('div');row.className='wx-desktop-search-row';search.before(row);row.append(search);const plus=document.createElement('button');plus.type='button';plus.textContent='＋';plus.setAttribute('aria-label','发起聊天');plus.onclick=W.plusMenu;row.append(plus);} const rail=document.createElement('nav');rail.className='wx-desktop-rail';rail.innerHTML=wav('me',36)+[['chats','chat','微信'],['contacts','people','通讯录'],['discover','compass','发现'],['me','person','我']].map(([key,ic,label])=>`<button aria-label="${label}" class="${WX_TAB===key?'active':''}" onclick="GYS.tab('wechat','${key}')">${G.ic(ic,24)}</button>`).join('')+`<button class="wx-rail-settings" aria-label="设置" onclick="gysWx.settings()">${G.ic('more',24)}</button><button aria-label="关闭微信" onclick="GYS.close('wechat')">${G.ic('back',22)}</button>`;r.prepend(rail,side);if(!top){const b=r.querySelector(':scope>.gys-body');if(b)b.innerHTML='<div class="wx-desktop-empty"><div>'+G.ic('chat',72)+'<p>选择一个联系人，开始聊天</p><button type="button" onclick="gysWx.plusMenu()">发起聊天</button></div></div>';}else if(!top.id?.startsWith('th_')&&top.id!=='moments'&&top.id!=='call'&&!top.id?.startsWith('card_')){const body=r.querySelector(':scope>.gys-body'),wrap=document.createElement('div');wrap.className='wx-desktop-document';while(body.firstChild)wrap.appendChild(body.firstChild);body.appendChild(wrap);}}
+r.querySelectorAll('[data-wx-row]').forEach(el=>G.bindHold(el,()=>W.rowMenu(el.dataset.wxRow)));
+r.classList.toggle('wx-me-view',!top&&WX_TAB==='me');
+const lines=r.querySelector('.wx-call .wx-cl');
+if(lines)lines.scrollTop=lines.scrollHeight;
+const t=top?.id?.startsWith('th_')?thOf(top.id.slice(3)):null;if(t){wxGrow(r.querySelector('#wxIn'));const hold=r.querySelector('[data-wx-hold]');if(hold){hold.onpointerdown=e=>{e.preventDefault();wxRecordStart(t,e.clientY)};hold.onkeydown=e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();wxRecordStart(t,0)}};hold.onkeyup=e=>{if(e.key===' '||e.key==='Enter')wxRecordEnd(false)}}}
 }
 // Keyboard height changes must not replace the active editor.
 let lastChatWidth=window.innerWidth;
