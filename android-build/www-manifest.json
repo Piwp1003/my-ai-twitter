@@ -51,7 +51,7 @@
       "autoclose": true,
       "waiting": false
     },
-    "popGesture": "close",
+    "popGesture": "none",
     "runmode": "normal",
     "signature": "Sk9JTiBVUyBtYWlsdG86aHIyMDEzQGRjbG91ZC5pbw==",
     "distribute": {

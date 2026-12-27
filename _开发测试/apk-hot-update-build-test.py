@@ -51,6 +51,18 @@ class BuildChecks(unittest.TestCase):
     def test_required_classes_are_defined(self):
         self.assertTrue(verify.verify(self.apk(sorted(verify.REQUIRED)))['zip4jDefined'])
 
+    def test_back_bridge_required_by_new_shell(self):
+        bridge = {'Lcom/guyu/guard/BackGesture;', 'Lcom/guyu/guard/BackGesture$Listener;'}
+        for included in (set(), bridge):
+            apk = self.apk(sorted(verify.REQUIRED | included))
+            with zipfile.ZipFile(apk, 'a') as z:
+                z.writestr('assets/apps/H5C498173/www/js/73-back-nav.js', 'com.guyu.guard.BackGesture')
+            if included:
+                self.assertTrue(verify.verify(apk)['requiredNativeClassesDefined'])
+            else:
+                with self.assertRaisesRegex(ValueError, 'BackGesture'):
+                    verify.verify(apk)
+
     def test_missing_stylesheet_rejected(self):
         file=self.temp/'missing-css.apk'
         with zipfile.ZipFile(file,'w') as z:
@@ -81,13 +93,20 @@ class BuildChecks(unittest.TestCase):
         data.mkdir(parents=True)
         (data / 'dcloud_control.xml').write_text('<hbuilder><apps><app appid="SAMPLE" appver=""/></apps></hbuilder>', encoding='utf-8')
         (data / 'dcloud_properties.xml').write_text('<properties><features></features></properties>', encoding='utf-8')
-        (sdk / 'src/main/AndroidManifest.xml').write_text('<manifest><application></application></manifest>', encoding='utf-8')
+        (sdk / 'src/main/AndroidManifest.xml').write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:enableOnBackInvokedCallback="false"></application></manifest>', encoding='utf-8')
         cmd = [sys.executable, str(ROOT / 'android-build/patch.py'), str(sdk), 'H5C498173', 'plus.H5C498173', 'test-only-key']
         for _ in range(2):
             result = subprocess.run(cmd, cwd=ROOT, capture_output=True, env={**__import__('os').environ, 'PYTHONIOENCODING': 'utf-8'})
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
         text = (sdk / 'build.gradle').read_text(encoding='utf-8')
         self.assertEqual(text.count('net.lingala.zip4j:zip4j:2.11.5'), 1)
+        xml = (sdk / 'src/main/AndroidManifest.xml').read_text(encoding='utf-8')
+        self.assertEqual(xml.count('android:enableOnBackInvokedCallback='), 1)
+        self.assertEqual(xml.count('tools:replace="android:enableOnBackInvokedCallback"'), 1)
+        self.assertEqual(xml.count('xmlns:tools='), 1)
+        self.assertIn('android:enableOnBackInvokedCallback="true"', xml)
+        self.assertEqual((sdk / 'src/main/java/com/guyu/guard/BackGesture.java').read_bytes(),
+                         (ROOT / 'android-build/BackGesture.java').read_bytes())
         manifest = json.loads((ROOT / 'android-build/www-manifest.json').read_text(encoding='utf-8'))
         self.assertIn(f"versionCode {manifest['version']['code']}", text)
 

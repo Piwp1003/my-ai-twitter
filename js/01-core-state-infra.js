@@ -166,7 +166,9 @@ function pushViewHistory(viewId) { if (viewHistory[viewHistory.length - 1] !== v
 function popViewHistory() { if (viewHistory.length > 1) viewHistory.pop(); return viewHistory[viewHistory.length - 1]; }
 function goBackToPreviousView() {
     const prevView = popViewHistory();
-    switchMainView(prevView);
+    const saved = window.gyPreviousRoute?.(prevView);
+    try { switchMainView(prevView, saved?.param); }
+    finally { if (saved) window.gyRestoreRoute(saved); }
 }
 
 // 核心裁剪逻辑

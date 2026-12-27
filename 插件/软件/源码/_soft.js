@@ -136,11 +136,41 @@ ${list}
     } catch (e) {}
     S.isOpen = key => { const r = document.getElementById('gys_' + key); return !!(r && r.classList.contains('on')); };
     // 往里推一页：view = {title, html: fn|str, right: html, cls, back}
-    S.push = (key, view) => { const A = SHELL[key]; A.stack.push(view); S.__anim = key; S.paint(key); };
-    S.replace = (key, view) => { const A = SHELL[key]; if (A.stack.length) A.stack[A.stack.length - 1] = view; else A.stack.push(view); S.paint(key); };
+    const parents = new WeakMap();
+    S.push = (key, view) => {
+        const A = SHELL[key], r = root(key);
+        const body = r.querySelector('.gys-body');
+        parents.set(view, {
+            y: body?.scrollTop || 0,
+            draft: r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn,#wxIn')?.value,
+            preview: window.gyBackPreview?.(r)
+        });
+        A.stack.push(view); S.__anim = key; S.paint(key);
+    };
+    S.parentPreview = key => parents.get(S.top(key))?.preview;
+    S.replace = (key, view) => {
+        const A = SHELL[key];
+        if (!A.stack.length) return S.push(key, view);
+        parents.set(view, parents.get(A.stack.at(-1)));
+        A.stack[A.stack.length - 1] = view; S.paint(key);
+    };
     const leave = v => { if (v && typeof v.onLeave === 'function' && !v.__left) { v.__left = 1; try { v.onLeave(); } catch (e) {} } };   // 页面被退掉时（草稿箱用）
     S.__leave = leave;
-    S.back = key => { const A = SHELL[key]; if (A.stack.length) { leave(A.stack.pop()); S.__anim = key + '<'; S.paint(key); } else S.close(key); };
+    S.back = key => {
+        const A = SHELL[key];
+        if (!A.stack.length) return S.close(key);
+        const page = A.stack.pop(), parent = parents.get(page);
+        leave(page);
+        S.__anim = window.gyBackSliding ? null : key + '<';
+        S.paint(key);
+        const r = root(key), body = r.querySelector('.gys-body');
+        const input = r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn,#wxIn');
+        if (parent?.draft && input && !input.value) input.value = parent.draft;
+        if (body && parent) {
+            body.scrollTop = parent.y;
+            requestAnimationFrame(() => { if (body.isConnected) body.scrollTop = parent.y; });
+        }
+    };
     S.tab = (key, t) => { const A = SHELL[key]; A.tab = t; A.stack.splice(0).reverse().forEach(leave); S.paint(key); const b = root(key).querySelector('.gys-body'); if (b) b.scrollTop = 0; };
     S.top = key => { const A = SHELL[key]; return A && A.stack.length ? A.stack[A.stack.length - 1] : null; };
     S.paint = key => {
@@ -429,8 +459,9 @@ ${list}
     setInterval(() => { document.querySelectorAll('.gys-root.on .gys-sb b').forEach(b => { b.textContent = S.hm(Date.now()); }); }, 20e3);
     // 左滑返回（从左边缘往右拖）
     function swipe(r, key) {
+        if (window.__gyBackNavLoaded && innerWidth <= 900) return;
         if (r.__sw) return; r.__sw = 1; let x0 = null, y0 = 0, t0 = 0;
-        r.addEventListener('touchstart', e => { const t = e.touches[0], L = r.getBoundingClientRect().left; if (!S.ui.swipe || t.clientX - L > 26) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+        r.addEventListener('touchstart', e => { const t = e.touches[0], L = r.getBoundingClientRect().left; if ((window.__gyBackNavLoaded && innerWidth <= 900) || !S.ui.swipe || t.clientX - L > 26) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
         r.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; const b = r.querySelector('.gys-body'); if (b && dx > 0 && SHELL[key].stack.length) b.style.transform = `translateX(${Math.min(dx, 300) * 0.6}px)`; }, { passive: true });
         r.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const b = r.querySelector('.gys-body'); if (b) b.style.transform = ''; if (dx > 70 && dy < 80 && Date.now() - t0 < 900) S.back(key); x0 = null; }, { passive: true });
     }
