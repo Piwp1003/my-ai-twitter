@@ -80,7 +80,15 @@
     function preview(el) {
         if (!el || innerWidth > 900 || el.getElementsByTagName('*').item(1600)) return;
         const copy = el.cloneNode(true);
-        copy.querySelectorAll('script,style,link,iframe,object,embed,audio,video,form,dialog,[data-gy-overlay]').forEach(n=>n.remove());
+        // The inert copy loses ID-based styles below. Keep a high-resolution
+        // profile picture at header size even during the very first frame.
+        const avatar = copy.querySelector('#gyHomeAvatar');
+        if (avatar) {
+            avatar.style.cssText = 'display:inline-flex;width:36px;height:36px;padding:0;border:none;border-radius:50%;overflow:hidden;flex:none';
+            const img = avatar.querySelector('img');
+            if (img) img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        }
+        copy.querySelectorAll('#pmCatSettings,script,style,link,iframe,object,embed,audio,video,form,dialog,[data-gy-overlay]').forEach(n=>n.remove());
         for (const node of [copy,...copy.querySelectorAll('*')]) {
             for (const attr of node.getAttributeNames()) {
                 if (/^(id|name|autofocus|on.*|data-gy-.*)$/i.test(attr)) node.removeAttribute(attr);
@@ -124,22 +132,31 @@
             slice.append(rows[i].cloneNode(true));
         }
         const p = preview(slice);
-        if (p) listPreview = {...p,offset,width:innerWidth};
+        if (p) listPreview = {...p,offset,width:innerWidth,
+            phone:document.body.classList.contains('gyphm-mob'),rowHeight:rows[lo].getBoundingClientRect().height};
     };
     function chatPreview() {
         const list = byId('chatListVertical');
-        const p = listPreview?.width === innerWidth ? listPreview : preview(list);
+        const phone = document.body.classList.contains('gyphm-mob');
+        const p = listPreview?.width === innerWidth && listPreview.phone === phone ? listPreview : preview(list);
         if (!p?.copy) return;
         p.copy.style.cssText += ';padding:12px 20px;box-sizing:border-box';
         if (p.offset != null) {
             p.copy.style.paddingTop = Math.max(0,p.offset)+'px';
-            p.copy.firstElementChild.style.marginTop = Math.min(0,p.offset)+'px';
+            p.copy.firstElementChild.style.setProperty('margin-top',Math.min(0,p.offset)+'px','important');
         }
         const header = document.createElement('div');
         header.textContent = '消息';
         header.style.cssText = 'font-size:27px;padding:16px 20px';
         const box = document.createElement('div');
         box.style.cssText = 'display:flex;flex-direction:column;height:100%';
+        if (phone) {
+            box.className = 'pm-list-preview';
+            header.textContent = document.body.classList.contains('gyphm-xdm') ? '私信' : '聊天';
+            header.style.cssText = '';
+            p.copy.style.paddingInline = '16px';
+            if (p.rowHeight) p.copy.style.setProperty('--preview-row',p.rowHeight+'px');
+        }
         box.append(header,p.copy);
         return {copy:box, scroller:p.copy, top:p.offset == null ? listY : 0};
     }
@@ -178,6 +195,8 @@
                 const key = el.id.slice(4);
                 return {el,token:GYS.top(key),preview:()=>GYS.parentPreview?.(key),run:()=>GYS.back(key)};
             }
+            if (el.matches('.gy-as-page') && document.body.classList.contains('gyphm-app'))
+                return {el,run:window.gyPmBack};
             if (el.matches(features) && window.gyReturnFeatureFrom) return {el,run:()=>gyReturnFeatureFrom(el)};
             return {el,run:()=>closeEl(el)};
         }
@@ -190,7 +209,20 @@
         if (b.contains('gyphm')) {
             if (b.contains('gyphm-app')) {
                 const page = b.contains('gyphm-native') ? byId('gyPmApp') : view;
-                return {el:page || byId('gyPmBar'),run:window.gyPmBack};
+                const phone = window.__gyPm;
+                const thread = !phone?.S.native && phone?.S.view === 'chat' && inChat();
+                const mobile = b.contains('gyphm-mob') && !b.contains('gyphm-float');
+                const launcher = mobile && !thread && phone && !phone.canBack();
+                const token = thread ? currentChatSessionId : phone?.S.native || phone?.S.stack.at(-1);
+                const list = thread && typeof chatListViewMode !== 'undefined' && chatListViewMode !== 'row';
+                return {el:page || byId('gyPmBar'),token,launcher,preview:mobile && list ? chatPreview : undefined,
+                    run:()=>{
+                        window.gyPmBack();
+                        if (list && byId('chatListVertical')) {
+                            byId('chatListVertical').scrollTop = listY;
+                            listPreview = null;
+                        }
+                    }};
             }
             if (window.gyPmPipOn?.()) return {el:byId('gyPmPip'),run:window.gyPmPipClose};
             return;
@@ -301,8 +333,17 @@
             bridge = {api,activity,id,listener};
         } catch (err) { console.warn('[系统手势] 使用普通返回',err); }
     }
-    window.addEventListener('pagehide',()=>{
+    function interruptGesture() {
+        exitAt = 0;
+        cancel();
         resetPrediction();
+        if (settling) {
+            settling.clean();
+            settling = false;
+        }
+    }
+    window.addEventListener('pagehide',()=>{
+        interruptGesture();
         if (bridge) {
             const {api,activity,id} = bridge;
             bridge = null;
@@ -336,9 +377,19 @@
     // Translate the live page. The preview is clipped to the exposed strip so
     // fixed headers and unrelated stacking contexts cannot obscure the drag.
     function begin(d) {
+        window.gyCancelPageFade?.();
+        if (document.body.classList.contains('gyphm')) window.gyPmStopTransition?.();
         const el = d.target.el;
         const p = d.target.preview?.();
+        // The launcher is already mounted. Clip it above the old page instead
+        // of copying wallpapers, live widgets and offscreen role portraits.
+        const home = d.target.launcher && byId('gyPmHome');
+        if (home) {
+            home.classList.add('pm-back-preview');
+            window.gyPmAlignDesktop?.();
+        }
         const pane = document.createElement('div');
+        pane.className = 'gy-back-preview';
         pane.inert = true;
         pane.setAttribute('aria-hidden','true');
         pane.style.cssText = `position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none;clip-path:inset(0 100% 0 0)`;
@@ -352,8 +403,15 @@
         document.body.append(pane);
         if (p?.copy) (p.scroller || p.copy.querySelector('.gys-body') || p.copy).scrollTop = p.top || 0;
         const prop = CSS.supports('translate','1px') ? 'translate' : 'transform';
-        const saved = [prop,'transition','box-shadow','will-change'].map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)]);
-        const set = (k,v)=>el.style.setProperty(k,v,'important');
+        const moving = [el];
+        if (home || p?.copy?.classList.contains('pm-list-preview')) {
+            for (const node of [byId('gyPmBar'),byId('gyPmX')]) {
+                if (node && node !== el && node.getClientRects().length) moving.push(node);
+            }
+        }
+        const saved = moving.map(node=>[node,[prop,'transition','box-shadow','will-change'].map(k=>
+            [k,node.style.getPropertyValue(k),node.style.getPropertyPriority(k)])]);
+        const set = (k,v)=>moving.forEach(node=>node.style.setProperty(k,v,'important'));
         set('transition','none');
         set('will-change',prop);
         set('box-shadow','-6px 0 20px #0002');
@@ -362,13 +420,18 @@
             set(prop,prop==='translate' ? d.dir*x+'px 0' : 'translate3d('+d.dir*x+'px,0,0)');
             const cut = Math.max(0,100-f*100);
             pane.style.clipPath = d.dir>0 ? 'inset(0 '+cut+'% 0 0)' : 'inset(0 0 0 '+cut+'%)';
-            if (p?.copy) p.copy.style.transform = 'translate3d('+(-d.dir*(1-f)*25)+'%,0,0)';
+            if (home) home.style.setProperty('--pm-back-clip',pane.style.clipPath);
+            if (p?.copy && !p.copy.classList.contains('pm-list-preview')) p.copy.style.transform = 'translate3d('+(-d.dir*(1-f)*25)+'%,0,0)';
             dim.style.opacity = String(.16*(1-f));
         };
         d.clean = () => {
             pane.remove();
             if (p?.copy) p.copy.remove();
-            for (const args of saved) el.style.setProperty(...args);
+            if (home) {
+                home.classList.remove('pm-back-preview');
+                home.style.removeProperty('--pm-back-clip');
+            }
+            for (const [node,styles] of saved) for (const args of styles) node.style.setProperty(...args);
         };
     }
     function cancel() {
@@ -376,10 +439,11 @@
         drag = null;
     }
     function finish(d,ok) {
-        settling = true;
+        settling = d;
         const start = performance.now(), end = ok ? d.width : 0;
         const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180+90*Math.abs(end-d.dx)/d.width;
         function frame(now) {
+            if (settling !== d) return;
             const f = ms ? Math.min(1,Math.max(0,(now-start)/ms)) : 1;
             if (f < 1) {
                 d.paint(d.dx+(end-d.dx)*(1-(1-f)**3));
@@ -419,6 +483,7 @@
     document.addEventListener('touchstart',e=>{
         cancel();
         if (settling || predictive || e.touches.length!==1 || e.defaultPrevented) return;
+        if (e.target.closest('#gyPmPullEdge,.cat-panel,.pm-lock,#gyPmNC .nc-grab')) return;
         const t = e.touches[0], x = t.clientX;
         if (innerWidth>900 && (x>26 || e.target.closest('.gys-root'))) return;
         if (e.target.closest('.gys-root') && window.GYS?.ui?.swipe===false) return;
@@ -455,7 +520,8 @@
         finish(d,speed>-.5 && (d.dx>=d.width*.35 || (d.dx>=36 && speed>.65)));
     },{passive:false});
     document.addEventListener('touchcancel',cancel,{passive:true});
-    window.addEventListener('blur',()=>{exitAt=0;cancel();resetPrediction();});
+    window.addEventListener('blur',interruptGesture);
+    document.addEventListener('visibilitychange',()=>{if (document.hidden) interruptGesture();});
     window.addEventListener('mouseup',e=>{if(e.button===3){e.preventDefault();window.gyBack('mouse');}});
     window.addEventListener('mousedown',e=>{if(e.button===3)e.preventDefault();});
 })();

@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+const out='文档/小手机全屏复查';
+await mkdir(out,{recursive:true});
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+const b=await launchBrowser(chromium),p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+try{
+await p.route(/^https?:/,r=>r.abort());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(fileUrl(process.cwd()+'/index.html'));await p.waitForFunction(()=>window.__guyuBooted&&window.__gyPmResponsiveLoaded);await p.waitForTimeout(700);
+await p.evaluate(async()=>{AUTO_FEATURE_DEFS.forEach(d=>setAutoFeature(d.key,false,true));myCharacters=[{id:'t',name:'林知夏',avatarImg:'./img/phone-cat/cat-app-characters.png',worldbooks:[]},{id:'a',name:'晚风'}];globalChats.t=Array.from({length:4},(_,i)=>({sender:i%2?'me':'t',text:['今天要去哪里？','出去散散步吧。','好呀，一起去公园。','那我们等会见。'][i],timestamp:Date.now(),read:true}));chatListViewMode='list';switchMainView('settings');gyPmSet(true,true);await gyPmHomeLoad();gyPmUnlock();gyPmResponsiveSync()});
+
+p.setDefaultTimeout(3000);
+const capture=async name=>{await p.waitForTimeout(480);await p.screenshot({path:out+'/'+name+'.png'})};
+const click=label=>p.getByRole('button',{name:label,exact:true}).last().click();
+await p.evaluate(()=>{globalNotifications.splice(0,globalNotifications.length,{id:'t1',chatCharId:'t',text:'林知夏发来一条消息',timestamp:Date.now()},{id:'t2',text:'收到一封信',desc:'有些话，想慢慢写给你。',timestamp:Date.now()-1080000});gyPmOpen('set');gyPmCatControls()});
+await capture('控制中心');
+const range=p.locator('.cat-panel input');
+await range.fill('65');
+assert.equal(await p.locator('#pmCatDim').evaluate(el=>getComputedStyle(el).opacity),'0.35');
+await range.fill('100');
+await click('进入时锁屏');
+await click('锁定手机');
+await capture('锁屏');
+assert.equal(await p.locator('.lk-n').count(),2);
+await p.locator('.lk-u').click();
+await p.waitForTimeout(450);
+await p.evaluate(()=>gyPmCatControls());
+await click('通知中心');
+await capture('通知中心');
+assert.equal(await p.locator('#gyPmNC .nc-n').count(),2);
+await p.locator('#gyPmNC .nc-bar i').nth(1).click();
+assert.equal(await p.locator('#gyPmNC .nc-n').count(),0);
+await click('收起通知中心');
+await p.evaluate(()=>gyPmCatControls());
+await click('最近打开的应用');
+await p.locator('.cat-recent button').first().click();
+assert(await p.locator('#pmCatSettings').isVisible());
+await p.evaluate(()=>gyPmCatControls());
+await click('便签与待办');
+await p.locator('#gyPmTodoIn').fill('测试事项');
+await p.locator('#gyPmTodoIn').press('Enter');
+assert(await p.evaluate(()=>gyPmDesktopConfig().pages.flat().find(x=>x.k==='todo').d.items.some(x=>x.t==='测试事项')));
+assert(await p.evaluate(()=>{
+ const el=document.querySelector('.main-content');
+ const cfg=gyPmDesktopConfig();
+ cfg.openFx='none';gyPmOpen('set');
+ if(el.getAnimations().length) return false;
+ gyPmHome();cfg.openFx='fade';
+ for(let i=0;i<8;i++){gyPmOpen('set');gyPmHome()}
+ return !el.getAnimations().length && document.querySelector('#gyPmHome').getAnimations().length<=1;
+}));
+await p.setViewportSize({width:320,height:640});
+await p.waitForTimeout(450);
+await p.evaluate(()=>gyPmCatControls());
+await click('锁定手机');
+await p.waitForTimeout(450);
+assert(await p.locator('.lk-u').isVisible());
+await click('解锁并打开美化');
+assert(await p.locator('#gyPmSheet .cat-layout').isVisible());
+await p.evaluate(()=>{gyPmCloseSheet();gyPmLockNow(true)});
+await click('解锁并打开相册');
+await p.waitForTimeout(500);
+assert(await p.locator('#gyImageHub,#gyGalModal.on').first().isVisible());
+await p.evaluate(()=>{gyPmHome();gyPmSet(false,true)});
+assert.equal(await p.locator('#pmCatDim').isVisible(),false);
+assert.deepEqual(errors,[]);
+console.log('PASS control center, lock, notifications, recent apps, todo, brightness, rapid transitions, narrow screen');
+} finally {await b.close()}

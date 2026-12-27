@@ -165,6 +165,12 @@ let viewHistory = ['home'];
 function pushViewHistory(viewId) { if (viewHistory[viewHistory.length - 1] !== viewId) viewHistory.push(viewId); }
 function popViewHistory() { if (viewHistory.length > 1) viewHistory.pop(); return viewHistory[viewHistory.length - 1]; }
 function goBackToPreviousView() {
+    // The phone keeps its own stack. Its root is the launcher, even when the
+    // ordinary site was on Settings before entering phone mode.
+    if (window.gyPmIsOn?.() && window.gyPmBack) {
+        if (document.body.classList.contains('gyphm-app')) window.gyPmBack();
+        return;
+    }
     const prevView = popViewHistory();
     const saved = window.gyPreviousRoute?.(prevView);
     try { switchMainView(prevView, saved?.param); }

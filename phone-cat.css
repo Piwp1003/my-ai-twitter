@@ -75,7 +75,7 @@ body.gyphm #gyPmSheet .sheet,body.gyphm #gyPmSheet .box{background:var(--pm-card
 /* 图案在壁纸之上；自定义照片、颜色和景深保留原样。 */
 body.gyphm .pm-lock.cat-default-lock{color:#b1979d}
 body.gyphm .pm-lock.cat-default-lock>.pm-wall .bg{background:linear-gradient(155deg,#fffaf4,#f5edef)!important}
-html body.gyphm .pm-lock>.lk-cat-art{position:absolute;inset:0;z-index:1;pointer-events:none;background:url('./img/phone-cat/cat-widget-clock.png') center 46%/102px auto no-repeat,url('./img/phone-cat/cat-wall-paws.png') right 16% top 52%/37px auto no-repeat,url('./img/phone-cat/cat-wall-cat.png') left 8% bottom 24%/63px auto no-repeat;opacity:.85}
+html body.gyphm .pm-lock>.lk-cat-art{position:absolute;inset:0;z-index:1;pointer-events:none;background:url('./img/phone-cat/cat-widget-clock.png') center 46%/102px auto no-repeat,url('./img/phone-cat/cat-wall-paws.png') right 16% top 52%/37px auto no-repeat,url('./img/phone-cat/cat-wall-cat.png') left 8% bottom 34%/63px auto no-repeat;opacity:.85}
 body.gyphm .pm-lock.cat-default-lock .lk-d{margin-top:82px;font-size:14px;font-weight:400;letter-spacing:1px;color:#c0a8ad}
 body.gyphm .pm-lock.cat-default-lock .lk-t{font-size:86px;line-height:1.25;font-weight:300;letter-spacing:-5px;color:#526f80}
 body.gyphm .pm-lock.cat-default-lock .lk-ns{margin-top:auto;margin-bottom:50px;gap:9px;width:calc(100% - 38px);max-height:28%;overflow:auto;flex-shrink:1}
@@ -196,3 +196,219 @@ html body.gyphm #gys_music .hero-record{width:150px;height:150px;right:-40px;top
 html body.gyphm #gys_music .hero-record>.cover{width:60px;height:60px;left:45px;top:45px}
 html body.gyphm #gys_music .hero-record::after{left:72px;top:72px;width:6px;height:6px}
 }
+
+
+/* 真机使用整个视口。背景延伸至摄像头区域，交互内容从安全线下方开始。 */
+html body.gyphm.gyphm-mob {
+ --pm-inset:max(32px,env(safe-area-inset-top,0px),var(--app-safe-top,0px),var(--pm-hardware-inset,0px));
+ --pm-st:var(--pm-inset);
+ --pm-sh:calc(var(--app-vh,1vh)*100 - var(--pm-inset));
+ --app-nav-h:env(safe-area-inset-bottom,0px);
+ background:var(--pm-card)!important;
+}
+html body.gyphm.gyphm-mob::before{content:"";position:fixed;inset:0 0 auto;height:var(--pm-inset);background:var(--pm-card);pointer-events:none;z-index:1994}
+html body.gyphm.gyphm-mob #gyPmHome{top:0!important;height:calc(var(--pm-sh) + var(--pm-inset))!important;padding-top:calc(var(--pm-inset) + 7px)!important}
+html body.gyphm.gyphm-mob:not(.gyphm-float) :is(.main-content,#gyPmApp){
+ position:fixed!important;inset:calc(var(--pm-st) + var(--pm-top)) 0 auto!important;margin:0!important;
+ width:100%!important;max-width:none!important;height:calc(var(--pm-sh) - var(--pm-top))!important;
+ max-height:calc(var(--pm-sh) - var(--pm-top))!important;min-height:0!important;
+ padding:0 0 env(safe-area-inset-bottom,0px)!important;box-sizing:border-box!important;overflow:auto!important;
+ background:var(--pm-bg)!important
+}
+html body.gyphm.gyphm-mob.gyphm-app:not(.gyphm-float) .main-content>:is(#view-chat,#view-worldbook){
+ position:relative!important;inset:auto!important;height:100%!important;max-height:100%!important;min-height:0!important;
+ width:100%!important;flex:1 0 100%!important;box-sizing:border-box!important;margin:0!important
+}
+html body.gyphm.gyphm-layer :is(#gyPmBar,.main-content,#gyPmX){visibility:hidden!important;pointer-events:none!important}
+html body.gyphm.gyphm-layer #gyPmHome{display:flex!important}
+html body.gyphm #gyPmBar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.gyphm #gyPmBar .nav{font-size:14px;font-weight:500}
+html body.gyphm #gyPmBar .nav .t{margin:0 auto 0 48px}
+html body.gyphm #gyPmHome .pm-ic{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body.gyphm #gyPmHome .pm-page:not(.pm-cat-role){contain:layout paint}
+html body.gyphm #gyPmHome .pm-ic.img img{width:88%;height:88%;margin:auto;display:block}
+html body.gyphm #gyPmHome .pm-badge{background:#d39eaa;color:white;font-size:9px;box-shadow:0 1px 4px #b47e8c30}
+html body.gyphm #gyPmHome .pm-w:is(.wk-clock,.wk-cal,.wk-music):not(.th-black,.th-dark){
+ background-image:radial-gradient(#c3a3ac29 .8px,transparent 1px),linear-gradient(135deg,#fffdfced,var(--cat-tint,#f8eaf0))!important;
+ background-size:11px 11px,100% 100%!important;color:#997f89;border-radius:22px!important
+}
+html body.gyphm #gyPmHome .wk-cal{--cat-tint:#f8f4e6}
+html body.gyphm #gyPmHome .wk-music{--cat-tint:#f3eff8}
+html body.gyphm #gyPmHome .wk-clock .wg-clock.s{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;height:100%;padding:4px 0;box-sizing:border-box}
+html body.gyphm #gyPmHome .wk-clock .wg-clock.s b{font:300 clamp(30px,10vw,42px)/1.15 var(--pm-num);letter-spacing:-2px;color:inherit}
+html body.gyphm #gyPmHome .wk-clock .wg-clock.s span{font-size:10px;color:inherit}
+html body.gyphm #gyPmHome .wk-clock .wg-clock.s .k{font-size:8px;letter-spacing:.65px}
+html body.gyphm #gyPmHome .wk-clock::after{width:44%;height:44%;opacity:.68}
+.cat-week{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:10px;line-height:1.6;color:#b09b69}
+.cat-week strong{font:300 33px/1.15 var(--pm-num)}
+.cat-week section{display:grid;grid-template-columns:repeat(7,1fr);grid-column:1/-1;margin-top:8px;color:#99a384;text-align:center}
+.cat-week section b{display:block;line-height:16px;font-size:9px;font-weight:500}
+.cat-week section b[aria-current]{background:#cbb98e;color:white;border-radius:9px}
+html body.gyphm #gyPmHome .wk-music.sz-x .wx-mx{color:#a18da7;gap:10px}
+html body.gyphm #gyPmHome .wk-music.sz-x .wx-mx .tt b{font-size:13px;font-weight:500}
+html body.gyphm #gyPmHome .wk-music.sz-x::after{right:18%;opacity:.42}
+html body.gyphm #gyPmHome .pm-pg i{opacity:1;width:5px;height:5px}
+html body.gyphm #gyPmHome .pm-dock{background:#fffdfac9!important;border:1px solid #fff!important;backdrop-filter:none!important}
+#pmCatSettings{display:none}
+html body.gyphm #pmCatSettings{display:block;padding:4px 0 0}
+#pmCatSettings header,#pmCatSettings button{display:flex;align-items:center;gap:14px;text-align:left}
+#pmCatSettings header{padding:12px 6px 20px}
+#pmCatSettings header img{width:57px;height:57px;object-fit:contain}
+#pmCatSettings strong{font-size:21px;font-weight:400;color:var(--pm-text)}
+#pmCatSettings h3{font-size:11px;font-weight:400;color:var(--pm-sub);margin:20px 8px 9px}
+#pmCatSettings small{display:block;font-size:11px;line-height:1.6;color:var(--pm-sub);margin-top:4px}
+#pmCatSettings button{width:100%;padding:14px 15px;background:var(--pm-card);border:0;border-radius:0;font-size:14px;font-weight:400;color:var(--pm-text);box-shadow:none}
+#pmCatSettings button+button{border-top:1px solid var(--pm-hair)}
+#pmCatSettings button:first-of-type{border-radius:20px 20px 0 0}
+#pmCatSettings button:last-child{border-radius:0 0 20px 20px}
+#pmCatSettings button img{width:31px;height:31px;object-fit:contain}
+#pmCatSettings i{font-style:normal;margin-left:auto;color:var(--pm-sub)}
+html body.gyphm:not(.pm-dark) #view-settings #setIndex{background:#faf7f3!important;padding:15px 18px 30px!important}
+html body.gyphm:not(.pm-dark) #view-settings #setIndex .set-entry{background:#fffdf9!important;border-color:#f1eae6!important;box-shadow:none!important}
+html body.gyphm:not(.pm-dark) #view-settings #setIndex .set-entry-title{font-size:14px!important;font-weight:400!important;color:#886f78!important}
+html body.gyphm:not(.pm-dark) #view-settings #setIndex .set-entry-desc{font-size:11px!important;color:#a98e95!important}
+
+/* 聊天保留原来的资料、菜单和输入操作，只显示一层标题栏。 */
+html body.gyphm.gyphm-xt #view-chat #gyBlueChatHeader{position:absolute!important;top:0!important;right:0!important;height:0!important;min-height:0!important;padding:0!important;border:0!important;overflow:visible!important;z-index:10}
+html body.gyphm.gyphm-xt #view-chat #gyBlueChatHeader>:not(#chatMoreBtn,#chatMoreMenu){display:none!important}
+html body.gyphm.gyphm-xt #view-chat #chatMoreBtn{display:none!important}
+html body.gyphm.gyphm-xt #gyPmXHead .xr{right:10px;gap:2px}
+html body.gyphm.gyphm-xt #gyPmXHead .xr i{padding:9px}
+html body.gyphm.gyphm-xt #view-chat #gyBlueChatHeader{left:0!important;width:100%!important}
+html body.gyphm.gyphm-xt #view-chat #chatMoreMenu.on{width:min(320px,92vw)!important;top:4px!important;right:8px!important;max-height:65vh!important;overflow-y:auto!important}
+html body.gyphm #gyPmHome .wk-clock .gi-clk.s em{color:var(--pm-sub);font-size:10px;font-weight:500;letter-spacing:1px}
+html body.gyphm #gyPmHome .wk-clock .gi-clk.s b{font-size:clamp(30px,10vw,42px);color:var(--pm-text)}
+html body.gyphm #gyPmHome .wk-clock .gi-clk.s span{font-size:11px}
+html body.gyphm #gyPmHome .wk-music.sz-x .wx-mx .cv{width:44px;height:44px;flex:none;border-radius:14px}
+html body.gyphm #gyPmHome .wk-music.sz-x .wx-mx .tt{max-width:48%}
+html body.gyphm.gyphm-xt #gyPmXHead .xm{margin-right:auto;margin-left:46px;font-size:14px;font-weight:400;max-width:52%}
+html body.gyphm.gyphm-xa:not(.pm-dark):not(.gyphm-xk) #gyPmBar{background:#fffdf9!important;color:#997d85!important}
+html body.gyphm.gyphm-app:not(.pm-dark):not(.gyphm-xk) #view-chat #chatMessagesArea .chat-bubble:is(.me,.other){font-size:13px!important;line-height:1.65!important;padding:10px 14px!important;box-shadow:none!important;border:1px solid #ffffffaa!important}
+html body.gyphm.gyphm-app:not(.pm-dark):not(.gyphm-xk) #view-chat #chatMessagesArea .chat-bubble.me{background:#f3e6eb!important;color:#846d79!important;border-radius:17px 4px 17px 17px!important}
+html body.gyphm.gyphm-app:not(.pm-dark):not(.gyphm-xk) #view-chat #chatMessagesArea .chat-bubble.other{background:#fffdf9!important;color:#806f6c!important;border-radius:4px 17px 17px 17px!important}
+html body.gyphm.gyphm-app:not(.pm-dark):not(.gyphm-xk) #view-chat #chatInputArea #chatSendBtn{background:#c2a2ae!important;color:#fff!important;border-radius:12px!important;box-shadow:none!important}
+html body.gyphm:not(.pm-dark) #view-chat #chatListVertical{background:#fcf9f5!important;padding:12px 16px!important}
+html body.gyphm:not(.pm-dark) #view-chat #chatListVertical .chat-list-row{background:#fffdf9!important;padding:17px 12px!important;border-color:#f5eeeb!important}
+html body.gyphm:not(.pm-dark) #view-chat #chatListVertical .chat-list-row:first-child{border-radius:20px 20px 0 0}
+html body.gyphm:not(.pm-dark) #view-chat #chatListVertical .chat-list-row:last-child{border-radius:0 0 20px 20px}
+html body.gyphm:not(.pm-dark) #view-chat #chatListVertical .chat-list-name{font-weight:500!important;color:#8f737f!important}
+
+html body.gyphm #gyPmSheet .cat-layout{display:flex;gap:14px;align-items:center;background:var(--pm-bg);padding:12px 16px;border-radius:20px;margin:12px 0 18px}
+html body.gyphm #gyPmSheet .cat-layout img{width:54px;height:54px;object-fit:contain}
+html body.gyphm #gyPmSheet .cat-layout strong{font-size:17px;font-weight:500}
+html body.gyphm #gyPmSheet .cat-layout button{display:block;margin:5px 0 0;padding:4px 0;background:transparent;color:var(--pm-sub);font-size:13px;border:none;cursor:pointer}
+
+html body.gyphm.gyphm-xt #gyPmBar .nav>:not(#gyPmXHead){display:none!important}
+html body.gyphm.gyphm-xt #gyPmXHead{display:flex!important;width:100%;height:44px;align-items:center}
+html body.gyphm #gyPmHome .wk-music.sz-x::after{right:32%;bottom:5%;width:18%;height:70%;pointer-events:none}
+html body.gyphm #gyPmHome .wk-music.sz-x .wx-mx .tt{flex:1;min-width:0;margin-right:auto;max-width:40%}
+
+/* 今天页另有移动端固定定位，应与阅读页使用相同的安全区。 */
+html body.gyphm.gyphm-mob > #gyTodayPage.gy-blue-panel{top:var(--pm-st)!important;bottom:auto!important;height:var(--pm-sh)!important}
+html body.gyphm:not(.pm-dark) #gyTodayPage .gtd{--blue:#b18d9c;--muted:var(--pm-sub);--line:var(--pm-hair);color:var(--pm-text);background:var(--pm-bg)}
+html body.gyphm:not(.pm-dark) #gyTodayPage .gtd-header{background:var(--pm-card);min-height:48px;padding:8px 15px}
+html body.gyphm #gyTodayPage .gtd-header h1{font-size:16px}
+
+html body.gyphm #view-home{padding-top:0!important}
+html body.gyphm #view-home #gyHomeHeader{position:sticky!important;top:0!important;min-height:44px!important;padding:0 12px!important;transform:none!important;will-change:auto;background:var(--pm-card)}
+html body.gyphm.gyphm-xa #gyHomeHeader #gyHomeAvatar{display:none!important}
+html body.gyphm:not(.pm-dark):not(.gyphm-xk) #gyHomeHeader .top-tabs{background:var(--pm-card)!important;border-color:var(--pm-hair)!important}
+html body.gyphm:not(.pm-dark):not(.gyphm-xk) #view-home #gyHomeHeader .top-tabs .tab{font-size:14px!important;color:var(--pm-sub)!important}
+html body.gyphm:not(.pm-dark):not(.gyphm-xk) #view-home #gyHomeHeader .top-tabs .tab.active{color:var(--pm-text)!important}
+html body.gyphm:not(.pm-dark):not(.gyphm-xk) #view-home #gyHomeHeader .top-tabs .tab.active::after{background:var(--pm-accent)!important;height:2px!important}
+html body.gyphm.gyphm-app #view-feature-page .header-title.gy-page-heading{display:none!important}
+html body.gyphm #view-feature-page #gyfpBody #gykitModal .gykit-box{border-radius:0!important}
+
+html body.gyphm:not(.pm-dark) #gyTodayPage .gtd button:not(.active){background-color:transparent!important}
+
+html body.gyphm.gyphm-mob.gyphm-app #gyPmHome.pm-back-preview{
+ display:flex!important;z-index:2147482999!important;pointer-events:none!important;
+ clip-path:var(--pm-back-clip,inset(0 100% 0 0));will-change:clip-path
+}
+
+body.gyphm .pm-list-preview{background:var(--pm-bg);color:var(--pm-text)}
+body.gyphm .pm-list-preview>div:first-child{
+ flex:none;padding:var(--pm-inset) 16px 0;height:44px;box-sizing:content-box;line-height:44px;
+ font-size:17px;font-weight:600;color:var(--pm-sub);text-align:center;background:var(--pm-card)
+}
+body.gyphm .pm-list-preview>div:first-child::before{content:'‹';position:absolute;left:18px;font-size:24px;font-weight:400}
+body.gyphm .pm-list-preview>div:last-child{min-height:0}
+body.gyphm .pm-list-preview .chat-list-row{
+ box-sizing:border-box;height:var(--preview-row,auto);flex:none;padding:17px 12px!important;
+ background:var(--pm-card)!important;border-color:var(--pm-hair)!important;box-shadow:none!important
+}
+body.gyphm .pm-list-preview .chat-list-name{font-weight:500!important;color:var(--pm-text)!important}
+
+/* 控制中心只调整小手机画面的亮度。 */
+#pmCatDim{display:none;position:fixed;inset:var(--pm-st) auto auto var(--pm-sl);width:var(--pm-sw);height:var(--pm-sh);background:black;opacity:0;pointer-events:none;z-index:2147483100;border-radius:var(--pm-sr)}
+body.gyphm #pmCatDim.dimmed{display:block}
+body.gyphm-mob #pmCatDim{top:0;height:100%}
+body.gyphm #gyPmSheet:has(.cat-panel){align-items:flex-start;background:#615c623d;backdrop-filter:blur(5px)}
+body.gyphm #gyPmSheet .box:has(.cat-panel){padding:20px 21px calc(18px + env(safe-area-inset-bottom));border-radius:0 0 30px 30px;box-shadow:none;box-sizing:border-box;max-height:96%;overscroll-behavior:contain}
+body.gyphm #gyPmSheet .box:has(.cat-panel)::before{display:none}
+body.gyphm:not(.pm-dark) #gyPmSheet .box:has(.cat-panel){background:#faf6f3}
+#gyPmSheet .cat-panel{color:var(--pm-sub);font-size:12px}
+#gyPmSheet .cat-panel header{display:flex;align-items:center;justify-content:space-between;font-size:18px;font-weight:600;color:var(--pm-text)}
+#gyPmSheet .cat-panel button{color:inherit;background:var(--pm-card);border:none;box-shadow:none;font:inherit;text-align:left;cursor:pointer}
+#gyPmSheet .cat-panel header button{width:32px;height:32px;border-radius:50%;text-align:center;color:var(--pm-sub);background:var(--pm-fill);font-size:20px}
+.cat-quiet{display:flex;gap:12px;align-items:center;margin:16px 0 20px}
+.cat-quiet img{width:46px;height:46px;object-fit:contain}
+.cat-quiet small{display:block;margin-top:6px;opacity:.8}
+#gyPmSheet .cat-panel .cat-controls{gap:12px}
+#gyPmSheet .cat-panel .cat-controls button{border-radius:22px;border:1px solid #fff9;height:88px;padding:15px 17px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
+#gyPmSheet .cat-panel .cat-controls button[aria-pressed=true]{background:#d9c2cb;color:#604b54}
+#gyPmSheet .cat-panel svg{height:22px;width:22px}
+#gyPmSheet .cat-panel b{font-size:12px;font-weight:400}
+#gyPmSheet .cat-panel label{display:block;margin:16px 0 10px;font-size:11px}
+#gyPmSheet .cat-panel input[type=range]{display:block;width:100%;margin:10px 0 0;accent-color:#b694a1;height:23px}
+#gyPmSheet .cat-panel>button,#gyPmSheet .cat-panel details button{width:100%;border-radius:14px;padding:14px 16px;display:block;margin-top:8px}
+#gyPmSheet .cat-panel summary{margin:15px 12px 0;cursor:pointer}
+body.gyphm #gyPmNC .nc-bar span{gap:4px}
+body.gyphm #gyPmNC .nc-bar i{font-size:11px;font-weight:400;padding:9px 7px;background:none;box-shadow:none;color:var(--pm-sub)}
+body.gyphm #gyPmNC .nc-n{align-items:center;min-height:68px;box-sizing:border-box;margin-bottom:12px;box-shadow:none}
+body.gyphm #gyPmNC .nc-grab{height:64px}
+body.gyphm #gyPmNC .nc-grab button{background:var(--pm-glass);border:1px solid #fff9;border-radius:26px;padding:12px 22px;color:var(--pm-sub);font-size:12px;cursor:pointer}
+body.gyphm #gyPmNC .nc-n .ic,body.gyphm .pm-lock .lk-n i{display:grid;place-items:center;overflow:hidden;height:34px;width:34px;flex:none;border-radius:12px;color:var(--pm-sub);background:var(--pm-fill);font-style:normal}
+body.gyphm .pm-lock .lk-n i svg{width:18px;height:18px}
+body.gyphm .pm-lock .lk-n :is(img,.avatar),body.gyphm #gyPmNC .nc-n .ic :is(img,.avatar){width:34px!important;height:34px!important;object-fit:cover;border-radius:11px!important}
+body.gyphm .pm-lock .lk-padlock{position:absolute;top:max(49px,var(--pm-inset,32px));width:16px;z-index:2}
+body.gyphm .pm-lock.cat-default-lock .lk-d{margin-top:max(88px,calc(var(--pm-inset,32px) + 35px))}
+body.gyphm .pm-lock.cat-default-lock .lk-t{margin-top:12px}
+body.gyphm .pm-lock.cat-default-lock .lk-n{display:flex;align-items:center;min-height:64px;box-sizing:border-box;flex:none;backdrop-filter:none;box-shadow:none}
+body.gyphm .pm-lock .lk-n b{min-width:0;flex:1}
+body.gyphm .pm-lock .lk-u{background:none;border:0;box-shadow:none;color:inherit;cursor:pointer;padding:10px 25px;animation:none}
+@media(max-height:670px){
+ body.gyphm .pm-lock.cat-default-lock .lk-d{margin-top:72px}
+ body.gyphm .pm-lock.cat-default-lock .lk-t{margin-top:0}
+ #gyPmSheet .cat-panel .cat-controls button{height:68px;padding:10px 14px}
+ #gyPmSheet .cat-panel .cat-quiet{margin:8px 0}
+}
+@media(prefers-reduced-motion:reduce){
+ body.gyphm :is(#gyPmSheet .box,#gyPmNC,.pm-lock,#gyPmApp,.main-content){transition:none!important;animation:none!important}
+}
+
+html body.gyphm:has(#gyPmNC.on,#gyPmNC.drag,#gyPmSheet.on) #gyPmIsl{display:none!important}
+html body.gyphm #gyPmNC .nc-bar{flex-wrap:wrap}
+html body.gyphm #gyPmNC .nc-bar>b{white-space:nowrap}
+html body.gyphm #gyPmNC .nc-n .hd em,html body.gyphm .pm-lock.cat-default-lock .lk-n span{font-size:10px}
+html body.gyphm .pm-lock.cat-default-lock .lk-n b{font-size:12px}
+
+body.gyphm .pm-lock .lk-shortcut{display:grid;place-items:center;position:absolute;z-index:4;bottom:calc(44px + env(safe-area-inset-bottom));width:40px;height:40px;padding:0;color:var(--pm-sub);background:var(--pm-glass);border:1px solid #fff;border-radius:50%;box-shadow:none;cursor:pointer}
+body.gyphm .pm-lock .lk-shortcut svg{width:18px;height:18px}
+body.gyphm .pm-lock .lk-theme{left:26px}
+body.gyphm .pm-lock .lk-album{right:26px}
+body.gyphm .pm-lock.cat-default-lock .lk-ns{margin-bottom:40px}
+
+/* 顶部热区限定在小手机屏幕，不占用标题栏的返回按钮。 */
+#gyPmPullEdge{display:none;position:fixed;left:var(--pm-sl);top:var(--pm-st);width:var(--pm-sw);height:18px;z-index:2009;touch-action:none;user-select:none}
+body.gyphm:not(.gyphm-edit,.gyphm-float,.gyphm-layer):not(:has(.pm-lock:not(.out),#gyPmSheet.on,#gyPmNC.on,.gys-root.on)) #gyPmPullEdge{display:flex}
+html body.gyphm-mob #gyPmPullEdge{top:0;height:var(--pm-inset)}
+html body.gyphm #gyPmPullEdge button{flex:1;min-width:0;height:100%;min-height:0;opacity:0;border:0;padding:0;margin:0;touch-action:none}
+@keyframes catDrop{from{transform:translateY(-100%)}to{transform:translateY(0)}}
+html body.gyphm #gyPmSheet .box:has(.cat-panel):not(.still){animation:catDrop .23s cubic-bezier(.2,.8,.2,1)}
+html body.gyphm #gyPmSheet.pm-pulling{background:transparent;backdrop-filter:none}
+html body.gyphm #gyPmSheet.pm-pulling .box:has(.cat-panel){animation:none!important;transition:none!important;transform:translate3d(0,var(--pull-y,0px),0);will-change:transform}
+html body.gyphm #gyPmSheet .cat-panel :is(header,.cat-quiet,.cat-pull-handle){touch-action:none;user-select:none;cursor:grab}
+html body.gyphm #gyPmSheet .cat-panel .cat-pull-handle{height:36px;width:100%;padding:0;display:grid;place-items:center;background:none;margin:4px 0 -12px}
+.cat-pull-handle i{display:block;width:68px;height:4px;background:var(--pm-sub);opacity:.65;border-radius:8px;pointer-events:none}
+@media(prefers-reduced-motion:reduce){html body.gyphm #gyPmSheet .box:has(.cat-panel):not(.still){animation:none!important}}

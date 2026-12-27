@@ -68,9 +68,19 @@
         WD.aclock.edit = null;
         // 日历
         const cal0 = WD.cal.r;
-        WD.cal.vars = [['', '照片', ['s']], ['big', '大日期', ['s']], ['tear', '撕页', ['s']], ['', '月历', ['m']], ['list', '今天的安排', ['m']]];
+        WD.cal.vars = [['week', '本周', ['s']], ['', '照片', ['s']], ['big', '大日期', ['s']], ['tear', '撕页', ['s']], ['', '月历', ['m']], ['list', '今天的安排', ['m']]];
         WD.cal.r = function (w) {
             const v = V(w), d = new Date();
+            if (w.size==='s' && v==='week') {
+                const start=new Date(d);
+                start.setDate(d.getDate()-(d.getDay()+6)%7);
+                const days=Array.from({length:7},(_,i)=>{
+                    const day=new Date(start);
+                    day.setDate(start.getDate()+i);
+                    return '<span><small>'+WK[day.getDay()]+'</small><b'+(day.getDay()===d.getDay()?' aria-current="date"':'')+'>'+day.getDate()+'</b></span>';
+                }).join('');
+                return '<div class="cat-week"><div><small>'+d.toLocaleString('en-US',{month:'long'}).toUpperCase()+'</small><br>'+(d.getMonth()+1)+'月</div><strong>'+pad(d.getDate())+'</strong><section>'+days+'</section></div>';
+            }
             if (w.size === 's' && v === 'big') return `<div class="wx-cb"><em>${WKE[d.getDay()]}</em><b class="pm-hf">${d.getDate()}</b><span>${d.getFullYear()} · ${MON[d.getMonth()]}</span></div>`;
             if (w.size === 's' && v === 'tear') return `<div class="wx-ct"><div class="hd"><i></i><i></i></div><em>${d.getMonth() + 1}月</em><b class="pm-hf">${d.getDate()}</b><span>星期${WK[d.getDay()]}</span></div>`;
             if (w.size === 'm' && v === 'list') {

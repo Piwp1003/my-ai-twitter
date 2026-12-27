@@ -637,7 +637,25 @@ function hideAllViews() {
 
 const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
 
+// One short opacity transition, cancelled when the next navigation starts.
+// Avoid transforms here: many views contain fixed headers or input bars.
+(() => {
+    let current;
+    window.gyCancelPageFade = () => {
+        current?.cancel();
+        current = null;
+    };
+    window.gyPageFade = el => {
+        window.gyCancelPageFade();
+        if (!el?.animate || window.gyBackSliding || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        current = el.animate([{opacity:.84},{opacity:1}],{duration:145,easing:'ease-out'});
+        const anim=current;
+        anim.onfinish=()=>{ if (current===anim) current=null; };
+    };
+})();
 function switchMainView(viewId, param = null) {
+    window.gyCancelPageFade();
+    const animatePage = innerWidth <= 900 && !document.body.matches('.gyphm,.gywx') && viewHistory.at(-1)!==viewId;
     window.gyRememberRoute?.(viewId, param);
     window.gyBeforeMainNavigation?.(viewId, param);
     pushViewHistory(viewId);
@@ -797,7 +815,8 @@ function switchMainView(viewId, param = null) {
     // 而且不报任何错，非常难查。这里补一层：谁都没显示出来就退回主页，并在控制台留下线索。
     try {
         const anyVisible = Array.from(document.querySelectorAll('.main-content > div[id^="view-"]'))
-            .some(el => el.style.display && el.style.display !== 'none');
+            .find(el => el.style.display && el.style.display !== 'none');
+        if (animatePage && anyVisible) window.gyPageFade(anyVisible);
         if (!anyVisible) {
             console.warn('[switchMainView] 未知的 viewId：', viewId, '——已退回主页，请检查调用处的拼写');
             const home = document.getElementById('view-home');
