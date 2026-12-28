@@ -31,7 +31,7 @@ const DEF_REPLY = `{{我是谁}}
 微信里最近的：
 {{记录}}
 {{情况}}
-接着回她 1~4 条，像真人发微信：短、一句一条，可以发语音（voice）、表情包（sticker，写表情包的样子）、照片（photo，写照片内容），偶尔（不是每次）拍一拍她、发红包或转账（看情况，比如她说饿了 / 节日 / 哄她）。想撤回的话（发了又后悔）recall 设 true。
+连发的消息合起来看，按内容回 1~4 条，一句够了就停。明确说不用回时可返回空数组 []。有话要说时按平常的口吻接话，像真人发微信：短、一句一条，可以发语音（voice）、表情包（sticker，写表情包的样子）、照片（photo，写照片内容），偶尔（不是每次）拍一拍她、发红包或转账（看情况，比如她说饿了 / 节日 / 哄她）。想撤回的话（发了又后悔）recall 设 true。
 只输出 JSON 数组：[{"text":"原语言消息","translation":"需要双语时写对应简体中文译文，否则留空；遵从人设语言与停止翻译要求","quote":true或false（是不是引用回复她最后那句）,"voice":true或false,"sticker":"表情包（没有就空）","photo":"照片内容（没有就空）","pat":true或false,"hb":红包金额（没有就0）,"hbNote":"红包上写的话","zz":转账金额（没有就0）,"recall":true或false}]`;
 const DEF_GROUP = `微信群「{{群名}}」，群里有：
 {{成员}}
@@ -85,26 +85,34 @@ async function taReply(t, extra) {
     if (t.batchReply && t.pendingReplies) return;
     if (BUSY[t.id]) { t.again = 1; return; } const w = t.who; const c = charOfW(w); if (!G.base(w)) return;
     BUSY[t.id] = 1; t.typing = 1; G.repaint(APP);
+    const current=G.replyGuard(t,thOf);
+    const interrupted=Symbol('new turn');
+    const waitForBubble=async ms=>{
+        if(!current())throw interrupted;
+        await sleep(ms);
+        if(!current())throw interrupted;
+    };
     try {
-        await sleep(G.rnd(800, 2000)); if (t.pendingReplies || thOf(t.id)!==t) return;
+        await sleep(G.rnd(800, 2000)); if (!current()) return;
         for (const m of t.msgs.filter(m => (m.t === 'hb' || m.t === 'zz') && m.from === 'me' && !m.st)) { m.st = Math.random() < 0.85 ? 'open' : 'back'; addMsg(t, { from: 'sys', t: 'sys', text: `${nameOf(w)}${m.st === 'open' ? (m.t === 'hb' ? '领取了你的红包' : '已收款') : (m.t === 'hb' ? '没有领你的红包' : '退还了你的转账')}` }); }
         const her = t.msgs.filter(m => m.from === 'me' && !m.recalled).slice(-1)[0];
+        if (!current()) return;
         const interest = window.gyCuriosity?.phone(c, APP, t, 'chat');
         const o = X.json(await X.ask(P('wx.reply', DEF_REPLY, { 我是谁: whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') } ) + G.chatHint(t) + (interest?.prompt || '')));
-        if (!Array.isArray(o) || !o.length) return;
+        if (!current() || !Array.isArray(o) || !o.length) return;
         for (const x of o.slice(0, 5)) {
             if (!x) continue;
-            const add = async (o2, ms) => { t.typing = 1; G.repaint(APP); await sleep(ms || 900); const m = addMsg(t, Object.assign({ from: w }, o2)); if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP); return m; };
+            const add = async (o2, ms) => { t.typing = 1; G.repaint(APP); await waitForBubble(ms || 900); const m = addMsg(t, Object.assign({ from: w }, o2)); if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP); return m; };
             if (x.pat) await add({ t: 'pat', text: `「${nameOf(w)}」拍了拍我${D.pat.me || ''}` }, 500);
             const sticker=G.chatSticker(x.sticker); if(sticker) await add(sticker,600);
             if (x.photo) await add({ t: 'img', desc: X.plain(x.photo).slice(0, 40) }, 1200);
             if (Number(x.hb) > 0) await add({ t: 'hb', amt: Math.min(200, Math.round(Number(x.hb) * 100) / 100), note: X.plain(x.hbNote || '恭喜发财，大吉大利').slice(0, 20) });
             if (Number(x.zz) > 0) await add({ t: 'zz', amt: Math.round(Number(x.zz) * 100) / 100, note: X.plain(x.hbNote || '').slice(0, 20) });
             const pair=wxPair(x),tx = X.plain(pair.original).slice(0, 500); if (!tx || G.chatRepeat(t,w,tx)) continue;
-            t.typing = 1; G.repaint(APP); await sleep(Math.min(2600, 400 + tx.length * 60));
+            t.typing = 1; G.repaint(APP); await waitForBubble(Math.min(2600, 400 + tx.length * 60));
             const m = addMsg(t, { from: w, t: x.voice ? 'voice' : 'text', text: tx, translation:X.plain(pair.translation||'').slice(0,1500), sec: x.voice ? Math.max(2, Math.round(tx.length / 4)) : 0, quote: G.chatQuote(t,her,x.quote) });
             if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP);
-            if (x.recall) { await sleep(G.rnd(1500, 4000)); m.recalled = Date.now(); m.seen = isViewing(t.id); saveD(); G.repaint(APP); }
+            if (x.recall) { await waitForBubble(G.rnd(1500, 4000)); m.recalled = Date.now(); m.seen = isViewing(t.id); saveD(); G.repaint(APP); }
         }
         const first = t.msgs.filter(m => m.from === w).slice(-1)[0];
         interest?.finish(o);

@@ -350,7 +350,8 @@ async function fetchPendingFromCloud() {
                 const dupChat = globalChats[sessionId].some(m => m.cloudPendingId ? m.cloudPendingId === item.id :
                     String(m.sender) === sessionId && m.timestamp === item.timestamp && m.text === item.text);
                 if (dupChat) { consumedIds.push(item.id); continue; }
-                if (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false) {
+                if (window.gyCuriosity?.pauseActive?.(char) ||
+                    (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false)) {
                     consumedIds.push(item.id);
                     continue;
                 }
@@ -404,9 +405,7 @@ async function sendProactiveChatMessage(char, stillValid) {
         let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name);
         let emoPrompt = getEmoticonPrompt();
         const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
-        let actionTagReminder = allowActionTags
-            ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突。\n`
-            : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
+        const actionTagReminder = gyChatActionReminder();
 
         const curiosity = window.gyCuriosity?.prepare(char, 'proactive');
         const delivered=[];
@@ -419,10 +418,10 @@ async function sendProactiveChatMessage(char, stillValid) {
             curiosity?.commit(edits,delivered);
             return true;
         }
-        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}
+        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode, char.id)}
 以下是你们最近的聊天记录（每条前面的[时间标记]是真实发出时间，不是现在；时间是持续流动的，不要把很久以前的事当成刚发生的）：
 ${recentHistory || '(暂无记录)'}
-现在，请主动找用户开启一次对话。${curiosity ? '结合人设分享近况，也可以关心对方还没结果的事。避免重复聊完的内容。' + curiosity.prompt : '优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。'}
+现在，请主动找用户开启一次对话。先看上次停在哪里。对方没回时别催回、试探或追问去向。可以只说自己刚想到的一件小事，别编造亲历或把每次分享都绕回对方。${curiosity ? '按自己此刻的兴趣和情绪选一个由头，分享完可以停在陈述上。避免重复聊完的内容。' + curiosity.prompt : '优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。'}
 你可以通过输出 [NUDGE] 主动拍一拍用户。
 ${emoPrompt}
 ${actionTagReminder}
@@ -436,6 +435,7 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
         try {
             let parsed = extractJsonObject(rawText);
             if (!parsed) throw new Error("No JSON object found");
+            if (Array.isArray(parsed.replies) && !parsed.replies.length) return false;
             curiosityChanges = parsed.curiosity;
             if (parsed.replies && Array.isArray(parsed.replies) && parsed.replies.length > 0) replies = parsed.replies;
             else if (parsed.stateUpdate) replies = [{ delay: 1, text: `(${parsed.stateUpdate})` }];

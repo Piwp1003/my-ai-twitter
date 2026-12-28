@@ -1,0 +1,57 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const browser=await launchBrowser(chromium);
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('dialog',d=>d.dismiss());
+ await page.route(/^https?:/,r=>r.abort());
+ await page.addInitScript(()=>{localStorage.setItem('gyPlayOn','1');localStorage.setItem('gySoftOn','1')});
+ await page.goto(fileUrl(path.resolve('index.html')));
+ await page.waitForFunction(()=>window.__guyuBooted&&window.gyxPromiseData&&window.gyxEyeOpen&&window.gyContinuity);
+ await page.waitForTimeout(700);
+ await page.evaluate(async()=>GYS.ready());
+ await page.evaluate(()=>{
+    const check=(v,msg)=>{if(!v)throw Error(msg)};
+    const now=Date.now(),H=3600000;
+    const c={id:'sam',name:'小满'}, other={id:'other',name:'初夏'};
+    myCharacters=[c,other]; globalChats={sam:[],other:[]};
+    c.persona='表达爱意：把心里话直说\r\n争执时：先说自己哪里不同意\n【和好方式】约着一起散步\n安慰方式：先听完';
+    other.persona='表达爱意：常把喜欢藏在小事里\n说话方式：偶尔用方言';
+    const chat=(actor,text)=>{
+        globalChats[actor.id]=[{sender:'me',text,timestamp:now}];
+        return getChatNaturalnessPrompt(actor.id,'online',actor.id);
+    };
+    const one=chat(c,'我喜欢你'),two=chat(other,'我喜欢你');
+    check(one.includes('把心里话直说')&&!one.includes('藏在小事里')&&!one.includes('一起散步'),'first actor');
+    check(two.includes('藏在小事里')&&!two.includes('把心里话直说'),'second actor');
+    check(chat(c,'我真的生气了').includes('哪里不同意'),'argument');
+    check(chat(c,'和好吧').includes('一起散步'),'repair');
+    check(chat(c,'今天好累').includes('先听完'),'support');
+    check(chat(other,'电影好看吗').includes('偶尔用方言'),'everyday');
+    check(!chat(c,'我喜欢你，别亲我').includes('把心里话直说'),'boundary');
+    check(!chat(c,'讨厌你').includes('把心里话直说'),'ambiguous');
+    check(!gyPersonalResponse({persona:'【示例对话】\n表达爱意：示例内容'},'affection','').includes('示例内容'),'example');
+    charRelationships=[{fromId:'me',toId:c.id,label:'同组同事'},{fromId:other.id,toId:'me',label:'多年好友'}];
+    check(GYX.who(c).includes('同组同事')&&!GYX.who(c).includes('多年好友'),'relation');
+    check(GYX.who(other).includes('多年好友'),'reverse');
+    check(!GYX.who({id:'unknown'}).includes('谈恋爱'),'no forced relationship');
+    const t={id:'c:sam',who:'c:sam',msgs:[{from:'me',text:'我喜欢你'}]};
+    setAutoFeature('aliveVoice',true,true);
+    c.voicePrint={text:'偶尔在句尾加波浪号'};
+    const hint=GYS.chatHint(t);
+    check(hint.includes('把心里话直说')&&hint.includes('波浪号'),'phone');
+    check(!GYS.chatHint({...t,kind:'group'}).includes('波浪号'),'no private group voice');
+    const old=window.gyInjectOn;
+    window.gyInjectOn=k=>!['core.rel','core.voice'].includes(k);
+    check(!GYX.who(c).includes('同组同事')&&!GYS.chatHint(t).includes('波浪号'),'injection toggles');
+    window.gyInjectOn=old;
+    setAutoFeature('aliveVoice',false,true);
+    check(!GYS.chatHint(t).includes('波浪号'),'voice switch');
+ });
+ assert.deepEqual(errors,[]);
+ console.log('PASS per-role expression, boundaries, phone voice and relationship isolation');
+}finally{await browser.close()}

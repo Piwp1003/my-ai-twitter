@@ -486,41 +486,48 @@
     // The outer strips still belong to back, even for a fast flick.
     const edgeWidth=28;
     let drawerSwipe=null;
-    function homeSurface(el) {
-        return document.body.matches('.gy-home-active:not(.gyphm-layer):not(.gyphm-edit)') &&
-            (!document.body.matches('.gyphm') || document.querySelector('#gyPmXHead.x-home')) &&
-            (el.matches('.main-content') || el.closest('#view-home,#gyPmXHead.x-home')) &&
-            !document.querySelector('#gyPmXDr.on,#mobileDrawer.open,.gys-root.on,#gyPmSheet.on,#gyPmNC.on');
+    function twitterHome() {
+        return document.body.matches('.gyphm.gyphm-xa:not(.gyphm-layer,.gyphm-edit,.gyphm-float,.gys-on)') &&
+            document.querySelector('#gyPmXHead.x-home') &&
+            !document.querySelector('#gyPmXDr.on,#gyPmSheet.on,#gyPmNC.on');
     }
-    window.addEventListener('touchstart',e=>{
+    function startDrawer(e) {
         drawerSwipe=null;
-        if (innerWidth>900 || settling || predictive || e.touches.length!==1) return;
-        const {clientX:x,clientY:y}=e.touches[0];
-        if (x<=edgeWidth || x>=innerWidth-edgeWidth || !document.body.classList.contains('gy-home-active')) return;
-        drawerSwipe={x,y};
-    },{capture:true,passive:true});
+        const t=e.touches ? (e.touches.length===1 && e.touches[0]) : (e.isPrimary && e.button===0 && e);
+        if (!t || settling || predictive || !twitterHome()) return;
+        const el=e.target;
+        if (!el.matches('.main-content') && !el.closest('#view-home,#gyPmXHead.x-home')) return;
+        const frame=document.querySelector('.main-content').getBoundingClientRect();
+        if (t.clientX<=frame.left+edgeWidth || t.clientX>=frame.right-edgeWidth) return;
+        if (el.closest(controls) || window.getSelection()?.isCollapsed===false) return;
+        // Only a nested horizontal scroller owns this gesture, not an overflowing app shell.
+        for(let n=el;n && !n.matches('#view-home,.main-content,#gyPmXHead');n=n.parentElement) {
+            if(n.scrollWidth>n.clientWidth+3 && /auto|scroll/.test(getComputedStyle(n).overflowX))return;
+        }
+        drawerSwipe={x:t.clientX,y:t.clientY,id:e.pointerId,el};
+    }
     function trackDrawer(e) {
         const d=drawerSwipe;
-        if (!d) return;
-        const t=e.changedTouches?.[0] || e.touches[0];
-        if (!t) return;
-        const dx=d.x-t.clientX, dy=Math.abs(t.clientY-d.y);
-        if (Math.max(Math.abs(dx),dy)<8) return;
-        if (dx<dy*1.35 || (!d.active && (!homeSurface(e.target) || reserved(e.target,d.x)))) {
-            drawerSwipe=null;
-            return;
+        if (!d || d.id!==e.pointerId) return;
+        const end=e.type==='pointerup'||e.type==='touchend';
+        if(end) drawerSwipe=null;
+        const t=e.changedTouches?.[0] || e;
+        const dx=d.x-t.clientX,dy=Math.abs(t.clientY-d.y);
+        if (Math.max(Math.abs(dx),dy)<9) return;
+        if (dx<dy*1.2 || dx<=0) {drawerSwipe=null;return;}
+        if (!d.active) {
+            d.active=true;
+            cancel();
+            if(!end && d.id!=null)try{d.el.setPointerCapture(d.id);}catch{}
         }
-        d.active=true;
-        cancel();
-        if (e.cancelable) e.preventDefault();
-        if (e.type==='touchend' && dx>=36 && !predictive && !settling && homeSurface(e.target)) {
-            if(document.body.classList.contains('gyphm-xa')) window.gyPmXDrawer(true);
-            else window.openDrawer();
-        }
+        if(e.cancelable)e.preventDefault();
+        if(end && dx>=32 && !predictive && !settling && twitterHome()) window.gyPmXDrawer(true);
     }
-    window.addEventListener('touchmove',trackDrawer,{capture:true,passive:false});
-    window.addEventListener('touchend',e=>{trackDrawer(e);drawerSwipe=null;},{capture:true,passive:false});
-    window.addEventListener('touchcancel',()=>{drawerSwipe=null;},{capture:true,passive:true});
+    const pointer=!!window.PointerEvent;
+    window.addEventListener(pointer?'pointerdown':'touchstart',startDrawer,{capture:true,passive:true});
+    window.addEventListener(pointer?'pointermove':'touchmove',trackDrawer,{capture:true,passive:false});
+    window.addEventListener(pointer?'pointerup':'touchend',trackDrawer,{capture:true,passive:false});
+    window.addEventListener(pointer?'pointercancel':'touchcancel',()=>{drawerSwipe=null;},{capture:true,passive:true});
     document.addEventListener('touchstart',e=>{
         cancel();
         if (settling || predictive || e.touches.length!==1 || e.defaultPrevented) return;

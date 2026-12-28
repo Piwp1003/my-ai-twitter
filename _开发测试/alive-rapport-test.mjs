@@ -1,0 +1,64 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const browser=await launchBrowser(chromium);
+try {
+ const p=await browser.newPage({viewport:{width:360,height:780}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('dialog',d=>d.dismiss());
+ await p.route(/^https?:/,r=>r.abort());
+ await p.goto(fileUrl(path.resolve('index.html')));
+ await p.waitForFunction(()=>window.gyParticipation && window.__guyuBooted && window.gyMemoryBookService);
+ await p.evaluate(async()=>{
+    const check=(ok,label)=>{if(!ok)throw Error(label)};
+    const a={name:'林',id:'a'}, b={name:'周',id:'b'};
+    myCharacters=[a,b];globalChats={a:[],b:[]};
+    const day=86400000,g=gyCuriosity;
+    let at=Date.now()-day*6;
+    const say=(c,text,sender='me')=>globalChats[c.id].push({text,sender,timestamp:++at});
+    function turn(c,text,answer='嗯',edits=[]){
+        say(c,text);
+        const t=g.prepare(c);say(c,answer,c.id);t.commit(edits);
+        return t.prompt;
+    }
+    const care=()=>gyContinuity.rows(a).filter(x=>x.kind==='care');
+    const jokes=()=>gyContinuity.rows(a).filter(x=>x.kind==='joke');
+    const joke={kind:'joke',topic:'面包局',text:'我们给烤面包起的外号',quote:'面包局开张',cue:'烤面包'};
+    const line='哈哈，面包局开张';
+    turn(a,'好玩','哈哈哈');
+    turn(a,line,'知道了',[joke]);
+    check(!jokes().length,'unrelated laugh');
+    turn(a,'哈哈，今天真的好难过，面包局开张','面包局开张',[joke]);
+    check(!jokes().length,'serious context');
+    at+=day;
+    turn(a,line,'面包局准备营业',[joke]);
+    check(jokes().length===1 && jokes()[0].prior.quote===joke.topic,'shared evidence');
+    const answer=globalChats.a.at(-1);
+    answer.recalled=true;
+    check(!jokes().length,'withdrawn partner');
+    answer.recalled=false;
+    at+=day;
+    check(!turn(a,'今天烤面包失败了，好难过').includes(joke.text),'bad timing');
+    check(!turn(b,'今天要烤面包').includes(joke.text),'role');
+    check(turn(a,'今天要烤面包','面包局又开张啦').includes(joke.text),'appropriate');
+    turn(a,'以后难过时先听我说');
+    turn(a,'今天我更希望你帮我分析');
+    check(care()[0].style==='listen','temporary override');
+    check(turn(a,'今天难过').includes('先听对方讲'),'prior preference survives');
+    turn(a,'以后难过时希望你帮我分析');
+    check(care()[0].style==='solve','lasting correction');
+    turn(a,'这部电影不好笑');
+    check(!jokes()[0].off,'unrelated film');
+    turn(a,'今天先别开玩笑');
+    check(!jokes()[0].off,'temporary pause');
+    turn(a,'以后别再开这个玩笑了');
+    check(jokes()[0].off && !care()[0].off,'refuse joke only');
+    at+=3*day;
+    check(!turn(a,'我想烤面包').includes(joke.text),'remains off');
+    check(!aliveSettings.allowFirstImpressions,'no guessing');
+ });
+ assert.deepEqual(errors,[]);
+ console.log('PASS mutual jokes, recalled evidence, mood, refusal and preference corrections');
+}finally{await browser.close()}

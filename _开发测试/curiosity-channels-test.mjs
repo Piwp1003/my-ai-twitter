@@ -126,6 +126,14 @@ try{
  await p.evaluate(async()=>{
    const c=myCharacters[0],x=c.curiosity.items[0];
    x.due=Date.now()-1;
+   const source=gysWxState().th['c:123'];
+   const pivot={from:'me',text:'换个话题吧',at:Date.now()};
+   source.msgs.push(pivot);
+   if(gyCuriosity.prepare(c,'proactive') || gyCuriosity.phone(c,'imsg',gysImsgState().th['c:123'],'proactive'))
+       throw Error('a pivot in WeChat should also pause curiosity on other channels');
+   pivot.recalled=true;
+   if(!gyCuriosity.prepare(c,'proactive')?.prompt.includes('目的地'))throw Error('recalled pivot should not block follow-up');
+   source.msgs.pop();
    window.reply={text:'旅游计划如何了？'};
    await GY_AUTONOMY_ACTIONS.find(a=>a.key==='gys_wx_text').run(c);
    if(!calls.at(-1).includes('目的地') || !c.curiosity.items[0].count)throw Error('wechat cross channel');
@@ -195,6 +203,12 @@ try{
     pending.splice(0,2,{...pending[0],id:'comment2',text:'一起去'});
     await fetchPendingFromCloud();
     if(post.replies.length!==2 || ack!==2)throw Error('later reaction batch');
+    globalChats['123'].push({sender:'me',text:'让我静静',timestamp:Date.now()});
+    pending.splice(0,pending.length,{id:'quiet-chat',type:'chat',charId,text:'还在吗',timestamp:Date.now()},
+        {id:'quiet-post',type:'post',charId,text:'今天起风了',timestamp:Date.now()});
+    await fetchPendingFromCloud();
+    if(ack!==3 || globalChats['123'].some(m=>m.cloudPendingId==='quiet-chat') ||
+       !globalPosts.some(p=>p.cloudPendingId==='quiet-post'))throw Error('pause only private outreach');
  });
  console.log('PASS cloud save failure, redelivery, out-of-order and later reactions');
 }finally{await b.close()}

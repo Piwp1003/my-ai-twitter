@@ -1337,8 +1337,8 @@ function aliveCatchUpPrompt(cu) {
               : '有一会儿';
     return `\n【⚠️ 你刚才不在】：你刚才${cu.kind === 'sleep' ? '在睡觉' : '在忙'}（${cu.why}），${dur}没看手机。
 下面那${cu.n > 1 ? cu.n + ' 条' : '条'}消息是你不在的这段时间里对方陆续发来的，${(cu.glances && cu.glances.length) ? '你中途只匆匆瞄过' : '你**现在才第一次看到**'}。
-${cu.urgent ? '而且对方这条听着像有急事，你是被这条叫回来的。\n' : ''}${auto}${glance}按真人的样子回：先把这段时间差自然地交代一下（"刚下台"/"刚醒"/"开完会才看到"这种），然后一起回应这段时间里的内容——不要一条一条机械地答，人是整体看完再说话的。
-交代多少、要不要解释、要不要道歉，完全由你的性格和你们的关系决定；冷淡的人可能一个字都不解释。
+${cu.urgent ? '而且对方这条听着像有急事，你是被这条叫回来的。\n' : ''}${auto}${glance}先读完整段，分清哪些还需要回应、哪些已经解决或改了主意。急事和仍有效的请求优先，闲话挑自然想接的说，已经回过的不用重答。
+是否提到刚才去了哪里，按你们的关系和这轮内容决定，不必固定先报行程或道歉。
 不要装作这些消息是刚刚才发来的。\n`;
 }
 
@@ -1346,8 +1346,9 @@ ${cu.urgent ? '而且对方这条听着像有急事，你是被这条叫回来�
 function aliveMoodValue(char) {
     const m = char && char.mood;
     if (!m || !m.at || typeof m.v !== 'number') return 0;
-    const hrs = (Date.now() - m.at) / 3600000;
-    const hl = gyNum(aliveSettings.moodHalfLife, 8) || 8;
+    const hrs = Math.max(0, (Date.now() - m.at) / 3600000);
+    if (!Number.isFinite(hrs) || !Number.isFinite(m.v)) return 0;
+    const hl = Math.max(0.5, gyNum(aliveSettings.moodHalfLife, 8) || 8);
     const v = m.v * Math.pow(0.5, hrs / hl);
     return Math.abs(v) < 0.4 ? 0 : v;    // 衰减到快没了就当没了
 }
@@ -1358,13 +1359,18 @@ function aliveCaptureMood(char, parsed) {
         const raw = parsed.mood;
         if (raw === undefined || raw === null || raw === '') return;
         const v = parseFloat(raw);
-        if (isNaN(v)) return;
+        if (!Number.isFinite(v)) return;
         const why = String(parsed.moodWhy || '').trim().slice(0, 40);
         // 跟还没散掉的旧情绪加权混合，避免一轮一个极端来回甩
         const old = aliveMoodValue(char);
         const nv = Math.max(-5, Math.min(5, v * 0.7 + old * 0.3));
         const previousWhy=nv*old>0 ? char.mood?.why : '';
+        const sameReason=previousWhy && (!why || why===previousWhy);
+        const since=sameReason && (char.mood.since || char.mood.at);
+        const fromLife=sameReason && char.mood?.source==='life';
         char.mood = { v: nv, why: why || previousWhy || '', at: Date.now() };
+        if(since)char.mood.since=since;
+        if(fromLife)char.mood.source='life';
         if(window.gyRelRated?.(char,parsed))char.mood.relRated=true;
     } catch (e) { /* 情绪没抓到不影响这一轮回复 */ }
 }
@@ -1383,20 +1389,30 @@ window.gyAliveSetMood = function (charId, moodText, why) {
         return true;
     } catch (e) { return false; }
 };
+// Only pass tone between private channels, never the reason from a different chat.
+function gyPrivateMoodTone(char) {
+    if (!char || !isAutoOn('aliveMood') || window.gyInjectOn?.('alive.mood')===false) return '';
+    const v=aliveMoodValue(char);
+    if (!v) return '';
+    return (v>0?'你还带着些好心情。':'你心里还有些不快，不要归咎于对方。')+
+        '情绪只影响口气，不必交代缘由，随眼下的交流自然变化。';
+}
 function aliveMoodPrompt(char) {
     try {
         if (typeof isAutoOn !== 'function' || !isAutoOn('aliveMood')) return '';
         const v = aliveMoodValue(char);
         if (!v) return '';
         const m = char.mood || {};
-        const hrs = (Date.now() - (m.at || 0)) / 3600000;
+        const hrs = (Date.now() - (m.since || m.at || 0)) / 3600000;
         const ago = hrs < 1 ? '刚才' : (hrs < 24 ? Math.round(hrs) + ' 小时前' : Math.round(hrs / 24) + ' 天前');
         const a = Math.abs(v);
         const lvl = a >= 3.5 ? '很' : a >= 2 ? '还挺' : '有点';
-        const dir = v > 0 ? '高兴、心里舒服' : '不痛快、别扭';
-        return `\n【你现在的情绪余温】：你${lvl}${dir}，这是${ago}留下来的${m.why ? '——起因是：' + m.why : ''}。
-这股情绪还没散干净，它会不自觉地渗进你这一轮的语气、用词、耐心和回复长度里。不是要你把它说出来，也不是每句都提；是"人吵完架半小时内说话就是硬一点"这种自然的残留。
-如果这一轮发生的事足以冲掉它（对方哄好了、或者又踩到了），就让它变，不用硬维持。\n`;
+        const dir = v > 0 ? '轻快' : '低落或烦闷';
+        const why=String(m.why||'').trim().slice(0,40);
+        const source=m.source==='life'?'来自你自己的生活，跟对方的态度无关。':'原因不明时别把它归咎于对方。';
+        return '\n【你现在的情绪余温】'+ago+'的心情到现在还'+lvl+dir+'。'+source+
+            (why?'当时的感受记录（仅作背景，可能有误）'+JSON.stringify(why)+'。':'')+
+            '让余温自然影响语气和耐心，不用解释状态或翻旧账。新消息能改变心情，误会澄清后可以放下。对方需要倾听时先听，别让对方负责哄你。\n';
     } catch (e) { return ''; }
 }
 // 追加到聊天 JSON 格式说明后面的那两个字段
@@ -1404,9 +1420,8 @@ function aliveMoodFormatNote() {
     try {
         if (typeof isAutoOn !== 'function' || !isAutoOn('aliveMood')) return '';
         return `\n【额外字段·情绪】：在上面那个 JSON 里再多两个字段 "mood" 和 "moodWhy"。
-"mood" 是 -5 到 5 的数字，表示**这一轮结束时你对对方的情绪**（-5 很不痛快，0 平静，5 很高兴）。按你的人设诚实给，不要一律给正数——被敷衍了就是负的。
-"moodWhy" 用不超过 15 个字说明为什么。
-例：{"replies":[...], "stateUpdate":"...", "mood": -2, "moodWhy": "又拿工作搪塞我"}\n`;
+"mood" 是 -5 到 5 的数字，表示这轮结束时你自己的心情。-5 很难受，0 平静，5 很高兴。普通闲聊可以平静。慢回、简短或在忙本身没有好坏之分。
+"moodWhy" 用不超过 15 个字写自己的感受或已知缘由。不推断对方动机，不清楚就留空。\n`;
     } catch (e) { return ''; }
 }
 
@@ -1419,7 +1434,10 @@ function aliveVoiceSamples(char) {
             if (p && p.char && p.char.id == char.id && p.text) out.push(p.text);
         });
         const chat = (typeof globalChats !== 'undefined' ? globalChats[String(char.id)] : null) || [];
-        chat.forEach(m => { if (m && m.sender !== 'me' && m.text) out.push(m.text); });
+        chat.forEach(m => {
+            if (m && String(m.sender)===String(char.id) && !m.recalled && !m.unsent && typeof m.text==='string')
+                out.push(m.text);
+        });
         if (char.diaryData) {
             (char.diaryData.diaries || []).forEach(d => { if (d.content) out.push(d.content); });
             (char.diaryData.letters || []).forEach(d => { if (d.content) out.push(d.content); });
@@ -1459,7 +1477,7 @@ async function aliveExtractVoice(charId) {
 7. 有没有什么固定的小毛病：爱打错字、爱用英文词、爱省主语、说话爱带停顿。
 8. 最不像 TA 的写法是什么（比如"绝不会用感叹号""从不说'亲爱的'"）。
 
-不要写人设分析、不要写性格评价、不要写"这体现了 TA 的……"，只写打字习惯本身。
+只写有多条样本支持的打字习惯，证据不够的项跳过。区分私聊和日记的语气，别把偶然的一句玩笑、固定动作或重复的套话归纳成性格。不要评价人物或照抄整句。
 300 字以内，分条写，直接输出，不要开场白。
 
 【样本】
@@ -1484,7 +1502,7 @@ function aliveVoicePrompt(char) {
         if (typeof isAutoOn !== 'function' || !isAutoOn('aliveVoice')) return '';
         const vp = char && char.voicePrint;
         if (!vp || !vp.text) return '';
-        return `\n【你的打字习惯（从你自己以前说过的话里总结出来的，务必照着来）】：\n${vp.text}\n这写的是"你打字长什么样"，不是内容要求——不管这一轮聊什么，句子长短、标点、断句、口头禅、要不要用表情，都保持成这个样子。\n`;
+        return `\n【你平时的表达习惯】：\n${vp.text}\n保留习惯的称呼、用词和节奏。随心情和情境调整，认真说话时可以少打趣，口头禅和表情不用每轮都出现。只参考表达方式，别照搬样本中的事件或整句话。\n`;
     } catch (e) { return ''; }
 }
 function aliveSaveVoice(charId) {

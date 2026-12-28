@@ -457,6 +457,7 @@ let worldbookCharBudget = 2000;   // 世界书正文最多占用的字数（超�
 let semanticCharBudget = 1200;    // 向量记忆 + 资料库检索结果最多占用的字数
 // 🫀 活人感的各项参数（开关本身在 AUTO_FEATURE_DEFS / autoFeatureSwitches 里）
 let aliveSettings = {
+    allowFirstImpressions: false, // 仅在活人感中手动授权
     sleepStart: 1,        // 几点之后算睡着了（没日程的角色按这个）
     sleepEnd: 8,          // 几点算醒
     minDelay: 5,          // 忙完之后再随机等 minDelay~maxDelay 分钟才回，别掐着秒回
@@ -582,19 +583,15 @@ const WORD_LIMIT_PRIORITY_NOTE = '如果前文人设、世界书或预设内容�
 const NO_WORD_LIMIT_PRIORITY_NOTE = '如果前文人设、世界书或预设内容里提到了任何字数要求或字数上限，在这里一律不适用、不要遵守——本条指令优先，这一轮回复不设任何字数上限。';
 
 // 聊天"多段回复指令"文案：主聊天(js/05 triggerAIBatchReply)和角色主动发消息(js/07 sendProactiveChatMessage)
-// 两处原来是各自复制一份几乎一样的长文案，现在收成这一个共享函数——顺便借这个机会实现"回复条数/长度模式"切换：
-// 'classic' 分支的文案是直接照搬旧版本script.js里 triggerAIBatchReply 的原文（条数固定随机1~4条、单条不限字数、
-// 没有总字数上限，还带着旧版本那段"打破机械化段落结构/替换平淡词汇"的人性化文风要求），一个字都没改，
-// 保证选了经典模式的用户拿到的确实是他们怀念的那个版本的行为，不是我自己按理解重新写的一份。
+// Keep action formatting independent of the length preset and delivery path.
+function gyChatActionReminder() {
+    return allowActionTags
+        ? '\n【重要格式要求】有具体动作或神态时，用括号（如()或【】）简短写出角色自己的反应。动作有变化才写，不必给每句配动作或心理旁白。\n'
+        : '\n【重要格式要求】绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n';
+}
 function getChatMultiReplyBlock() {
     if (chatReplyStyleMode === 'classic') {
-        // 🐛 修复"切换经典模式后回复里混进别的角色人设"：旧版原文里"保留原文核心信息与核心意图"这类措辞，
-        // 本意是"让AI自己的话别写得太规整机械"，但字面上很像"改写/复述某段既有原文"的指令——而prompt里
-        // 世界书/关系网经常会附带其它角色的人设简介作为背景信息，模型偶尔会把"离这段指令最近的一段人物描述"
-        // 误当成要"保留/复述"的那个"原文"，导致回复里混进别的角色人设（1对1和群聊都会中招，因为关系网/世界书
-        // 描述其他角色这件事跟是不是群聊无关）。这里在旧版原文前面加一句身份锚点澄清，不改动原文一个字，
-        // 只是明确"要保留意图的是你自己想说的话，不是别人的设定"。
-        return `【多段回复指令】\n你自始至终只以你自己的人设身份来回复，不要代入或复述聊天记录、世界书、人物关系网里提到的任何其他角色的人设/口吻/设定——下面这些关于"怎么把话写得自然"的要求，指的是把你自己要说的内容写得更真实自然，不是要你改写、复述或代入别的什么"原文"。\n回复条数随机不固定，单条不限制字数。${NO_WORD_LIMIT_PRIORITY_NOTE}动作描写必须真实详尽，回复贴近人类自然表达，并保留原文核心信息与核心意图，减少过于规整的完美句式，适当加入不规则表达；融入个性化语言风格，穿插少量口语化表述；打破机械化的段落结构，让整体读起来更真实自然。替换平淡词汇，选用更精准、生动的表达；调整句式结构，让行文更流畅自然，同时强化语言韵律感；统一语言风格并契合使用场景；修正语法、拼写等细节错误，全程保留原文核心信息与核心意图。模仿真实的微信聊天，通过多条消息（随机发送1到4条）和随机的时间间隔发送。\n输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法、不要带有 \`\`\`json 前缀，不要有任何其他的说明文字；text字段内部如果要出现双引号（比如引用/复述一句话），必须写成转义的 \\" ，不能直接写裸的 " ，否则JSON会解析失败、导致整段代码原样显示出来。如果决定不回复，请直接返回 {"replies": []}。\n格式示例：\n{\n  "replies": [\n    {"delay": 2, "text": "你要这么说的话..."},\n    {"delay": 3, "text": "我可就不困了啊[EMO:emo_123]"}\n  ],\n  "stateUpdate": "打算回去继续睡回笼觉", "statusTypeLabel": "睡觉"\n}`;
+        return `【多段回复指令】\n只用当前角色自己的口吻接话，不照搬其他角色的人设、说法或示例。回复随机发送1到4条，单条不限制字数。${NO_WORD_LIMIT_PRIORITY_NOTE}按想说的内容自然停顿，意思说完就停，不为凑条数换句话重复。\n输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法、不要带有 \`\`\`json 前缀，不要有任何其他的说明文字；text字段内部如果要出现双引号（比如引用/复述一句话），必须写成转义的 \\" ，不能直接写裸的 " ，否则JSON会解析失败、导致整段代码原样显示出来。如果决定不回复，请直接返回 {"replies": []}。\n格式示例：\n{\n  "replies": [\n    {"delay": 2, "text": "你要这么说的话..."},\n    {"delay": 3, "text": "我可就不困了啊[EMO:emo_123]"}\n  ],\n  "stateUpdate": "打算回去继续睡回笼觉", "statusTypeLabel": "睡觉"\n}`;
     }
     return `【多段回复指令】\n回复条数在${chatMsgCountMin}到${chatMsgCountMax}条之间自己决定（不固定，别每次都卡最大值），这几条加起来的总字数不超过${chatWordLimit}字（这是硬性上限，不是必须写满）——自己按内容需要把这个总字数分配到每一条里，可以有长有短，不要求条条都写满。${WORD_LIMIT_PRIORITY_NOTE}模仿真实的微信聊天，通过多条简短消息和随机的时间间隔发送。\n输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法、不要带有 \`\`\`json 前缀，不要有任何其他的说明文字；text字段内部如果要出现双引号（比如引用/复述一句话），必须写成转义的 \\" ，不能直接写裸的 " ，否则JSON会解析失败、导致整段代码原样显示出来。如果决定不回复，请直接返回 {"replies": []}。\n格式示例：\n{\n  "replies": [\n    {"delay": 2, "text": "你要这么说的话..."},\n    {"delay": 3, "text": "我可就不困了啊[EMO:emo_123]"}\n  ],\n  "stateUpdate": "打算回去继续睡回笼觉", "statusTypeLabel": "睡觉"\n}`;
 }
@@ -609,7 +606,7 @@ function getChatMultiReplyBlock() {
 // 只把"不限字数、写得自然"这部分对齐（真返回多条的话，调用处会用 \n 合并进同一条，不会出错）。
 function getChatRegenReplyBlock() {
     const lengthRule = chatReplyStyleMode === 'classic'
-        ? NO_WORD_LIMIT_PRIORITY_NOTE + '这一条不限制字数，想写多长写多长；动作描写真实详尽，贴近人类自然表达，少用过于规整的完美句式，适当加入不规则表达和少量口语化表述。'
+        ? NO_WORD_LIMIT_PRIORITY_NOTE + '这一条不限制字数。按角色自己的口吻重新接话，保留前后语境，别只给上一版换同义词。'
         : `回复字数不超过${chatWordLimit}字（这是硬性上限，不是必须写满）。${WORD_LIMIT_PRIORITY_NOTE}`;
     return `\n【回复指令】\n${lengthRule}输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法。格式示例：\n{\n  "replies": [\n    {"text": "你想回复的对话或动作"}\n  ],\n  "stateUpdate": "你的内部状态", "statusTypeLabel": "闲"\n}`;
 }

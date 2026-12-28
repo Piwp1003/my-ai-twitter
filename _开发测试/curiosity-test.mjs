@@ -174,6 +174,26 @@ try {
             say('好呀',c.id);
         };
         const item=()=>g.rows(c)[0];
+        add('陶艺','周五去上陶艺课','想看做出来的小碗');
+        now+=day;
+        say('窗外的云好漂亮');
+        check(!g.prepare(c).prompt.includes('做出来的小碗'),'no unrelated old topics');
+        say('像一只兔子',c.id);
+        say('陶艺课的老师特别有趣');
+        check(g.prepare(c).prompt.includes('做出来的小碗'),'relevant interest retained');
+        say('嗯',c.id);
+        say('换个话题，先听我说');
+        const pause=g.prepare(c);
+        check(!pause.prompt.includes('做出来的小碗'),'honor pivot');
+        say('好',c.id);
+        pause.commit([{id:item().id,action:'stop'},{topic:'话题',quote:'换个话题',want:'为什么换话题'}]);
+        check(g.rows(c).length===1 && item().state==='open','pivot is temporary');
+        check(!g.prepare(c,'proactive') && !g.cloudHint(c) && !g.cloudEligible(c,{followId:item().id,timestamp:now}),'pause automatic followups');
+        now+=3*3600000;
+        check(g.prepare(c,'proactive') && g.cloudHint(c),'automatic followups resume');
+        say('陶艺结束了');
+        g.prepare(c);
+        check(item().state==='done','explicit result');
         add('《白夜行》','我在看《白夜行》','想问刚开始读了吗');
         now+=day;
         const ask=()=>{

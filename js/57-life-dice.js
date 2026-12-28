@@ -137,7 +137,7 @@ ${where ? where + '\n' : ''}${known.length ? `你认识的人（只有这几个�
             try {
                 if (feel && isOn('aliveMood') && typeof aliveMoodValue === 'function') {
                     const old = aliveMoodValue(c);
-                    c.mood = { v: Math.max(-5, Math.min(5, feel * 1.3 * 0.7 + old * 0.3)), why: what.slice(0, 40), at: Date.now() };
+                    c.mood = { v: Math.max(-5, Math.min(5, feel * 1.3 * 0.7 + old * 0.3)), why: what.slice(0, 40), source:'life', at: Date.now() };
                 }
             } catch (e) {}
             // 碰上认识的人：两个人都知道（记进「Ta们在做什么」，js/53 会把它变成两个人身上发生的事）

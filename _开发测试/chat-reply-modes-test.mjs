@@ -5,6 +5,10 @@ import assert from 'node:assert/strict';
 const b=await launchBrowser(chromium);
 try {
  const p=await b.newPage({viewport:{width:390,height:844}});
+ // Test reply batching while the character is awake. iMessage suppresses ordinary replies from 02:00 to 07:00.
+ const noon=new Date();
+ noon.setHours(12,0,0,0);
+ await p.clock.install({time:noon});
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
  p.on('dialog',d=>d.accept());

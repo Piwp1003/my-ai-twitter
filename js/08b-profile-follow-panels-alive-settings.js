@@ -1479,8 +1479,23 @@ function renderAlivePanel() {
 
     box.innerHTML = `
       <div style="font-size:13px; color:#536471; line-height:1.7; padding:4px 2px 0;">
-        下面这五项是让角色<b>更像个有自己生活的人</b>，不是加内容量。<b>默认全关</b>——一个都不开的话，行为跟以前完全一样。<br>
-        再往下的「🔗 补齐没接上的数据」是另一回事：那几项<b>一次 API 都不调</b>，只是把你早就填好的东西接进去，所以默认是开的。
+        按需要开启角色的生活习惯。下方「补齐没接上的数据」默认开启，只使用已有设置，不额外调用 API。
+      </div>
+      <style>
+        #alivePanelBody #aliveFirstImpressions{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border:0;border-radius:14px;margin:0;padding:3px;background:#bbc9d5;cursor:pointer}
+        #alivePanelBody #aliveFirstImpressions:checked{background:#1d9bf0}
+        #alivePanelBody #aliveFirstImpressions::after{content:"";display:block;background:white;width:18px;height:18px;border-radius:50%}
+        #alivePanelBody #aliveFirstImpressions:checked::after{transform:translateX(18px)}
+      </style>
+      <div style="margin-top:16px;padding:14px;border:1px solid var(--pm-hair,#dbe7ef);border-radius:10px">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;cursor:pointer">
+          <b>允许 TA 对我的第一印象有偏差</b>
+          <input type="checkbox" role="switch" id="aliveFirstImpressions" aria-describedby="aliveImpressionHint" ${aliveSettings.allowFirstImpressions===true?'checked':''} onchange="aliveSettings.allowFirstImpressions=this.checked;saveAllData({immediate:true})">
+        </label>
+        <div id="aliveImpressionHint" style="font-size:13px;line-height:1.65;opacity:.8">默认关闭。开启后，TA 可以从聊天中形成暂时的印象，在相处中慢慢修正。你明确说过的话优先。</div>
+        <details style="margin-top:8px;font-size:13px;line-height:1.65"><summary style="color:#187fb6;cursor:pointer">哪些角色会生效？</summary>
+          需开启「TA 眼中的你」，并在角色的好奇心设置中开启「开启好奇心」「深入了解我」和「积累观察与相处偏好」。关闭此开关后，TA 不再使用或新增猜测，已有记录仍可管理。
+        </details>
       </div>
 
       ${sec('💤 TA 不总是在线', aliveSwitchRow('aliveOffline') + (offOn ? `

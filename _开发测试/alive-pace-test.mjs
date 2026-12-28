@@ -1,0 +1,64 @@
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const b=await launchBrowser(chromium);
+try {
+ const p=await b.newPage({viewport:{width:390,height:844}});
+ // Test reply batching while the character is awake. iMessage suppresses ordinary replies from 02:00 to 07:00.
+ const noon=new Date();
+ noon.setHours(12,0,0,0);
+ await p.clock.install({time:noon});
+ const errors=[];
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
+ p.on('dialog',d=>d.accept());
+ await p.route(/^https?:/,r=>r.abort());
+ await p.addInitScript(()=>localStorage.setItem('gyPlayOn','1'));
+ await p.goto(fileUrl(path.resolve('index.html')));
+ await p.waitForFunction(()=>window.__gyPlayReady && window.gysWxState && window.gysImState);
+ await p.evaluate(()=>GYS.ready());
+ await p.evaluate(async()=>{
+    setAutoFeature('helpPop',false,true);
+    setAutoFeature('gyNoRepeat',true,true);
+    myCharacters=[{id:'a',name:'青',persona:'温和'},{id:'b',name:'蓝',persona:'沉默'}];
+    globalChats={a:[],b:[]};
+    getApiMain=getApiConfig=()=>({key:'fixture'});
+    enableStreaming=false;
+    setAutoFeature('aliveMood',true,true);
+    setAutoFeature('aliveOffline',false,true);
+    const log=globalChats.a;
+    const say=text=>log.push({sender:'me',text,timestamp:Date.now()});
+    const check=(ok,label)=>{if(!ok)throw Error(label)};
+    const hint=()=>getChatNaturalnessPrompt('a','online','a');
+    const actor=myCharacters[0];
+    for(const text of ['明天几点见？\n嗯','麻烦你帮我挑一件\n谢谢','晚安是什么意思','好吧？','晚安，明早记得叫我','我有点不开心','我去忙了，帮我看看文件'])
+        check(!gyChatPace(text),text);
+    say('谢谢啦');say('嗯嗯');
+    check(hint().includes('待办'),'ack');
+    const plan=gyCuriosity.prepare(actor);
+    check(plan.prompt.includes('不新增好奇事项'),'ack hold');
+    log.push({sender:'a',timestamp:Date.now(),text:'好的'});
+    plan.commit([{topic:'谢谢',quote:'谢谢啦',want:'想知道为什么谢谢'}]);
+    check(!gyCuriosity.rows(actor).length,'ack no curiosity');
+    say('好，晚安');
+    check(hint().includes('收尾') && gyCuriosity.prepare(actor).prompt.includes('自然收尾'),'ending');
+    check(GYS.chatHint({id:'c:a',msgs:[{from:'me',text:'回头聊'}]}).includes('收尾'),'phone');
+    log.length=0;
+    say('不用回了');
+    const response=body=>({choices:[{message:{content:JSON.stringify(body)}}]});
+    callChatCompletionAPI=async()=>response({replies:[],stateUpdate:'不该发出来的状态',mood:-4});
+    await triggerAIBatchReply('a','不用回了');
+    check(log.length===1 && !actor.mood && !currentlyTypingChars.has(actor.name),'no state bubble');
+    check(!await sendProactiveChatMessage(actor) && log.length===1,'no proactive fallback');
+    callChatCompletionAPI=async()=>response({replies:[]});
+    await triggerAIBatchReply('a','不用回了');
+    check(log.length===1,'no raw json');
+    say('明天几点见？');say('谢谢');
+    check(!hint().includes('对方在收尾')&&!hint().includes('这句可能只是接话'),'batch');
+    callChatCompletionAPI=async()=>response({replies:[{text:'下午四点',delay:0.01}]});
+    await triggerAIBatchReply('a','明天几点见？\n谢谢');
+    check(log.at(-1).text==='下午四点','next answer');
+ });
+ assert.deepEqual(errors,[]);
+ console.log('PASS conversational pauses, explicit empty replies and follow-up questions');
+}finally{await b.close()}

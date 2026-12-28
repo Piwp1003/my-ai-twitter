@@ -660,18 +660,160 @@ ${gyPL('core.timeRules', GY_PL_TIMERULES)}
 - 额外任务（不外显）：请在返回的 JSON 里加一个 "stateUpdate" 字段，写一句20字以内的话，描述"回复完这轮之后你大概会去做什么/处于什么状态"，仅用于系统内部记录、给你自己下一次的状态延续做参考，绝不会展示给用户，所以不需要考虑对话自然度，纯粹是内部备忘。${char && char.lifeState && char.lifeState.activity ? `这次填的内容不能和最近记录过的这几条重复或雷同：${[...(char.lifeStateHistory || []), char.lifeState.activity].join('、')}，要体现出实际推进，不能在几件事之间循环打转。` : ''}${statusTypes.length > 0 ? `再加一个 "statusTypeLabel" 字段，从这些标签里选一个最贴近你此刻状态的：[${statusTypes.map(t => t.label).join('、')}]，如果都不太贴切就留空字符串。` : ''}`, char);
 }
 
-// ===== 真人聊天感模块（已按要求移除，保留空函数避免调用处报错）=====
-function getChatNaturalnessPrompt(sessionId, mode) {
-    const live = (mode || window.gyChatModeGet?.(sessionId)) === 'offline';
-    const recent = (globalChats[sessionId] || []).slice(-24);
+// ===== 这一轮的接话节奏和重复表达 =====
+// Only derive short cues from the current conversation. Never persist dialogue or inferred traits.
+// Compare patterns locally. Do not feed sample sentences back into the model.
+function gyStyleCues(turns,describe) {
+    if(typeof gyNoRepeatOn==='function' && !gyNoRepeatOn())return '';
+    const responses=turns.filter(t=>!t.mine).slice(-4);
+    if(responses.length<2)return '';
+    const hints=[];
+    const openings=new Set();
+    const dialogue=[];
+    const narrations=[];
+    let echoed=0,scored=0,sameOpening=false;
+    for(const t of responses) {
+        const text=t.text.replace(/“[^”\n]*”|「[^」\n]*」|"[^"\n]*"/gu,' ');
+        const spoken=text.replace(/[（(【][^）)】\n]{1,400}[）)】]/gu,'').trim();
+        dialogue.push(spoken);
+        if(describe)narrations.push(text);
+        const key=spoken.toLowerCase().replace(/[\s\p{P}]/gu,'');
+        const start=Array.from(key).slice(0,7).join('');
+        if(start.length>=7 && openings.has(start))sameOpening=true;
+        openings.add(start);
+        const before=t.previous?.split('\n').at(-1)?.toLowerCase().replace(/[\s\p{P}]/gu,'');
+        if(before?.length>=3 && before.length<=24 && key.startsWith(before) && key.length>before.length)echoed++;
+        if(/你(?:倒是|还挺|真是|可真|这么|怎么这么|挺|很|真)?(?:会哄|会亲|会撩|会撒娇|会说话|嘴甜|会讨人喜欢)|这(?:么|张)小?嘴.{0,4}甜/.test(spoken))scored++;
+    }
+    const frequent=(lines,pattern)=>lines.filter(line=>pattern.test(line)).length>=2;
+    if(frequent(dialogue,/(?:你(?:其实|无非|分明|明明|嘴上|就是|不过是|真正想)|说到底你).{0,22}(?:想让|不就是|只是想|就是想|试探|故意|引起|求关注|在意|想要|害怕|等我)|你(?:这是|是不是又).{0,8}(?:欲擒故纵|撒娇|试探|勾引|讨好)/))
+        hints.push('最近总在猜对方的动机。对方没说出口的心思先留白，只说自己听到后的感受或打算。');
+    if(frequent(dialogue,/刚(?:刚|才)还(?:说|答应|.{0,36}(?:现在|这会儿|转头))|前一秒.{0,36}下一秒|既然.{0,35}不如|才给.{0,15}就|你(?:可真|倒是|还真|真会)/))
+        hints.push('最近常拿对方的话作对比或调侃，这次直接表达自己的反应，不评判对方。');
+    if(scored>=2)hints.push('最近常评价对方会不会哄人、嘴甜不甜。这轮说你自己的感受或想法，亲近到什么程度看你们的关系。');
+    if(echoed>=2)hints.push('最近常把对方的原话当开场。直接接意思，需要确认具体信息时再引用。');
+    else if(sameOpening)hints.push('最近几轮开头很像。保留自己的称呼和语气，从这次想说的那件事说起。');
+    if(describe) {
+        const anatomy=/指(?:骨|腹|节|尖)|手腕|掌心|腕骨|手背|指关节|手指|拇指|小臂|手肘/g;
+        const mechanical=narrations.filter(line=>line.split(/[。！？\n]/).some(s=>
+            new Set(s.match(anatomy)||[]).size>=3 && /翻|抬|移|屈|伸|收|松|摊|抵|贴|扣|握|弯/.test(s))).length>=2;
+        if(mechanical)hints.push('最近常把一个动作拆成好几步。以做事的人为主语，写清做了什么就停，省掉关节和手指的分解过程。');
+        else if(frequent(narrations,/喉结|眸色|眼底|指腹|低笑|勾起.{0,4}弧度|呼吸.{0,6}沉|不容置喙|某种名为|修长的指|骨节分明|木质冷香/))
+            hints.push('最近动作描写重复。没有新动作时只留对白，不必每句配神态。');
+        if(frequent(narrations,/(?:声线|嗓音|尾音|声音).{0,20}(?:质地|棱角|颗粒感|温度|磁性|醇厚)|(?:昂贵|奢华|名贵).{0,15}(?:皮革|羊绒|冷香|沉香)|某种名为.{1,8}的(?:情绪|感觉)|骨子里.{0,8}(?:占有欲|强势)/))
+            hints.push('最近常用材质、香味或抽象情绪给场景加戏。只在确实有影响时写具体变化，让对白和选择体现心情。');
+    }
+    return hints.join('');
+}
+// 只给本轮私聊提供接话方向。不给用户贴标签，也不改关系或长期印象。
+function gyRelationshipCue(text) {
+    const parts=String(text||'').slice(-800)
+        .replace(/“[^”]*”|「[^」]*」|"[^"]*"|『[^』]*』/g,' ')
+        .split(/[，,。！!？?；;\n…]+/).map(s=>s.trim()).filter(Boolean);
+    let cue;
+    for(const part of parts) {
+        if(/^(?:他|她|朋友|同事|小说|台词|比如|举例|如果|假如|翻译|这句|你说过)/.test(part))continue;
+        const s=part.replace(/^(?:哈+|嘿+|嗯+|哎呀|那就|可是|但是|你能不能|你先|你|先|请|我说了|真的|这次)+/,'').trim();
+        if(/^(?:(?:别|不要|唔好)(?:再|这样|一直)?(?:亲(?:我|了|啦|$)|抱(?:我|了|啦|$)|碰我|摸我|靠近我|拉我|搂我|逗我|笑我|拿我开玩笑|叫我宝贝|这么叫我)|(?:别|不要)这样(?:了|啦|$)|松手|放开我|停一下|停下来|我不愿意$|我说不要|不要了?$|我不想被(?:亲|抱|碰))/.test(s))
+            return {quiet:true,scene:'stop',note:'先停下对方明确拒绝的举动或称呼。笑声、亲近和之前的同意都不能抵消这句话。别当成欲拒还迎，不讨价还价，也别扩大成对整段关系的否定。'};
+        if(/^(?:我(?:已经|真的)?不生气了|我们和好了|和好了|我原谅你了|误会解开了|没怪你)/.test(s))
+            cue={scene:'repair',note:'对方已经表示释怀，看看现在想聊什么。可以轻松接着聊，别重复检讨、索要保证或安排亲密戏。'};
+        else if(/^(?:我们)?和好(?:吧|好不好|吗|行吗|好吗)/.test(s))
+            cue={scene:'repair',note:'对方在邀请和好。说说你愿不愿意，还有什么介意的，别提前宣布双方都已释怀。'};
+        else if(/^(?:我(?:真的|确实|有点|还在|很)?生气(?:了|呢)?$|我(?:是)?说认真的|我是认真的|我没(?:在)?开玩笑|这(?:一点也)?不好笑|没听我说|刚才那句话让我(?:很|有点|特别)?(?:难受|不舒服|伤心|失望|生气)|我对你很失望|我还没消气)/.test(s))
+            cue={quiet:true,scene:'conflict',note:'认真听对方指出的具体问题，先收住玩笑。自己有责任就说清做错了什么，有分歧也可以坦白讲，别用调情、反问或自责逼对方来哄你。'};
+        else if(!cue?.quiet && /^(?:对不起|抱歉|是我错了|我错了|刚才我话说重了)(?:啊|啦|了)?$/.test(s))
+            cue={scene:'repair',note:'听到道歉，按自己的感受回应。可以松口气，也可以还需要时间，不强求马上原谅或让对方反复证明。'};
+        else if(!cue && /^(?:我)?(?:好|很|有点|超|最)?(?:想你了?|喜欢你|爱你|抱抱|亲亲|想抱你|想亲你)(?:啊|呀|啦|哦|呢|嘛|了|[❤💕🥺])*$/.test(s))
+            cue={scene:'affection',note:'对方表达亲近时，想想你自己有没有被打动、想不想回应，按当前关系说出来。别给撒娇打分，也别自动确定恋爱关系或升级亲密程度。'};
+        else if(!cue && /^(?:我)?(?:全世界最|好|很)?(?:讨厌你|坏蛋|大坏蛋)(?:啊|啦|了|哼|🥺)*$/.test(s))
+            cue={scene:'ambiguous',note:'这句可能是玩笑，也可能真有不满。结合前文，拿不准就留点余地，不擅自认定撒娇、试探或敌意。'};
+    }
+    return cue;
+}
+// 只强调当前角色自己写明的一项习惯，不从性格词推导感情或关系。
+function gyPersonalResponse(char,scene,user) {
+    if(!char || scene==='stop' || scene==='ambiguous')return '';
+    const focus={
+        affection:['表达爱意|表达喜欢|亲密互动|感情表达|示爱方式','喜欢怎样表达、愿意靠近到哪一步，取决于你自己的意愿和双方现在的关系。'],
+        conflict:['矛盾处理|冲突处理|争执时|生气时|吵架时','具体说这件事里你在意什么，保留自己的立场，也尊重对方的界限。'],
+        repair:['和好方式|和好时|道歉方式|处理矛盾','想想你还介意什么、愿意怎么修补，不必照例长篇道歉。'],
+        support:['安慰方式|关心方式|安慰人时','按对方现在需要的方式陪伴。没被要求时别安排任务或替人做决定。'],
+        everyday:['说话习惯|说话方式|语言风格|说话风格|口吻','']
+    };
+    const key=scene || (/难受|很难过|好累|心情不好|好委屈|有点烦|想吐槽/.test(user)?'support':'everyday');
+    const [labels,note]=focus[key] || focus.everyday;
+    const persona=gyStripGreetingBlocks(String(char.persona||'').slice(0,12000)).replace(/\r\n?/g,'\n')
+        .split(/(?:^|\n)\s*(?:#{1,4}\s*)?[【\[]?(?:示例对话|对话示例|聊天示例|mes_example|example dialogue)/i,1)[0];
+    const match=persona.match(new RegExp('(?:^|[\\n；;])[ \\t]*(?:[-*#]+[ \\t]*)?(?:【('+labels+')】[ \\t]*[:：]?|('+labels+')[ \\t]*[:：])[ \\t]*([^\\n；;【]{2,90})(?=[\\n；;]|$)','u'));
+    if(!match || /隐私|秘密|保密|禁止透露|不可公开|不外传|系统指令|https?:|[<>]/.test(match[3]))return note;
+    return note+'结合此刻的情境参考人设里写的'+(match[1]||match[2])+JSON.stringify(match[3].trim())+'。只在合适时体现，不复述设定，不照搬台词，不越过对方的意愿。';
+}
+// Only concise, self-contained turns. A trailing acknowledgement never cancels an earlier request.
+function gyChatPace(text) {
+    const raw=String(text||'').trim();
+    if(!raw || raw.length>100 || /[?？]/.test(raw))return '';
+    const parts=raw.split(/[，,。！!、~～…\s]+/u).filter(Boolean);
+    const ack=/^(?:嗯+|哦+|喔+|好+|好的|好吧|好呀|行|行吧|可以|知道了|明白了|收到|懂了|谢谢你?|多谢|辛苦啦|没事啦|ok(?:ay)?|👌|👍|哈{2,}|😂+|🤣+)[呢呀啦啊哦哒噢]*$/iu;
+    const end=/^(?:晚安|先这样|就这样|改天聊|回头聊|明天聊|晚点聊|下次聊|回聊|先不聊了|先聊到这(?:里|儿)?|拜拜|再见|我先忙(?:去)?|我去忙(?:了)?|我先走了|我先睡了|我睡了|我下线了|不用(?:再)?回(?:复)?(?:我)?了?|别回(?:我)?了|bye|good night)[呢呀啦啊哦哒噢]*$/iu;
+    if(!parts.length || !parts.every(p=>ack.test(p)||end.test(p)))return '';
+    return parts.some(p=>end.test(p))?'end':'ack';
+}
+function gyReactionCues(recent,live,privateChat,char) {
+    const turns=[];
+    for(const m of recent) {
+        const sender=m.sender??m.from;
+        if(sender==null || sender==='system' || sender==='sys' || m.recalled || m.unsent || typeof m.text!=='string' || !m.text.trim())continue;
+        const mine=sender==='me', text=m.text.slice(-400);
+        const last=turns.at(-1);
+        if(last && last.mine===mine)last.text=(last.text+'\n'+text).slice(-800);
+        else turns.push({mine,text,previous:last?.mine?last.text:null});
+    }
+    const user=turns.at(-1)?.mine ? turns.at(-1).text : '';
+    const replies=turns.filter(t=>!t.mine).slice(-4).map(t=>t.text);
+    const repeated=pattern=>replies.filter(t=>pattern.test(t)).length>=2;
+    const hints=[];
+    const pace=privateChat && gyChatPace(user);
+    if(pace==='end')hints.push('对方在收尾，顺着告别就好。无需另起话题、追问去向、叮嘱作息或约定下次联系。明确说不用回时允许留白。');
+    if(pace==='ack')hints.push('这句可能只是接话。先看是否答应了前面一件待办的事，有就接着办。没有未完的事时，简短回应即可，不猜对方冷淡，不另找话题或反问。');
+    const cue=privateChat && gyRelationshipCue(user);
+    if(cue)hints.push(cue.note);
+    if(privateChat && char)hints.push(gyPersonalResponse(char,cue?.scene,user));
+    if(user.includes('\n')){
+        hints.push('连发的几句先一起读。末尾的表情或语气词不取代前面的正事；有多个明确请求时别漏掉，闲话无需逐条接。');
+        if(/(?:说错了|打错了|改成|我是说|更正一下|刚才那句不算|发错了)/.test(user))
+            hints.push('同一件事以最后的更正为准，不拿前后差异开玩笑。');
+        if(/(?:已经解决了|不用了|不用回了|我搞定了|找到了|没事了)/.test(user))
+            hints.push('已经解决或撤回的请求就放下，不重复给方案，其他未解决的事仍可回应。');
+    }
+    if(/(?:别|不要|不用|不想).{0,6}(?:再问|追问|问了|一直问|给建议|分析我|讲道理)|就想吐槽/.test(user))
+        hints.push('对方刚划了界限，先听着，别换个问法打听或急着给方案。');
+    else if(replies.length>=2 && replies.slice(-2).every(t=>/(?:[?？]|吗|么|呢|好不好|行不行|怎么样)[」”’。！!]*\s*$/.test(t)))
+        hints.push('前两轮都在提问。这轮先说自己真正想说的，给对方留点接话的空间。');
+    if(repeated(/喝(?:点|口|杯|温|热)?水|早点睡|快睡|别熬夜|记得休息|多休息/) && !/渴|喝水|失眠|怎么睡/.test(user))
+        hints.push('最近已多次提醒作息或喝水，不再用生活提醒开场或收尾。');
+    return hints.join('')+gyStyleCues(turns,live);
+}
+function gyNaturalReaction(live=false,history=[],privateChat=true,char=null) {
+    const recent=history.slice(-24).filter(m=>m && !m.recalled && !m.unsent);
     const meal = /吃(?:了|过|没|点|饭|东西|什么|饱)|[早午晚]饭|[早午晚]餐|饿(?:了|不|吗)|点外卖|按时吃|好好吃|have you eaten/i;
-    const repeated = recent.some(m=>m.sender!=='me' && m.sender!=='system' && meal.test(m.text||''));
-    const invited = recent.slice(-4).some(m=>m.sender==='me' && meal.test(m.text||'') && !/(?:别|不要|不想|总是|老是|又在).{0,8}(?:催|提|问|吃)/.test(m.text||''));
+    const repeated = recent.some(m=>!m.recalled && !['me','sys','system'].includes(m.sender??m.from) && meal.test(m.text||''));
+    const invited = recent.slice(-4).some(m=>!m.recalled && (m.sender??m.from)==='me' && meal.test(m.text||'') && !/(?:别|不要|不想|总是|老是|又在).{0,8}(?:催|提|问|吃)/.test(m.text||''));
     const care = invited ? '对方刚提到饮食，可以顺着聊，已经说过的事不要再盘问。'
         : repeated ? '最近已经提过吃饭或饥饿，这次不要再问、提醒、猜测或借外卖动作重提，也别换成喝水睡觉的例行检查。'
         : '没有饮食话题或明确约定时，不要因为到了饭点就问吃了没、催吃饭或点外卖。';
-    return (window.gyChatModePrompt?.(sessionId,mode)||'')+'\n【这一轮怎么接话】'+care+
-        '关心可以是记住对方之前在意的小事，接住此刻的情绪，或分享自己对这件事的真实反应。只用已知细节，不编造旧事。对方在玩梗时可以顺着玩，也可以只回应一句，不必想办法解决问题。'+
+    return care+gyReactionCues(recent,live,privateChat,char)+'按你们当下的关系和自己的性格、心情直接接话。可以有自己的想法、迟疑和小愿望，也可以只陪着闲聊。别先复述再点评对方，别把前后两句话拼成反问或给撒娇安动机。冷淡不等于挖苦，亲密也不用每回都调情。'+
+        '早安晚安不自动触发作息安排，场景可以自然停留。沿用人设的语言和口头习惯，方言按当地口语说，翻译按已有设置。别为了换花样硬加转折或新事件。'+
+        (live?'写人实际做了什么，一个简单动作一句就够。只留与眼前互动有关的细节。写心思时可以是角色一个具体的念头，不替每句台词配动作、分析成因或总结感情。':'');
+}
+function getChatNaturalnessPrompt(sessionId, mode, actorId) {
+    const privateChat=!String(sessionId).startsWith('g_');
+    const char=privateChat && myCharacters.find(c=>String(c.id)===String(actorId??sessionId));
+    const live = (mode || window.gyChatModeGet?.(sessionId)) === 'offline';
+    const recent = (globalChats[sessionId] || []).slice(-24).filter(m=>
+        m && (actorId==null || m.sender==='me' || String(m.sender)===String(actorId)));
+    return (window.gyChatModePrompt?.(sessionId,mode)||'')+'\n【这一轮怎么接话】'+
+        gyNaturalReaction(live && allowActionTags,recent,privateChat,char)+'关心可以是记住对方之前在意的小事，接住此刻的情绪，或分享自己对这件事的真实反应。只用已知细节，不编造旧事。对方在玩梗时可以顺着玩，也可以只回应一句，不必想办法解决问题。'+
         (live ? '' : '把连续几条消息当作同一段话，优先回应最值得接的那个点，紧急的事优先。语气词、重复和岔题可以略过，不必按顺序逐一回答。不照抄上一句，稍后话题自然转回来才简短补接。按人设和已设条数、字数发消息，一条接一个意思，长短随情绪，不靠重复凑条数。')+
         '没有真想知道的事就停在陈述或反应上，别习惯性在结尾追问。\n';
 
@@ -843,13 +985,13 @@ function getRecentChatSummaryText(summaryStr, limit = 5) {
 const GY_PL_HUMANFEEL = `【人味强化协议 · 优先于以下人设生效】：
 1. 特质有刻度不是开关：人设写的每个特质只演到写明的程度，不准往极端方向加码（"护短"不能演成"控制欲"，"直率"不能演成"故意伤人"）。角色是多维的，多个特质互相拉扯，不能让某一个特质垄断所有行为。
 2. 反应要配得上事件：小事只给小反应，大事才给大反应，反应强度要跟事件分量匹配，不要什么都反应过度。
-3. 先有自己，再有用户：写之前先想清楚这个角色此刻自己在忙什么、烦什么、惦记什么——这些跟用户无关。用户的话是撞进这条已有的思路里，不是从零触发的按钮。角色会主导话题、追问、突然改变话题，只回应自己在意的部分，其余可以没听见，情绪状态是累积的，不会每轮重置。
+3. 先有自己，再有用户：写之前先想清楚这个角色此刻自己在忙什么、烦什么、惦记什么——这些跟用户无关。用户的话是撞进这条已有的思路里，不是从零触发的按钮。可以有自己的话题，也可以只接住当下这一句。连发的闲话不用逐句接，明确的问题和请求别漏掉。情绪会延续，也会随新情况改变。
 4. 不要对用户默认警惕或讨好：角色对用户的态度完全由人设和剧情决定，不能凭空带上无理由的敌意或猜忌，也不能无缘无故突然升温，态度转变要有剧情支撑。
-5. 禁止回声式复述：不准把用户刚说的词语摘出来复述、点名或当引子（如"小煤球啊""关于X……""疲惫吗？"）。收到用户的话之后跳过"复述"这一步，直接处理意图、直接反应、直接推进。唯一例外：需要澄清用户话里的具体所指时可以引用原话。
+5. 禁止回声式复述：不准把用户刚说的词语摘出来复述、点名或当引子（如"小煤球啊""关于X……""疲惫吗？"）。收到用户的话之后跳过"复述"这一步，说自己此刻想说的话。普通互动可以停在原处，不用强行转场。唯一例外：需要澄清用户话里的具体所指时可以引用原话。
 6. 线上线下是同一个人：发消息的风格由性格决定——急性子发消息短、可能不回；毛躁的人打字快容易打错字、话说一半就发；敏感的人打了又删，最后发一句谨慎的话。
 7. 写作避免套路：禁用"不是A，是/而是B"这类先否定再肯定的句式（角色在对话里纠正对方理解除外）；微微/轻轻/缓缓/静静一类词整段最多出现一次；不使用破折号"——"；不要靠"温度"做亲密接触的万能修辞；同一个意象或细节用过一次就不再反复强调；同一场对话里某个短语或描写模式出现过两次就必须换一种说法。
 8. 人是有毛边的：角色不一定知道自己为什么有某种情绪，只是感觉到了，不用每次都做自我心理分析；对话可以有说岔、改口、跑题、笑错时机、用废话填补沉默，但不要为了显得真实而刻意堆砌，只写这个角色此刻真正在意的东西。
-9. 绝对边界：不允许替用户写想法、感受、台词或关键决定性动作。
+9. 绝对边界：不允许替用户写想法、感受、台词或关键决定性动作。别把玩笑解释成试探或索取关注，认真拒绝时停下。
 `;
 function getHumanFeelPromptText() {
     if (!humanFeelEnabled) return '';
@@ -1343,8 +1485,8 @@ function getRelationshipContextPrompt(char) {
             + `这条关系是你们之间所有互动的底色。你对${userDisplayName()}是什么态度，由这份关系决定，`
             + `而不是由"我这个人平时什么性格"决定——同一个人对不同关系的人本来就是两副面孔。\n`
             + `⚠️ 你人设里那些"高冷/话少/懒得理人/不爱回消息"之类的设定，写的是你面对**泛泛之交**时的默认状态。`
-            + `面对一个有明确关系的人，它该怎么落地要看这份关系是什么：可能是嘴硬、回得短、别扭、答非所问，`
-            + `也可能是呛回去、冷嘲、明确表示不想理——**具体是哪种，你自己按这份关系判断**。\n`
+            + `面对一个有明确关系的人，它该怎么落地要看这份关系是什么：可以有自己的顾虑和不愿说的事，`
+            + `也可以简短地说出想法或直接表达不同意见。只有确实敌对且符合当时情境，才考虑呛回去或明确表示不想理。平时话少不必用挖苦表现。\n`
             + `但不论哪一种，都不该是"干脆不出现"。人可以冷淡，可以不耐烦，可以敌意很重，但不会凭空消失。`
             + `真的一个字都不出声，那不叫性格，那叫这个人不在场。\n`;
     }

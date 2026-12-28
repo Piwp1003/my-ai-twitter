@@ -276,9 +276,19 @@ ${list}
             .slice(-5).map(m=>String(m.text||m.t).slice(0,60));
         return '\n直接回应最新消息，不复述或引用对方的话。'+(lines.length? '以下是早先发过的话，只用于避重，除非对方重提或有新进展，否则别再绕回这些话题：'+JSON.stringify(lines):'');
     };
+    // Carry only the user turn that started this reply across model and typing waits.
+    S.replyGuard=(t,lookup)=>{
+        const latest=()=>t.msgs.findLast(m=>m.from==='me' && !m.recalled && !m.unsent);
+        const anchor=latest(),text=anchor?.text;
+        return ()=>lookup(t.id)===t && !t.pendingReplies && latest()===anchor && anchor?.text===text;
+    };
     S.chatHint = (t,limit=0) => {
         const library=S.stickers().slice(0,40).map(s=>String(s.text).slice(0,40));
-        return S.topicHint(t,t.who)+'\n紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
+        const actor=t.kind==='group' ? null : S.charOf(t.who||t.id);
+        const voice=actor && window.gyInjectOn?.('core.voice')!==false ? window.aliveVoicePrompt?.(actor) : '';
+        const privateHint=t.kind==='group' ? '' : (voice||'')+(window.gyPrivateMoodTone?.(actor) || '')+
+            (window.gyNaturalReaction?.(false,t.msgs||[],true,actor && {persona:String(actor.persona||actor.description||"").slice(0,900)}) || '');
+        return S.topicHint(t,t.who)+privateHint+'\n紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
             (t.kind==='group' ? '各自严格按本人身份、口吻、关系远近和可知信息发言，别混用记忆或替用户说话。by 只填成员名。不要轮流表态、强行@人或无缘无故发钱。每条只说一个意思，长句分成多个对象。'+(limit?(t.chatSize==='random'?'这轮随机抽到':'最多')+limit+'位不同成员发言，优先被点名的人。':'') : '')+
             '\n可选字段 sticker 只填单个 emoji'+(library.length?'或以下收藏表情原名 '+JSON.stringify(library):'')+'，不用时留空。';
     };

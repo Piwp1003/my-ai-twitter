@@ -515,19 +515,32 @@ html body.gyphm.gyphm-xa:not(.pm-dark) #view-home #gyHomeHeader .top-tabs .tab.a
 html body.gyphm.gyphm-mob.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home) .nav .l{display:none!important}
 html body.gyphm #gyPmBar .nav #gyPmXHead.x-home{padding:0!important}
 html body.gyphm #gyPmXHead.x-home button.xl{background:none!important;border:0!important;padding:8px;cursor:pointer}
-html body.gyphm #gyPmXDr.dr .pane{left:auto;right:0;transform:translateX(100%);padding-top:20px}
+html body.gyphm #gyPmXDr.dr .pane{left:0;right:auto;transform:translateX(-100%);padding-top:20px}
 html body.gyphm #gyPmXDr.dr.on .pane{transform:none}
 @media(max-width:900px){
  html.native-host body:not(.gyphm){
   --app-safe-top:max(52px,env(safe-area-inset-top,0px),var(--native-status-height,0px));
  }
  html.native-host body:not(.gyphm) #toastContainer{top:calc(max(32px,env(safe-area-inset-top,0px),var(--native-status-height,0px)) + 6px)!important}
- html body #gyHomeHeader #gyHomeAvatar,html body #view-home>.gy-page-back{display:none!important}
+ html body:not(.gyphm) #gyHomeHeader #gyHomeAvatar{display:flex!important}
+ html body:not(.gyphm).gy-home-active #toastContainer{left:62px!important;right:12px!important;width:auto!important;transform:none!important}
+ html body.gyphm:has(#gyPmXDr.on) :is(#fabPost,#gyxPet){visibility:hidden!important}
+ html body #view-home>.gy-page-back{display:none!important}
+ /* Fixed chat surfaces bypass the padding on the main column. */
+ html body:not(.gyphm).gy-blue-chat-active #view-chat,
+ html body:not(.gyphm) #view-worldbook{
+  top:max(52px,var(--app-safe-top,0px),env(safe-area-inset-top,0px))!important;
+  height:auto!important;max-height:none!important
+ }
+ html body.gyphm.gyphm-xa.gy-home-active .main-content,
+ html body.gyphm.gyphm-xa #view-home{touch-action:pan-y pinch-zoom}
+ html body.gyphm.gyphm-xa #gyPmXHead.x-home,
+ html body.gyphm.gyphm-xa:not(.gyphm-edit,.gyphm-float) #gyHomeHeader{touch-action:none}
  html body:not(.gyphm) #gyHomeHeader{min-height:calc(52px + var(--app-safe-top,env(safe-area-inset-top,0px)));padding:var(--app-safe-top,env(safe-area-inset-top,0px)) 10px 0}
  /* The main column already reserves the status bar. */
  html body:not(.gyphm) #view-home{padding-top:52px!important}
- html body:not(.gyphm).gy-home-active #mobileDrawer{right:0;left:auto;transform:translateX(100%)}
- html body:not(.gyphm).gy-home-active #mobileDrawer.open{transform:none}
+
+
 }
 
 /* Notification banners keep their own theme, without a shadow behind the stack. */

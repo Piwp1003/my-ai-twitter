@@ -992,9 +992,7 @@ window.contextActionRegenerateChat = async function() {
 
     let emoPrompt = typeof getEmoticonPrompt === 'function' ? getEmoticonPrompt() : '';
     const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
-    let actionTagReminder = allowActionTags
-        ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感。\n`
-        : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
+    const actionTagReminder = gyChatActionReminder();
 
     // 💡 修复：让重新生成的提示词也严格遵守 JSON 格式
     // 💡 再修复：这段文案原来把"不超过chatWordLimit字"写死了，不看"聊天回复条数/长度模式"，
@@ -1003,7 +1001,7 @@ window.contextActionRegenerateChat = async function() {
     if(window.gyChatModeReplyBlock)multiReplyBlock=gyChatModeReplyBlock(multiReplyBlock,chatPresenceMode);
 
     // 结构化消息改造：历史记录改成独立的user/assistant轮次，不再拼进正文文本里
-    let systemText = `${buildBasePrompt(char, true, recentHistory, {cacheLayout})}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}`;
+    let systemText = `${buildBasePrompt(char, true, recentHistory, {cacheLayout})}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode, char.id)}`;
     let finalUserText = `请尝试一条全新的思路重新生成你的最新回复。
 ${emoPrompt}
 ${actionTagReminder}
@@ -1360,11 +1358,17 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
     }
 
     if (speakOrder === 'natural') return gyGroup.run(groupObj, triggerText, api, validRound, {images:batchImages});
+    // A new turn invalidates only unsent private bubbles, never a different chat.
+    const conversation=globalChats[sessionId];
+    const latestUser=()=>conversation?.findLast(m=>m.sender==='me' && !m.recalled && !m.unsent);
+    const anchor=isGroup?null:latestUser();
+    const anchorText=anchor?.text;
+    const currentTurn=()=>conversation===globalChats[sessionId] && latestUser()===anchor && anchor?.text===anchorText;
     const initialGroupRows = isGroup ? globalChats[sessionId].slice(-chatHistoryTurns) : [];
     let groupRead = false;
     const roster = groupObj ? gyGroup.members(groupObj) : [];
     for (let char of targetChars) {
-        const maySend=()=>!isGroup || (validRound() && gyGroup.eligible(groupObj,char));
+        const maySend=()=>isGroup ? validRound() && gyGroup.eligible(groupObj,char) : currentTurn();
         if (!maySend()) continue;
         const isMentioned = !isGroup || currentBatchText.includes('@所有人') || gyGroup.mentioned(roster,currentBatchText).has(char.id);
         if (isGroup && speakOrder === 'mentioned' && !isMentioned) continue; // 仅@到的人回复模式：没被@就完全跳过，不给AI判断机会
@@ -1430,17 +1434,12 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
         // 不然合并逻辑再怎么做，这里最终提醒AI的还是只有最后一句，等于白合并。
         let latestMsgText = `${currentUser.name}：${latestForChar}`;
         if (isGroup && typeof window.gyGroupObserveLatest === 'function') { const _obs = window.gyGroupObserveLatest(sessionId, latestForChar); if (_obs) latestMsgText = _obs; }   // 👀 只围观的群（js/82）
-        let latestEmphasis = (!isGroup&&window.gyWorkDays?gyWorkDays.memory(sessionId):'') + (!isGroup&&window.gyWorkShare?gyWorkShare.feedback(sessionId):'') + `\n\n【⚠️最新消息 - 请务必围绕这些来回复（如果是好几条连着发的，说明用户是一口气说完的，要整体理解、一起回应，不要只挑最后一句），不要无视它、也不要延续更早之前已经聊完的旧话题】：\n${latestMsgText}\n` +
+        let latestEmphasis = (!isGroup&&window.gyWorkDays?gyWorkDays.memory(sessionId):'') + (!isGroup&&window.gyWorkShare?gyWorkShare.feedback(sessionId):'') + `\n\n【⚠️最新消息 - 连发内容合起来看，按最后的更正理解。明确请求不要遗漏，随口补充和已解决的事无需逐条回复。不要重提聊完的旧话题】：\n${latestMsgText}\n` +
             // 🖐️ 手动模式下攒了好几句时，再补一句"这是一条话，别一句一句分开答"（js/49，可关）
             ((typeof window.gyBatchOneNote === 'function') ? window.gyBatchOneNote(latestForChar) : '');
 
-        // ⚠️ 修复"开启了动作/心理描写开关，但角色还是没有动作描写"的bug：
-        // 之前这条规则只在 buildBasePrompt 里出现一次，位置偏早，容易被后面"真人聊天铁律"里大段
-        // 强调"短句为主、别写小说化描写"的内容盖过去。这里在prompt末尾再明确重申一次，位置越靠后模型越重视。
         const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
-        let actionTagReminder = allowActionTags
-            ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突，不要因为追求聊天感就完全省略掉这些描写。\n`
-            : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
+        const actionTagReminder = gyChatActionReminder();
 
         let multiReplyBlock = getChatMultiReplyBlock() + gyNoRepeatNote();
         if(window.gyChatModeReplyBlock)multiReplyBlock=gyChatModeReplyBlock(multiReplyBlock,chatPresenceMode);
@@ -1458,17 +1457,8 @@ async function triggerAIBatchReply(sessionId, triggerText, aliveCatchUp, mcpRepl
         // 🆕 AI自主引用最近消息：给一份编号列表，AI自己判断这一轮要不要引用、引用哪条
         let quotable = buildQuotableRecentMessages(sessionId, char, isGroup);
 
-        // 注：这里原来加过一大段「群聊身份说明」，已经删掉了。
-        // 删的原因不是它没用，是它把别的功能弄坏了：那段里写着"你只输出你自己要说的话"，
-        // 跟上面 actionTagReminder 里"你可以且应该适度使用括号穿插动作、神态、心理描写"
-        // 直接冲突——模型只能二选一，结果就是**开着动作描写开关，群聊里角色却不写动作了**。
-        //
-        // "群里角色分不清谁说的话"这个问题不靠加提示词解决，靠的是
-        // buildTimeAwareHistoryTurns 在群聊历史里给每条发言加上"名字："前缀
-        // （见 js/06 那个函数顶上的说明）。那是**数据格式**层面的修复，不占提示词、
-        // 不跟任何设定打架，效果也更稳。
-
-        let systemText = `${buildBasePrompt(char, true, recentHistory, { cacheLayout, sessionId, excludeDepthPresetEntries: true, excludeWorldbookPositions: ['at_depth', 'before_an', 'after_an'], precomputedWbEntries: wbEntriesForChat })}${semanticContext}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}`;
+        // 发言人身份由 buildTimeAwareHistoryTurns 标注，动作格式由共享开关决定。
+        let systemText = `${buildBasePrompt(char, true, recentHistory, { cacheLayout, sessionId, excludeDepthPresetEntries: true, excludeWorldbookPositions: ['at_depth', 'before_an', 'after_an'], precomputedWbEntries: wbEntriesForChat })}${semanticContext}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode, char.id)}`;
         if (isGroup && typeof window.gyGroupInfoPrompt === 'function') systemText += window.gyGroupInfoPrompt(sessionId, char);   // 👑 群名 / 群主 / 管理员 / 公告（js/82）
         let finalUserText = `${replyRule}
 你可以通过输出 [NUDGE] 主动拍一拍用户。也可艾特别人。
@@ -1482,7 +1472,8 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
         const mcpFacts = !isGroup && typeof window.gyMcpReplyFacts === 'function'
             ? window.gyMcpReplyFacts(mcpReplyReceipt, sessionId, char.id) : { prompt: '', fixedReply: '' };
         const curiosity = !isGroup && window.gyCuriosity?.prepare(char);
-        let curiosityChanges, curiosityDelivered = false;
+        let curiosityChanges, privateState;
+        const deliveredBubbles=[];
         systemText += '\n' + mcpFacts.prompt + (curiosity?.prompt || '');
         finalUserText += '\n' + mcpFacts.prompt + (window.gyChatModePrompt?.(sessionId,chatPresenceMode)||'');
         let prompt = gyChatMessages(cacheLayout, systemText, historyTurns, finalUserText);
@@ -1510,6 +1501,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
             // 都还在这里，跟以前一模一样。唯一多出来的是最后那个 for —— 只补流式还没发过的部分，
             // 不然同一条会发两遍。
             const finalizeReplies = () => {
+                if (!maySend()) return;
                 if (!data || data.error || data.aborted) return;
                 let rawText = data.choices?.[0]?.message?.content?.trim() || "";
                 let replies = [];
@@ -1518,6 +1510,8 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 try {
                     let parsed = extractJsonObject(rawText);
                     if (!parsed) throw new Error("No JSON object found");
+                    // An explicit empty array is a valid decision to leave the conversation here.
+                    if (Array.isArray(parsed.replies) && !parsed.replies.length) return;
                     try {
                         // 状态栏可能写在 JSON 外面，也可能写在 JSON 的某个字段里（"stateUpdate": "<xx_status>…"）。
                         // 字段里的用 JSON.parse 之后的值（换行、引号都已经还原），外面的用 JSON 前后那两截。
@@ -1539,8 +1533,10 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
 
                     curiosityChanges = parsed.curiosity;
                     runPluginResponseHooks(char, sessionId, parsed);
-                    if (parsed.stateUpdate) saveCharLifeState(char, parsed.stateUpdate, parsed.statusTypeLabel);
-                    if (typeof aliveCaptureMood === 'function') aliveCaptureMood(char, parsed);   // 🫀 情绪惯性
+                    if (isGroup) {
+                        if (parsed.stateUpdate) saveCharLifeState(char, parsed.stateUpdate, parsed.statusTypeLabel);
+                        if (typeof aliveCaptureMood === 'function') aliveCaptureMood(char, parsed);
+                    } else privateState=parsed;
 
                     if (parsed.replies && Array.isArray(parsed.replies) && parsed.replies.length > 0) {
                         replies = parsed.replies;
@@ -1580,7 +1576,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                         }, chatImages);
                     } else {
                         data = await callChatCompletionAPI(rqApi, prompt, 2, chatImages);
-                        if (typeof window.gyRepairChatJson === 'function') data = await window.gyRepairChatJson(rqApi, data, char);   // 🔧 JSON 坏了修一次（js/83）
+                        if (maySend() && typeof window.gyRepairChatJson === 'function') data = await window.gyRepairChatJson(rqApi, data, char);   // 🔧 JSON 坏了修一次（js/83）
                     }
                 } catch (e) {
                     data = { error: { message: (e && e.message) || String(e) } };
@@ -1723,7 +1719,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                     if (rqKeyPending) { aiMsg.reasoningKey = rqKeyPending; rqKeyPending = ''; }
                     // 🟢 这条里带着状态栏：记进 TA 的状态流水（日历里按天翻）
                     try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}
-                    curiosityDelivered = true;
+                    deliveredBubbles.push(aiMsg);
                     globalChats[sessionId].push(aiMsg); anyCharReplied = true; currentBatchText += `\n${char.name}: ${repText}`;
                     embedMessageInBackground(aiMsg);
                     if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { renderChatMessages(); }
@@ -1745,6 +1741,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                     try {
                         for (const sp of __phone.toMe) {
                             await new Promise(r => setTimeout(r, 600));
+                            if (!maySend()) break;
                             if (sp.kind === 'money') {
                                 const walletOk = window.gyWallet && typeof isAutoOn === 'function' && isAutoOn('walletOn');
                                 if (sp.amt > 0 && walletOk && typeof window.gyChatActsRun === 'function') { window.gyChatActsRun(char, sessionId, [{ key: 'money', args: [String(sp.amt), ''] }]); continue; }
@@ -1755,7 +1752,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                             globalChats[sessionId].push({ sender: char.id, text: t, timestamp: Date.now(), readBy: [] });
                             anyCharReplied = true;
                         }
-                        if (__phone.apps.length) {
+                        if (maySend() && __phone.apps.length) {
                             globalChats[sessionId].push({ sender: char.id, type: 'phonePeek', phone: Object.assign({ apps: __phone.apps }, __phone.logged), text: '［手机］' + char.name + ' 刚在手机上有点动静', timestamp: Date.now(), readBy: [] });
                         }
                         saveAllData();
@@ -1768,8 +1765,16 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 gyGroup.readRows(rawRows.filter(m=>gyGroup.canSee(groupObj,char.id,m)),char.id);
                 groupRead = true;
             }
-            if (curiosityDelivered && !data?.aborted && !data?.error) curiosity?.commit?.(curiosityChanges);
-            if (statusOutside) {
+            if (!isGroup && deliveredBubbles.length && !data?.aborted && !data?.error) {
+                const complete=maySend();
+                if (complete && privateState) {
+                    if (privateState.stateUpdate) saveCharLifeState(char, privateState.stateUpdate, privateState.statusTypeLabel);
+                    if (typeof aliveCaptureMood==='function') aliveCaptureMood(char,privateState);
+                }
+                // Partial delivery may only acknowledge questions actually sent.
+                curiosity?.commit?.(complete ? curiosityChanges : [],deliveredBubbles);
+            }
+            if (statusOutside && maySend()) {
                 try {
                     const arr = globalChats[sessionId] || [];
                     for (let k = arr.length - 1; k >= 0; k--) {
@@ -1797,7 +1802,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
         await gyGroup.run(groupObj,currentBatchText,api,validRound,{npcsOnly:true,images:batchImages});
 
     if ((anyCharReplied || groupRead) && (!isGroup || validRound())) {
-        if (!isGroup) gyGroup.readRows(globalChats[sessionId].filter(m=>m.sender==='me'),targetChars[0].id);
+        if (!isGroup && currentTurn()) gyGroup.readRows(globalChats[sessionId].filter(m=>m.sender==='me'),targetChars[0].id);
         if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') renderChatMessages(); saveAllData();
     }
 }

@@ -63,7 +63,7 @@ const DEF_REPLY = `{{我是谁}}
 iMessage 里最近的：
 {{记录}}
 {{情况}}
-接着回她 1~4 条。文字里可以用 **粗** *斜* ~~删除~~。偶尔（不是每次）可以发语音、拟我表情、手写字条、心跳，或者转钱、共享位置——看情况，像真人一样。
+连发的消息合起来看，按内容回 1~4 条，一句够了就停。明确说不用回时可返回空数组 []。有话要说时按平常的口吻接话。文字里可以用 **粗** *斜* ~~删除~~。偶尔（不是每次）可以发语音、拟我表情、手写字条、心跳，或者转钱、共享位置——看情况，像真人一样。
 只输出 JSON 数组：[{"text":"一条消息（只贴表情不说话就空）","react":"给她最后那条贴的 Tapback（❤️ 👍 👎 😂 ‼️ ❓ 或者任意一个 emoji），不贴就空","reply":true或false（是不是在回复她某一句，会串成一条线）,"fx":"发送特效：slam / loud / gentle / ink / balloons / confetti / love / lasers / fireworks / celebration，一般空着","tfx":"动态文字：big / small / shake / nod / explode / ripple / bloom / jitter，一般空着","voice":true或false（这条用语音发，text 写语音里说的话）,"memoji":"发一个拟我表情贴纸就写一个 emoji（不发就空）","hand":"手写字条的内容（不写就空）","heart":true或false（发一个数字触感心跳）,"cash":给她转的钱（Apple Cash，数字，不转就 0）,"share":true或false（跟她共享你的实时位置）}]`;
 const DEF_GROUP = `iPhone「信息」里的一个群聊「{{群名}}」，群里有：
 {{成员}}
@@ -117,31 +117,39 @@ async function taReply(t, extra) {
     if (t.batchReply && t.pendingReplies) return;
     if (BUSY[t.id]) { t.again = (t.again ? t.again + '；' : '') + (extra || '她又发了新消息'); return; } const w = t.who; if (!G.base(w)) return;
     BUSY[t.id] = 1; t.typing = 1; G.repaint(APP);
+    const current=G.replyGuard(t,thOf);
+    const interrupted=Symbol('new turn');
+    const waitForBubble=async ms=>{
+        if(!current())throw interrupted;
+        await sleep(ms);
+        if(!current())throw interrupted;
+    };
     try {
         const c = charOfW(w);
-        await sleep(G.rnd(700, 1800)); if (t.pendingReplies || thOf(t.id)!==t) return; readMine(t, w);
+        await sleep(G.rnd(700, 1800)); if (!current()) return; readMine(t, w);
         const W0 = wallet(); for (const cm of t.msgs.filter(m => m.t === 'cash' && m.from === 'me' && m.cst === 'pending')) { cm.cst = Math.random() < 0.9 ? 'accepted' : 'declined'; const cc = charOfW(w); if (W0 && W0.earn && cc) { try { await W0.earn(cm.cst === 'accepted' ? cc.id : 'me', cm.amt, cm.cst === 'accepted' ? 'Apple Cash 来自' + G.meName() : 'Apple Cash 被退回'); } catch (e) {} } extra = (extra ? extra + '；' : '') + `她用 Apple Cash 给你转了 ¥${cm.amt}${cm.note ? '（' + cm.note + '）' : ''}，你${cm.cst === 'accepted' ? '收下了' : '退回去了'}`; }
         t.typing = 1; G.repaint(APP);
         const her = t.msgs.filter(m => m.from === 'me' && !m.unsent).slice(-1)[0];
+        if (!current()) return;
         const interest = window.gyCuriosity?.phone(c, APP, t, 'chat');
         const o = X.json(await X.ask(P('im.reply', DEF_REPLY, { 我是谁: whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') } ) + G.chatHint(t) + (interest?.prompt || '')));
-        if (!Array.isArray(o) || !o.length) return;
+        if (!current() || !Array.isArray(o) || !o.length) return;
         let first = null;
         const lr = t.msgs.filter(m => m.t === 'locreq' && m.from === 'me' && !m.done).slice(-1)[0];
-        if (lr) { lr.done = 1; if (!o.some(x => x && x.share)) o.push({ share: true }); }
+        if (lr && !o.some(x => x && x.share)) o.push({ share: true });
         for (const x of o.slice(0, 6)) {
             if (!x) continue;
             if (x.react && her && String(x.react).length <= 4 && !/^\w+$/.test(x.react)) { her.react = her.react || {}; her.react[w] = x.react; }
-            const add = async (o2, ms) => { t.typing = 1; G.repaint(APP); await sleep(ms || 900); const m = addMsg(t, Object.assign({ from: w }, o2)); if (!first) first = m; if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP); return m; };
+            const add = async (o2, ms) => { t.typing = 1; G.repaint(APP); await waitForBubble(ms || 900); const m = addMsg(t, Object.assign({ from: w }, o2)); if (!first) first = m; if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP); return m; };
             const sticker=G.chatSticker(x.sticker); if(sticker) await add(sticker,600);
             if (x.memoji) await add({ t: 'memoji', face: X.plain(x.memoji).slice(0, 4) });
             if (x.hand) await add({ t: 'hand', text: X.plain(x.hand).slice(0, 60) }, 1500);
             if (x.heart) await add({ t: 'touch', kind: 'heart' });
             if (Number(x.cash) > 0) await add({ t: 'cash', amt: Math.round(Number(x.cash) * 100) / 100, note: '', cst: 'pending' });
-            if (x.share) await add({ t: 'live', until: Date.now() + 3600e3, place: placeOf(w) });
+            if (x.share) { await add({ t: 'live', until: Date.now() + 3600e3, place: placeOf(w) }); if (lr) lr.done=1; }
             const tx = X.plain(x.text || '').slice(0, 500); if (!tx || G.chatRepeat(t,w,tx)) continue;
             if (x.voice) { await add({ t: 'voice', text: tx, sec: Math.max(2, Math.round(tx.length / 4)) }, 1600); continue; }
-            t.typing = 1; G.repaint(APP); await sleep(Math.min(2600, 400 + tx.length * 60));
+            t.typing = 1; G.repaint(APP); await waitForBubble(Math.min(2600, 400 + tx.length * 60));
             const m = addMsg(t, { from: w, text: tx, reply: G.chatQuote(t,her,x.reply), fx: FXN[x.fx] ? x.fx : '', tfx: TFXN[x.tfx] ? x.tfx : '' });
             if (!first) first = m;
             if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1;
@@ -150,7 +158,7 @@ async function taReply(t, extra) {
         saveD();
         interest?.finish(o);
         if (first && !isViewing(t.id)) G.notify(APP, c || null, `💬 <b>${X.esc(nameOf(w))}</b>`, first.text, X.go('gysImsgOpenThread', t.id));
-    } catch (e) { console.warn('[iMessage] 回复失败', e); }
+    } catch (e) { if(e!==interrupted)console.warn('[iMessage] 回复失败', e); }
     finally { t.typing = 0; BUSY[t.id] = 0; saveD(); G.repaint(APP); if (t.again) { const ex = t.again; t.again = ''; setTimeout(() => taReply(t, ex), G.rnd(600, 1500)); } }
 }
 async function groupReply(t, extra) {

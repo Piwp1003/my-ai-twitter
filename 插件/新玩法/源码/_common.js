@@ -44,7 +44,12 @@ if (!window.GYX) (function () {
             return String((d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim() || null;
         } catch (e) { return null; }
     };
-    X.who = c => `你是${X.name(c)}。${X.persona(c)}\n（你正在和${X.me(c)}谈恋爱，她是你最重要的人。）`;
+    X.who = c => {
+        const edges=typeof charRelationships!=='undefined' && Array.isArray(charRelationships) && window.gyInjectOn?.('core.rel')!==false ? charRelationships : [];
+        const edge=c && edges.find(r=>r && ((r.fromId==='me' && r.toId==c.id) || (r.toId==='me' && r.fromId==c.id)));
+        const label=String(edge?.label||'').trim();
+        return '你是'+X.name(c)+'。'+X.persona(c)+'\n你和'+X.me(c)+'的关系'+(label?'是'+JSON.stringify(label):'以人设和已发生的互动为准，未知时不随意假定')+'。称呼和亲疏按这段关系把握，保留你自己的表达习惯。';
+    };
     // 白露：从字卡里抽几句（没有这个类型就用聊天字卡）
     X.cards = (kinds, c, n) => { if (!window.bailuDraw) return []; for (const k of [].concat(kinds, '聊天')) { try { const r = window.bailuDraw(k, c, n || 1).filter(Boolean); if (r.length) return r; } catch (e) {} } return []; };
     // TA 主动来找你（带着由头）

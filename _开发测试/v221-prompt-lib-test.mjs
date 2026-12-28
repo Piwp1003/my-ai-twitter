@@ -29,7 +29,12 @@ const r = await page.evaluate(async () => {
   const out = {};
   const c = myCharacters.find(x => x.id === 9991);
   humanFeelEnabled = true; tpesEnabled = true;
-  gyPLOpen(); const ov = document.getElementById('gyPLOv'); const tx = ov.innerText;
+  const hub = GY_MINI_FEATURES.find(f => f.id === 'gyCognitionUnified');
+  const mini = hub || GY_MINI_FEATURES.find(f => f.id === 'promptLib');
+  mini.onOpen();
+  const ov = document.getElementById('gyPLOv');
+  out.mini = hub ? !!ov.closest('#gyCognitionHub [data-gch-pane="prompts"]:not([hidden])') : !!ov;
+  const tx = ov.innerText;
   out.listed = ['人味强化协议', '时间感知协议 TPES', '约定≠已经发生', '不感知时间时的规矩', '欢喜冤家', '烟火气', '不矮化她'].every(s => tx.includes(s));
   out.tas = ov.querySelectorAll('textarea.gypl2-ta').length;
   out.defShown = !!ov.querySelector('textarea') && /人味强化协议/.test(ov.querySelector('textarea').value);
@@ -50,7 +55,7 @@ const r = await page.evaluate(async () => {
   if (typeof openSettingsPanel === 'function') openSettingsPanel('inject');
   await new Promise(r => setTimeout(r, 3500));
   out.entry = !!document.getElementById('gyPLEntry');
-  out.mini = GY_MINI_FEATURES.some(f => f.id === 'promptLib');
+  // The unified mini feature was exercised above, before editing the prompt.
   out.widget = !!(window.__gyPmW && window.__gyPmW.WD && window.__gyPmW.WD.gyPLW);
   document.querySelectorAll('#gyPLOv').forEach(x => x.remove());
   return out;

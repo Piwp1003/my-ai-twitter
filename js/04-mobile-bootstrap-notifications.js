@@ -1091,6 +1091,7 @@ async function loadAllData() {
                 if (typeof parsed.theaterLogKeep === 'number') theaterLogKeep = parsed.theaterLogKeep;
                 // 🫀 活人感：设置合并（老存档没有的字段保留默认值），挂起的消息原样恢复
                 if (parsed.aliveSettings && typeof parsed.aliveSettings === 'object') aliveSettings = Object.assign(aliveSettings, parsed.aliveSettings);
+                aliveSettings.allowFirstImpressions = parsed.aliveSettings?.allowFirstImpressions === true;
                 if (parsed.aliveHeld && typeof parsed.aliveHeld === 'object') aliveHeld = parsed.aliveHeld;
                 if (parsed.charUserPersona && typeof parsed.charUserPersona === 'object') charUserPersona = parsed.charUserPersona;
                 if (parsed.factionUserPersona && typeof parsed.factionUserPersona === 'object') factionUserPersona = parsed.factionUserPersona;
