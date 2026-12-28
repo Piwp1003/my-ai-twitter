@@ -46,6 +46,14 @@ bridge = d / 'src/main/java/com/guyu/guard/BackGesture.java'
 bridge.parent.mkdir(parents=True, exist_ok=True)
 bridge.write_bytes(pathlib.Path(__file__).with_name('BackGesture.java').read_bytes())
 
+# The SDK puts mirrors first. A mirror returning 502 stops Gradle before fallback.
+def prefer_upstream(s):
+    return re.sub(r"(?m)^([ \t]*)maven\s*\{\s*url\s+['\"]https://maven\.aliyun\.com/repository/google['\"]\s*\}",
+                  r"\1mavenCentral()\n\1google()\n\1gradlePluginPortal()", s)
+
+if (d.parent / 'build.gradle').is_file():
+    edit(d.parent / 'build.gradle', prefer_upstream)
+
 # build.gradle：包名、版本
 def gradle(s):
     s = re.sub(r'applicationId\s+["\'][^"\']*["\']', f'applicationId "{pkg}"', s)
