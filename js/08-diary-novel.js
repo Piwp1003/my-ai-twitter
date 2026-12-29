@@ -1189,7 +1189,7 @@ ${theaterInjection ? `\n【附加环节：小剧场】\n正文写完之后，请
 ${getFinalAnswerMarkerPromptNote()}`;
 
     try {
-        // __keepReasoning：小说要把思考过程折叠成一个框给用户看，所以这条路不在响应层剥掉
+
         let data = await sendChatRequest(api, prompt, { __keepReasoning: true });
         if(data.error) throw new Error(data.error.message || "请求报错");
 
@@ -1206,7 +1206,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
             // 匹配的，一样会被堵在最前面的思维链HTML挡住——不管烘焙阶段的处理顺序怎么调都没用，因为这类脚本压根
             // 不在烘焙阶段跑。真正的修复：思维链折叠框跟mvuSnapshot/recallHtml一样单独存成一个字段，完全不拼进
             // chapter.content，渲染时在renderMarkdownLite(chapter.content,...)外面单独拼接。
-            const { rest: textNoReasoning, reasoningHtml } = extractReasoningForNovel(text);
+            const { rest: textNoReasoning } = extractReasoningForNovel(text);
             text = applyRegexScripts(textNoReasoning, 'ai_output', chapterCharId);
             const mvuResult = processMvuPatchInText(text, currentEditingNovelId);
             text = mvuResult.cleanText;
@@ -1224,10 +1224,11 @@ ${getFinalAnswerMarkerPromptNote()}`;
                 //    完全是两拨人，于是出现"没勾的人跑来点评了"。生成时用的是 selChars，
                 //    这里就存 selChars，两边永远对得上。
                 chars: selChars.slice(),
-                reasoningHtml: reasoningHtml,
+                gyNoteKey: data.gyNoteKey,
                 mvuSnapshot: mvuResult.snapshot,
                 recallHtml: recallResult.recallHtml
             };
+            document.getElementById('novelTempNote').innerHTML = gyStoryChip(tempNovelChapter);
             document.getElementById('novelTempContent').value = text;
             document.getElementById('novelTempArea').style.display = 'block';
             document.getElementById('novelTempArea').scrollIntoView({behavior: 'smooth'});
@@ -1450,7 +1451,8 @@ function renderNovelChapters() {
                 </div>
             </div>
             <div style="font-size:15px; color:#536471; margin-bottom:10px;">生成于 ${new Date(chap.timestamp).toLocaleString()} · 共 ${chap.content.length} 字${(typeof showNovelThinkingTime !== 'undefined' && showNovelThinkingTime && chap.genTimeMs) ? ` · 🕐 耗时 ${(chap.genTimeMs / 1000).toFixed(1)}s` : ''}</div>
-            <div style="font-size:15px; line-height:1.8; white-space:pre-wrap; max-height:200px; overflow-y:auto; padding-right:10px; background:#f7f9f9; padding:15px; border-radius:8px;">${chap.reasoningHtml || ''}${chap.mvuSnapshot ? renderMvuStatusBarHtml(chap.mvuSnapshot) : ''}${chap.recallHtml || ''}${namespaceInjectedIds(renderMarkdownLite(chap.content, chap.charId || fallbackCharId, novel.chapters.length - 1 - idx), chap.id || ('c_idx_' + idx))}</div>
+            ${gyStoryChip(chap)}
+            <div style="font-size:15px; line-height:1.8; white-space:pre-wrap; max-height:200px; overflow-y:auto; padding-right:10px; background:#f7f9f9; padding:15px; border-radius:8px;">${chap.mvuSnapshot ? renderMvuStatusBarHtml(chap.mvuSnapshot) : ''}${chap.recallHtml || ''}${namespaceInjectedIds(renderMarkdownLite(chap.content, chap.charId || fallbackCharId, novel.chapters.length - 1 - idx), chap.id || ('c_idx_' + idx))}</div>
             ${((Array.isArray(chap.reviews) && chap.reviews.length) || (novelReviewPending[idx] || []).length) ? `
             <div class="novel-reviews">
                 <div class="novel-reviews-hd">💬 他们读完之后

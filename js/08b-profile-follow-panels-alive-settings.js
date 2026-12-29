@@ -1255,19 +1255,20 @@ ${sections.join('\n\n')}
     const genStartTime = Date.now();
 
     try {
-        // 同上：小说这条路保留思维链，交给 extractReasoningForNovel 折叠展示
+
         let data = await sendChatRequest(api, prompt, { __keepReasoning: true });
         if (data.error) throw new Error(data.error.message || "请求报错");
         let text = data.choices?.[0]?.message?.content?.trim();
         if (!text) throw new Error("生成返回为空，可能是模型拒绝了这段内容，换个说法试试");
         text = text.replace(/^```[a-zA-Z]*\n?/, '').replace(/```\s*$/, '').trim();
-        // 思维链折叠框单独存字段、不拼进content——跟另外两种生成模式保持一致的原因见 generateNovelChapter 里的详细注释
-        const { rest: textNoReasoning, reasoningHtml } = extractReasoningForNovel(text);
+
+        const { rest: textNoReasoning } = extractReasoningForNovel(text);
         text = textNoReasoning;
 
-        tempNovelChapter = { id: 'c_' + Date.now(), index: currentChapterNum, content: text, timestamp: Date.now(), genTimeMs: Date.now() - genStartTime, reasoningHtml: reasoningHtml };
+        tempNovelChapter = { id: 'c_' + Date.now(), index: currentChapterNum, content: text, timestamp: Date.now(), genTimeMs: Date.now() - genStartTime, gyNoteKey: data.gyNoteKey };
         closeModal('novelSourceSummaryModal');
         const tempArea = document.getElementById('novelTempArea'), tempContentEl = document.getElementById('novelTempContent');
+        document.getElementById('novelTempNote').innerHTML = gyStoryChip(tempNovelChapter);
         if (tempContentEl) tempContentEl.value = text;
         if (tempArea) { tempArea.style.display = 'block'; tempArea.scrollIntoView({ behavior: 'smooth' }); }
     } catch (e) {
@@ -1481,7 +1482,24 @@ function renderAlivePanel() {
       <div style="font-size:13px; color:#536471; line-height:1.7; padding:4px 2px 0;">
         按需要开启角色的生活习惯。下方「补齐没接上的数据」默认开启，只使用已有设置，不额外调用 API。
       </div>
+      <section class="gy-alive-style">
+        <b>自然接话 · 减少八股</b>
+        <p>聊天时默认引导 TA 直接回应，少复述、点评和猜动机。线下互动也会减少堆砌修饰和拆解动作。</p>
+        <label>识别重复句式与内容<input type="checkbox" id="gyAliveRepeat" ${isAutoOn('gyNoRepeat')?'checked':''} onchange="setAutoFeature('gyNoRepeat',this.checked,true)"></label>
+        <small>与「聊天：别重复说同一件事」共用开关。关闭后仍保留基础接话规则。</small>
+      </section>
+      <section class="gy-alive-style">
+        <b>保持好奇心 · TA 想了解你</b>
+        <p>按角色设置好奇心、主动跟进和相处偏好。与记忆之书同步。</p>
+        ${myCharacters.length ? '<div><select aria-label="选择角色" id="gyAliveCharacter">'+myCharacters.map(c=>'<option value="'+escapeHtml(String(c.id))+'">'+escapeHtml(c.name)+'</option>').join('')+'</select><button type="button" id="gyAliveCuriosity" onclick="gyMemoryBookService.openCuriosity(this.previousElementSibling.value)">好奇心设置</button></div>':'<small>添加角色后可在这里设置。</small>'}
+      </section>
       <style>
+        #alivePanelBody .gy-alive-style{border:1px solid var(--pm-hair,#dbe7ef);margin-top:14px;border-radius:14px;padding:14px;font-size:14px;line-height:1.6}
+        #alivePanelBody .gy-alive-style p,#alivePanelBody .gy-alive-style small{display:block;font-size:13px;margin:6px 0;opacity:.82}
+        #alivePanelBody .gy-alive-style :is(label,div){display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:38px}
+        #alivePanelBody .gy-alive-style select{flex:1;min-width:0;margin:0;height:40px}
+        #alivePanelBody .gy-alive-style button{flex:none;width:auto;margin:0;border:0;background:var(--ms-blue,#178bcc);color:white;padding:10px 14px;border-radius:12px}
+        #alivePanelBody #gyAliveRepeat{width:19px;height:19px;accent-color:var(--ms-blue,#178bcc)}
         #alivePanelBody #aliveFirstImpressions{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border:0;border-radius:14px;margin:0;padding:3px;background:#bbc9d5;cursor:pointer}
         #alivePanelBody #aliveFirstImpressions:checked{background:#1d9bf0}
         #alivePanelBody #aliveFirstImpressions::after{content:"";display:block;background:white;width:18px;height:18px;border-radius:50%}

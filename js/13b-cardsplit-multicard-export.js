@@ -78,6 +78,7 @@ async function fillCharFormFromCardData(data, b64Image) {
     
     const fullPersona = personaArr.join('\n\n');
     document.getElementById('charPersona').value = fullPersona;
+        window.gyPersonaUpdate?.();
 
     // 🌟 独家新增：让 AI 自动为你浓缩“短简介”、起好“匿名昵称”和“拍一拍文案” 🌟
     const api = getApiMain(); 
@@ -460,6 +461,7 @@ function advanceCharImportQueue() {
         }
         if (item.prefillName) document.getElementById('charName').value = item.prefillName;
         if (item.prefillPersona) document.getElementById('charPersona').value = item.prefillPersona;
+        window.gyPersonaUpdate?.();
         setTimeout(() => alert(`📥 继续导入排队里的一个角色${item.note ? '（' + item.note + '）' : ''}。同一张图先帮你放进头像了。${remaining > 0 ? '改完保存，还剩 ' + remaining + ' 个继续排队。' : '这是最后一个了，改完保存就好了。'}`), 300);
     }
     setTimeout(() => {

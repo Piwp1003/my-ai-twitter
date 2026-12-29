@@ -1066,6 +1066,7 @@ else gySetupInputWatchdog();
 // 而且每次只往上找到**最近的那个**可滚动祖先就停，不遍历整棵树。
 // ============================================================================
 (function () {
+    if (matchMedia('(max-width: 900px), (pointer: coarse)').matches) return;
     const CLS = 'gy-sb-on';
     let hoverEl = null;                 // 当前因为"鼠标在上面"而点亮的元素
     const scrollTimers = new WeakMap(); // 因为"正在滚动"而临时点亮的元素

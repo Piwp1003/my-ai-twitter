@@ -83,7 +83,11 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
 
     function setAppVH() {
         var h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
-        document.documentElement.style.setProperty('--app-vh', (h * 0.01) + 'px');
+        // A suspended Android WebView can briefly report a zero-sized viewport.
+        if (!Number.isFinite(h) || h < 1 || window.innerWidth < 1 || document.hidden) return;
+        const heightValue=(h * 0.01) + 'px';
+        if (document.documentElement.style.getPropertyValue('--app-vh')!==heightValue)
+            document.documentElement.style.setProperty('--app-vh',heightValue);
 
         // 键盘检测：可视高度比"正常高度"矮了 15% 以上，就认为软键盘顶上来了。
         // 用比例而不是固定像素，是因为各机型屏幕高度差很多；15% 这个阈值能躲开
@@ -135,6 +139,21 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
     setNavHeight();
     window.addEventListener('load', setNavHeight); // 首屏样式还没算完时量出来是 0，load 之后再量一次
     window.addEventListener('resize', setAppVH);
+    let restoreFrame=0, restoreTimer=0;
+    function restoreViewport(){
+        if(document.hidden)return;
+        cancelAnimationFrame(restoreFrame);
+        clearTimeout(restoreTimer);
+        restoreFrame=requestAnimationFrame(()=>{
+            setAppVH();
+            setSafeTop();
+            setNavHeight();
+        });
+        restoreTimer=setTimeout(()=>{if(!document.hidden){setAppVH();setNavHeight()}},320);
+    }
+    window.addEventListener('pageshow',restoreViewport);
+    document.addEventListener('resume',restoreViewport);
+    document.addEventListener('visibilitychange',restoreViewport);
     window.addEventListener('orientationchange', function () { setAppVH(); setSafeTop(); setNavHeight(); });
     document.addEventListener('plusready', setSafeTop); // App 环境下 plus 是异步就绪的，这里再补一次
     if (window.visualViewport) {

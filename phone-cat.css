@@ -527,7 +527,10 @@ html body.gyphm #gyPmXDr.dr.on .pane{transform:none}
  html body.gyphm:has(#gyPmXDr.on) :is(#fabPost,#gyxPet){visibility:hidden!important}
  html body #view-home>.gy-page-back{display:none!important}
  /* Fixed chat surfaces bypass the padding on the main column. */
- html body:not(.gyphm).gy-blue-chat-active #view-chat,
+ html body:not(.gyphm).gy-blue-chat-active #view-chat{
+  top:max(40px,var(--native-status-height,0px),env(safe-area-inset-top,0px))!important;
+  height:auto!important;max-height:none!important
+ }
  html body:not(.gyphm) #view-worldbook{
   top:max(52px,var(--app-safe-top,0px),env(safe-area-inset-top,0px))!important;
   height:auto!important;max-height:none!important

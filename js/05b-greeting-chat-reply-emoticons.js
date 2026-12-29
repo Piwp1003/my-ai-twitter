@@ -541,6 +541,7 @@ function renderChatMessages() {
         const html=String(renderRow(msg,idx)||'');
         return sepHtml(msg?.timestamp)+html.replace(/^\s*<[a-z][\w-]*/i,tag=>tag+' data-chat-index="'+idx+'"');
     }).join('');
+    container.dataset.renderedCount=String(history.length);
     const receipts=container.querySelectorAll('.me .chat-read-status');
     receipts[receipts.length-1]?.closest('.chat-sender-name')?.classList.add('gy-latest-receipt');
     if (__markedAnyRead) saveAllData();   // 整轮只存一次，不再每条一次
@@ -621,7 +622,45 @@ function showChatContextMenu(e, msgIdx) {
     // 保证整块菜单都在屏幕里；放不下就往鼠标上方翻。
     const x = e.pageX, y = e.pageY; gyPlaceChatMenu(menu, x, y); requestAnimationFrame(() => gyPlaceChatMenu(menu, x, y));
 }
+// Keep plugin actions and their original handlers. Only change mobile presentation.
+function gyCompactChatActions(menu) {
+    if(innerWidth>900 || !menu?.style.display || menu.style.display==='none')return;
+    const actions=[
+        [/引用/,'引用回复','M9 5 3 11l6 6v-4c6 0 9 1 12 6 0-8-4-10-12-10Z'],
+        [/编辑/,'编辑','M4 16 16 4l4 4L8 20H4ZM13 7l4 4'],
+        [/开辟分支/,'开启分支','M6 5v14M6 14c9 0 12-3 12-9M3 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M15 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0'],
+        [/朗读/,'朗读','M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 5q6 7 0 14'],
+        [/翻译/,'翻译','M3 6h12M9 3v3M5 9q2 5 7 7M13 6Q11 14 3 18M13 21l4-10 4 10M15 17h4'],
+        [/收藏进相册/,'收藏进相册','M6 3h12v18l-6-4-6 4Z'],
+        [/标为番外/,'标为番外','M3 7l17-4 1 4-17 4ZM4 11h17v10H4ZM8 6l3 3M14 5l3 3'],
+        [/删除/,'删除','M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'],
+        [/重新生成/,'重新生成','M20 10a8 8 0 1 0-1 7M20 4v6h-6']
+    ];
+    for(const b of menu.querySelectorAll(':scope > button.context-btn:not([data-compact])')){
+        const original=b.textContent.trim(),item=actions.find(a=>a[0].test(original));
+        if(!item || b.children.length)continue;
+        b.dataset.compact=item[1];
+        b.setAttribute('aria-label',original);
+        b.title=original;
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 24 24');
+        svg.setAttribute('aria-hidden','true');
+        const path=document.createElementNS(svg.namespaceURI,'path');
+        path.setAttribute('d',item[2]);svg.append(path);
+        b.replaceChildren(svg,document.createTextNode(item[1]));
+    }
+}
 function gyPlaceChatMenu(menu, x, y) {
+    if(innerWidth<=900 && menu?.id==='chatContextMenu'){
+        if(!menu.dataset.compactWatch){
+            menu.dataset.compactWatch='1';
+            new MutationObserver(()=>gyCompactChatActions(menu)).observe(menu,{childList:true});
+        }
+        gyCompactChatActions(menu);
+        if(!getSelection()?.isCollapsed)getSelection()?.removeAllRanges();
+        menu.scrollTop=0;
+        return;
+    }
     try {
         if (!menu || menu.style.display === 'none') return;
         const sx = window.scrollX || 0, sy = window.scrollY || 0, vw = window.innerWidth, vh = window.innerHeight;
@@ -1244,20 +1283,68 @@ function gyNoRepeatNote() {
 }
 // 群聊只拆自然停顿，保留链接、翻译和动作协议的完整性。
 window.gyGroupParts = function(text) {
-    if (typeof text !== 'string' || /https?:|[\[<`]|【|「|“/i.test(text)) return [text];
+    if (typeof text !== 'string' || /https?:|[\[<`]|【/i.test(text)) return [text];
     const parts=[];
+    const pairs={'「':'」','“':'”','《':'》','『':'』','（':'）'};
     for (let line of text.split(/\n+/).map(s=>s.trim()).filter(Boolean)) {
-        while (line.length>22) {
-            const stops=[...line.matchAll(/[。！？!?…]+|[，；,;]\s*|\.\s+/g)].map(m=>m.index+m[0].length);
-            const end=stops.find(i=>i>=5 && i<=24 && /[。！？!?…]/.test(line[i-1])) ||
-                stops.filter(i=>i>=6 && i<=24).pop() || stops.find(i=>i>24);
-            if (!end || end>=line.length) break;
-            parts.push(line.slice(0,end).trim());
+        while (line.length>18) {
+            const stops=[],stack=[];
+            for(let i=0;i<line.length;i++){
+                const ch=line[i];
+                if(pairs[ch])stack.push(pairs[ch]);
+                else if(ch===stack.at(-1))stack.pop();
+                if(stack.length || !/[。！？!?…，；,;]|^\.$/.test(ch))continue;
+                if(/[.,]/.test(ch) && /\d/.test(line[i-1]) && /\d/.test(line[i+1]))continue;
+                if(ch==='.' && !/\s/.test(line[i+1]))continue;
+                while(/[。！？!?…]/.test(line[i+1]))i++;
+                if(i>=3 && line.length-i>3) stops.push(i+1);
+            }
+            const end=stops.find(i=>i<=18 && /[。！？!?…]/.test(line[i-1])) ||
+                stops.filter(i=>i<=18).pop() || stops[0];
+            if (!end) break;
+            parts.push(line.slice(0,end).trim().replace(/[，,；;]$/,''));
             line=line.slice(end).trim();
         }
         if(line) parts.push(line);
     }
     return parts.length>4 ? [...parts.slice(0,3),parts.slice(3).join(' ')] : parts;
+};
+// A bilingual pair is indivisible unless both sides have matching boundaries.
+window.gyBubbleTexts = function(reply, group=false) {
+    const raw=window.gyBilingualReplyText?.(reply) ?? reply?.text ?? reply;
+    if(typeof raw!=='string' || !raw.trim()) return [raw];
+    const {original,translation}=window.gyBilingualSplit?.(raw) || {original:raw};
+    if(group && !translation) return window.gyGroupParts(original);
+    const protectedText=/https?:|[\[<\x60【「“『（(]|@/i;
+    if(protectedText.test(original) || protectedText.test(translation||'') || reply?.original) return [raw];
+    function clauses(t) {
+        return t.trim().split(/\n+|(?<=[。！？!?])\s*(?![。！？!?])|(?<=[\u3040-\u30ff\u3400-\u9fff])[\t \u3000]+(?=[\u3040-\u30ff\u3400-\u9fff])/u).map(x=>x.trim()).filter(Boolean);
+    }
+    const src=clauses(original);
+    if(translation) {
+        const dst=clauses(translation);
+        if(src.length<2 || src.length!==dst.length || src.length>4 ||
+           src.some((x,i)=>x.length<2 || dst[i].length<2)) return [raw];
+        return src.map((x,i)=>x+'\n<gy_translation>'+dst[i]+'</gy_translation>');
+    }
+    return src.length>1 && src.length<=4 && src.every(x=>x.length>=3) ? src : [raw];
+};
+window.gyExpandChatReplies = function(replies,mode,group=false) {
+    if(mode==='offline') return replies;
+    const max=chatReplyStyleMode==='classic'?4:Number(chatMsgCountMax);
+    let spare=max-replies.length;
+    return replies.flatMap(r=>{
+        if(!r || spare<=0) return [r];
+        const parts=gyBubbleTexts(r,group);
+        if(parts.length<2) return [r];
+        if(parts.length>spare+1) {
+            const tail=parts.splice(spare).map(x=>window.gyBilingualSplit?.(x)||{original:x});
+            const text=tail.map(x=>x.original).join(' ');
+            parts.push(tail.every(x=>x.translation)?text+'\n<gy_translation>'+tail.map(x=>x.translation).join(' ')+'</gy_translation>':text);
+        }
+        spare-=parts.length-1;
+        return parts.map((text,i)=>({text,delay:i?0.65:r.delay}));
+    });
 };
 window.gyRecentDuplicate = function(rows,text) {
     if (!gyNoRepeatOn()) return false;
@@ -1488,9 +1575,8 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
             // 这里 streamedCount 保持 0，全部由下面那次完整解析一次性入队 —— 就是老行为。
             const replyQueue = [];
             let queueClosed = false, queueWake = null, streamedCount = 0;
-            const pushReply = (r) => { if (!r) return; if (isGroup && typeof r.text==='string' && !r.translation && !r.original) {
-                    window.gyGroupParts(r.text).forEach((text,i)=>replyQueue.push(i?{text,delay:0.7}:{...r,text}));
-                } else replyQueue.push(r);
+            const pushReply = (r) => { if (!r) return;
+                replyQueue.push(r);
                 if (queueWake) { const w = queueWake; queueWake = null; w(); } };
             const closeQueue = () => { queueClosed = true; if (queueWake) { const w = queueWake; queueWake = null; w(); } };
 
@@ -1510,6 +1596,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                 try {
                     let parsed = extractJsonObject(rawText);
                     if (!parsed) throw new Error("No JSON object found");
+                    window.gyBuiltinsPreset?.collectNote(rqApi,parsed);
                     // An explicit empty array is a valid decision to leave the conversation here.
                     if (Array.isArray(parsed.replies) && !parsed.replies.length) return;
                     try {
@@ -1547,13 +1634,16 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                         throw new Error("Invalid structure");
                     }
                 } catch (err) {
+                    if (/gyPresetCot|"ECoT"|<ecot>|<雨前>|<!--\s*Start the ECoT/i.test(rawText)) return; // Never display a broken note envelope.
                     // 降级处理：模型没按格式吐JSON，直接把原始文本当一整条回复发出来——这种情况下更容易夹带
                     // 没被JSON结构"天然过滤掉"的思维链前缀，这里顺手处理一次（关闭/折叠/删除按当前设置来）
                     // unwrapAiEnvelopeText 会把思维链、``` 围栏、以及"其实是个 JSON 信封但上面没解析成功"
                     // 这三种情况一次处理干净，不会再把一整坨 JSON 原样当成一条消息发出来
                     replies = [{ delay: 1, text: unwrapAiEnvelopeText(rawText.split(/['"]curiosity['"]\s*:/)[0]) }];
                 }
-                for (let k = streamedCount; k < replies.length; k++) pushReply(replies[k]);
+                // Already delivered stream entries must not be split or counted twice.
+                const pending=replies.map((r,i)=>i<streamedCount?null:r);
+                gyExpandChatReplies(pending,chatPresenceMode,isGroup).forEach(pushReply);
             };
 
             const visibleImages=isGroup ? batchImages.filter(url=>recentRows.some(m=>m.sender==='me' && m.mediaUrl===url)) : batchImages;
@@ -1563,6 +1653,7 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
 
             // 💭 思维链收纳盒开着时，给这个角色这一轮的请求打个取件码，第一条气泡带上它（关着时原样返回 api）
             const rqApi = (typeof gyVaultTagApi === 'function') ? gyVaultTagApi(api) : api;
+            if (rqApi.__gyReqKey && reasoningVaultOn) rqApi.__gyNote = {};
             let rqKeyPending = rqApi.__gyReqKey || '';
             const producing = (async () => {
                 try {
@@ -1572,7 +1663,11 @@ ${multiReplyBlock}${(typeof aliveMoodFormatNote === 'function') ? aliveMoodForma
                         data = await streamCompletionText(rqApi, prompt, (fullSoFar, isDone) => {
                             if (isDone) return; // 收尾那一次交给 finalizeReplies 统一解析，别重复
                             const partial = extractStreamingReplies(fullSoFar);
-                            while (streamedCount < partial.length) { pushReply(partial[streamedCount]); streamedCount++; }
+                            while (streamedCount < partial.length) {
+                                const r=partial[streamedCount];
+                                if (chatPresenceMode!=='offline' && gyBubbleTexts(r,isGroup).length>1) break;
+                                pushReply(r); streamedCount++;
+                            }
                         }, chatImages);
                     } else {
                         data = await callChatCompletionAPI(rqApi, prompt, 2, chatImages);

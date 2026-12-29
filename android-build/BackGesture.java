@@ -26,6 +26,7 @@ public final class BackGesture {
                     priorCutout = lp.layoutInDisplayCutoutMode;
                     cutoutWindow = new WeakReference<>(window);
                 }
+                if (lp.layoutInDisplayCutoutMode == android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) return;
                 lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             } else {
                 if (!tracked) return;

@@ -353,6 +353,8 @@
         }
     });
     window.addEventListener('pageshow',attachDispatcher);
+    document.addEventListener('pause',interruptGesture);
+    window.addEventListener('pagehide',interruptGesture);
     function bindNative() {
         attachDispatcher();
         if (native || !window.plus?.key?.addEventListener) return;
@@ -512,7 +514,7 @@
         const end=e.type==='pointerup'||e.type==='touchend';
         if(end) drawerSwipe=null;
         const t=e.changedTouches?.[0] || e;
-        const dx=d.x-t.clientX,dy=Math.abs(t.clientY-d.y);
+        const dx=t.clientX-d.x,dy=Math.abs(t.clientY-d.y);
         if (Math.max(Math.abs(dx),dy)<9) return;
         if (dx<dy*1.2 || dx<=0) {drawerSwipe=null;return;}
         if (!d.active) {

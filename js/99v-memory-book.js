@@ -88,7 +88,18 @@
   if(a==='strategy'){dialog('记忆策略','<p>各功能保留数量在书页下方单独设置。0 为不限，整理前会再次确认。自动总结频率沿用已有设置。</p><div id="gmbNativeStrategy"></div>','完成',async()=>{await saveMemoryHubIntervals(true)});const old=$('memHubChatSummaryInterval')?.parentElement?.parentElement;if(old){const anchor=document.createComment('strategy');old.before(anchor);old.querySelectorAll('label').forEach(label=>{label.textContent=strip(label.textContent)});$('gmbNativeStrategy').append(old);$('gmbDialog').addEventListener('close',()=>{anchor.replaceWith(old)},{once:true})}return}
  }catch(e){notify(e.message)}}
  const oldSaveSummaries=window.saveMemoryHubSummaries;window.saveMemoryHubSummaries=function(){if($('gyMemoryBook'))return persist();return oldSaveSummaries?.apply(this,arguments)};
- window.gyMemoryBookService={definitions,load,rows,remove,globalClear,refresh};
+ function openCuriosity(id){
+  const c=chars().find(item=>String(item.id)===String(id));
+  if(!c || !mount())return;
+  const modal=$('gmbDialog');
+  if(modal.open)return;
+  // Settings is outside the hidden memory page. Keep the same save and cancel handlers.
+  const home=modal.parentNode;
+  document.body.append(modal);
+  modal.addEventListener('close',()=>home.append(modal),{once:true});
+  window.gyCuriosity.open(c,dialog,persist);
+ }
+ window.gyMemoryBookService={openCuriosity,definitions,load,rows,remove,globalClear,refresh};
  window.gyMemHubClearAll=()=>action('clearAll');
  mount();window.renderMemoryHubContent=function(){gyMemoryBookRefresh()};
  addEventListener('resize',()=>{if($('gyMemoryBook'))draw()});

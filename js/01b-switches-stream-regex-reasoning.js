@@ -12,6 +12,7 @@ const GY_APP_VERSION = 'v' + (typeof GY_VERSION !== 'undefined' ? GY_VERSION : '
 //       不然它会落到 ③，细项只能显示英文函数名。
 const GY_CALL_MAP = {
     // 💬 聊天
+    '99i-bilingual-chat|translate': ['翻译', '消息与评论翻译'],
     triggerAIBatchReply: ['聊天', '私聊 / 群聊回复'], retriggerLastReply: ['聊天', '重新回复'],
     contextActionRegenerateChat: ['聊天', '重新生成 / 侧滑抽卡'], contextActionEditCharMsg: ['聊天', '改了 TA 的话后接着回'],
     triggerNudge: ['聊天', '戳一戳'], submitCustomCharReply: ['聊天', '自定义回复'],
@@ -511,7 +512,8 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
     extraBody = extraBody || {};
     // 📊 功能归类必须在这里同步取——下面一 await，调用栈就断了（见 recordTokenUsage 的说明）
     const __gyCall = call || gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();
-    const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const sourceMessages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const messages = api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
     if (isAnthropicApiUrl(api.url)) {
         try {
             const systemText = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
@@ -534,7 +536,8 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
             const textBlock = blocks.find(b => b && b.type === 'text') || blocks[0] || {};
             const thinkingText = blocks.filter(b => b && b.type === 'thinking' && b.thinking).map(b => b.thinking).join('\n\n');
             let text = textBlock.text || '';
-            if (thinkingText) text = `<think>${thinkingText}</think>${text}`;
+            if (api.__gyNote) text = gySplitPresetBlock(api,text);
+            else if (thinkingText) text = `<think>${thinkingText}</think>${text}`;
             recordTokenUsage(data, { inChars: gyContentChars(content), outChars: text.length }, __gyCall, { api, t0: __gyT0, kind: 'chat' });
             return { choices: [{ message: { content: text } }] };
         } catch (e) {
@@ -556,7 +559,7 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
         }
         if (retry && !signal.aborted && res.ok && !raw?.error && raw?.choices?.[0]?.message)
             gySingleSystemModels.add(JSON.stringify([api.url,api.model]));
-        try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(m0.content); } catch (e) {}
+        try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(gySplitPresetBlock(api,m0.content)); } catch (e) {}
         // 不少支持"推理模型"的服务商（DeepSeek-R1、Qwen-QwQ等）不是把思维链直接写在content里，而是单独
         // 放在 message.reasoning_content（少数用 message.reasoning）字段里返回——之前完全没读这个字段，
         // 导致这些模型的思维链在这个app里从来没有出现过（不是"渲染坏了"，是压根没被读到）。
@@ -564,7 +567,7 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
         try {
             const msg = raw && raw.choices && raw.choices[0] && raw.choices[0].message;
             const reasoningText = msg && (msg.reasoning_content || msg.reasoning);
-            if (msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
+            if (!api.__gyNote && msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
         } catch (e) { /* 拼接失败就算了，不影响正文本身的返回 */ }
         try {
             const outText = (raw && raw.choices && raw.choices[0] && raw.choices[0].message && raw.choices[0].message.content) || '';
@@ -587,6 +590,28 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
 // 放在响应层，所有调用点自动干净，以后新加功能也不用再操心这件事。
 // 唯一要保留思维链的是【小说】和【续写】——那两个会把思考过程折叠成一个框给用户看，
 // 它们在调用时传 __keepReasoning: true 明确opt out。
+// Strip the explicitly labelled preset envelope before JSON, markdown or chat handling.
+function gySplitPresetBlock(api, rawText, partial=false) {
+    const ticket=api?.__gyNote;
+    if (!ticket || typeof rawText !== 'string') return rawText;
+    let text=rawText.trimStart();
+    const sub=/^(?:<thinking>\s*)?<!--\s*begin_of_Subtext_think\s*-->([\s\S]*?)<!--\s*end_of_Subtext_think\s*-->(?:\s*<\/thinking>)?/i;
+    const legacy=/^<!--\s*Start the ECoT\s*-->\s*<thinking>([\s\S]*?)<\/thinking>(?:\s*<!--\s*End (?:of the )?ECoT\s*-->)?/i;
+    if (!sub.test(text)) text=text.replace(/^(?:<(think|thinking|reasoning)>[\s\S]*?<\/\1>\s*)+/i,'');
+    const labelled=/<(雨前|ecot)>([\s\S]*?)<\/\1>/i.exec(text);
+    if (labelled && (labelled.index===0 || !text.slice(labelled.index+labelled[0].length).trim() ||
+        /^<!--[\s\S]*?-->$/.test(text.slice(0,labelled.index).trim()))) {
+        if(!partial) ticket.block=labelled[2].trim();
+        return (text.slice(0,labelled.index)+text.slice(labelled.index+labelled[0].length)).trim();
+    }
+    if(partial && /<(?:雨前|ecot)>/i.test(text)) return text.split(/<(?:雨前|ecot)>/i)[0];
+    const block=text.match(sub)||text.match(legacy);
+    if (!partial) ticket.block=block?.[1]?.trim() || '';
+    if (block) return text.slice(block[0].length).trimStart();
+    if (/^(?:<雨前>|<ecot>|(?:<thinking>\s*)?<!--\s*(?:begin_of_Subtext_think|Start the ECoT)|<(think|thinking|reasoning)>)/i.test(text)) return '';
+    if (partial && /^<[^>]*$/.test(text)) return '';
+    return text;
+}
 function gyStripReasoningFromResponse(data) {
     try {
         if (!data || !Array.isArray(data.choices)) return data;
@@ -613,6 +638,7 @@ function gyStripReasoningFromResponse(data) {
 
 async function sendChatRequest(api, content, extraBody) {
     // 💭 收纳盒：功能名必须在第一个 await 之前取（原因见 recordTokenUsage 上面的说明）
+    if (!extraBody?.response_format) api=window.gyBuiltinsPreset?.prepare(api,gyDetectCall()) ?? api;
     const __vaultFeat = gyReasonCaptureOn() ? gyDetectFeature() : null;
     // __keepReasoning 是给小说/续写用的内部标记，不能真的发给 API，取出来就删掉
     let keepReasoning = false;
@@ -641,7 +667,7 @@ async function sendChatRequest(api, content, extraBody) {
                 if (typeof showToast === 'function') showToast('', '⚠️ 模型自动切换', `"${api.model}" 当前不可用，已自动切回"${fallbackModel}"继续使用`, null, null, false);
             }
             if (__vaultFeat) gyVaultCaptureFromData(retryData, __vaultFeat, fallbackApi);
-            return retryData;
+            return window.gyBuiltinsPreset?.finish(fallbackApi,retryData) ?? retryData;
         }
     }
 
@@ -655,7 +681,8 @@ async function sendChatRequest(api, content, extraBody) {
 
     gyNoticeIfTruncated(data);
     if (__vaultFeat) gyVaultCaptureFromData(data, __vaultFeat, api);
-    return keepReasoning ? data : gyStripReasoningFromResponse(data);
+    if (!keepReasoning) data=gyStripReasoningFromResponse(data);
+    return window.gyBuiltinsPreset?.finish(api,data) ?? data;
 }
 
 // 聊天请求的共用封装：遇到"并发数超限/请稍后重试"这类临时性报错时自动重试几次，
@@ -718,9 +745,11 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         return data;
     }
 
+    api=window.gyBuiltinsPreset?.prepare(api,__gyCall) ?? api;
     return gyTimedCompletion(async (signal, renew) => {
     const content = gyWithImages(promptContent, images);
-    const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const sourceMessages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const messages = api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
 
     try {
         const isAnthropic = isAnthropicApiUrl(api.url);
@@ -809,7 +838,7 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                     if (d && (d.reasoning_content || d.reasoning)) fullReasoning += (d.reasoning_content || d.reasoning);
                 }
                 if (deltaText || evt.delta?.thinking || evt.choices?.[0]?.delta?.reasoning_content || evt.choices?.[0]?.delta?.reasoning) renew();
-                if (deltaText) { fullText += deltaText; const __ft = gyNormThought(fullText); onDelta(fullReasoning ? `<think>${fullReasoning}</think>${__ft}` : __ft, false); }
+                if (deltaText) { fullText += deltaText; const __ft = gyNormThought(fullText); onDelta(api.__gyNote ? gySplitPresetBlock(api,__ft,true) : fullReasoning ? `<think>${fullReasoning}</think>${__ft}` : __ft, false); }
             }
         }
         if (!fullText.trim()) {
@@ -821,9 +850,11 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                 const plainText = asPlain && asPlain.choices && asPlain.choices[0] &&
                     ((asPlain.choices[0].message && asPlain.choices[0].message.content) || asPlain.choices[0].text);
                 if (plainText && String(plainText).trim()) {
-                    if (gyReasonCaptureOn()) { const __p = gyCollectReasoning(String(plainText)); gyVaultDiag(__gyFeature, String(plainText), __p, api, '流式·整段'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
-                    onDelta(String(plainText), true);
-                    return { choices: [{ message: { content: String(plainText) } }] };
+                    if (!reasoningVaultOn && gyReasonCaptureOn()) { const __p = gyCollectReasoning(String(plainText)); gyVaultDiag(__gyFeature, String(plainText), __p, api, '流式·整段'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
+                    const clean=gySplitPresetBlock(api,String(plainText));
+                    onDelta(clean,true);
+                    const result={choices:[{message:{content:clean}}]};
+                    return window.gyBuiltinsPreset?.finish(api,result) ?? result;
                 }
                 if (asPlain && asPlain.error) return asPlain; // 人家已经明确报错了，重发也是一样的结果
             } catch (e) { /* 不是完整JSON，继续走下面的重发兜底 */ }
@@ -839,10 +870,12 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         // extractLeadingReasoning/processReasoningInText 处理，折叠展示/直接删除都按当前设置来。
         fullText = gyNormThought(fullText);
         const finalText = fullReasoning ? `<think>${fullReasoning}</think>${fullText}` : fullText;
-        if (gyReasonCaptureOn()) { const __p = gyCollectReasoning(finalText); gyVaultDiag(__gyFeature, finalText, __p, api, fullReasoning ? '流式·推理通道' : '流式'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
+        if (!reasoningVaultOn && gyReasonCaptureOn()) { const __p = gyCollectReasoning(finalText); gyVaultDiag(__gyFeature, finalText, __p, api, fullReasoning ? '流式·推理通道' : '流式'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
         recordTokenUsage(streamUsage ? { usage: streamUsage } : null, { inChars: gyContentChars(messages), outChars: finalText.length }, __gyCall, { api, t0: __gyT0, kind: 'stream' });
-        onDelta(finalText, true);
-        return { choices: [{ message: { content: finalText } }] };
+        const clean=api.__gyNote ? gySplitPresetBlock(api,fullText) : finalText;
+        onDelta(clean,true);
+        const result={choices:[{message:{content:clean}}]};
+        return window.gyBuiltinsPreset?.finish(api,result) ?? result;
     } catch (e) {
         if (e.name === 'AbortError') return { aborted: true }; // 用户主动点了"取消"，不是真的报错，调用方要区分对待
         return { error: { message: enhanceNetworkErrorMessage(e.message) } };

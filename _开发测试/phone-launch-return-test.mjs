@@ -30,14 +30,14 @@ try {
             gyPmOpen('set');
             window.launcher=document.querySelector('#gyPmHome .pm-pages');
         });
-        assert.equal(await p.locator('#gyPmBar').evaluate(el=>el.getBoundingClientRect().top),42);
+        assert.equal(await p.locator('#gyPmBar').evaluate(el=>el.getBoundingClientRect().top),52); // 42px hardware inset, 52px design minimum
         await p.evaluate(key=>{gyPmHome();gyPmOpen(key)},key);
         await p.waitForTimeout(360);
         assert(!await home(),key+' did not open');
         assert(!await p.locator('#pmCatSettings').isVisible(),key+' shows settings');
         if (key==='today') {
             const r=await p.locator('#gyTodayPage').boundingBox();
-            assert.equal(r.y,42);
+            assert.equal(r.y,52);
             assert.equal(r.y+r.height,844);
         }
         if (key==='home') {

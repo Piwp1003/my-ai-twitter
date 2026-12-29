@@ -390,17 +390,14 @@ function gyCollectReasoning(text) {
 function gyReasonCaptureOn() { try { return !!reasoningVaultOn || (typeof window.gyChatThinkOn === 'function' && window.gyChatThinkOn()); } catch (e) { return false; } }
 function gyVaultCapture(parts, feature, reqKey, model, via) {
     try {
-        if (!gyReasonCaptureOn() || !parts || !parts.length) return;
+        if (reasoningVaultOn || !gyReasonCaptureOn() || !parts || !parts.length) return;
         const rec = { t: Date.now(), feature: feature || '其它', key: reqKey || '', model: model || '', via: via || '', text: parts.join('\n\n―――――\n\n') };
         try { if (typeof window.gyChatThinkSink === 'function') window.gyChatThinkSink(rec); } catch (e) {}
-        if (!reasoningVaultOn) return;
-        if (typeof window.gyReasoningVaultSink === 'function') window.gyReasoningVaultSink(rec);
-        else (window.__gyVaultPending = window.__gyVaultPending || []).push(rec);
     } catch (e) { /* 收纳失败绝不能影响生成 */ }
 }
 function gyVaultCaptureFromData(data, feature, api, via) {
     try {
-        if (!gyReasonCaptureOn() || !data || data.error) return;
+        if (reasoningVaultOn || !gyReasonCaptureOn() || !data || data.error) return;
         const c = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (typeof c !== 'string' || !c) return;
         const parts = gyCollectReasoning(c);
@@ -422,7 +419,7 @@ function gyVaultDiag(feature, raw, parts, api, via) {
 // 给某一次请求打个"取件码"：聊天气泡上的 💭 靠它找到自己那一轮的思考
 function gyVaultTagApi(api) {
     if (!gyReasonCaptureOn() || !api) return api;
-    return Object.assign({}, api, { __gyReqKey: 'rq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
+    return Object.assign({}, api, { __gyReqKey: (reasoningVaultOn ? 'note_' : 'rq') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
 }
 
 // 🐛 修复"评论/回帖里混入一整段思考过程"：部分模型（尤其没有走标准reasoning_content通道、只是被prompt
@@ -513,39 +510,46 @@ function stripUndelimitedReasoningIfOverLength(text, expectedMaxLen) {
     return paragraphs[paragraphs.length - 1];
 }
 
-// 小说/续写场景专用的思维链展示：受 showNovelReasoning 开关控制——开着就沿用全局思维链设置
-// （reasoningDisplayMode，默认'collapse'折叠展示），关掉则不管全局设置是什么，这里一律强制把思维链正文剥掉、
-// 完全不显示（哪怕全局设成了'off'原样保留，小说这边开关关了也不展示，两个开关互不影响对方场景）。
-// 拆成两步返回而不是直接拼好一个字符串：调用方要对"剥离后的正文"跑 applyRegexScripts（角色状态栏这类HTML
-// 卡片全靠这一步正则脚本转换出来，很多正则是从文本开头^锚定匹配的，思维链如果已经堵在最前面会导致锚点
-// 永远匹配不上）——而且不管是烘焙阶段的正则、还是渲染阶段的displayOnly正则，只要 reasoningHtml 曾经跟正文
-// 拼在一起存过档，锚点问题就还会在渲染那一刻复发。所以调用方存档时也不要把两者拼死，reasoningHtml应该
-// 单独存一个字段（参考 novel.storyTurns / novel.chapters 里的 reasoningHtml 字段），渲染时在
-// renderMarkdownLite(text,...) 外面单独拼接，正文本身永远保持"从AI原始正文本该开始的地方开始"。
+// 旧版折叠框不再渲染。正文只保留正式结果，雨前由听雨笺按请求保存。
+function gyStoryChip(item) {
+    return showNovelReasoning && item?.gyNoteKey ? window.gyVaultChipHtml?.(item.gyNoteKey,true) || '' : '';
+}
 function extractReasoningForNovel(text) {
     if (!text || typeof text !== 'string') return { rest: text, reasoningHtml: '' };
     // 优先用"正式输出标记"精确切割——模型没有走<think>标签、只是把思考过程原样堆在正文前面时，
     // 靠这个标记能干净利落地拿到标记之后的正式内容，思考过程整个丢弃（小说场景不需要展示思考过程本身）。
     const marked = extractAfterFinalMarker(text);
     if (marked !== text) return { rest: marked.trim(), reasoningHtml: '' };
-    const reasoningOff = typeof showNovelReasoning !== 'undefined' && !showNovelReasoning;
-    if (reasoningOff || reasoningDisplayMode === 'off') {
-        // 关闭展示：仍然要把思维链剥掉不让它进入正文，只是不生成展示用的折叠框HTML
-        return { rest: stripLeadingReasoningBlocks(text).rest, reasoningHtml: '' };
-    }
-    const { collapsedBlocks, rest } = stripLeadingReasoningBlocks(text);
-    if (collapsedBlocks.length === 0) return { rest: text, reasoningHtml: '' };
-    if (reasoningDisplayMode === 'strip') return { rest, reasoningHtml: '' };
-    return { rest, reasoningHtml: buildReasoningCollapseHtml(collapsedBlocks) };
+    return { rest: stripLeadingReasoningBlocks(text).rest, reasoningHtml: '' };
 }
 
+// Keep imported cards with hundreds of long scripts out of the initial layout.
+function renderEnhancementRows(container,items,row) {
+    let limit=Math.max(24,Number(container.dataset.visibleRows)||0);
+    const page=items.slice(0,limit);
+    container.innerHTML=page.map(row).join('');
+    if(items.length<=limit)return;
+    const more=document.createElement('button');
+    more.type='button';
+    more.className='gy-ai-more';
+    more.textContent='再显示 '+Math.min(24,items.length-limit)+' 项（共 '+items.length+' 项）';
+    more.onclick=()=>{
+        const start=limit;
+        limit+=24;
+        container.dataset.visibleRows=String(limit);
+        more.insertAdjacentHTML('beforebegin',items.slice(start,limit).map((item,i)=>row(item,start+i)).join(''));
+        if(limit>=items.length)more.remove();
+        else more.textContent='再显示 '+Math.min(24,items.length-limit)+' 项（共 '+items.length+' 项）';
+    };
+    container.append(more);
+}
 function renderReasoningFormatsList() {
     const container = document.getElementById('reasoningFormatsList');
     if (!container) return;
     const modeSelect = document.getElementById('reasoningDisplayModeSelect');
     if (modeSelect) modeSelect.value = reasoningDisplayMode;
     if (!reasoningFormats || reasoningFormats.length === 0) { container.innerHTML = '<div style="color:#8b98a5; font-size:13px;">暂无思维链格式</div>'; return; }
-    container.innerHTML = reasoningFormats.map(fmt => `
+    renderEnhancementRows(container,reasoningFormats,fmt => `
         <div style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
             <input type="checkbox" ${fmt.enabled !== false ? 'checked' : ''} onchange="toggleReasoningFormat('${fmt.id}')" title="启用/禁用">
             <div style="flex:1; min-width:0;">
@@ -553,7 +557,7 @@ function renderReasoningFormatsList() {
                 <div style="font-size:12px; color:#536471; word-break:break-all;"><code class="md-inlinecode">${escapeHtml(fmt.prefix)}</code> ... <code class="md-inlinecode">${escapeHtml(fmt.suffix)}</code></div>
             </div>
             <span style="color:#f91880; cursor:pointer; flex-shrink:0;" onclick="deleteReasoningFormat('${fmt.id}')">删除</span>
-        </div>`).join('');
+        </div>`);
 }
 function toggleReasoningFormat(id) {
     const fmt = reasoningFormats.find(f => f.id === id);
@@ -935,7 +939,7 @@ function renderRegexScriptsList() {
     const targetLabel = { ai_output: 'AI回复', user_input: '我的消息', both: '双向' };
     const charNameById = {};
     (typeof myCharacters !== 'undefined' ? myCharacters : []).forEach(c => { charNameById[c.id] = c.name; });
-    container.innerHTML = regexScripts.map(s => {
+    renderEnhancementRows(container,regexScripts,(s,index) => {
         const scopeTag = s.displayOnly ? ' 👁️仅显示' : (s.promptOnly ? ' 🤖仅发AI' : ` [${targetLabel[s.target] || s.target}]`);
         const hasDepthLimit = typeof s.minDepth === 'number' || typeof s.maxDepth === 'number';
         const depthTag = hasDepthLimit ? ` 📏深度${typeof s.minDepth === 'number' ? s.minDepth : '0'}~${typeof s.maxDepth === 'number' ? s.maxDepth : '∞'}` : '';
@@ -948,15 +952,21 @@ function renderRegexScriptsList() {
             <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} onchange="toggleRegexScriptEnabled('${s.id}')" title="启用/禁用">
             <div style="flex:1; min-width:0;">
                 <div style="font-size:13px; font-weight:bold;">${escapeHtml(s.name) || '未命名脚本'} <span style="font-weight:normal; font-size:11px; color:#8b98a5;">${scopeTag}${s.isRegex ? ' 🔤正则' : ''}${depthTag}${charTag}</span></div>
-                <div style="font-size:12px; color:#536471; word-break:break-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer;" title="点击展开/收起完整内容" onclick="toggleRegexPreviewExpand(this)">${escapeHtml(s.find)} → ${s.replace ? escapeHtml(s.replace) : '(删除)'}</div>
+                <div style="font-size:12px; color:#536471; word-break:break-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer;" title="点击展开/收起完整内容" data-regex-index="${index}" onclick="toggleRegexPreviewExpand(this)">${escapeHtml(regexPreviewText(s))}</div>
             </div>
             <span style="color:#f91880; cursor:pointer; flex-shrink:0;" onclick="deleteRegexScript('${s.id}')">删除</span>
         </div>`;
-    }).join('');
+    });
 }
 
 // 正则列表的查找/替换预览默认只显示两行（超长的正则/替换HTML不会把卡片撑得巨高），点一下展开/收起完整内容
+function regexPreviewText(s,full=false) {
+    const part=value=>{const text=String(value||'');return full || text.length<=160 ? text : text.slice(0,160)+'…'};
+    return part(s.find)+' → '+part(s.replace||'(删除)');
+}
 function toggleRegexPreviewExpand(el) {
+    const script=regexScripts[el.dataset.regexIndex];
+    if(script)el.textContent=regexPreviewText(script,el.dataset.expanded!=='1');
     const isExpanded = el.dataset.expanded === '1';
     if (isExpanded) {
         el.style.webkitLineClamp = '2';

@@ -396,7 +396,7 @@ function renderSsTurns() {
         // 思维链 / MVU 状态栏 / 记忆召回都单独存字段、单独拼在正文前面，
         // 绝不拼进 t.text —— 否则从文本开头 ^ 锚定匹配的状态栏正则会被它们挡住，永远匹配不上。
         const head = isUser ? '' :
-            (t.reasoningHtml || '') +
+            gyStoryChip(t) +
             (t.mvuSnapshot && typeof renderMvuStatusBarHtml === 'function' ? renderMvuStatusBarHtml(t.mvuSnapshot) : '') +
             (t.recallHtml || '');
 
@@ -824,6 +824,7 @@ async function sendSsTurn() {
         const aiTurn = session.turns.find(t => t.id === aiTurnId);
         if (aiTurn) {
             aiTurn.text = p.text;
+            aiTurn.gyNoteKey = data.gyNoteKey;
             aiTurn.reasoningHtml = p.reasoningHtml;
             aiTurn.mvuSnapshot = p.mvuSnapshot;
             aiTurn.recallHtml = p.recallHtml;
@@ -890,6 +891,9 @@ async function regenSsTurn(turnId) {
 
         const p = ssPostProcess(raw, session, turnCharId);
         if (!turn.swipes) turn.swipes = [oldText];
+        if (!turn.gyNoteKeys) turn.gyNoteKeys = [];
+        turn.gyNoteKeys[turn.currentSwipe || 0] = turn.gyNoteKey;
+        turn.gyNoteKey = turn.gyNoteKeys[turn.swipes.length] = data.gyNoteKey;
         turn.swipes.push(p.text);
         turn.currentSwipe = turn.swipes.length - 1;
         turn.text = p.text;
@@ -939,6 +943,7 @@ function swipeSsTurn(turnId, direction) {
     if (idx >= turn.swipes.length) idx = 0;
     turn.currentSwipe = idx;
     turn.text = turn.swipes[idx];
+    turn.gyNoteKey = turn.gyNoteKeys?.[idx];
     if (typeof gyTavernEmit === 'function') gyTavernEmit('message_swiped', session.turns.indexOf(turn));
     session.updatedAt = Date.now();
     saveAllData();

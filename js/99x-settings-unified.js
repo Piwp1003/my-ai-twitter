@@ -40,11 +40,27 @@ function mountControl(){const root=$('setPanel-auto');if(!root||controlMounted)r
  $('gsuFeatureSearch').oninput=e=>{controlQuery=e.target.value;featurePage=0;renderFeatures()};for(const [id,on]of [['gsuAllOn',true],['gsuAllOff',false]])$(id).onclick=()=>{GYX.FEATS.filter(f=>!removed.includes(f.id)&&!['gyxSwitch','gyxRecapCfg'].includes(f.id)).forEach(f=>GYX.set(f.id,on));renderFeatures()};tidy(nav);
  GY_SETTINGS_PANELS.auto='功能控制';const ent=document.querySelector('#setIndex [onclick="openSettingsPanel(\'auto\')"]');if(ent){ent.querySelector('.set-entry-title').textContent='功能控制';ent.querySelector('.set-entry-desc').textContent='功能与玩法、自动行为、活人感、总结节奏、AI 增强'}document.querySelector('#setIndex [onclick="openSettingsPanel(\'alive\')"]')?.remove();document.querySelector('#setIndex [onclick="switchMainView(\'ai-enhance\')"]')?.remove();}
 function syncCoreRecap(){for(const [id,value]of [['memHubChatSummaryInterval',chatSummaryInterval],['memHubGroupSummaryInterval',groupSummaryInterval],['memHubPostMemoryInterval',postMemoryInterval],['memHubScheduleKeep',scheduleHistoryKeep],['memHubStatusKeep',statusLogKeepDays],['memHubTheaterKeep',theaterLogKeep]]){if($(id))$(id).value=value}if($('gsuCoreRecap')&&!$('gsuSaveCoreRecap')){const b=document.createElement('button');b.type='button';b.id='gsuSaveCoreRecap';b.className='btn-primary gsu-save';b.textContent='保存总结频率';b.onclick=()=>saveMemoryHubIntervals(false);$('gsuCoreRecap').append(b)}}
-function selectControl(tab,opening=false){controlTab=tab;const root=$('setPanel-auto');
+let aiFrame=0;
+function selectControl(tab,opening=false){
+if(aiFrame)cancelAnimationFrame(aiFrame);
+controlTab=tab;const root=$('setPanel-auto');
 root.dataset.controlTab=tab;
 choose(root,tab);
 if(opening||tab==='auto')nativeOpen('auto');
-if(tab==='features'){renderFeatures();if(actionsOriginal&&$('gsuCoreFeatures')){embedOpen(()=>actionsOriginal('feat'),$('gsuCoreFeatures'));const body=$('gsuCoreFeatures').querySelector('.gyx-bd');if(body){let core=false;for(const el of [...body.children]){if(el.textContent.includes('本体里的新功能'))core=true;if(!core)el.remove()}}}}if(tab==='recap'){renderRecap();syncCoreRecap()}if(tab==='alive')window.renderAlivePanel?.();if(tab==='auto'&&actionsOriginal){let host=$('gsuActionPermissions');if(!host){host=document.createElement('div');host.id='gsuActionPermissions';originalAuto.append(host)}embedOpen(()=>actionsOriginal('act'),host)}if(tab==='ai'){window.renderRegexScriptsList?.();window.renderReasoningFormatsList?.()}tidy(root.querySelector(':scope > [data-gsu-pane]:not([hidden])'))}
+if(tab==='features'){renderFeatures();if(actionsOriginal&&$('gsuCoreFeatures')){embedOpen(()=>actionsOriginal('feat'),$('gsuCoreFeatures'));const body=$('gsuCoreFeatures').querySelector('.gyx-bd');if(body){let core=false;for(const el of [...body.children]){if(el.textContent.includes('本体里的新功能'))core=true;if(!core)el.remove()}}}}if(tab==='recap'){renderRecap();syncCoreRecap()}if(tab==='alive')window.renderAlivePanel?.();if(tab==='auto'&&actionsOriginal){let host=$('gsuActionPermissions');if(!host){host=document.createElement('div');host.id='gsuActionPermissions';originalAuto.append(host)}embedOpen(()=>actionsOriginal('act'),host)}if(tab==='ai'){
+ const current=()=>controlTab==='ai' && currentSettingsPanel==='auto' && $('view-settings').style.display!=='none';
+ aiFrame=requestAnimationFrame(()=>{
+    if(!current())return;
+    for(const id of ['reasoningFormatsList','regexScriptsList']){
+        const list=$(id);
+        if(list)delete list.dataset.visibleRows;
+    }
+    window.renderReasoningFormatsList?.();
+    aiFrame=requestAnimationFrame(()=>{aiFrame=0;if(current())window.renderRegexScriptsList?.()});
+ });
+ return;
+}
+tidy(root.querySelector(':scope > [data-gsu-pane]:not([hidden])'))}
 let nativeOpen;window.gyOpenControlCenter=function(tab='features',query=''){if(currentSettingsPanel!=='auto'||$('view-settings').style.display==='none')switchMainView('settings');
 mountControl();selectControl(tab,true);if(query&&tab==='features'){controlQuery=query;featurePage=0;$('gsuFeatureSearch').value=query;renderFeatures()}if(query&&tab==='auto'){const q=$('gyswQ');if(q){q.value=query;window.gyswSearch?.(query)}}};
 let guideOriginal,helpOriginal,supportTab='guide';

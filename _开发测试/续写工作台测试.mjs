@@ -430,8 +430,8 @@ check('思维链·聊天等场景一律剥掉，不输出折叠框',
 
 const novelSide = await page.evaluate(() =>
   extractReasoningForNovel('<think>我在想事情</think>这是正文'));
-check('思维链·小说/续写保留可展开折叠框',
-  novelSide.reasoningHtml.includes('<details') && novelSide.reasoningHtml.includes('我在想事情'));
+check('小说/续写不展示模型原生推理',
+  novelSide.reasoningHtml === '');
 check('思维链·折叠框不拼进正文（否则会挡住 ^ 锚定的状态栏正则）',
   novelSide.rest === '这是正文', novelSide.rest);
 

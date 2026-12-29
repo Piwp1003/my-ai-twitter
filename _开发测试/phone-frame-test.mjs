@@ -47,14 +47,16 @@ assert.equal((await p.locator('#gyPmBar').boundingBox()).y,64);
 await p.evaluate(()=>document.body.style.setProperty('--pm-hardware-inset','0px'));
 assert.equal((await p.locator('#gyPmBar').boundingBox()).y,52);
 await drag(300,410,-12,78);
-await drag(300,410,-66,1,'touchCancel');
+await drag(70,410,66,1,'touchCancel');
 assert.equal(await p.locator('#gyPmXDr.on').count(),0);
 await p.evaluate(()=>{
- const el=document.elementFromPoint(355,510);
+ const el=document.elementFromPoint(55,510);
  for(const type of ['touchstart','touchmove','touchend'])
   el.addEventListener(type,e=>e.stopPropagation(),{once:true});
 });
 await drag(355,510,-44,3);
+assert.equal(await p.locator('#gyPmXDr.on').count(),0,'left swipe must not open drawer');
+await drag(55,510,66,3);
 assert(await p.locator('#gyPmXDr.on').isVisible(),'X drawer');
 const pane=await p.locator('#gyPmXDr.on .pane').boundingBox();
 assert.equal(pane.x,0,'drawer anchored left');
@@ -70,7 +72,7 @@ await p.evaluate(()=>{
  item.onclick=()=>window.unexpectedPostClick=true;
  document.getElementById('feedSection').prepend(item);
 });
-await drag(268,365,-137,22);
+await drag(112,365,137,22);
 assert(await p.locator('#gyPmXDr.on').isVisible(),'swipe on timeline post');
 assert(!await p.evaluate(()=>window.unexpectedPostClick),'no post click');
 await p.evaluate(()=>gyBack('test'));
@@ -115,7 +117,7 @@ assert.equal((await p.locator('#mobileDrawer.open').boundingBox()).x,0,'avatar d
 await p.evaluate(()=>{closeDrawer();switchMainView('chat')});
 await p.waitForTimeout(450);
 const chat=await p.locator('#view-chat').boundingBox();
-assert.equal(chat.y,52,JSON.stringify(chat));
+assert.equal(chat.y,40,JSON.stringify(chat));
 assert(Math.abs(chat.y+chat.height-(await p.locator('#mobileBottomNav').boundingBox()).y)<2,JSON.stringify(chat));
 await p.evaluate(()=>document.documentElement.style.setProperty('--native-status-height','66px'));
 assert.equal((await p.locator('#view-chat').boundingBox()).y,66);

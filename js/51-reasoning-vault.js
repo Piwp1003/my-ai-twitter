@@ -1,12 +1,12 @@
 /* ============================================================
-   js/51 —— 💭 思维链收纳盒
+   js/51 —— 💭 听雨笺
    ------------------------------------------------------------
-   总开关：设置 → 思维链识别与处理 →「💭 思维链收纳盒」，也可以在收纳盒顶上直接开关。**默认关**。
+   总开关：设置 → 思维链识别与处理 →「💭 听雨笺」，也可以在收纳盒顶上直接开关。**默认关**。
 
    关着：跟以前一模一样，各处照旧把思维链剥掉扔掉。
    开着：各处照旧剥掉（正文、状态栏、JSON 解析一律不受影响），
          但剥下来的那段收进这里，按"哪个功能 / 什么时候 / 哪个模型"记好。
-         · 🧩 小功能 →「💭 思维链收纳盒」：全部记录，按功能筛选、搜索、复制、删除
+         · 🧩 小功能 →「💭 听雨笺」：全部记录，按功能筛选、搜索、复制、删除
          · 聊天气泡上方时间旁边一个很小的 💭：点开就是这一轮的思考
 
    捕获在 js/01（gyCollectReasoning / gyVaultCapture），这里只管存和看。
@@ -44,7 +44,7 @@
             const metas = ks.map(parseId).sort((a, b) => b.t - a.t);
             IDS = metas.map(m => m.id);
             metas.forEach(m => { if (m.key) KEYS.add(m.key); });
-        } catch (e) { console.warn('[思维链收纳盒] 读索引失败：', e); }
+        } catch (e) { console.warn('[听雨笺] 读索引失败：', e); }
         ready = true;
         // js/51 加载前就收到的，补存进去
         const pend = window.__gyVaultPending || [];
@@ -67,7 +67,7 @@
     async function sink(rec) {
         try {
             if (!rec || !rec.text || !rec.text.trim()) return;
-            if (!ready) { (window.__gyVaultPending = window.__gyVaultPending || []).push(rec); return; }
+            if (!ready) await indexReady;
             const fp = rec.text.length + ':' + rec.text.slice(0, 80) + rec.text.slice(-80);
             const now = Date.now();
             while (recent.length && now - recent[0].t > 60000) recent.shift();
@@ -78,28 +78,34 @@
             }
             recent.push({ t: now, fp, key: rec.key || '' });
             const id = mkId(rec);
-            if (store) await store.setItem(id, rec);
+            if (!store) return false;
+            await store.setItem(id, rec);
             IDS.unshift(id);
             const keep=+window.gyVaultRetentionLimit||0; if(keep>0&&IDS.length>keep){const removed=IDS.splice(keep);if(store)await Promise.all(removed.map(k=>store.removeItem(k)));KEYS.clear();IDS.forEach(k=>{const key=parseId(k).key;if(key)KEYS.add(key)});}
             if (rec.key) { KEYS.add(rec.key); refreshChatSoon(); }
             const m = document.getElementById(MID);
             if (m && !m.__keyMode) { m.__dirty = true; const b = m.querySelector('.gyrv-new'); if (b) b.style.display = ''; }
-        } catch (e) { console.warn('[思维链收纳盒] 存入失败（不影响正常使用）：', e); }
+            return true;
+        } catch (e) { console.warn('[听雨笺] 存入失败（不影响正常使用）：', e); }
     }
     window.gyReasoningVaultSink = sink;
+    window.gyRefreshNoteLinks = refreshChatSoon;
 
     /* ---------- 聊天气泡上的 💭 ---------- */
-    window.gyVaultChipHtml = function (key) {
+    window.gyVaultChipHtml = function (key, story=false) {
         try {
             if (typeof reasoningVaultOn === 'undefined' || !reasoningVaultOn) return '';
-            if (!key || !KEYS.has(key)) return '';
-            return `<div class="gyrv-chip" title="看这一轮的思考" onclick="event.stopPropagation(); gyVaultOpenKey('${esc(key)}')">💭 看 TA 这一轮在想什么</div>`;
+            if (!String(key || '').startsWith('note_')) return '';
+            const missing=!KEYS.has(key);
+            if (missing && !window.gyBuiltinsPreset?.canRecover(key)) return '';
+            return `<button type="button" class="gyrv-chip" title="查看本轮预设输出" data-round="${esc(key)}" onclick="event.stopPropagation();gyVaultOpenKey(this.dataset.round)">${missing?'补写雨前':story?'雨前 · 听雨笺':'听雨笺'} ›</button>`;
         } catch (e) { return ''; }
     };
 
     /* ---------- 开关 ---------- */
     window.gyVaultSetOn = function (on) {
         reasoningVaultOn = !!on;
+        if (!on) window.gyBuiltinsPreset?.clearMissing();
         try { if (typeof saveAllData === 'function') saveAllData(); } catch (e) {}
         const t = document.getElementById('reasoningVaultToggle'); if (t) t.checked = reasoningVaultOn;
         const m = document.getElementById(MID); if (m) { const x = m.querySelector('.gyrv-sw input'); if (x) x.checked = reasoningVaultOn; }
@@ -155,7 +161,7 @@
         if (more) more.style.display = m.__shown < ids.length ? '' : 'none';
         if (!box.children.length) box.innerHTML = `<div class="gyrv-empty">${IDS.length ? '没有符合条件的记录。' :
             (reasoningVaultOn ? '还没收到思考内容。等角色下一次回复就有了——前提是你用的模型/预设会输出思考。' :
-                '收纳盒现在是关着的。打开上面的开关，之后各功能剥下来的思考都会收到这里。')}</div>`;
+                '听雨笺尚未开启。开启后会随聊天回复保存预设输出。')}</div>`;
         const cnt = m.querySelector('.gyrv-count'); if (cnt) cnt.textContent = `共 ${IDS.length} 条`;
         const nb = m.querySelector('.gyrv-new'); if (nb) nb.style.display = 'none';
     }
@@ -181,7 +187,7 @@
     function diagHtml() {
         let L = window.__gyVaultDiag;
         try { if (!L) L = JSON.parse(localStorage.getItem('gy_vault_diag') || '[]'); } catch (e) { L = []; }
-        if (!L || !L.length) return `<div class="gyrv-empty">${reasoningVaultOn ? '开关打开之后还没有请求过。让角色回一条消息再来看。' : '收纳盒关着，不记录。'}</div>`;
+        if (!L || !L.length) return `<div class="gyrv-empty">${reasoningVaultOn ? '开关打开之后还没有请求过。让角色回一条消息再来看。' : '听雨笺已关闭。'}</div>`;
         return `<div class="gyrv-diag-tip">"认出思考 0 段"＝模型这次没把思考发回来（很多模型/中转默认不返回思考，或者预设没让它想），这种时候收纳盒里就是空的。
             "状态栏：没有"＝这次回复里没找到状态栏那一截。把这里截图发我，我能看出卡在哪。</div>` + L.map(d => `
             <div class="gyrv-diag-i">
@@ -192,34 +198,59 @@
     }
     window.gyVaultOpen = async function () {
         if (!ready) await new Promise(r => { const iv = setInterval(() => { if (ready) { clearInterval(iv); r(); } }, 100); });
-        const m = shell('💭 思维链收纳盒', `
+        const m = shell('💭 听雨笺', `
             <div class="gyrv-top">
-                <label class="gyrv-sw"><input type="checkbox" ${reasoningVaultOn ? 'checked' : ''} onchange="gyVaultSetOn(this.checked)"> 收纳思维链</label>
+                <label class="gyrv-sw"><input type="checkbox" ${reasoningVaultOn ? 'checked' : ''} onchange="gyVaultSetOn(this.checked)"> 收纳预设输出</label>
                 <span class="gyrv-count"></span>
             </div>
-            <div class="gyrv-hint">开着时，所有功能剥下来的思考都存在这里，正文照旧干净。聊天气泡下面的「💭 看 TA 这一轮在想什么」可以直接看那一轮。全部保留，不会自动删。</div>
+            <div class="gyrv-hint">只收纳预设单独输出的内容，不读取模型原生推理。旧版保存的接口记录仍可在这里查阅。</div>
             <div class="gyrv-bar">
                 <select class="gyrv-feat" onchange="gyVaultFilter(this.value)"><option value="">全部功能</option>${featureOptions()}</select>
-                <input class="gyrv-q" type="search" placeholder="搜思考内容…" oninput="gyVaultSearch(this.value)">
+                <input class="gyrv-q" type="search" placeholder="搜索预设输出…" oninput="gyVaultSearch(this.value)">
             </div>
             <button type="button" class="gyrv-new" style="display:none" onclick="gyVaultRefresh()">有新记录，点这里刷新</button>
             <div class="gyrv-list"></div>
             <button type="button" class="gyrv-more" style="display:none" onclick="gyVaultMore()">再加载 ${PAGE} 条</button>
-            <details class="gyrv-diag"><summary>🩺 体检：最近几次模型到底回了什么</summary><div class="gyrv-diag-body">${diagHtml()}</div></details>
             <div class="gyrv-foot"><button type="button" class="gyrv-danger" onclick="gyVaultClearAll()">清空全部记录</button></div>`);
         m.__feat = ''; m.__q = '';
         await renderList(m, true);
     };
 
     window.gyVaultOpenKey = async function (key) {
+        if (!String(key || '').startsWith('note_')) return;
         const ids = IDS.filter(id => parseId(id).key === key);
-        const m = shell('💭 这一轮的思考', `<div class="gyrv-list"></div>
-            <div class="gyrv-foot" style="text-align:left;"><button type="button" onclick="gyVaultOpen()">打开整个收纳盒</button></div>`);
+        const m = shell('听雨笺', '<div class="gyrv-list gyrv-round" aria-live="polite">正在读取本轮预设输出…</div>');
         m.__keyMode = true;
         const box = m.querySelector('.gyrv-list');
-        let html = '';
-        for (const id of ids) html += entryHtml(parseId(id), await getRec(id), true);
-        box.innerHTML = html || '<div class="gyrv-empty">这一轮的思考找不到了（可能已经被删掉）。</div>';
+        const records = await Promise.all(ids.map(getRec));
+        if (!m.isConnected) return;
+        box.replaceChildren();
+        records.forEach((rec,i)=>{
+            if (!rec || !rec.text) return;
+            const item = document.createElement('section');
+            item.className = 'gyrv-item';
+            item.dataset.id = ids[i];
+            item.innerHTML = '<div class="gyrv-meta"><span></span><span class="gyrv-ops"><button type="button" onclick="gyVaultCopy(this)">复制</button></span></div><div class="gyrv-body"></div>';
+            item.querySelector('.gyrv-meta span').textContent = [rec.feature,fmtTime(parseId(ids[i]).t)].filter(Boolean).join(' · ');
+            item.querySelector('.gyrv-body').textContent = rec.text;
+            box.append(item);
+        });
+        if (!box.childElementCount && window.gyBuiltinsPreset?.canRecover(key)) {
+            const hint=document.createElement('p'), retry=document.createElement('button');
+            hint.textContent='本轮没有返回「雨前」。可将本轮回复或章节发给原模型补写，另计一次请求。补写会单独标记，原文不变。';
+            retry.className='btn-primary';retry.textContent='补写雨前';
+            retry.onclick=async()=>{
+                retry.disabled=true;retry.textContent='正在补写…';
+                try {
+                    await window.gyBuiltinsPreset.recover(key);
+                    if(m.isConnected) window.gyVaultOpenKey(key);
+                    document.querySelectorAll('.gyrv-chip').forEach(el=>{
+                        if(el.dataset.round===key && KEYS.has(key)) el.textContent='听雨笺 ›';
+                    });
+                } catch(e){hint.textContent=e.message;retry.disabled=false;retry.textContent='重试';}
+            };
+            box.append(hint,retry);
+        } else if (!box.childElementCount) box.textContent = '本轮没有可查看的记录。';
     };
 
     window.gyVaultFilter = function (f) { const m = document.getElementById(MID); if (!m) return; m.__feat = f; renderList(m, true); };
@@ -266,7 +297,7 @@
         if (!IDS.length) return;
         if (!confirm(`确定清空全部 ${IDS.length} 条思维链记录？清了就找不回来了。`)) return;
         try { if (store) await store.clear(); } catch (e) {}
-        IDS = []; KEYS.clear();
+        IDS = []; KEYS.clear(); window.gyBuiltinsPreset?.clearMissing();
         const m = document.getElementById(MID); if (m) renderList(m, true);
         refreshChatSoon();
     };
@@ -307,6 +338,11 @@
 .gyrv-meta { font-size:11px; color:#8b98a5; padding:0 10px 4px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
 .gyrv-ops button, .gyrv-foot button, .gyrv-more, .gyrv-new { font-size:12px; padding:3px 10px; border-radius:6px; border:1px solid rgba(139,152,165,.4); background:transparent; color:inherit; cursor:pointer; margin-left:4px; }
 .gyrv-body { padding:8px 10px; border-top:1px dashed rgba(139,152,165,.3); font-size:12px; line-height:1.65; color:#8b98a5; white-space:pre-wrap; word-break:break-word; max-height:340px; overflow-y:auto; font-family:monospace; }
+.gyrv-round .gyrv-item { border:none; background:transparent; min-width:0; }
+.gyrv-round .gyrv-meta { padding:0 0 10px; overflow-wrap:anywhere; }
+.gyrv-round .gyrv-body { font-family:inherit; font-size:15px; line-height:1.8; color:inherit; max-height:none; padding:12px 0; border-top-style:solid; overflow-wrap:anywhere; }
+.gyrv-round { scrollbar-width:none; }
+.gyrv-round::-webkit-scrollbar { display:none; }
 .gyrv-more, .gyrv-new { margin:8px auto 0; display:block; }
 .gyrv-new { margin:0 auto 8px; color:#1d9bf0; border-color:#1d9bf0; }
 .gyrv-empty { font-size:13px; color:#8b98a5; text-align:center; padding:24px 10px; line-height:1.7; }
@@ -347,12 +383,12 @@ body.dark-theme .gy-cs-row b { color:#c4cfd6; }
     try {
         if (typeof registerMiniFeature === 'function') {
             registerMiniFeature({
-                id: 'gyReasoningVault', icon: '💭', title: '思维链收纳盒',
-                desc: '打开后，各功能剥掉的思考过程都收在这里，正文不受影响',
+                id: 'gyReasoningVault', icon: '💭', title: '听雨笺',
+                desc: '查看历次预设输出和旧存档',
                 onOpen: () => window.gyVaultOpen()
             });
         }
     } catch (e) {}
 
-    loadIndex();
+    const indexReady=loadIndex();
 })();

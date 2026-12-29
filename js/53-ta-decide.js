@@ -803,15 +803,17 @@ ${list}
         chip.classList.toggle('on', on);
         const ct = on ? (autoOn ? '🎲 TA 定（自主模式）' : '🎲 TA 定中') : '🎲 TA 定';
         if (chip.textContent !== ct) chip.textContent = ct;
-        chip.title = autoOn ? '这个角色是「由 TA 自己决定」模式，这一项自动交给 TA；想自己填数，把行为模式改回「按固定频率」'
+        const chipHint = autoOn ? '这个角色是「由 TA 自己决定」模式，这一项自动交给 TA；想自己填数，把行为模式改回「按固定频率」'
             : on ? '再点一下改回你自己填的数' : '交给角色自己决定（点了马上问 TA）';
+        if(chip.title!==chipHint) chip.title=chipHint;
         const val = el.__gytaVal;
         if (val) {
             const t = on ? valText(f) : '';
             const dp = t ? '' : 'none'; if (val.style.display !== dp) val.style.display = dp;
             if (val.textContent !== t) val.textContent = t;
             val.classList.toggle('click', !!FIELD_GAP[f.key] && !busy[f.key]);
-            val.title = FIELD_GAP[f.key] ? valTitle(f) : '';
+            const hint = FIELD_GAP[f.key] ? valTitle(f) : '';
+            if(val.title!==hint) val.title=hint;
         }
         // 自主模式：框锁住但还点得到——点了告诉你"TA 有自己的节奏"；你自己按的 TA 定：照旧变灰
         el.classList.toggle('gyta-off', on && !autoOn);

@@ -728,10 +728,10 @@ ${w.job && w.job.title ? `你的工作是：${w.job.title}。` : '你没有稳�
         if (!box) return;
         if (!on('walletOn')) {
             box.innerHTML = `<div class="form-hint">
-                钱包系统现在是<b>关着</b>的：商城不扣钱、不出小票、聊天里也没有转账卡。<br>
-                去 设置 → ⚙️ 自动化功能 → 💰 钱包 打开「钱包与转账」这一项。
+                <div class="gy-wallet-state"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V6H5a2 2 0 0 1 0-4h12v4M3 4v15a2 2 0 0 0 2 2h15V10H15a3 3 0 0 0 0 6h5M15 13h1"/></svg>钱包未开启</div>
+                开启后，商城消费会从钱包扣款并生成小票，聊天中也可以使用转账卡。
                 </div>
-                <button type="button" class="btn-secondary" onclick="gyWalletOn()">直接打开钱包系统</button>`;
+                <button type="button" class="btn-secondary" onclick="gyWalletOn()">开启钱包与转账</button>`;
             return;
         }
         ensureCards('me');

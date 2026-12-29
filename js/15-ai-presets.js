@@ -127,6 +127,7 @@ function applyPresetSamplerParams(preset) {
 // ===================== 页面渲染 =====================
 
 function renderPresetsPage() {
+    window.gyBuiltinsPreset?.render();
     if (!currentEditingPresetId || !aiPresets.some(p => p.id === currentEditingPresetId)) {
         const fallback = getActivePresetObj() || aiPresets[0];
         currentEditingPresetId = fallback ? fallback.id : null;

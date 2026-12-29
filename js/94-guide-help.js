@@ -183,7 +183,7 @@
             { id: 'voice', t: '🗣️ TA 怎么说话', d: '小功能 → TA 怎么说话：相处模式、风格调料、平视、口头禅。', go: ['hub', 'hub_voice'], sw: ['x:gyxBond', 'x:gyxSpice', 'x:gyxFair', 'x:gyxEcho'], k: '语气 口癖 口头禅 风格 人设 写弱' },
             { id: 'tts', t: '🎙️ TA 的声音', d: '设置 → 🧰 功能设置 → TA 的声音。', go: ['mini', 'voice'], k: '语音 声音 朗读 语音条' },
             { id: 'vo_click', t: '🔊 TA 出声：点 ▶ 才放', d: '会念出来的小功能（抱抱、散步、做饭、私教、叫醒、听心跳、过生日、安静待着、桌面上的 TA……）都有自己的「🔊 TA 出声」开关，默认关着。\n打开以后也不会自己念：TA 说完一句，屏幕下方冒一个小条「▶ 名字 那句话」，点 ▶ 才放，再点一下停，✕ 关掉。用的是「TA 的声音」里设好的声音（没设就是浏览器自带的）。\n回忆放映、听取模式、电台、留声机、语音条是你自己点「播放」才出声。\n打电话：纯文字模式下 TA 每句旁边有 ▶，点了才念（在打电话设置里选了「加朗读」才会自己念）；微信语音 / 视频通话也是点 ▶ 才念。', go: ['hub', 'hub_with'], k: '自动念 自己念 突然出声 吓一跳 声音 静音 朗读 出声 播放' },
-            { id: 'unsaid', t: '🤐 TA 没说出口的', d: '小功能 → TA 没说出口的：心声、思维链收纳盒、草稿箱。', go: ['hub', 'hub_unsaid'], sw: ['x:gyxDraft'], k: '心声 思维链 草稿' },
+            { id: 'unsaid', t: '🤐 TA 没说出口的', d: '小功能 → TA 没说出口的：心声、听雨笺、草稿箱。', go: ['hub', 'hub_unsaid'], sw: ['x:gyxDraft'], k: '心声 思维链 草稿' },
             { id: 'alive', t: '🫀 活人感', d: '设置 → 活人感：TA 不总是在线、情绪会留到下一轮、按 TA 自己的打字习惯说话。', go: ['settings', 'alive'], sw: ['c:aliveOffline', 'c:aliveMood', 'c:aliveVoice'], k: '在线 情绪 打字 真人' }
         ] },
         { id: 'life', icon: '🌿', title: 'TA 自己的生活', intro: '谷雨里的 TA 不只是等你说话，TA 会自己过日子、自己来找你。', items: [
@@ -242,7 +242,7 @@
             { id: 'ritual', t: '🔁 我们的小习惯', d: '💞 我们的关系 → 我们的小习惯。从聊天里自己认出你们固定的小仪式（每晚晚安、早安、下班报平安……），哪天到点了没出现，TA 会注意到。不调接口。', go: ['mini', 'gyxRitual'], sw: ['x:gyxRitual', 'x:gyxRitual.auto'], k: '习惯 仪式 晚安 早安 没说晚安' },
             { id: 'ping', t: '📤 角标和分享', d: '📱 小手机 → 角标和分享。添加到主屏幕后，TA 的未读消息显示在桌面图标上；TA 的话、信、散步日记、小任务照片能一键做成卡片分享到微信（电脑上是下载图片）。聊天输入框左边 ⋮ 里也有。', go: ['mini', 'gyxPing'], sw: ['x:gyxPing'], k: '角标 红点 未读 分享 微信 卡片 存图' },
             { id: 'h_touch', t: '💓 贴贴', d: '在 🚶 陪你 里：听心跳、摇一摇贴贴。', go: ['mini', 'hub_with'], sw: ['x:gyxBeat', 'x:gyxShake'], k: '心跳 摇一摇 贴贴' },
-            { id: 'h_unsaid', t: '🤐 TA 没说出口的', d: '心声、📜 TA 的往事、📼 TA 的录像带、思维链收纳盒、草稿箱（和「你打了又删」一页两栏）、🌈 情绪皮肤（TA 的心情改变聊天界面）。', go: ['mini', 'hub_unsaid'], sw: ['x:gyxDraft', 'x:gyxMoodSkin'], k: '心声 思维链 草稿 情绪 皮肤 心情' },
+            { id: 'h_unsaid', t: '🤐 TA 没说出口的', d: '心声、📜 TA 的往事、📼 TA 的录像带、听雨笺、草稿箱（和「你打了又删」一页两栏）、🌈 情绪皮肤（TA 的心情改变聊天界面）。', go: ['mini', 'hub_unsaid'], sw: ['x:gyxDraft', 'x:gyxMoodSkin'], k: '心声 思维链 草稿 情绪 皮肤 心情' },
             { id: 'h_custom', t: '⚙️ 个性化', d: '皮肤、手机文件夹、TA 的声音、聊天统计 · 词云、开场动画、美化、开关和后台——设置 → 🧰 功能设置里有，小功能里的这个合集也有，两边一样。', go: ['mini', 'hub_custom'], k: '皮肤 声音 美化 开场动画 统计 词云 文件夹 个性化 找不到设置' },
             { id: 'h_phone', t: '📱 小手机', d: 'TA 的手机、备忘录、🧩 AI 小程序、来电画面和铃声、📞 来电增强（拒接理由 / 查岗电话 / 语音留言 / 通话小结）、桌面小组件、桌面上的 TA、📤 角标和分享。', go: ['mini', 'hub_phone'], sw: ['x:gyxMemo', 'x:gyxApps', 'x:gyxRing', 'x:gyxCallPlus', 'x:gyxPhoneW', 'x:gyxPet', 'x:gyxPing'], k: '角标 分享 卡片 TA的手机 备忘录 来电 铃声 小程序 App 语音留言 拒接' },
             { id: 'h_life', t: '🧺 生活', d: '行程与天气（还有 🌏 两地）、随身物、商城、🛍️ 装扮商店（头像框 / 聊天背景 / 气泡套装）、经期记录、心情手账、生活小档案（她的真实情况）。', go: ['mini', 'hub_life'], sw: ['x:gyxShop', 'x:gyxNotes'], k: '行程 天气 两地 随身物 商城 装扮 头像框 经期 心情手账 档案' },
@@ -876,6 +876,7 @@ ${diag()}`;
         const dot = document.querySelector('#gyHelpEntry .gyh-dot'); if (dot) dot.style.display = D.unread ? '' : 'none';
     }
     function setEntries() {
+        if(document.getElementById('gsuHelpEntry'))return;
         const menu = document.querySelector('#setIndex .set-menu'); if (!menu || document.getElementById('gyGuideEntry')) return;
         const mk = (id, ico, title, desc, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'set-entry'; b.id = id; b.dataset.core = '1'; b.innerHTML = `<span class="set-entry-ico">${ico}</span><span class="set-entry-main"><span class="set-entry-title">${title}${id === 'gyHelpEntry' ? '<i class="gyh-dot" style="display:none"></i>' : ''}</span><span class="set-entry-desc">${desc}</span></span><span class="set-entry-arrow">›</span>`; b.onclick = fn; return b; };
         const g = mk('gyGuideEntry', '📘', '使用指南', '功能在哪、要开什么开关，点一下直接跳过去', () => window.gyGuideOpen());
@@ -884,6 +885,7 @@ ${diag()}`;
         paintBadge();
     }
     function keepTop() {
+        if(document.getElementById('gsuHelpEntry'))return;
         const menu = document.querySelector('#setIndex .set-menu'); if (!menu) return;
         const g = document.getElementById('gyGuideEntry'), h = document.getElementById('gyHelpEntry');
         if (!g || !h) { setEntries(); return; }

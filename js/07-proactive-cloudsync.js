@@ -167,14 +167,28 @@ document.addEventListener("plusready", () => {
 // 手机后台时，系统会限流甚至暂停JS定时器和正在进行的请求，导致"挂后台就停止生成"——
 // 这是安卓/WebView本身的省电机制，网页层面没法让后台无限期跑下去，只能在切回前台的
 // 瞬间把该检查的都补一遍，尽量做到"回来就自动接上"，而不是干等着下一次触发。
+// Android can deliver resume and visibilitychange for a single foreground transition.
+let gyForegroundTimer=0, gyLastForeground=-Infinity;
 function onAppForeground() {
+    if(gyForegroundTimer || performance.now()-gyLastForeground<650)return;
+    gyForegroundTimer=setTimeout(()=>{
+        gyForegroundTimer=0;
+        if(document.hidden)return;
+        gyLastForeground=performance.now();
+        gyRunForegroundTasks();
+    },120);
+}
+function gyRunForegroundTasks() {
     checkAndTriggerProactiveChats();
     checkAndTriggerProactiveLetters();
     checkAndTriggerLetterReplies();
     checkAndTriggerDiaryReactions();
     if (typeof checkAndFlowSchedules === 'function') checkAndFlowSchedules();
     // 如果正在看着某个聊天，回到前台时重新渲染一下，避免停留在挂起前的旧画面
-    if (currentChatSessionId && document.getElementById('view-chat') && document.getElementById('view-chat').style.display !== 'none') {
+    const area=document.getElementById('chatMessagesArea');
+    const count=globalChats[currentChatSessionId]?.length||0;
+    if (currentChatSessionId && area?.getClientRects().length &&
+        (Number(area.dataset.renderedCount)!==count || (count && !area.firstElementChild))) {
         renderChatMessages();
     }
     // 回到前台时，把云端Worker在网页关闭期间生成的消息/推文拉回来合并进本地记录
@@ -452,7 +466,7 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
 
         const replyText=obj=>typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(obj) : obj.text || "";
         const skip=text=>!text || (text.toUpperCase().startsWith("NO") && text.length < 5);
-        for (let replyObj of replies) {
+        for (let replyObj of gyExpandChatReplies(replies,chatPresenceMode)) {
             if (stillValid && !stillValid()) return finish(false);
             let repText = replyText(replyObj);
             let delaySec = replyObj.delay || 1;
@@ -515,6 +529,7 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
 
             if (repText || repMediaUrl) {
                 const message={ sender: char.id, text: repText, timestamp: Date.now(), mediaUrl: repMediaUrl, readBy: [], mvuSnapshot: mvuResult.snapshot };
+                if (!delivered.length && data.gyNoteKey) message.reasoningKey=data.gyNoteKey;
                 globalChats[sessionId].push(message);
                 delivered.push(message);
                 try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}

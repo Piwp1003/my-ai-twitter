@@ -1,7 +1,7 @@
 // Prefer the reply's own translation; serialize and cache recovery for omitted translations.
 (function(){
  'use strict';
- const note='\n【双语显示协议】当角色人设要求使用外语、粤语或其他非普通话语言对话，或用户要求用这些语言对话、要求双语时，自动启用，无需单独开启翻译：每条 replies 的 text 写原语言正文，在末尾追加 <gy_translation>对应的简体中文翻译</gy_translation>。外语或粤语原文在气泡内，中文翻译由界面放到气泡下方；不要再将译文混入原文、不要添加“外语/中文翻译”标题。不需要双语时保持原来的单语回复，不生成翻译标签；用户明确要求不要中文翻译或停止翻译时遵从用户。本协议不改变角色语言、内容、消息条数或其它格式要求。';
+ const note='\n【双语显示协议】当角色人设要求使用外语、粤语或其他非普通话语言对话，或用户要求用这些语言对话、要求双语时，自动启用，无需单独开启翻译：每条 replies 的 text 写原语言正文，在末尾追加 <gy_translation>对应的简体中文翻译</gy_translation>。外语或粤语原文在气泡内，中文翻译由界面放到气泡下方；不要再将译文混入原文、不要添加“外语/中文翻译”标题。不需要双语时保持原来的单语回复，不生成翻译标签；用户明确要求不要中文翻译或停止翻译时遵从用户。一个独立语意对应一条 replies，每条只带自己的译文。不要用空格把几句话和几段译文挤在同一个气泡里。本协议不改变角色语言、内容、消息条数或其它格式要求。';
  for(const name of ['getChatMultiReplyBlock','getChatRegenReplyBlock']){const original=window[name];if(typeof original==='function'){window[name]=function(){return original.apply(this,arguments)+note}}}
  function replyText(reply){if(typeof reply==='string')return reply;if(!reply||typeof reply!=='object')return '';const raw=String(reply.text||reply.content||reply.message||reply.msg||'');const candidates=[reply.translation,reply.zh,reply.chinese,reply.zh_CN,reply.chinese_translation,reply.translation?.text,reply.translation?.zh,reply.translation?.['zh-CN']];const translation=candidates.find(t=>typeof t==='string'&&t.trim())||'';return raw&&translation.trim()&&!/<gy_translation>/i.test(raw)?raw+'\n<gy_translation>'+translation.trim()+'</gy_translation>':raw}
  const kana=/[\u3040-\u30ff\uac00-\ud7af]/,han=/[\u3400-\u9fff]/;

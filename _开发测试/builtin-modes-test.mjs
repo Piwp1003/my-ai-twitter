@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+const browser=await launchBrowser(chromium);
+try{
+ const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ p.setDefaultTimeout(8000);
+ await p.route(/^https?:/,r=>r.abort());
+ p.on('pageerror',e=>console.log(e.message.slice(0,120)));
+ await p.goto(fileUrl(process.cwd()+'/index.html'));
+ const open=async()=>{
+  await p.waitForFunction(()=>window.__guyuBooted&&window.gyBuiltinsPreset);
+  await p.evaluate(()=>switchMainView('presets'));
+  await p.waitForSelector('#gyOn');
+ };
+ await open();
+ const ui=p.locator('#gyBuiltins');
+ await ui.locator('.gyModes button').nth(1).click();
+ assert.ok(await ui.getByText('春山集',{exact:true}).isVisible());
+ await ui.locator('#gyCraft summary').click();
+ await ui.getByLabel('前情与时间').uncheck();
+ await ui.locator('.gyModes button').last().click();
+ assert.equal(await ui.getByLabel('前情与时间').isChecked(),false);
+ assert.equal(await ui.locator('#gyOrigins').isVisible(),false);
+ await ui.locator('.gyModes button').nth(1).click();
+ await ui.locator('#gyDailyTitle').click();
+ const daily=ui.locator('#gyDaily');
+ assert.equal(await daily.getByRole('switch').count(),8);
+ const after=daily.getByRole('switch',{name:'回到日常'});
+ assert.equal(await after.isChecked(),false);
+ await after.check();
+ await daily.getByRole('button',{name:'回到日常'}).click();
+ await daily.getByLabel('回到日常正文').fill('仅用于春山集的日常');
+ await ui.locator('.gyModes button').first().click();
+ assert.equal(await after.isChecked(),false);
+ await ui.locator('.gyModes button').last().click();
+ assert.equal(await daily.getByRole('switch').count(),8);
+ assert.match(await ui.locator('#gyStrength').innerText(),/只处理给定材料/);
+ assert.equal(await after.isChecked(),false);
+ await after.check();
+ await daily.getByRole('button',{name:'回到日常'}).click();
+ assert.match(await daily.getByLabel('回到日常正文').inputValue(),/原文中话题/);
+ await ui.locator('.gyModes button').nth(1).click();
+ assert.ok(await after.isChecked());
+ await ui.locator('#gyCount').click();
+ assert.equal(await ui.locator('#gyRules details').count(),14);
+ await ui.locator('#gyRules summary').first().click();
+ await ui.locator('#gyRules textarea').first().fill('春山集专用试验');
+ await p.evaluate(()=>{myModel='test';renderPresetsPage()});
+ await ui.locator('#gyStyle summary').first().click();
+ await ui.getByLabel('严格禁词').fill('全局禁用词');
+ await ui.getByLabel('适用模型').selectOption('test');
+ await ui.getByLabel('严格禁词').fill('特定禁词，特定禁词');
+ await ui.getByLabel('尽量少用').fill('少用词');
+ await p.reload();await open();
+ const result=await p.evaluate(async()=>{
+   const sent=[];
+   const original=smartFetch;
+   const api={url:'https://test.invalid',model:'test',key:'test'};
+   smartFetch=async(_,opts)=>{sent.push(JSON.parse(opts.body).messages);return new Response(JSON.stringify({choices:[{message:{content:'成功'}}]}))};
+   const input=[{role:'system',content:'保留格式'},{role:'user',content:'用户原文'}];
+   try{
+     await (async function generateNovelChapter(){await callChatCompletionAPI(api,input,0)})();
+     await (async function triggerAIBatchReply(){await callChatCompletionAPI(api,input,0)})();
+     await (async function checkAndAutoSummarizeChat(){await callChatCompletionAPI(api,input,0)})();
+     const old=getApiConfig;
+     try{getApiConfig=()=>api;await gyTranslateSocialText('hello')}finally{getApiConfig=old}
+     return {sent,input};
+   }finally{smartFetch=original}
+ });
+ console.log(result.sent.map(s=>s[0].content.slice(0,32)));
+ assert.equal(result.input[0].content,'保留格式');
+ for(const [j,t] of ['独立叙事','角色人格','功能模式','功能模式'].entries()){
+   assert.ok(result.sent[j][0].content.includes('谷雨内置预设 · '+t),t);
+   const prompt=result.sent[j][0].content;
+   assert.equal(prompt.includes('保留原文中话题'),j>=2);
+   assert.equal(prompt.includes('仅用于春山集的日常'),j===0);
+   assert.equal(prompt.split('【创作规范】').length,2);
+   assert.ok(prompt.includes(['给每个在场者','隔屏不描写','区分原话','区分原话'][j]));
+   assert.doesNotMatch(prompt,/延续上一幕的动作|从上次聊到的地方|保留先后顺序/);
+   assert.equal(prompt.includes('【文风清洗】'),j<2);
+   assert.equal(prompt.split('特定禁词').length,j<2?2:1);
+   assert.equal(prompt.includes('全局禁用词'),false);
+   assert.equal(prompt.includes('一句能看懂的动作'),j===0);
+   assert.equal(result.sent[j][0].content.includes('春山集专用试验'),j===0);
+ }
+ await ui.locator('#gyStyle summary').first().click();
+ await ui.getByLabel('适用模型').selectOption('test');
+ assert.equal(await ui.getByLabel('尽量少用').inputValue(),'少用词');
+ p.once('dialog',d=>d.accept());
+ await ui.getByText('清除本模型设置，跟随全局').click();
+ assert.equal(await ui.getByLabel('严格禁词').inputValue(),'全局禁用词');
+ await ui.locator('#gyAuto').uncheck();
+ await ui.locator('.gyModes button').nth(1).click();
+ const run=f=>p.evaluate(f=>gyBuiltinsPreset.apply([{role:'user',content:'测试'}],{f,d:''})[0].content,f);
+ assert.match(await run('聊天'),/春山集专用试验/);
+ assert.match(await run('翻译'),/功能模式/);
+ assert.equal(await run('接口测试'),'测试');
+ await ui.locator('#gyOn').uncheck();
+ assert.equal(await run('聊天'),'测试');
+ console.log('PASS');
+}finally{await browser.close()}

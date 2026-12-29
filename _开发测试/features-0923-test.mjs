@@ -80,14 +80,14 @@ check('index.html 里没有漏网的 ?v=数字', !/\?v=\d+/.test(idxSrc));
 // ============ 2. 思维链收纳盒 ============
 const c1 = await newChar();
 await page.evaluate(() => gyVaultSetOn(true));
-await replyOnce(c1, '<think>她今天回得很晚，先问问她累不累。</think>{"replies":[{"delay":1,"text":"你终于回我了"}]}');
+await replyOnce(c1, '<think>她今天回得很晚，先问问她累不累。</think>{"replies":[{"delay":1,"text":"你终于回我了"}],"gyPresetCot":"本轮情境：朋友重新上线。"}');
 const v = await page.evaluate((cid) => { const h = globalChats[cid]; const m = h[h.length - 1]; return { text: m.text, key: !!m.reasoningKey, chip: !!document.querySelector('.gyrv-chip') }; }, c1);
 check('思维链：正文里没有思考', v.text === '你终于回我了', v.text);
 check('思维链：这条消息挂上了取件码', v.key);
-check('思维链：气泡下面出现「💭 看 TA 这一轮在想什么」', v.chip);
+check('思维链：气泡下面出现「听雨笺」', v.chip);
 await replyOnce(c1, '好的，我先想想。她说累了，那我应该先让她休息，别一直追问今天发生了什么事情。{"replies":[{"delay":1,"text":"早点睡"}]}');
-const v2 = await page.evaluate(() => JSON.parse(localStorage.getItem('gy_vault_diag') || '[]')[0] || {});
-check('思维链：JSON 前面没打标签的思考也能收到', v2.n >= 1, JSON.stringify(v2).slice(0, 200));
+const v2 = await page.evaluate(async () => Promise.all(gyVaultListMeta().map(m=>gyVaultReadRecord(m.id))));
+check('听雨笺：只保存预设输出，未提供时不拿原生推理补位', v2.length===1 && v2[0].text==='本轮情境：朋友重新上线。');
 await page.evaluate(() => gyVaultSetOn(false));
 
 // ============ 3. 聊天状态栏 ============
