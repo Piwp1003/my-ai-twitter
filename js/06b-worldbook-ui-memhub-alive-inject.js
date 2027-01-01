@@ -176,7 +176,8 @@ function refreshWbCategorySelect() {
 function toggleWorldbookGlobal(id) {
     let wb = worldbooks.find(w => w.id === id);
     if(wb) { 
-        wb.isGlobal = !wb.isGlobal; 
+        wb.isGlobal = !wb.isGlobal;
+        gyWorkshopEdits.mark('worldbook',wb);
         saveAllData(); 
         renderWorldbookCards();
     }
@@ -223,6 +224,7 @@ function saveWorldbook() {
     } else {
         worldbooks.push({ id: Date.now(), title, content, isGlobal: false, weight, keywords, priority, group, recursive, category, secondaryKeywords, secondaryLogic, stickyTurns, cooldownTurns, delayTurns, probability, position, depthRole, depth });
     }
+    gyWorkshopEdits.mark('worldbook',id?worldbooks.find(w=>w.id==id):worldbooks.at(-1));
     cancelEditWb(); renderWorldbookCards(); saveAllData();
 }
 
@@ -1731,7 +1733,8 @@ function getBoxPrompt(char,chatMemory='') {
         called.add(fn);
         try {
             if (typeof window[fn] !== 'function') return;
-            const t = fn==='__gyxCtxFor'?window[fn](char.id,chatMemory):window[fn](char.id);
+            const args = fn==='__gyxCtxFor' ? [char.id,chatMemory] : [char.id];
+            const t = window.gyInjectReadBox ? window.gyInjectReadBox(fn,...args) : window[fn](...args);
             if (typeof t === 'string' && t.trim()) out += '\n' + t;
         } catch (e) { console.warn('[小功能] ' + name + ' 注入出错，已跳过：', e); }
     });

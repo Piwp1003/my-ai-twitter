@@ -99,3 +99,65 @@ html body .social-trend-tools{border-top:1px solid #eff3f4!important;font-size:1
 html body .social-trend-tools .add-trend-box{margin:0!important;padding:0 17px 14px!important;gap:8px!important}html body .social-trend-tools input{min-width:0!important;width:100%!important;font-size:11px!important}html body .social-trend-tools button{font-size:11px!important;padding:5px 10px!important;white-space:nowrap!important}
 html body #suggestRefreshBtn{font-size:10px!important;color:#657786!important}html body .sidebar-right .suggest-row{padding:12px 16px!important;gap:9px!important}html body .sidebar-right .suggest-row .avatar{width:34px!important;height:34px!important;flex-shrink:0!important;border:0!important;box-shadow:none!important}
 html body .sidebar-right .suggest-name{font-size:12px!important;color:#0f1419!important}html body .sidebar-right .suggest-handle{font-size:10px!important;color:#657786!important}html body .sidebar-right .suggest-follow{font-size:11px!important;background:#0f1419!important;color:#fff!important;border:1px solid #0f1419!important;padding:5px 12px!important;border-radius:25px!important;white-space:nowrap!important}
+
+/* Character center: the social profile remains a separate destination. */
+#characterListView{container-type:inline-size}
+#characterListView.rc-open>:not(#centerCharListContainer){display:none!important}
+#gyRoleDetail{color:#182f40;line-height:1.6;overflow-wrap:anywhere}
+#gyRoleDetail button,#socialStars,.rc-star{font:inherit;font-size:13px;background:#edf7ff;color:#147bbc;border:none;border-radius:22px;padding:8px 13px;cursor:pointer}
+#gyRoleDetail button:hover,#socialStars[aria-pressed=true]{background:#d4edff}
+#gyRoleDetail [data-social=delete]{color:#cd244d;background:#fff2f6}
+.rc-top,.rc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+.rc-layout{border:1px solid #e0ebf2;border-radius:16px;overflow:hidden;background:#f6f9fb}
+.rc-cover{position:relative;background:linear-gradient(145deg,#528399,#223a49);display:flex;align-items:end;min-height:255px;color:white;isolation:isolate}
+.rc-cover img,.rc-cover:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.rc-cover:after{content:'';background:linear-gradient(transparent 29%,#071824ce);z-index:-1}
+.rc-cover>div{padding:24px;font-size:13px;white-space:pre-wrap}
+.rc-cover small{letter-spacing:2px}
+.rc-cover h2{color:white;margin:2px 0;font-size:30px;font-weight:500}
+.rc-info{padding:14px;min-width:0}
+.rc-tabs{display:flex;border-bottom:1px solid #ddeaf1;margin-bottom:16px}
+#gyRoleDetail .rc-tabs button{flex:1;background:transparent;border-radius:0;color:#617789;padding:10px 0}
+#gyRoleDetail .rc-tabs [aria-pressed=true]{color:#122d40;box-shadow:inset 0 -3px #1d9bf0;font-weight:bold}
+.rc-info section,.rc-stats{background:white;border:1px solid #e2ecf2;border-radius:12px;padding:10px 12px;font-size:13px}
+.rc-info h3{font-size:14px;margin:18px 0 8px}
+.rc-stats{display:grid;grid-template-columns:repeat(3,1fr);color:#607589;font-size:12px;gap:4px}
+.rc-stats b{display:block;font-size:21px;color:#18364a;font-weight:500}
+.rc-stats div:first-child b{color:#118bd6}
+.rc-field{display:grid;grid-template-columns:28% 1fr;gap:8px;padding:8px 0;white-space:pre-wrap}
+.rc-field span{color:#607589}
+.rc-field+.rc-field{border-top:1px solid #e7eff5}
+.rc-chart{display:flex;align-items:end;font-size:10px;text-align:center;color:#506a7a}
+.rc-chart div{flex:1}
+.rc-chart i{display:block;margin:5px auto;background:#a3d6f6;width:60%;border-radius:3px}
+.rc-chart div:last-child i{background:#199bee}
+#centerCharListContainer .social-character{position:relative;border-radius:14px}
+#centerCharListContainer .rc-star{position:absolute;top:9px;right:8px;background:#fffffff0;padding:0;width:29px;height:29px;font-size:18px}
+#centerCharListContainer .social-cover-group{top:44px;max-width:75%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (min-width:540px){.rc-layout{display:grid;grid-template-columns:46% 54%}.rc-cover{max-height:76vh;position:sticky;top:0}.rc-info{padding:12px}.rc-stats b{font-size:18px}.rc-cover{min-height:490px}}
+@container (max-width:520px){
+html body #centerCharListContainer.social-gallery:not(.is-compact){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#centerCharListContainer .social-character-cover{padding:10px}
+#centerCharListContainer .social-cover-copy{gap:2px}
+#centerCharListContainer .social-cover-copy b{font-size:17px}
+#centerCharListContainer .social-character-body{padding:9px}
+#centerCharListContainer .social-cover-group,#centerCharListContainer .social-cover-copy em{display:none}
+#centerCharListContainer .social-cover-number{left:9px;top:10px}
+#centerCharListContainer .social-cover-copy small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+#centerCharListContainer.is-compact .social-character{grid-template-columns:42% 1fr}
+#socialGalleryTools{flex-wrap:wrap}
+}
+
+#centerCharListContainer .social-character-body{display:flex;flex-direction:column;flex:1}
+#centerCharListContainer:not(.is-compact) .social-character{display:flex;flex-direction:column}
+#centerCharListContainer .social-role-actions{margin-top:auto}
+#centerCharListContainer .social-role-activity{min-height:0;margin-bottom:10px}
+#centerCharListContainer .social-role-persona{margin-bottom:6px}
+#centerCharListContainer .social-character-cover{flex:none}
+#centerCharListContainer .social-cover-copy{min-width:0}
+@container (max-width:520px){
+#characterListView #socialGalleryTools{display:grid;grid-template-columns:1fr auto auto;gap:9px}
+#characterListView #socialRoleSearch{grid-column:1/-1;width:100%;box-sizing:border-box}
+#characterListView .social-gallery-hero{padding:0}
+#characterListView .social-gallery-hero h2{font-size:21px;margin:3px 0 12px}
+}

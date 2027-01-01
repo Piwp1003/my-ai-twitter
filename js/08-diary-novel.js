@@ -246,10 +246,10 @@ ${getFinalAnswerMarkerPromptNote()}
             // 用同一条渲染路径（formatPostText，内部会调用 renderMarkdownLite 保留合法HTML），详情展示见 openDiaryDetail。
             parsed.content = applyRegexScripts(parsed.content || raw, 'ai_output', char.id);
             // author 必须带上：不带的话这封信在"回复这封信"的判断里认不出是角色写的，按钮就不显示
-            tempGeneratedDiary = { id: 'd_' + Date.now(), title: parsed.title || (tab === 'letter' ? '新信件' : '新日记'), content: parsed.content || raw, date: Date.now(), author: 'char', charId: char.id, tab };
+            tempGeneratedDiary = { id: 'd_' + Date.now(), title: parsed.title || (tab === 'letter' ? '新信件' : '新日记'), content: parsed.content || raw, gyNoteKey:data.gyNoteKey, date: Date.now(), author: 'char', charId: char.id, tab };
             document.getElementById('diaryListArea').style.display = 'none'; document.getElementById('diaryTempArea').style.display = 'block';
             document.getElementById('tempDiaryTitle').innerText = tempGeneratedDiary.title;
-            document.getElementById('tempDiaryContent').innerHTML = namespaceInjectedIds(formatPostText(tempGeneratedDiary.content, char.id, { statusContext: 'diary' }), tempGeneratedDiary.id);
+            document.getElementById('tempDiaryContent').innerHTML = namespaceInjectedIds(formatPostText(tempGeneratedDiary.content, char.id, { statusContext: 'diary',noteKey:tempGeneratedDiary.gyNoteKey }), tempGeneratedDiary.id);
             if (typeof enableChatScriptExecution !== 'undefined' && enableChatScriptExecution) { try { executeInjectedScripts(document.getElementById('tempDiaryContent')); } catch (e) { console.error('执行日记预览注入脚本时出错：', e); } }
         } else { throw new Error("生成返回为空"); }
     } catch(e) { alert("生成失败: " + e.message); } finally { btn.innerText = "好想对你说"; btn.disabled = false; }
@@ -283,7 +283,7 @@ function openDiaryDetail(id) {
     viewingDiaryId = id; document.getElementById('diaryDetailTitle').innerText = item.title || '无题'; document.getElementById('diaryDetailDate').innerText = new Date(item.date).toLocaleString();
     // 🐛 修复：跟上面 tempDiaryContent 同一个bug——详情页之前也是 innerText 纯文本展示，角色卡自带的HTML
     // （状态栏卡片等）显示不出来。改成跟推文/论坛/续写一致的 formatPostText+innerHTML 渲染路径。
-    document.getElementById('diaryDetailContent').innerHTML = namespaceInjectedIds(formatPostText(item.content, char.id, { statusContext: 'diary' }), item.id);
+    document.getElementById('diaryDetailContent').innerHTML = namespaceInjectedIds(formatPostText(item.content, char.id, { statusContext: 'diary',noteKey:item.gyNoteKey }), item.id);
     if (typeof enableChatScriptExecution !== 'undefined' && enableChatScriptExecution) { try { executeInjectedScripts(document.getElementById('diaryDetailContent')); } catch (e) { console.error('执行日记详情注入脚本时出错：', e); } }
     // 🆕 只有"信件"tab里、且这封是角色寄来的（不是用户自己写的），回复才有意义——展示"↩️回复这封信"按钮
     const replyBtn = document.getElementById('btnReplyToThisLetter');
@@ -333,6 +333,7 @@ async function generateTitledLetterContent(systemText, userText, charIdForRegex)
     let parsed = { title: '', content: raw };
     let parsedJson = extractJsonObject(raw); if (parsedJson) parsed = parsedJson;
     parsed.content = applyRegexScripts(parsed.content || raw, 'ai_output', charIdForRegex);
+    parsed.gyNoteKey=data.gyNoteKey;
     return parsed;
 }
 
@@ -364,7 +365,7 @@ ${getFinalAnswerMarkerPromptNote()}
 
         const parsed = await generateTitledLetterContent(systemText, userText, char.id);
         if (!parsed) return false;
-        const letter = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: parsed.title || '新信件', content: parsed.content || '', date: Date.now(), author: 'char' };
+        const letter = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: parsed.title || '新信件', content: parsed.content || '', gyNoteKey:parsed.gyNoteKey, date: Date.now(), author: 'char' };
         char.diaryData.letters.unshift(letter);
         gyDiaryNotify(char, `<b>${char.name}</b> 给你寄来了一封信：${letter.title}`, `收到 ${char.name} 的信`, letter.title, { diary: char.id, tab: 'letter', open: letter.id });   // 点通知直接拆这封（装了 💌 拆信仪式就先看到信封）
         gyDiaryChanged(char, 'letter');
@@ -514,7 +515,7 @@ ${getFinalAnswerMarkerPromptNote()}
         if (!parsed) return; // 生成失败：先留在待回信队列里，下次定时检查会自动重试，不会悄悄丢掉这封信
         char.pendingLetterReplies = (char.pendingLetterReplies || []).filter(p => p.id !== pending.id);
 
-        const reply = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: parsed.title || `回信：${userLetter.title || '无题'}`, content: parsed.content || '', date: Date.now(), author: 'char', replyToId: userLetter.id };
+        const reply = { id: 'd_' + Date.now() + '_' + Math.floor(Math.random() * 1000), title: parsed.title || `回信：${userLetter.title || '无题'}`, content: parsed.content || '', gyNoteKey:parsed.gyNoteKey, date: Date.now(), author: 'char', replyToId: userLetter.id };
         char.diaryData.letters.unshift(reply);
         gyDiaryNotify(char, `<b>${char.name}</b> 回了你一封信：${reply.title}`, `${char.name} 回信了`, reply.title, { diary: char.id, tab: 'letter' });
         gyDiaryChanged(char, 'letter');
@@ -1067,7 +1068,7 @@ function openNovelReader() {
         // 没有经过 formatPostText/renderMarkdownLite 这条统一渲染链路——章节正文里的[STATUS_START]这类
         // 方括号标记、或需要靠角色专属正则脚本转换成卡片的标签，压根没被转换，只能原样当纯文字糊出来。
         // 跟章节列表(renderNovelChapters)保持同一套渲染方式：markdown+角色专属正则都在这一步生效。
-        contentHtml += `<div style="text-indent: 2em; margin-bottom: 40px;" class="post-body">${namespaceInjectedIds(renderMarkdownLite(c.content, c.charId || null, novel.chapters.length - 1 - __i), c.id || ('reader_' + c.index))}</div>`;
+        contentHtml += `<div style="text-indent: 2em; margin-bottom: 40px;" class="post-body">${namespaceInjectedIds(renderMarkdownLite(c.content, c.charId || null, novel.chapters.length - 1 - __i,{statusContext:'story'}), c.id || ('reader_' + c.index))}</div>`;
     });
     document.getElementById('readerContent').innerHTML = contentHtml;
     if (typeof enableChatScriptExecution !== 'undefined' && enableChatScriptExecution) { try { executeInjectedScripts(document.getElementById('readerContent')); } catch (e) { console.error('执行沉浸阅读注入脚本时出错：', e); } }
@@ -1108,6 +1109,26 @@ function importNovelOutline(event) {
     reader.readAsText(file);
 }
 
+// 手选条目仍优先，每个出场角色自动带入的同一条世界书只保留一次。
+function gyNovelWorldbookContext(selWbs,selChars,outline){
+    const manual = new Set(selWbs.map(String));
+    const chosen = worldbooks.filter(w=>manual.has(String(w.id)) && gyNovelWorldbookOn(w));
+    const seen = new Set(chosen.map(w=>String(w.id)));
+    const blocks = chosen.map(w=>`世界观设定【${w.title}】：${w.content}`);
+    for(const id of selChars){
+        if(id==='me') continue;
+        const c=myCharacters.find(x=>String(x.id)===String(id));
+        if(!c) continue;
+        const entries = getCharacterWorldbookEntries(c,outline||'',null,'novel').filter(w=>{
+            if(!gyNovelWorldbookOn(w) || seen.has(String(w.id))) return false;
+            seen.add(String(w.id));
+            return true;
+        });
+        if(entries.length) blocks.push(formatWorldbookEntriesText(entries,null));
+    }
+    return blocks.join('\n\n');
+}
+
 async function generateNovelChapter(isRegenerate = false) {
     const api = getApiMain(); 
     if(!api.key) return alert("请先在设置中配置 API Key (主API或副API)！");
@@ -1125,24 +1146,9 @@ async function generateNovelChapter(isRegenerate = false) {
     const selWbs = Array.from(novelWbPendingSelection);
 
     // 💡 增强：如果勾选了角色，把角色的推文记忆总结也顺带提取进去，实现“推特经历穿越到故事”
-    let charContext = selChars.map(id => {
-        let c = id === 'me' ? currentUser : myCharacters.find(x => x.id == id);
-        let extraMemory = (c && c.memorySummary) ? `\n[该角色近期的经历记忆]: ${gySummaryForPrompt(c.memorySummary)}` : '';
-        return c ? `角色【${c.name}】：${c.persona || '暂无设定'}${extraMemory}` : '';
-    }).join('\n\n');
+    const charContext=gyStoryCastText(selChars.map(id=>id==='me'?currentUser:myCharacters.find(c=>c.id==id)));
 
-    let wbContext = worldbooks.filter(w => selWbs.includes(w.id)).map(w => `世界观设定【${w.title}】：${w.content}`).join('\n\n');
-
-    // 🐛 修复："角色卡自带的状态栏/格式规则完全没传给AI"：wbContext之前只来自用户在UI上手动勾选的世界书(selWbs)，
-    // 如果用户压根没把角色自己的世界书手动挂到这本小说上（很常见——角色卡导入时世界书是挂在角色身上的，
-    // 不会自动出现在这里的勾选列表里），那么"必须始终输出XX标签"这类硬性指令就完全没进过prompt，
-    // 跟渲染修没修都没关系，AI从一开始就没看到这条要求。这里跟互动续写(buildStoryModeSystemPrompt)一样，
-    // 对每个勾选参与的角色额外补一份"该角色自己的世界书"（含其constant:true常驻条目），自动挂载、不用用户手动选。
-    let charWbContext = (typeof getCharacterWorldbookText === 'function') ? selChars.filter(id => id !== 'me').map(id => {
-        let c = myCharacters.find(x => x.id == id);
-        return c ? getCharacterWorldbookText(c, outline || '') : '';
-    }).filter(Boolean).join('\n') : '';
-    if (charWbContext) wbContext = (wbContext ? wbContext + '\n\n' : '') + charWbContext;
+    const wbContext = gyNovelWorldbookContext(selWbs,selChars,outline);
 
     let previousContext = '';
     let novel = globalNovels.find(n => n.id === currentEditingNovelId);
@@ -1153,8 +1159,9 @@ async function generateNovelChapter(isRegenerate = false) {
         let lastChapter = novel.chapters[novel.chapters.length - 1];
         let summaryChaps = novel.chapters.slice(-3, -1); 
 
-        let summaryText = summaryChaps.map(c => `[第${c.index}章提要]: ${c.content.substring(0, 200)}...`).join('\n');
-        let lastChapterText = lastChapter.content.length > 1500 ? `...(前略)\n${lastChapter.content.substring(lastChapter.content.length - 1500)}` : lastChapter.content;
+        let summaryText = summaryChaps.map(c => `[第${c.index}章提要]: ${gyWorkshopSurface.history(c.content).substring(0, 200)}...`).join('\n');
+        const tail=gyWorkshopSurface.history(lastChapter.content);
+        const lastChapterText = tail.length>1500 ? `...(前略)\n${tail.slice(-1500)}` : tail;
 
         previousContext = `${summaryText}\n\n【上一章（第${lastChapter.index}章）结尾内容，请严格紧接着这里的剧情、对话和场景往下续写，不要重头开始】：\n${lastChapterText}`;
     }
@@ -1306,8 +1313,8 @@ async function runNovelReviews(novel, chapIdx, manual, onlyIds) {
 
     // 上文：前面每一章的开头一段，够 TA 记得"故事到这儿之前发生了什么"
     const before = novel.chapters.slice(0, chapIdx).map((c, i) =>
-        `第 ${i + 1} 章：${String(c.content || '').replace(/\s+/g, ' ').slice(0, 180)}…`).join('\n');
-    const mine = String(chap.content || '').slice(0, 3000);
+        `第 ${i + 1} 章：${gyWorkshopSurface.history(c.content).replace(/\s+/g, ' ').slice(0, 180)}…`).join('\n');
+    const mine = gyWorkshopSurface.history(chap.content).slice(0, 3000);
 
     // ⏳ 占位：不放个"正在说"的话，点完按钮页面一动不动，看着像没反应
     novelReviewPending[chapIdx] = ids.map(id => {
@@ -1452,7 +1459,7 @@ function renderNovelChapters() {
             </div>
             <div style="font-size:15px; color:#536471; margin-bottom:10px;">生成于 ${new Date(chap.timestamp).toLocaleString()} · 共 ${chap.content.length} 字${(typeof showNovelThinkingTime !== 'undefined' && showNovelThinkingTime && chap.genTimeMs) ? ` · 🕐 耗时 ${(chap.genTimeMs / 1000).toFixed(1)}s` : ''}</div>
             ${gyStoryChip(chap)}
-            <div style="font-size:15px; line-height:1.8; white-space:pre-wrap; max-height:200px; overflow-y:auto; padding-right:10px; background:#f7f9f9; padding:15px; border-radius:8px;">${chap.mvuSnapshot ? renderMvuStatusBarHtml(chap.mvuSnapshot) : ''}${chap.recallHtml || ''}${namespaceInjectedIds(renderMarkdownLite(chap.content, chap.charId || fallbackCharId, novel.chapters.length - 1 - idx), chap.id || ('c_idx_' + idx))}</div>
+            <div style="font-size:15px; line-height:1.8; white-space:pre-wrap; max-height:200px; overflow-y:auto; padding-right:10px; background:#f7f9f9; padding:15px; border-radius:8px;">${chap.mvuSnapshot && gyWorkshopSurface.on('story','status') ? renderMvuStatusBarHtml(chap.mvuSnapshot) : ''}${chap.recallHtml || ''}${namespaceInjectedIds(renderMarkdownLite(chap.content, chap.charId || fallbackCharId, novel.chapters.length - 1 - idx,{statusContext:'story'}), chap.id || ('c_idx_' + idx))}</div>
             ${((Array.isArray(chap.reviews) && chap.reviews.length) || (novelReviewPending[idx] || []).length) ? `
             <div class="novel-reviews">
                 <div class="novel-reviews-hd">💬 他们读完之后

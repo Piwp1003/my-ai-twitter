@@ -271,9 +271,22 @@ ${list}
         const n=t.members.filter(w=>S.base(w)).length;
         return t.chatSize==='random' ? (n?S.rnd(1,n):0) : Math.min(n,Number(t.chatSize)||0);
     };
+    // 保留用户原话和软件各自的消息格式，只过滤送给模型的角色附加段落。
+    S.promptRow=(t,m)=>{
+        if(!m || m.from==='me'||m.from==='sys'||!window.gyWorkshopSurface) return m;
+        const key=typeof m.text==='string'?'text':'t';
+        if(typeof m[key]!=='string') return m;
+        const value=gyWorkshopSurface.filter(m[key],t.kind==='group'?'group':'chat',true);
+        return value===m[key]?m:{...m,[key]:value};
+    };
+    S.promptRows=(t,n,other=false)=>t.msgs.slice(-n)
+        .filter(m=>!m.unsent && (!other || (!m.recalled&&m.from!=='sys')))
+        .map(m=>S.promptRow(t,m));
+    S.promptQuote=(t,m)=>m&&!m.recalled&&!m.unsent?S.promptRow(t,m):null;
     S.topicHint = (t,w) => {
         const lines=t.msgs.slice(-60,-18).filter(m=>(!w || m.from===w) && m.from!=='me' && m.from!=='sys' && !m.recalled && !m.unsent && (m.text||m.t)?.length>=6)
-            .slice(-5).map(m=>String(m.text||m.t).slice(0,60));
+            .map(m=>window.gyWorkshopSurface?.filter(String(m.text||m.t),t.kind==='group'?'group':'chat',true)??String(m.text||m.t))
+            .filter(text=>text.trim().length>=6).slice(-5).map(text=>text.slice(0,60));
         return '\n直接回应最新消息，不复述或引用对方的话。'+(lines.length? '以下是早先发过的话，只用于避重，除非对方重提或有新进展，否则别再绕回这些话题：'+JSON.stringify(lines):'');
     };
     // Carry only the user turn that started this reply across model and typing waits.
@@ -282,14 +295,22 @@ ${list}
         const anchor=latest(),text=anchor?.text;
         return ()=>lookup(t.id)===t && !t.pendingReplies && latest()===anchor && anchor?.text===text;
     };
-    S.chatHint = (t,limit=0) => {
-        const library=S.stickers().slice(0,40).map(s=>String(s.text).slice(0,40));
+    // Keep the app-specific message schema and the group speaker limit.
+    S.replyText = (text,cap) => chatReplyStyleMode==='free'?text:text.slice(0,cap);
+    S.replyRows = (rows,legacyCap) => {
+        if(chatReplyStyleMode==='free'||Number(chatMsgCountMin)===91006||Number(chatMsgCountMax)===91007)return rows;
+        const cap=chatReplyStyleMode==='classic'?legacyCap:Math.max(1,Number(chatMsgCountMin)||1,Number(chatMsgCountMax)||1);
+        return rows.slice(0,cap);
+    };
+    S.chatHint = (t,limit=0,exclude) => {
+        const library=S.stickers().filter(s=>!exclude?.has(s.text)).slice(0,40).map(s=>String(s.text).slice(0,40));
         const actor=t.kind==='group' ? null : S.charOf(t.who||t.id);
-        const voice=actor && window.gyInjectOn?.('core.voice')!==false ? window.aliveVoicePrompt?.(actor) : '';
-        const privateHint=t.kind==='group' ? '' : (voice||'')+(window.gyPrivateMoodTone?.(actor) || '')+
+        const shared=actor && typeof window.gyChatCharacterPrompt==='function';
+        const voice=!shared && actor && window.gyInjectOn?.('core.voice')!==false ? window.aliveVoicePrompt?.(actor) : '';
+        const privateHint=shared || t.kind==='group' ? '' : (voice||'')+(window.gyPrivateMoodTone?.(actor) || '')+
             (window.gyNaturalReaction?.(false,t.msgs||[],true,actor && {persona:String(actor.persona||actor.description||"").slice(0,900)}) || '');
-        return S.topicHint(t,t.who)+privateHint+'\n紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
-            (t.kind==='group' ? '各自严格按本人身份、口吻、关系远近和可知信息发言，别混用记忆或替用户说话。by 只填成员名。不要轮流表态、强行@人或无缘无故发钱。每条只说一个意思，长句分成多个对象。'+(limit?(t.chatSize==='random'?'这轮随机抽到':'最多')+limit+'位不同成员发言，优先被点名的人。':'') : '')+
+        return S.topicHint(t,t.who)+privateHint+'\n'+gyChatReplySize()+'\n紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
+            (t.kind==='group' ? '各自严格按本人身份、口吻、关系远近和可知信息发言，别混用记忆或替用户说话。by 只填成员名。不要轮流表态、强行@人或无缘无故发钱。气泡数按整轮计算，完整的一句话不拆开。'+(limit?(t.chatSize==='random'?'这轮随机抽到':'最多')+limit+'位不同成员发言，优先被点名的人。':'') : '')+
             '\n可选字段 sticker 只填单个 emoji'+(library.length?'或以下收藏表情原名 '+JSON.stringify(library):'')+'，不用时留空。';
     };
     S.chatSticker = value => {
@@ -301,11 +322,35 @@ ${list}
         if(/^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]*$/u.test(text)) return {t:'sticker',text};
         return null;
     };
+    S.publicRecent=(c,n)=>c && typeof window.gyPostChatContext==='function' ? window.gyPostChatContext(c.id,n) : '';
+    S.actorPrompt = (c,scene='post') => {
+        if (!c || typeof window.gyPublicCharacterPrompt!=='function') return X.who(c);
+        const build=()=>window.gyPublicCharacterPrompt(c);
+        return (window.gyInjectInScene?window.gyInjectInScene(scene==='group'?'group':'post',build):build())+'请按当前发言对象把握称呼。未公开的经历与关系不要透露给旁人。';
+    };
+    S.privatePrompt = (c,t) => {
+        if (typeof window.gyChatCharacterPrompt!=='function') return X.who(c);
+        const thread=t.msgs.slice(-24).filter(m=>!m.recalled&&!m.unsent&&m.from!=='sys').map(m=>({
+            sender:m.from==='me'?'me':c.id,
+            text:m.t==='sticker'||m.sticker?'[贴图，仅传达语气]':String(m.text??m.t??''),
+            timestamp:m.at||m.timestamp
+        }));
+        for(const m of thread) if(m.sender!=='me' && window.gyWorkshopSurface) m.text=gyWorkshopSurface.chatText(m,'chat');
+        const build=()=>window.gyChatCharacterPrompt(c,thread.map(m=>m.text).join('\n'),
+            {sessionId:String(c.id)},'online','',thread);
+        return window.gyInjectInScene?window.gyInjectInScene('chat',build):build();
+    };
     S.chatMember = (w,name) => {
+        const actor=S.charOf(w);
+        if(actor)return '· '+name+'：'+S.actorPrompt(actor,'group');
         const b=S.base(w)||{};
         return '· '+name+(b.name && b.name!==name?'（'+b.name+'）':'')+'：'+[b.persona,b.tone].filter(Boolean).join('；').slice(0,1600);
     };
-    S.chatRepeat = (t,w,text) => window.gyRecentDuplicate(t.msgs.slice(-60).filter(m=>m.from===w && !m.recalled && !m.unsent).map(m=>({text:m.text||m.t})),text);
+    S.chatRepeat = (t,w,text) => window.gyRecentDuplicate(t.msgs.slice(-60).filter(m=>m.from===w && !m.recalled && !m.unsent).flatMap(m=>{
+        const value=m.text||m.t;
+        // Compare clauses too, without splitting the displayed bubble.
+        return [...new Set([value,...window.gyGroupParts(value)])].map(text=>({text}));
+    }),text);
     S.chatQuote = (t,her,flag) => {
         if(flag!==true || !her || her.recalled || her.unsent || t.msgs.slice(-10).some(m=>m.from!=='me' && (m.quote||m.reply))) return '';
         const prior=t.msgs[t.msgs.indexOf(her)-1];
@@ -603,7 +648,18 @@ ${list}
         L.sort((a, b) => a.at - b.at); return L.slice(-(n || 8)).map(x => x.t).join('\n');
     };
     // 给各软件的提示词用：平时聊天 + 别的软件里最近的
-    S.recentAll = (c, except, n) => { const a = X.recent(c, n || 8) || '', b = S.otherChats(c, except, n || 8); const sm = String((c && c.chatSummary) || '').split('\n').filter(l => l.trim()).slice(-4).join('\n'); return [sm ? '（之前聊过的总结，[微信] 这种标的是在哪个软件聊的）\n' + sm : '', a ? '（平时聊天的那个软件）\n' + a : '', b ? '（别的软件里）\n' + b : ''].filter(Boolean).join('\n') || '（最近没怎么聊）'; };
+    S.mainRecent = (c,n=8,scene='chat') => {
+        return window.gyInjectSrc?.on(scene,'mainThread',scene)!==false && c && typeof globalChats!=='undefined'
+            ? (globalChats[c.id]||[]).slice(-n)
+                .filter(m=>!m.recalled&&!m.unsent&&(m.sender==='me'||String(m.sender)===String(c.id)))
+                .map(m=>(m.sender==='me'?X.me(c):X.name(c))+'：'+X.plain(window.gyWorkshopSurface?.chatText(m,'chat')??m.text).slice(0,120)).join('\n'):'';
+    };
+    S.recentAll = (c, except, n=8) => {
+        // 摘要已由 privatePrompt 按场景、记忆开关和预算统一提供。
+        const a=S.mainRecent(c,n);
+        const b=window.gyInjectSrc?.on('chat','otherThreads','chat')!==false?S.otherChats(c,except,n):'';
+        return [a?'（平时聊天的那个软件）\n'+a:'',b?'（别的软件里）\n'+b:''].filter(Boolean).join('\n')||'（最近没怎么聊）';
+    };
     // 🧠 每个软件里的聊天也做总结（256）：攒够「聊天自动总结」的条数就总结一次，标上是哪个软件，存进角色的「聊天总结」（记忆总览里能看能改），
     //    这样在任何地方聊，TA 都能说「之前在微信上你说……」。各软件登记 all: c => [{at, t}]（全部消息）
     S.sumTick = async () => {

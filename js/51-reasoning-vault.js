@@ -123,6 +123,13 @@
         return `${d.getMonth() + 1}月${d.getDate()}日 ${p(d.getHours())}:${p(d.getMinutes())}`;
     };
 
+    function usageDetails(rec){
+        const u=rec.usage;
+        if(!u||!Array.isArray(u.entries)||!Array.isArray(u.adapt))return '';
+        return `<details class="gyrv-usage"><summary>本次生效 · ${esc(u.mode)} · ${esc(u.task)}</summary>
+            <div>适配与检查　${esc(u.adapt.join('、')||'未追加')}</div>
+            <div>内置条目　${esc(u.entries.join('、'))}</div></details>`;
+    }
     function entryHtml(meta, rec, open) {
         if (!rec) return '';
         const sub = [rec.model, rec.via].filter(Boolean).map(esc).join(' · ');
@@ -132,7 +139,7 @@
                 <span class="gyrv-pv">${preview}</span></summary>
             <div class="gyrv-meta">${sub}${sub ? ' · ' : ''}${rec.text.length} 字
                 <span class="gyrv-ops"><button type="button" onclick="gyVaultCopy(this)">复制</button><button type="button" onclick="gyVaultDel(this)">删除</button></span></div>
-            <div class="gyrv-body">${esc(rec.text)}</div>
+            ${usageDetails(rec)}<div class="gyrv-body">${esc(rec.text)}</div>
         </details>`;
     }
 
@@ -232,7 +239,9 @@
             item.dataset.id = ids[i];
             item.innerHTML = '<div class="gyrv-meta"><span></span><span class="gyrv-ops"><button type="button" onclick="gyVaultCopy(this)">复制</button></span></div><div class="gyrv-body"></div>';
             item.querySelector('.gyrv-meta span').textContent = [rec.feature,fmtTime(parseId(ids[i]).t)].filter(Boolean).join(' · ');
-            item.querySelector('.gyrv-body').textContent = rec.text;
+            const body=item.querySelector('.gyrv-body');
+            body.textContent=rec.text;
+            body.insertAdjacentHTML('beforebegin',usageDetails(rec));
             box.append(item);
         });
         if (!box.childElementCount && window.gyBuiltinsPreset?.canRecover(key)) {

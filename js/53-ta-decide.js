@@ -687,11 +687,13 @@ ${list}
                 let s = t;
                 if (auto) {
                     s = s.split(MARK).join('');
+                    s = s.replace(/本轮回复\d+条(?=，合计不超过)/g,'回复几条你自己决定');
                     s = s.replace(/回复条数在\s*\d+\s*到\s*\d+\s*条之间自己决定/g, '回复几条你自己决定');
                     realNums.forEach(n => { s = s.replace(wordRe(n), SAYS); });
                 }
                 if (s.indexOf('910') === -1) return s;
                 if (auto || gOn('limitChatMsgCountMin') || gOn('limitChatMsgCountMax') || s.indexOf('91006') !== -1) {
+                    s = s.replace(/本轮回复\d+条(?=，合计不超过)/g,'回复几条你自己决定');
                     s = s.replace(/回复条数在\s*\d+\s*到\s*\d+\s*条之间自己决定/g, '回复几条你自己决定')
                          .replace(/在\s*(91006|\d+)\s*到\s*(91007|\d+)\s*条之间/g, (m, a, b) => (a === '91006' || b === '91007') ? '几条' : m);
                 }

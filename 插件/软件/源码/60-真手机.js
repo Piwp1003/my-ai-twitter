@@ -399,7 +399,7 @@ P.beg = async pkg => {
     try {
         const ask = await G.input(`跟 ${c.name} 说点什么（为什么想再玩一会儿）`, '就十分钟，求你啦');
         if (ask === null || ask === undefined || !current()) return;
-        const o = X.json(await X.ask(`${X.who(c)}\n当前被锁的是她手机上的「${labelOf(pkg)}」（${summary() || ''}）。现在她来求你：「${ask}」\n按你的性格决定给不给她再玩一会儿。只输出 JSON：{"ok":true或false,"min":给几分钟（5~30）,"say":"你回她的话"}`));
+        const o = X.json(await X.ask(`${G.actorPrompt(c)}\n当前被锁的是她手机上的「${labelOf(pkg)}」（${summary() || ''}）。现在她来求你：「${ask}」\n按你的性格决定给不给她再玩一会儿。只输出 JSON：{"ok":true或false,"min":给几分钟（5~30）,"say":"你回她的话"}`));
         if (!current()) return;
         const okk = o?.ok === true, min = Math.max(5, Math.min(30, Number(o && o.min) || 10));
         if (okk) { D.grant[pkg] = Date.now() + min * 60e3; pushRules(); }
@@ -455,7 +455,7 @@ const P_SEE = `{{我是谁}}
 只输出 JSON：{"see":"屏幕上是什么（具体一点，30 字内）","feel":"你看到的第一反应（她看不到）"}`;
 X.plGroup('📲 真手机', 'gysPhone', [['ph.see', 'TA 看你手机截图', 'TA 截屏 / 点评桌面时（要识图的模型）', '{{我是谁}} {{情况}} {{要求}}']], { 'ph.see': P_SEE });
 async function see(c, img, situ, req) {
-    const prompt = X.pl('ph.see', P_SEE, { 我是谁: X.who(c), 情况: situ, 要求: req || '' });
+    const prompt = X.pl('ph.see', P_SEE, { 我是谁: G.actorPrompt(c), 情况: situ, 要求: req || '' });
     const o = X.json(await X.ask([{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img } }] }]));
     return o && o.see ? o : null;
 }
@@ -501,14 +501,14 @@ const DO = {
     },
     async alarm(c, why) {
         if (!native()) return null;
-        const o = X.json(await X.ask(`${X.who(c)}\n你要在她的手机上给她设一个真闹钟（${why || '明天早上叫她起床'}）。最近聊的：\n${X.recent(c, 8)}\n只输出 JSON：{"h":小时(0-23),"m":分钟,"label":"闹钟上写的字（你对她说的，12 字内）"}`)) || { h: 7, m: 30, label: '起床啦' };
+        const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你要在她的手机上给她设一个真闹钟（${why || '明天早上叫她起床'}）。最近聊的：\n${G.mainRecent(c, 8, 'phoneAct')}\n只输出 JSON：{"h":小时(0-23),"m":分钟,"label":"闹钟上写的字（你对她说的，12 字内）"}`)) || { h: 7, m: 30, label: '起床啦' };
         const h = Math.max(0, Math.min(23, Number(o.h) || 7)), m = Math.max(0, Math.min(59, Number(o.m) || 0)), lb = X.plain(o.label || '起床啦').slice(0, 16);
         const ok = N.alarm(h, m, lb); log('alarm', ok ? `TA 给你设了 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} 的闹钟「${lb}」` : '想设闹钟没设成');
         if (ok) X.reach(c, `你刚在她手机上设了 ${h}:${String(m).padStart(2, '0')} 的闹钟，上面写着「${lb}」`); return ok ? {} : null;
     },
     async buzz(c, why) { if (!native()) return null; const heart = '0,90,110,90,700,90,110,90,700,90,110,90'; const miss = '0,300,150,300,150,90,150,90,400,300,150,90'; N.buzz(why === 'miss' ? miss : heart); log('buzz', why === 'miss' ? 'TA 用震动说了「想你」' : 'TA 让你的手机跟着 TA 的心跳震了一下'); G.notify(APP, c, `💓 <b>${X.esc(c.name)}</b> 的心跳`, why === 'miss' ? '（震动的摩斯码：想你）' : '手机在跟着 TA 的心跳震', X.go('gysPhoneOpen', 'seen')); return {}; },
     async torch(c) { if (!native()) return null; const ok = N.torch(true); log('torch', ok ? 'TA 帮你开了手电筒' : '想开手电筒没开成'); if (ok) X.reach(c, '你刚帮她把手机手电筒打开了（她怕黑 / 在找东西）'); return ok ? {} : null; },
-    async clip(c) { if (!native()) return null; const t = X.plain(await X.ask(`${X.who(c)}\n你偷偷往她手机的剪贴板里塞一句话，她下次粘贴的时候才会发现。写那一句（20 字内，像你会说的）。只写那句话。`) || '').slice(0, 60); if (!t) return null; const ok = N.clip(t); log('clip', ok ? `TA 往你剪贴板里留了：${t}` : '没留成'); return ok ? { t } : null; },
+    async clip(c) { if (!native()) return null; const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n你偷偷往她手机的剪贴板里塞一句话，她下次粘贴的时候才会发现。写那一句（20 字内，像你会说的）。只写那句话。`) || '').slice(0, 60); if (!t) return null; const ok = N.clip(t); log('clip', ok ? `TA 往你剪贴板里留了：${t}` : '没留成'); return ok ? { t } : null; },
     async desk(c) {
         if (!native()) return null; N.home(); await new Promise(r => setTimeout(r, 1200));
         const r = await takeShot(); if (r.err) { log('desk', '想看桌面没截成：' + r.err); return null; }

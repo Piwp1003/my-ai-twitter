@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+
+const browser = await launchBrowser(chromium);
+try {
+    const p = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors = [];
+    p.on('pageerror',e=>errors.push(e.message));
+    await p.route(/^https?:/,r=>r.abort());
+    await p.goto(fileUrl(process.cwd()+'/index.html'));
+    await p.waitForFunction(()=>window.__guyuBooted && window.__gyPmResponsiveLoaded);
+    await p.waitForTimeout(700);
+    await p.evaluate(async()=>{
+        AUTO_FEATURE_DEFS.forEach(d=>setAutoFeature(d.key,false,true));
+        myCharacters=[{id:'t',name:'测试角色',worldbooks:[]}];
+        window.fullscreenCalls=[];
+        window.plus={navigator:{isFullscreen:()=>false,getStatusbarHeight:()=>42,setFullscreen:v=>fullscreenCalls.push(v)}};
+        switchMainView('settings');
+        gyPmSet(true,true);
+        await gyPmHomeLoad();
+        gyPmUnlock();
+    });
+    await p.waitForTimeout(500);
+    const counts=await p.evaluate(()=>{
+        const c=gyPmDesktopConfig();
+        c.pages=[[{t:'app',id:'a',k:'chat',x:0,y:0}],[],[{t:'app',id:'b',k:'home',x:0,y:0}],[]];
+        c.mfPg=2; gyPmHomeRender();
+        const out=[c.pages.length,c.mfPg];
+        gyPmNewPage();out.push(c.pages.length);
+        gyPmEdit(false);out.push(c.pages.length);
+        gyPmDock('home',true);out.push(c.pages.length);
+        gyPmSheet('<h4>Settings</h4><div style="height:1400px"></div>');
+        document.querySelector('#gyPmSheet .box').scrollTop=175;
+        gyPmSheet('<h4>Settings</h4><div style="height:1500px"></div>');
+        out.push(document.querySelector('#gyPmSheet .box').scrollTop);
+        gyPmCloseSheet();
+        gyPmSet(false,true);
+        return out;
+    });
+    console.log(counts);
+    await p.evaluate(()=>document.body.insertAdjacentHTML('beforeend','<div id="formTest" data-gy-nopage="1" class="modal-overlay" style="display:flex;z-index:2147483646"><div class="modal-box"><input><select><option>A</option><option>B</option></select><div id="extra"></div></div></div>'));
+    await p.waitForTimeout(400);
+    const box=p.locator('#formTest .modal-box');
+    const y=(await box.boundingBox()).y;
+    await box.locator('input').fill('hello');
+    await box.locator('select').selectOption('B');
+    await p.evaluate(()=>document.querySelector('#extra').style.height='1600px');
+    await p.waitForTimeout(200);
+    assert.equal((await box.boundingBox()).y,y);
+    const cdp=await p.context().newCDPSession(p);
+    for(let i=0;i<12;i++)await cdp.send('Input.dispatchTouchEvent',{type:i?'touchMove':'touchStart',touchPoints:[{x:175,y:440-i*25}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await p.waitForTimeout(300);
+    assert.ok(await box.evaluate(el=>el.scrollTop>0));
+    assert.deepEqual(counts,[2,1,3,2,1,175]);
+    await p.evaluate(()=>{
+      document.getElementById('formTest').remove();
+      window.plus={nativeUI:{prompt(){throw Error('bridge')},confirm(){throw Error('bridge')}}};
+      window.redraws=0;
+      plus.android={runtimeMainActivity:()=>({}),invoke:(_,method)=>{if(method==='postInvalidate')window.redraws++;return {}}};
+      window.answer=appPrompt('输入','');
+      document.dispatchEvent(new Event('resume'));
+    });
+    const dlg=p.locator('dialog.gy-dialog-overlay[open]');
+    await dlg.locator('input,textarea').fill('测试内容');
+    await p.waitForFunction(()=>window.redraws===1);
+    await dlg.locator('.gy-dialog-ok').tap({timeout:3000});
+    assert.equal(await p.evaluate(()=>window.answer),'测试内容');
+    await p.evaluate(()=>{window.answer=appConfirm('确认');document.querySelector('dialog.gy-dialog-overlay').close()});
+    assert.equal(await p.evaluate(()=>window.answer),false);
+    assert.deepEqual(errors,[]);
+    console.log('PASS');
+}finally{await browser.close()}

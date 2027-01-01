@@ -923,19 +923,24 @@ if (typeof MutationObserver === 'function') {
 }
 
 function renderMarkdownLite(text, charId, depth, opts) {
-    // opts.statusContext：'post' | 'comment' | undefined
-    // 状态栏在推文/评论里分别有独立开关（有些卡的状态栏又长又私密，刷在时间线上很挤）。
-    // 没传 context 的场景（日记、小说、续写等）沿用总开关，行为跟以前一样。
+    // 显式传来源，避免后台回复或双语切换读取当前页面的开关。
     const _ctx = opts && opts.statusContext;
+    const surface=window.gyWorkshopSurface;
     const _statusOn = (typeof autoRenderStatusChips === 'undefined' || autoRenderStatusChips)
-        && !(_ctx === 'post' && typeof showStatusInPosts !== 'undefined' && !showStatusInPosts)
-        && !(_ctx === 'comment' && typeof showStatusInComments !== 'undefined' && !showStatusInComments)
-        && !(_ctx === 'diary' && typeof showStatusInDiary !== 'undefined' && !showStatusInDiary);
+        && surface?.on(_ctx,'status')!==false;
     if (!text) return '';
     let t = String(text);
     // 仅影响界面显示的正则脚本（displayOnly）在这里生效：不改动传进来的原始文本/存档，只在渲染这一刻处理一次
     // charId 有值时，绑定了专属角色（charScope）的脚本只在渲染"那个角色自己的内容"时才生效，不会波及其它角色
-    if (typeof applyDisplayOnlyRegex === 'function') t = applyDisplayOnlyRegex(t, charId, depth);
+    if(surface) t=surface.filter(t,_ctx);
+    if (surface?.on(_ctx,'regex')!==false && typeof applyDisplayOnlyRegex === 'function') {
+        const rendered=applyDisplayOnlyRegex(t, charId, depth);
+        t=surface&&rendered!==t?surface.filter(rendered,_ctx):rendered;
+    }
+    if(surface?.on(_ctx,'html')===false && t.includes('<')){
+        // 富文本降级，不生成 iframe 占位，也不把卡片脚本当作正文。
+        t=escapeHtml(stripHtmlKeepPlainText(t.replace(/```[ \t]*html\s*([\s\S]*?)```/gi,'$1')));
+    }
 
     // 💡 核心修复 1：提前把 <script> 和 <style> 标签整个"保护"起来，防止里面的代码被当成 Markdown 解析
     // 🐛 修复：占位符原来用的是三个下划线包一个数字（___BLOCK_PLACEHOLDER_0___），一旦一段内容里连续出现
@@ -1091,10 +1096,10 @@ function renderMarkdownLite(text, charId, depth, opts) {
 
 function formatPostText(text, charId, opts) {
 if (!text) return '';
-// 💭 渲染侧兜底：修好之前存进来的旧推文/评论里还带着思考（<think>… 或"好的，我来梳理一下……"），
-//    这里显示前摘掉；思维链收纳盒开着的话，摘下来的放进正文上方一个很小的可折叠 💭。只影响显示，不改存档。
-let __rsnHtml = '';
-if (typeof gyPeelReasoningForDisplay === 'function') { const __pr = gyPeelReasoningForDisplay(text); text = __pr.rest; __rsnHtml = __pr.html; }
+// 旧记录中的推理标签只做显示清理。听雨笺沿用预设的单轮记录。
+if (typeof gyPeelReasoningForDisplay === 'function') text=gyPeelReasoningForDisplay(text).rest;
+const chip=opts?.noteKey && window.gyWorkshopSurface?.on(opts.statusContext,'note')
+    ? window.gyVaultChipHtml?.(opts.noteKey)||'' : '';
 let html = renderMarkdownLite(text, charId, 0, opts);
 
 // 在原始文本节点上一次识别话题和提及，不再二次匹配刚生成的标签或事件属性。
@@ -1107,7 +1112,7 @@ html = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:[^>"']|"[^"]*"
         return '<span class="clickable-tag" onclick="event.stopPropagation(); switchMainView(\'tag\', \''+escapeJsArg(tag)+'\')">'+escapeHtml(tag)+'</span>';
     });
 });
-return __rsnHtml + html;
+return chip + html;
 }
 
 // ==========================================

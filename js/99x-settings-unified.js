@@ -77,7 +77,173 @@ function install(){mountDetails();if(!nativeOpen&&window.openSettingsPanel){nati
  document.querySelectorAll('#setIndex .set-entry').forEach(e=>{const oc=e.getAttribute('onclick')||'';if(/gyGuideOpen|gyHelpOpen/.test(oc)){if(!document.getElementById('gsuHelpEntry')){e.id='gsuHelpEntry';e.setAttribute('onclick','gyGuideOpen()');e.querySelector('.set-entry-title').textContent='帮助与客服';e.querySelector('.set-entry-desc').textContent='使用指南、问题排查与客服咨询'}else if(e.id!=='gsuHelpEntry')e.remove()}});
  }
 window.gySkinReviewImport=function(css,name){const d=document.createElement('dialog');d.className='gsu-import-confirm';d.innerHTML='<header class="gsu-header"><button type="button" class="gy-unified-back" aria-label="返回">'+arrow+'</button><h1>导入皮肤</h1></header><form><label>名称<input id="gsuSkinName" value="'+esc(name)+'" required></label><label>CSS 内容<textarea id="gsuSkinCss" required>'+esc(css)+'</textarea></label><p>核对后保存并应用，取消不会修改当前外观。</p><div class="gsu-import-actions"><button type="button" data-cancel>取消</button><button type="submit">保存并应用</button></div></form>';document.body.append(d);d.querySelector('header button').onclick=d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!d.querySelector('form').reportValidity())return;await gySkinSaveNew(d.querySelector('#gsuSkinCss').value,d.querySelector('#gsuSkinName').value);d.close()};d.showModal()};
-install();setTimeout(install,1800);addEventListener('gy-play-ready',install);addEventListener('resize',()=>document.querySelectorAll('#gySupportHub,#gyModOv').forEach(position));
+// Keep the original entry buttons and controls. Only shortcuts and local pins belong to the directory.
+function mountDirectory(){
+ const menu=document.querySelector('#setIndex .set-menu');
+ if(!menu || $('gsuDirectory'))return;
+ const groups=[
+  ['智能与演绎',['api','gen','worldbook','inject']],
+  ['生活与世界',['auto','memoryHub']],
+  ['体验与外观',['appearance','gyPmSetEntry','notify']],
+  ['数据与系统',['data','gyDlEntry','gsuHelpEntry','settingsRefreshEntry']]
+ ];
+ const shortcuts=[
+  ['gyChatReplyModeSel','回复时机','什么时候让 TA 回 手动回复 自动回复'],
+  ['chatReplyStyleModeSelect','聊天回复长度与条数','字数 经典模式 可控字数 随机分配 自然分配 完全自由'],
+  ['chatTimeSepEnabled','聊天时间分隔','时间间隔 分钟 时间戳'],
+  ['showStatusInChat','聊天状态栏','私聊 对话'],
+  ['showStatusInPosts','贴文状态栏','推文 帖子 动态'],
+  ['showStatusInComments','评论状态栏','跟帖'],
+  ['showStatusInDiary','日记与信件状态栏','信件'],
+  ['showNovelReasoning','小说与续写显示「雨前」','小说思考 推理 思维链 cot'],
+  ['enableTypingIndicator','正在输入提示','打字'],
+  ['quietHoursEnabled','免打扰时段','静音 安静时间'],
+  ['aliveFirstImpressions','允许 TA 对我的第一印象有偏差','猜测 误解 误会 活人感'],
+  ['globalCSSInput','全局 CSS','自定义样式 主题 美化'],
+  ['clickEffectEnabledInput','点击特效','触摸效果'],
+  ['worldbookCharBudgetInput','世界书预算','上下文 字符 上限'],
+  ['gyPromptBudgetInput','提示词预算','上下文 prompt 上限']
+ ];
+ const storage='gySettingsPins.v1';
+ // Reuse the existing switch reader. Read labels once per visit, never the values of form fields.
+ let index;
+ function controls(){
+  if(index)return index;
+  const items=new Map(shortcuts.map(row=>[row[0],row.slice()]));
+  for(const {id,el,title,desc} of window.gyswSettingsBoxes?.()||[]){
+   if(!el.closest('#setPanel-gen,#setPanel-appearance,#setPanel-notify'))continue;
+   const item=items.get(id);
+   if(item)item[2]+=' '+title;
+   else if(title)items.set(id,[id,clean(title),desc]);
+  }
+  index=[...items.values()];
+  return index;
+ }
+ let pins=new Set(),favorites=false,entries=[];
+ try{const saved=JSON.parse(localStorage.getItem(storage));if(Array.isArray(saved))pins=new Set(saved)}catch{}
+ const bar=document.createElement('div');
+ bar.id='gsuDirectory';
+ bar.innerHTML=`<div class="gsd-filter"><label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="gsdQuery" aria-label="搜索全部设置" placeholder="搜索设置或开关" autocomplete="off"></label>
+ <div class="gsd-modes"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">常用</button></div></div>
+ <div id="gsdMatches"></div><div id="gsdEmpty" role="status" hidden></div>`;
+ menu.before(bar);
+ const input=$('gsdQuery'),results=$('gsdMatches'),modes=[...bar.querySelectorAll('button')];
+ const normalize=s=>s.toLowerCase().replace(/\s+/g,'');
+ function pinButton(key,title){
+  const button=document.createElement('button');
+  button.type='button';button.className='gsd-pin';
+  button.setAttribute('aria-label','收藏'+title);
+  button.setAttribute('aria-pressed',String(pins.has(key)));
+  button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 15 9 22 10 17 15 18 22 12 18.5 6 22 7 15 2 10 9 9Z"/></svg>';
+  button.onclick=()=>{
+   if(pins.has(key))pins.delete(key);else pins.add(key);
+   try{localStorage.setItem(storage,JSON.stringify([...pins]))}catch{window.appToast?.('常用设置仅在本次打开期间保留')}
+   button.setAttribute('aria-pressed',String(pins.has(key)));
+   if(favorites)filter();
+  };
+  return button;
+ }
+ let highlight,clearHighlight;
+ function jump(id){
+  clearTimeout(clearHighlight);
+  highlight?.classList.remove('gsd-highlight');
+  if(id==='aliveFirstImpressions')gyOpenControlCenter('alive');
+  else {
+   const panel=$(id)?.closest('.set-panel');
+   if(!panel)return;
+   openSettingsPanel(panel.id.slice('setPanel-'.length));
+   const paneKey=$(id).closest('[data-gsu-pane]')?.dataset.gsuPane;
+   if(paneKey)choose(panel,paneKey);
+  }
+  const target=$(id);
+  if(!target)return;
+  for(let el=target.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+  requestAnimationFrame(()=>{
+   const row=target.closest('.input-group,label')||target;
+   const anchor=target.getClientRects().length?target:row;
+   anchor.scrollIntoView({block:'center'});
+   highlight=row;
+   row.classList.add('gsd-highlight');
+   clearHighlight=setTimeout(()=>row.classList.remove('gsd-highlight'),1800);
+   if(target.tagName!=='TEXTAREA')target.focus({preventScroll:true});
+  });
+ }
+ function filter(){
+  const q=normalize(input.value);
+  const visible=(key,s)=>q?normalize(s).includes(q):!favorites||pins.has(key);
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(!q&&!!i===favorites)));
+  results.replaceChildren();
+  if(q||favorites)for(const [id,title,keywords] of controls()){
+   if(!visible(id,title+keywords))continue;
+   const control=$(id);
+   const alive=id==='aliveFirstImpressions';
+   if(!control&&!alive)continue;
+   const panel=control?.closest('.set-panel');
+   const key=control?.closest('[data-gsu-pane]')?.dataset.gsuPane;
+   const tab=key?panel?.querySelector('[data-gsu-tab="'+key+'"]')?.textContent:'';
+   const path=alive?'功能控制 · 活人感':[GY_SETTINGS_PANELS[panel?.id.replace(/^setPanel-/,'')],tab].filter(Boolean).join(' · ');
+   const row=document.createElement('div'),go=document.createElement('button');
+   go.type='button';go.dataset.jump=id;go.innerHTML='<span>'+esc(title)+'</span><small>'+esc(path)+'</small>';
+   go.onclick=()=>jump(id);
+   row.append(go,pinButton(id,title));results.append(row);
+  }
+  let count=results.childElementCount;
+  for(const group of entries){
+   let shown=false;
+   for(const {button,pin,key} of group.rows){
+    const show=visible(key,group.title+button.textContent+' '+(button.dataset.settingsAliases||''));
+    button.classList.toggle('gsd-hide',!show);
+    pin.hidden=!show;
+    if(show){shown=true;count++}
+   }
+   group.heading.hidden=!shown;
+  }
+  const footer=menu.querySelector('.set-version-row');
+  if(footer){
+   const show=q?normalize(footer.textContent).includes(q):!favorites;
+   footer.classList.toggle('gsd-hide',!show);
+   if(show)count++;
+  }
+  $('gsdEmpty').hidden=!!count;
+  if(!count)$('gsdEmpty').textContent=q?'没有找到相关设置，换个关键词试试。':'点设置右侧的星标，收藏到这里。也可以搜索后收藏单个开关。';
+ }
+ modes.forEach((b,i)=>b.onclick=()=>{favorites=!!i;input.value='';filter()});
+ input.oninput=filter;
+ input.onfocus=()=>{index=null};
+ function gather(){
+  const buttons=[...menu.querySelectorAll(':scope > .set-entry')];
+  const buckets=groups.map(([title])=>({title,rows:[]}));
+  for(const button of buttons){
+   const title=button.querySelector('.set-entry-title')?.textContent.trim()||button.textContent.trim();
+   const key=button.dataset.settingsKey||button.getAttribute('onclick')?.match(/(?:openSettingsPanel|switchMainView)\('([^']+)'\)/)?.[1]||button.id||title;
+   const i=groups.findIndex(([,keys])=>keys.includes(key));
+   buckets[i<0?3:i].rows.push({button,pin:pinButton(key,title),key});
+  }
+  const fragment=document.createDocumentFragment();
+  for(const [i,group] of buckets.entries()){
+   group.heading=document.createElement('h2');group.heading.className='gsd-heading';group.heading.textContent=group.title;
+   fragment.append(group.heading);
+   const rank=row=>{const n=groups[i][1].indexOf(row.key);return n<0?Infinity:n};
+   group.rows.sort((a,b)=>rank(a)-rank(b));
+   for(const row of group.rows)fragment.append(row.button,row.pin);
+  }
+  menu.querySelectorAll(':scope > .gsd-heading,:scope > .gsd-pin').forEach(e=>e.remove());
+  menu.insertBefore(fragment,menu.querySelector(':scope > .set-version-row'));
+  entries=buckets;index=null;filter();
+ }
+ // The feature hub can register additional entries after boot. Ignore changes inside entries.
+ const observer=new MutationObserver(changes=>{
+  if(!changes.some(m=>[...m.addedNodes,...m.removedNodes].some(e=>e.matches?.('.set-entry'))))return;
+  observer.disconnect();gather();observer.observe(menu,{childList:true});
+ });
+ gather();observer.observe(menu,{childList:true});
+ new MutationObserver(()=>{
+  if($('setIndex').style.display==='none')return;
+  index=null;
+  if(favorites||input.value)filter();
+ }).observe($('setIndex'),{attributes:true,attributeFilter:['style']});
+}
+install();mountDirectory();setTimeout(install,1800);addEventListener('gy-play-ready',install);addEventListener('resize',()=>document.querySelectorAll('#gySupportHub,#gyModOv').forEach(position));
 const oldSwitch=window.switchMainView;window.switchMainView=function(view){if(view==='ai-enhance')return gyOpenControlCenter('ai');if($('gySupportHub'))$('gySupportHub').remove();return oldSwitch.apply(this,arguments)};
 const reg=window.registerMiniFeature;if(reg)window.registerMiniFeature=function(f){if(gySettingsManaged(f?.id))return;return reg.apply(this,arguments)};
 const observer=new MutationObserver(()=>{if($('gyModOv'))position($('gyModOv'));});observer.observe(document.body,{childList:true});

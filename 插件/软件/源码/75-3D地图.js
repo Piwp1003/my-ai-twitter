@@ -111,14 +111,14 @@ const API = {
         const w = o.way, k = CANNED.start[w.look] || CANNED.start[w.id] || CANNED.start.walk;
         const fb = { start: X.pick(k), mid: X.pick(CANNED.mid), arrive: X.pick(CANNED.arrive), odd: (Math.random() < .6 && CANNED.oddw[w.look]) || X.pick(CANNED.odd) };
         if (X.bailu()) { const cd = X.cards(['出门', '聊天'], c, 3); return Object.assign(fb, cd[0] ? { start: cd[0] } : {}, cd[1] ? { mid: cd[1] } : {}, cd[2] ? { arrive: cd[2] } : {}); }
-        const j = X.json(await X.ask(X.pl('map3d.trip', '', { who: X.who(c), recent: X.recent(c, 10) || '（还没聊）', time: nowTxt(), weather: wxTxt(), how: o.together ? '一起' : '各自（你从你那边过去碰头）', from: o.from, to: o.to, todesc: o.todesc || '', way: w.n, waytip: w.tip || '' })));
+        const j = X.json(await X.ask(X.pl('map3d.trip', '', { who: G.actorPrompt(c), recent: G.mainRecent(c, 10, 'map') || '（还没聊）', time: nowTxt(), weather: wxTxt(), how: o.together ? '一起' : '各自（你从你那边过去碰头）', from: o.from, to: o.to, todesc: o.todesc || '', way: w.n, waytip: w.tip || '' })));
         if (!j) return fb;
         return { start: X.plain(j.start || '') || fb.start, mid: X.plain(j.mid || '') || fb.mid, arrive: X.plain(j.arrive || '') || fb.arrive, odd: X.plain(j.odd || '') || fb.odd, ai: true };
     },
     // 她约 TA：来不来
     async askJoin(c, o) {
         if (X.bailu()) return { go: true, say: X.cards(['出门', '聊天'], c, 1)[0] || '好。' };
-        const j = X.json(await X.ask(X.pl('map3d.ask', '', { who: X.who(c), recent: X.recent(c, 10) || '（还没聊）', time: nowTxt(), weather: wxTxt(), at: o.at, to: o.to, way: o.way })));
+        const j = X.json(await X.ask(X.pl('map3d.ask', '', { who: G.actorPrompt(c), recent: G.mainRecent(c, 10, 'map') || '（还没聊）', time: nowTxt(), weather: wxTxt(), at: o.at, to: o.to, way: o.way })));
         if (!j) return { go: true, say: X.v('好，我过去。', '等我一下，这就来。', '行，门口见。') };
         return { go: j.go !== false && j.go !== 'false', say: X.plain(j.say || '') || (j.go === false ? '今天不行。' : '好。') };
     },
@@ -128,7 +128,7 @@ const API = {
         const fb = { say: X.v('嗯？', '在呢。', '怎么了？', '好。'), act: X.pick(['nod', 'wave', 'tilt']), face: 'normal', go: true };
         if (X.bailu()) return Object.assign(fb, { say: X.cards([o.place, '聊天'], c, 1)[0] || fb.say });
         const acts = window.gyx3dActList ? window.gyx3dActList() : 'wave(挥手) / nod(点头) / shake(摇头) / hug(张开手要抱) / shy(害羞) / heart(比心) / jump(跳跳) / clap(拍手) / think(思考) / bow(鞠躬)';
-        const j = X.json(await X.ask(X.pl('map3d.in', '', { who: X.who(c), recent: X.recent(c, 8) || '（还没聊）', time: nowTxt(), weather: wxTxt(), place: o.place, desc: o.desc || '', doing: o.doing || '待着', event: o.event, acts, ask: o.ask || '', askKey: o.askKey || '' })));
+        const j = X.json(await X.ask(X.pl('map3d.in', '', { who: G.actorPrompt(c), recent: G.mainRecent(c, 8, 'map') || '（还没聊）', time: nowTxt(), weather: wxTxt(), place: o.place, desc: o.desc || '', doing: o.doing || '待着', event: o.event, acts, ask: o.ask || '', askKey: o.askKey || '' })));
         if (!j) return fb;
         return { say: X.plain(String(j.say || '')).slice(0, 60) || fb.say, act: String(j.act || 'nod').trim(), face: String(j.face || 'normal').trim(), go: j.go !== false && j.go !== 'false', dish: X.plain(String(j.dish || '')).slice(0, 20), ai: true };
     },
@@ -179,7 +179,7 @@ const located = c => { const dd = data(); return !dd.demo && dd.charLoc[String(c
 X.action({ key: 'gys_map_out', label: '自己出门去个地方（3D 地图上能看到）', hint: '去吃个饭、透口气、办点事', need: c => { const dd = data(); return !dd.demo && dd.spots.length >= 2 && rare(c, 'o', 6); }, run: async c => {
     stamp(c, 'o'); const dd = data(), at = dd.charLoc[String(c.id)], L = dd.spots.filter(s => s.id !== at);
     let sp = null, say = '';
-    if (!X.bailu()) { const j = X.json(await X.ask(X.pl('map3d.out', '', { who: X.who(c), recent: X.recent(c, 8) || '（还没聊）', time: nowTxt(), weather: wxTxt(), at: spotName(at) || '不知道哪', spots: L.slice(0, 30).map(s => s.name + (s.desc ? '（' + s.desc.slice(0, 20) + '）' : '')).join('、') }))); if (j) { sp = findSpot({ spots: L }, j.go); say = X.plain(j.say || ''); } }
+    if (!X.bailu()) { const j = X.json(await X.ask(X.pl('map3d.out', '', { who: G.actorPrompt(c), recent: G.mainRecent(c, 8, 'map') || '（还没聊）', time: nowTxt(), weather: wxTxt(), at: spotName(at) || '不知道哪', spots: L.slice(0, 30).map(s => s.name + (s.desc ? '（' + s.desc.slice(0, 20) + '）' : '')).join('、') }))); if (j) { sp = findSpot({ spots: L }, j.go); say = X.plain(j.say || ''); } }
     if (!sp) sp = X.pick(L); if (!sp) return null;
     await setLoc(c.id, sp.id);
     D.trips.push({ at: Date.now(), from: at || '', to: sp.id, toName: sp.name, way: 'self', wayName: '自己去的', ic: '🚶', who: String(c.id), solo: true, line: say }); saveD();
@@ -189,7 +189,7 @@ X.action({ key: 'gys_map_out', label: '自己出门去个地方（3D 地图上�
 X.action({ key: 'gys_map_invite', label: '约她出去（挑个地方、挑种去法）', hint: '可以挑好玩的去法：骑大鹅、坐热气球……', need: c => { const dd = data(); return !dd.demo && dd.spots.length >= 2 && rare(c, 'i', 30) && !D.invite; }, run: async c => {
     stamp(c, 'i'); const dd = data(), W = ways().filter(w => w.need !== 'ta' || true);
     let sp = null, way = null, say = '';
-    if (!X.bailu()) { const j = X.json(await X.ask(X.pl('map3d.invite', '', { who: X.who(c), recent: X.recent(c, 8) || '（还没聊）', time: nowTxt(), weather: wxTxt(), spots: dd.spots.slice(0, 30).map(s => s.name).join('、'), ways: W.map(w => w.n).join('、') }))); if (j) { sp = findSpot(dd, j.go); way = W.find(w => w.n === String(j.way || '').trim()) || W.find(w => j.way && (String(j.way).includes(w.n) || w.n.includes(j.way))); say = X.plain(j.say || ''); } }
+    if (!X.bailu()) { const j = X.json(await X.ask(X.pl('map3d.invite', '', { who: G.actorPrompt(c), recent: G.mainRecent(c, 8, 'map') || '（还没聊）', time: nowTxt(), weather: wxTxt(), spots: dd.spots.slice(0, 30).map(s => s.name).join('、'), ways: W.map(w => w.n).join('、') }))); if (j) { sp = findSpot(dd, j.go); way = W.find(w => w.n === String(j.way || '').trim()) || W.find(w => j.way && (String(j.way).includes(w.n) || w.n.includes(j.way))); say = X.plain(j.say || ''); } }
     if (!sp) sp = X.pick(dd.spots.filter(s => s.id !== meAt(dd))) || dd.spots[0]; if (!way) way = X.pick(W) || BUILTIN[0];
     if (!say) say = X.v('出来走走？', '想去' + sp.name + '，你来不来。', '今天天气不错，出去？');
     D.invite = { cid: String(c.id), spot: sp.id, spotName: sp.name, way: way.id, wayName: way.n, ic: way.ic, at: Date.now(), say }; saveD();

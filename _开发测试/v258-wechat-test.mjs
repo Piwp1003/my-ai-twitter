@@ -32,9 +32,9 @@ await page.evaluate(async ({ plugs }) => {
     else if (/小红书「直播」页/.test(t)) c = J([{ host: 'Nico', cover: '🎤', title: '深夜电台直播', viewers: 2300, goods: [{ name: '乐队周边T恤', price: '129' }], danmu: [{ by: '粉丝A', text: '来了' }] }]);
     else if (/直播「/.test(t) && /观众发弹幕/.test(t)) c = J({ host: '谢谢宝子', danmu: [{ by: '路人', text: '哈哈' }] });
     else if (/FaceTime/.test(t) && /留言/.test(t)) c = '没接到呀，我就是想你了，看到回我。';
-    else if (/你们在微信上聊天/.test(t)) c = J([{ text: '在呢', quote: true }, { text: '想你了', voice: true }, { sticker: '一只猫猫探头' }, { text: '给你买奶茶', hb: 8.88, hbNote: '奶茶钱' }]);
+    else if (/当前是微信私聊/.test(t)) c = J([{ text: '在呢', quote: true }, { text: '想你了', voice: true }, { sticker: '🐈' }, { text: '给你买奶茶', hb: 8.88, hbNote: '奶茶钱' }]);
     else if (/微信群「/.test(t)) c = J([{ by: 'Nico', text: '大家好' }]);
-    else if (/你想在微信上给她发几条/.test(t)) c = J([{ text: '在干嘛' }, { photo: '窗外的云' }]);
+    else if (/你主动在微信联系对方/.test(t)) c = J([{ text: '在干嘛' }, { photo: '窗外的云' }]);
     else if (/你要发一条微信朋友圈/.test(t)) c = J({ text: '今天排练好累', imgs: ['排练室'], loc: '上海' });
     else if (/微信公众号「/.test(t)) c = J({ title: '关于夏天的一些事', digest: '随便写写', body: '第一段。\n第二段。' });
     else if (/正在微信/.test(t)) c = '喂？听得到吗';
@@ -97,6 +97,8 @@ await step('微信：老微信模式没了 + 软件桌面有微信', new Functio
 await step('微信：聊天（文字 / 引用 / 语音 / 表情 / 红包）', new Function(`return (async()=>{${sfn}
   gysWechatOpen('chats'); await s(100); gysWx.open('c:7001'); await s(150);
   const R=document.getElementById('gys_wechat'); o.chatPage=!!R.querySelector('.wx-in');
+  // 连续两条用户消息才需要消歧引用。
+  gysWxState().th['c:7001'].msgs.push({id:'prior',from:'me',t:'text',text:'排练结束了吗',at:Date.now()-5000});
   document.getElementById('wxIn').value='在吗'; gysWx.send('c:7001'); await s(9000);
   const t=gysWxState().th['c:7001']; o.__m=t.msgs.map(m=>m.t+':'+(m.text||m.amt||'')).join('|');
   o.reply=t.msgs.some(m=>m.from==='c:7001' && m.text==='在呢' && m.quote) && t.msgs.some(m=>m.t==='voice') && t.msgs.some(m=>m.t==='sticker') && t.msgs.some(m=>m.t==='hb' && m.from==='c:7001');
@@ -108,7 +110,11 @@ await step('微信：聊天（文字 / 引用 / 语音 / 表情 / 红包）', ne
 
 await step('微信：通话 + 朋友圈 + 公众号 + 状态', new Function(`return (async()=>{${sfn}
   const R=document.getElementById('gys_wechat'); const D=gysWxState();
-  GYS.back('wechat'); gysWx.call('c:7001', false); await s(5600); o.call=/喂/.test(R.innerText);
+  GYS.back('wechat');
+  // 本例验证接通分支，避免随机进入未接来电。
+  const random=Math.random;
+  try{Math.random=()=>0.5; gysWx.call('c:7001', false); await s(5600); o.call=/喂/.test(R.innerText);}
+  finally{Math.random=random;}
   gysWx.hang(); await s(100); o.callMsg=D.th['c:7001'].msgs.some(m=>m.t==='call' && m.sec>0);
   const c=myCharacters.find(c=>c.id===7001);
   const a=GY_AUTONOMY_ACTIONS.find(a=>a.key==='gys_wx_moment'); const rm=await a.run(c); o.__mo=JSON.stringify(rm)+'|'+JSON.stringify((window.gyPeerLog||[]).slice(-2)); o.mo=!!rm || !!(await a.run(c)) && (window.gyPeerLog||[]).some(e=>e.kind==='moment' && /排练/.test(e.moment));

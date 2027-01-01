@@ -1678,7 +1678,7 @@ body.dark-theme .gf-box[data-skin="t-dark"]{background:#0c0e12;}
         if (typeof worldbooks === 'undefined' || !Array.isArray(worldbooks)) return '';
         const ids = new Set();
         cs.forEach(c => (c.worldbooks || []).forEach(i => ids.add(i)));
-        return worldbooks.filter(w => w && (w.isGlobal || ids.has(w.id)))
+        return worldbooks.filter(w => w && gyBookInScene(w,'map') && (w.isGlobal || ids.has(w.id)))
             .map(w => '【' + (w.title || '无题') + '】' + String(w.content || '')).join('\n');
     }
     // 新点摆在哪儿：错开排布，别叠在一起，也别贴边

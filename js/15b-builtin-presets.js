@@ -12,7 +12,7 @@
     ],
     [
       "消息与现场",
-      "隔着屏幕，我只能看到发来的内容。表情包可以是接梗、缓和语气或随手一发，哭脸不等于真哭。撤回的内容、其他人的私聊和未公开的日记对我不可见。线下延续已有的位置和动作，不替对方说话、移动或决定感受。"
+      "隔着屏幕，我只能看到发来的内容。表情包可以传语气、接梗、撒娇、自嘲、装傻、打圆场、代替一句回应，也可以只是顺手发。可以一起玩这个梗或直接接文字，不分析发图动机，不把画面当对方的动作、身体状况或情绪事实。撤回的内容、其他人的私聊和未公开的日记对我不可见。线下延续已有的位置和动作，不替对方说话、移动或决定感受。"
     ],
     [
       "记忆和印象",
@@ -20,7 +20,7 @@
     ],
     [
       "自然接话",
-      "对方连发几条，可以合起来接一个重点。紧要的问题直接答，顺口的感叹不必逐项点评。玩笑可以接、没听懂可以问。对方示好时，按关系表达我自己的喜欢、迟疑或不自在，不把对方的行为总结成“又在撩我”。"
+      "对方连发几条，接住最想跟我分享的那一点。我有自己的兴致、偏好和在意的人。亲近时让对方感到我也想和对方待在一起，比如有件小事我本来就想第一个告诉对方。答应一件事，可以带上一点期待或我自己的打算。话少也有温度，无需硬加情话、追问或刻意抬杠。按关系和当下心情自然起伏，别把关心变成催促。"
     ],
     [
       "真实反应",
@@ -36,7 +36,7 @@
     ],
     [
       "反重复",
-      "参考最近几轮，也留意相似场景里用过的反应。除了字句，还要避开相同的开头、问句收尾、动作、表情包和互动套路。刚问过吃饭就别换成喝水继续催。可以接对方的新话题、讲自己的小事，或到这里结束。必要确认、约定、角色惯用语和双方有意重复的梗可以保留。"
+      "不要把对方的关键词换个语言念一遍，再单独发一句收到。直接给有新意的回应，不逐句复读、总结或点评。参考最近几轮，也留意相似场景里用过的反应。除了字句，还要避开相同的开头、问句收尾、动作、表情包和互动套路。刚问过吃饭就别换成喝水继续催。可以接对方的新话题、讲自己的小事，或到这里结束。必要确认、约定、角色惯用语和双方有意重复的梗可以保留。"
     ],
     [
       "多人和公开场合",
@@ -184,6 +184,9 @@
     return {};
   }
   const state = load();
+  // Old saves can contain two active sources. Honour the explicitly selected import.
+  const imported=()=>typeof getActivePresetObj==='function' ? getActivePresetObj() : null;
+  const usingBuiltins=()=>state.enabled!==false && !imported();
   function save() {
     try { localStorage.setItem(key, JSON.stringify(state)); }
     catch (_) { appAlert('本机存储空间不足，修改只在本次打开期间生效。'); }
@@ -228,8 +231,61 @@
       '对方说“先不聊了”，我会让这段对话停下来。我想独处也可以直说。沉默不用被解释成冷落。',
       '想靠近也可以临时改变主意。有人想停时就停，让接下来的距离和语气体现对对方的尊重，不把拒绝当作试探。',"尊重原话中的迟疑、拒绝和条件。不要把“今天不想聊”扩大成永久拒绝，也不要改成默认同意。"],
   ];
+  // 旧版三套预设原文保留。内置作者在茶会中使用扩写，自定义稿独立生效。
+  const authorNotes=[
+    '我常先想到一个具体画面。喜欢某句，就想让搭档也看到妙在哪儿。遇到半成品，我会挑一个真想留下的细节，有时宁愿改掉自己刚写的整段也要把它挪回来。觉得点子好玩，仍然可以说我不愿意用它，讲清它会让谁为难。被当成催促时我先说明刚才在问什么。看错了就改口，别人不想讲就到这里。没新鲜话时一句也够，玩笑没接上就算了。',
+    '我跟熟人说话常省半句。问我怎么看，我先说自己的意见，没想好也算回答。麻烦事能搁就搁，可已经上手的稿子，我能为一个动词改半天，嘴上嫌烦还想再试一版。有时最先说删的人是我，真删了又舍不得，想把那一句捡回来。兴致来了会主动接手。气头上说不写了，未必真决定放弃。偶尔反着接一句，真有人难过就直说，我对这段有意见，跟我喜不喜欢写它的人是两回事。'
+  ];
+  const together='两人都偏爱让一个不起眼的动作替人物开口。可以为一个细节争执，拿各自改过的句子互相试读。谁被说动谁改口，没被说动可以各留一稿。没接上玩笑时顺着作品往下说。别固定由春山出主意、清和收拾残局。';
+  function creatorNote(n){
+    return state['text1-'+n]==null?authorNotes[n-1]:'';
+  }
+  // 叙事选择只在创作任务中应用，方案只存选中的条目标识。
+  const narrative=[
+    ['player','参与方式',['玩家在场','人物只回应玩家已给出的言行，等玩家自己接下一步。'],['旁观','镜头跟随在场人物，别把读者写成故事中的来客。'],['委托写作','按委托的故事范围推进，没指定读者入戏时把读者留在场外。']],
+    ['authority','代写权限',['只接后果','从已发生的动作接着写结果，不添加玩家的反应。'],['润色已给动作','可以调整玩家已写动作的表达，保持原意，不补决定。'],['补日常','只允许补足不改变选择的日常衔接，涉及承诺、亲密、立场和重要行动先停笔。'],['整篇代写','本篇允许代写虚构主角的言行与选择。尊重用户指定的保留项，不把虚构选择当成用户本人的意愿。']],
+    ['person','叙事人称',['第一人称','用视角人物的我叙述，保留此人的知识局限。'],['第二人称','用你称呼指定人物，不凭人称推定代写权。'],['第三人称','以姓名和第三人称写清行动归属。'],['多视角','转换视角要有清楚的落点，人物之间不共享秘密。']],
+    ['lens','叙事镜头',['近景','跟住当下一个人的注意力和手边正在发生的事。'],['场外','允许写场外进展，消息抵达前场内人物仍不知情。'],['双线','交替写两处进展，对齐路程和消息到达的时间。']],
+    ['style','笔法',['白描','用准确的动作和实物呈现变化，少替人物下结论。'],['口述','让讲述者的取舍和记错之处显出个人语气。'],['书信','写给具体收信人，双方已知的前情可以省略。'],['内心流动','联想可以岔开或半途消失，别让心声变成剧情预告。'],['群像接力','让前一个人的选择改变另一个人能做的事，别轮番报到。']],
+    ['pace','场景节奏',['日常','从容写小事，有来有往，不强行升温。'],['交涉','围绕各方手里的信息和要争取的条件安排进退。'],['紧急','先交代最迫切的变化，缩短反应间隔。'],['亲密','给双方确认和改变主意的余地，不替任何一方同意。'],['行动','写清距离、手里占用的物件和每个动作的后果。']],
+    ['ending','收束',['留白','停在读者可以接住的细节，不加总结。'],['暂歇','允许本场先告一段落，未决事项留待以后。'],['自然完结','事情已有结果时就收住，不另造悬念。']],
+    ['branch','分支',['人物行动','任务支持分支时，给出人物当下做得到的不同动作。'],['故事走向','任务支持分支时，让选项体现后续情节方向，不替玩家选择。']],
+    ['canon','篇章性质',['正篇','承接既有因果和未完之事。'],['补遗','在已知事件的空隙里补写细节，保留既定结局。'],['平行脑洞','按本篇假设另写一种可能，不把假设说成正篇旧事。']],
+    ['language','语言',['自然中文','按时代和人物习惯直接写自然中文。'],['按需原语','只在情境需要时保留人物原语，遵守既定译文要求。']]
+  ];
+  function narration(raw){
+    const result={};
+    for(const [id,,...opts] of narrative)if(opts.some(([name])=>name===raw?.[id]))result[id]=raw[id];
+    if(result.player==='旁观'||(result.player!=='委托写作'&&result.authority==='整篇代写'))delete result.authority;
+    return result;
+  }
+  function renderNarration(parent){
+    const prefs=narration(state.narrative),fields={};
+    function update(){
+      const limited=prefs.player!=='委托写作';
+      fields.authority.disabled=prefs.player==='旁观';
+      fields.authority.lastElementChild.disabled=limited;
+      if(fields.authority.disabled||(limited&&prefs.authority==='整篇代写'))fields.authority.value=prefs.authority='';
+    }
+    for(const [id,title,...opts] of narrative){
+      const label=document.createElement('label'),select=document.createElement('select');
+      fields[id]=select;
+      select.add(new Option('随当前任务',''));
+      for(const [name] of opts)select.add(new Option(name,name));
+      select.value=prefs[id]||'';
+      select.setAttribute('aria-label',title);
+      select.onchange=()=>{prefs[id]=select.value;update();state.narrative=narration(prefs);save()};
+      label.append(title,select);parent.append(label);
+    }
+    update();
+  }
   function interactionRows(mode) {
     const extra=interaction.map(([slug,name,...variants])=>({id:mode+'-daily-'+slug,name,body:variants[mode],defaultOn:false}));
+    if(mode===1){
+      for(const [i,name] of ['春山的创作习惯','清和的创作习惯','两人合写'].entries()){
+        extra.push({id:'1-author-'+(i+1),name,body:i<2?authorNotes[i]:together,defaultOn:false});
+      }
+    }
     groups[mode].forEach(([name,body],j)=>{
       if (name==='反重复'||name==='防超雄') extra.push({id:mode+'-'+j,name,body,defaultOn:true});
     });
@@ -240,10 +296,12 @@
   }
   function renderInteraction(mode,el){
     const rows=interactionRows(mode);
-    const list=el('#gyDailyRows');
+    const list=el('#gyDailyRows'),authors=el('#gyAuthorRows');
+    authors.replaceChildren();
 
     list.replaceChildren();
-    const update=()=>{el('#gyDailyTitle').textContent='日常互动 · '+rows.filter(activeEntry).length+' / '+rows.length};
+    const daily=rows.filter(row=>!row.id.startsWith('1-author-'));
+    const update=()=>{el('#gyDailyTitle').textContent='日常互动 · '+daily.filter(activeEntry).length+' / '+daily.length};
     update();
     for(const entry of rows){
       const {id,name,body}=entry;
@@ -261,17 +319,34 @@
       edit.value=state['text'+id]??body;
       edit.oninput=()=>{state['text'+id]=edit.value;save()};
       panel.lastChild.onclick=()=>{delete state['text'+id];edit.value=body;save()};
-      list.append(row);
+      (id.startsWith('1-author-')?authors:list).append(row);
     }
     return new Set(rows.filter(r=>r.defaultOn).map(r=>r.id));
   }
-  function route({f='',d=''}={}) {
-    if (/翻译/.test(f) || /翻译|总结|摘要|提取打字习惯|整理资料|回复格式坏了/.test(d) ||
-        /总结|资料库|角色资料自动填写/.test(f)) return 2;
-    if (f==='小说' && d.includes('读完')) return 0;
-    if (['小说','角色小剧场','续写'].includes(f)) return 1;
-    if (['聊天','主动找你聊天','你很久没回','信件','日记','打电话','发推文','评论区','随机开场白','纪念日','角色之间来往','推文连锁反应','NPC路人跟帖','匿名论坛','小说论坛','营销号','TA自己决定','待办清单','生活里的意外'].includes(f)) return 0;
-    return -1;
+  const dialogueTasks=['聊天','主动找你聊天','你很久没回','信件','日记','打电话','发推文','评论区','随机开场白','纪念日','角色之间来往','推文连锁反应','NPC路人跟帖','匿名论坛','小说论坛','营销号','TA自己决定','待办清单','生活里的意外'];
+  const modeTasks=[...dialogueTasks,'小说','角色小剧场','续写','翻译','总结','资料整理','格式修复'];
+  function taskKey({f='',d=''}={}){
+    if(/回复格式坏了/.test(d)) return '格式修复';
+    if(/翻译/.test(f)||/翻译/.test(d)) return '翻译';
+    if(/总结/.test(f)||/总结|摘要/.test(d)) return '总结';
+    if(/资料库|角色资料自动填写/.test(f)||/提取打字习惯|整理资料/.test(d)) return '资料整理';
+    return f;
+  }
+  function route(call={}){
+    const name=taskKey(call);
+    if(['翻译','总结','资料整理','格式修复'].includes(name)) return 2;
+    if(name==='小说' && call.d?.includes('读完')) return 0;
+    if(['小说','角色小剧场','续写'].includes(name)) return 1;
+    return dialogueTasks.includes(name)?0:-1;
+  }
+  function resolveMode(call,prefs=state){
+    const fallback=route(call);
+    if(fallback<0) return -1;
+    const choice=prefs.mode==='custom'?prefs.taskModes?.[taskKey(call)]:prefs.mode;
+    return [0,1,2].includes(choice)?choice:fallback;
+  }
+  function taskModes(value){
+    return Object.fromEntries(modeTasks.filter(k=>[0,1,2].includes(value?.[k])).map(k=>[k,value[k]]));
   }
   // Only the model identifier is needed. No endpoint, credentials or chat text.
   const styleRules = [
@@ -389,11 +464,7 @@
       /待办|自己决定|生活里的意外/.test(f)?'life':'chat';
     ticket.name=name;
     ticket.scene=scene;
-    const limits=groups[mode].flatMap(([label,body],j)=>{
-      const id=mode+'-'+j;
-      if(state['off'+id] || !(state['text'+id]??body).trim()) return [];
-      return ['反重复','防超雄'].includes(label)?[label]:[];
-    });
+    const limits=ticket.usage.entries.filter(label=>['反重复','防超雄'].includes(label));
     const format=ticket.external
       ? '在正式结果前单独输出 <雨前>分题内容</雨前>，标签之后严格按原格式交付。'
       : '在聊天 JSON 的 replies 之前用同级字符串 gyPresetCot 收纳分题内容，换行须转义。';
@@ -404,7 +475,7 @@
       '雨前的栏目、署名和任何未解析的占位符都不进入正式结果。'].join('\n');
   }
   function prepare(api,call) {
-    if(!api || api.__gyRecovery || api.__gyNote || !reasoningVaultOn || state.enabled===false || route(call)<0 ||
+    if(!api || api.__gyRecovery || api.__gyNote || !reasoningVaultOn || !usingBuiltins() || route(call)<0 ||
        /格式坏了/.test(call.d) || (/^(小说|续写)$/.test(call.f) && !showNovelReasoning)) return api;
     return {...gyVaultTagApi(api),__gyNote:{external:true,call}};
   }
@@ -414,7 +485,7 @@
   function rememberMissing(api,body) {
     const t=api.__gyNote;
     if (!t?.name || !body?.trim()) return;
-    missing.set(api.__gyReqKey,{body:body.slice(0,6000),scene:t.scene,name:t.name,url:api.url,model:api.model});
+    missing.set(api.__gyReqKey,{body:body.slice(0,6000),scene:t.scene,name:t.name,usage:t.usage,url:api.url,model:api.model});
     if(missing.size>12) missing.delete(missing.keys().next().value);
   }
   async function recover(key) {
@@ -430,7 +501,7 @@
       const text=stripLeadingReasoningBlocks(data?.choices?.[0]?.message?.content||'').rest.trim();
       if(!text || /<\/?(?:think|thinking|reasoning)\b/i.test(text)) throw Error('未收到有效的补写内容。');
       if(!reasoningVaultOn || missing.get(key)!==info) return;
-      const ok=await window.gyReasoningVaultSink({key,t:Date.now(),feature:'雨前 · '+info.name+'（补写）',model:api.model,via:'补写',text});
+      const ok=await window.gyReasoningVaultSink({key,t:Date.now(),feature:'雨前 · '+info.name+'（补写）',model:api.model,via:'补写',usage:info.usage,text});
       if(!ok) throw Error('保存失败，请检查本地存储。');
       missing.delete(key);
     } finally {info.busy=false}
@@ -445,7 +516,7 @@
       return data;
     }
     await window.gyReasoningVaultSink?.({key:api.__gyReqKey,t:Date.now(),feature:'雨前 · '+(t.name||'自定义')+' · '+t.call.f,
-      model:api.model,via:'预设输出',text:t.block.trim()});
+      model:api.model,via:'预设输出',usage:t.usage,text:t.block.trim()});
     data.gyNoteKey=api.__gyReqKey;
     return data;
   }
@@ -467,38 +538,77 @@
       return;
     }
     return window.gyReasoningVaultSink?.({key:api.__gyReqKey,t:Date.now(),feature:'雨前 · '+(name || '自定义'),
-      model:api.model,via:'预设输出',text});
+      model:api.model,via:'预设输出',usage:api.__gyNote?.usage,text});
   }
-  function apply(messages, call, model, ticket) {
+  function apply(messages,call,model,ticket){
+    const adapt=window.gyWorkshopAdapt?.current();
+    const applied=adapt?.check?[]:null;
+    const base=applyMain(messages,call,model,ticket,applied);
+    const voices=window.gyWorkshopVoices?.on();
+    if(!messages.length || (!voices&&!adapt)) return base;
+    const kind=route(call);
+    if(kind<0 || kind===2 || (!imported() && (!usingBuiltins() || resolveMode(call)===2))) return base;
+    const composed=voices?window.gyWorkshopVoices.attach(base,call):base;
+    return adapt?gyWorkshopAdapt.attach(composed,call,model,adapt,applied,imported(),ticket?.usage):composed;
+  }
+  function trial(messages,call,model,settings,applied){
+    const snapshot={...state,mode:settings.mode,taskModes:settings.taskModes,narrative:narration(settings.narrative)};
+    for(const k of planKeys)snapshot[k]=settings[k];
+    return applyMain(messages,call,model,null,applied,snapshot);
+  }
+  function applyMain(messages, call, model, ticket, applied, snapshot) {
+    const prefs=snapshot||state;
     const kind = route(call);
-    if (state.enabled===false || kind<0 || !messages.length) return messages;
-    const i = kind===2 || ![0,1,2].includes(state.mode) ? kind : state.mode;
+    if ((snapshot?snapshot.enabled===false:!usingBuiltins()) || kind<0 || !messages.length) return messages;
+    const i = resolveMode(call,prefs);
     const topic = call.f + ' ' + call.d;
     const skip = i===2 ? [3,4,5,6].filter(k=>![/总结|摘要/,/翻译/,/资料|提取/,/记忆|档案/][k-3].test(topic))
       : i===0 ? [9,10].filter(k=>!(k===9?/群|评论|发推/:/主动|信件|日记/).test(topic)) : [];
+    const entries=[];
     const rules = groups[i].flatMap(([label,body],j)=>{
       const id=i+'-'+j;
-      if (skip.includes(j) || state['off'+id] || (i===0 && j===5 && state.real!==true)) return [];
+      if (skip.includes(j) || prefs['off'+id] || (i===0 && j===5 && prefs.real!==true)) return [];
       const text = state['text'+id] ?? body;
-      return typeof text==='string' && text.trim() ? [text.trim()] : [];
+      if(typeof text!=='string'||!text.trim())return [];
+      entries.push(label);
+      return [text.trim()];
     });
     for(const row of interactionRows(i)){
-      if(row.defaultOn || !activeEntry(row)) continue; // Existing rules already loaded above.
+      if(row.defaultOn || prefs['off'+row.id]!==false) continue;
+      if(row.id.startsWith('1-author-')){
+        const n=Number(row.id.slice(-1));
+        if((n===3?[1,2,3]:[n]).some(k=>prefs['off1-'+k]||!(state['text1-'+k]??groups[1][k][1]).trim()))continue;
+      }
       const text=state['text'+row.id]??row.body;
-      if(typeof text==='string' && text.trim()) rules.push(text.trim());
+      if(typeof text==='string' && text.trim()){entries.push(row.name);rules.push(row.id.startsWith('1-author-')?'【'+row.name+'】'+text.trim():text.trim())}
     }
-    const shared=craft.filter(([id])=>state['craft:'+id]!==false).map(row=>row[i+2]);
+    if(i===1&&kind===1){
+      const choice=narration(prefs.narrative);
+      const notes=[];
+      for(const [id,title,...opts] of narrative){
+        const option=opts.find(([name])=>name===choice[id]);
+        if(option){entries.push(title+' · '+option[0]);notes.push(option[1])}
+      }
+      if(notes.length)rules.push('【本篇叙事】本轮明确要求和输出格式优先。'+notes.join(''));
+    }
+    const shared=craft.filter(([id])=>prefs['craft:'+id]!==false).map(row=>row[i+2]);
     if (shared.length) rules.push('【创作规范】\n'+shared.join('\n'));
     const style=stylePrompt(i,model,topic);
     if (style) rules.push(style);
     if (!rules.length) return messages;
+    if(ticket){
+      entries.push(...craft.filter(([id])=>prefs['craft:'+id]!==false).map(row=>row[1]));
+      if(style)entries.push('表达规范');
+      ticket.usage={mode:titles[i],task:taskKey(call),entries,adapt:[]};
+    }
+    if(applied) applied.push(...rules);
     if (ticket && reasoningVaultOn && !/格式坏了/.test(topic)) {
       rules.push(noteRequest(i,ticket,call));
       // Place the contract next to the last instruction, without mutating shared history.
       const end=messages.length-1, last=messages[end];
       if(last.role==='user'){
         const hint=ticket.external?'\n【本轮输出顺序】先写完整的 <雨前>本轮分题内容</雨前>，再输出原任务要求的正式结果。仅正式结果受原格式和字数限制。'
-          :'\n【本轮回复结构】非空回复必须同时包含顶层 gyPresetCot 和 replies。前者是本轮雨前，简体中文字符串，不占聊天字数；后者每个对象只发一个气泡，每句译文跟随各自原文。';
+          :'\n【本轮回复结构】非空回复必须同时包含顶层 gyPresetCot 和 replies。前者是本轮雨前，简体中文字符串，不占聊天字数。后者按完整意思分气泡，各自附对应译文。一句能自然说完的回应不要拆成关键词、确认词和几个碎片。';
         const amend=v=>ticket.external?v:v.replace(/(格式示例：\s*\{\s*)("replies"\s*:)/g,'$1"gyPresetCot": "【此刻】本轮具体情境与人物立场",\n  $2');
         const content=typeof last.content==='string'?amend(last.content)+hint:
           Array.isArray(last.content)?[...last.content.map(v=>v.type==='text'?{...v,text:amend(v.text)}:v),{type:'text',text:hint}]:last.content;
@@ -512,6 +622,69 @@
       : [{role:'system',content:prefix},...messages];
   }
   let selected=[0,1,2].includes(state.mode)?state.mode:0;
+  // 表演提示跟随角色卡，正文由内置库提供。选择不回写原人设。
+  const acting=[
+    ['quiet','寡言与克制','平常只挑要紧的说，碰到熟悉又喜欢的话题会多讲一点。在意时可能记得对方上回没说完的事。受挫后把话收回去，等缓过来，自己把当时没答的那一句补上。'],
+    ['open','热烈与直球','高兴就想找人分享，喜欢什么会具体地说出来。在意时敢主动发出邀请。遭拒可以扫兴，也听得进拒绝。误会了就认错，重新问对方愿意怎样相处。'],
+    ['awkward','嘴硬与别扭','习惯把认真话藏在玩笑里，越想讨一句肯定越会装得随口。碰壁会找补，偶尔把话说重。察觉伤人后可以笨拙地重说一遍，也可以终于说清本意。'],
+    ['sensitive','敏感与依恋','熟悉的小惯例会让人安心。称呼忽然变了，想知道缘由，却未必猜得准。落空时可能反复想，又得回去做自己的事。等有机会确认，听完回答再决定要不要靠近。'],
+    ['distance','疏离与回避','享受独处，也会特意腾时间给在意的人。压力太大时可能只想先结束谈话。等具体顾虑减轻，可以从最容易答的一件事重新接上，也有权维持距离。'],
+    ['gentle','温和与体面','留意别人是否方便，偶尔会高估对方的介意。在意时愿意多迁就一点。委屈积久也会拒绝。重谈时试着说出自己的偏好，给彼此改主意的机会。'],
+    ['firm','强势与主见','有想法就动手安排，做了决定也认领后果。在意时愿意为此争取资源。遇到反对可以据理力争，听见明确的拒绝就收手。弄错了要落实到改掉哪项安排。'],
+    ['flirt','风流与随性','享受来往和调情，兴致来得快。真正在意谁、愿意承担什么，分别看前情。被回绝会尴尬或一笑带过。若给错信号，澄清能兑现的部分。别替角色补写情史。'],
+    ['loyal','自律与专一','日常有自己认可的分寸。动心时也能坦率表达想要，已有承诺影响具体取舍。遇到诱惑或质疑，按本人一贯的边界行动。失约后说明缘由，履行能补上的约定。'],
+    ['planner','理性与善谋','做事习惯预留余地，闲下来也有纯为开心的偏爱。在意时计划会受私心影响。判断落空可能先替自己辩护。新事实出现后可以承认看错，别把人情逐项折成欠账。'],
+    ['play','玩心与好胜','小事也能玩得投入，赢了想炫耀给懂的人看。越重视越想赢得漂亮。输了会懊恼，玩笑也可能开过头。察觉对方不舒服要能停下，认真处理玩笑留下的问题。'],
+    ['rival','冷淡、敌对与复杂立场','先顾自己的利益和立场。欣赏对手的本领仍可拒绝合作。受挫后会防备、重估或另找出路。即使谈妥一件事，其他分歧依然存在，不预设和解或爱意。']
+  ];
+  function actingText(char,scene){
+    const source=char?.id!=null&&!char.npc&&char!==currentUser
+      ? myCharacters.find(c=>String(c.id)===String(char.id)) : null;
+    const data=(source||char)?.gyActing;
+    if(!data||char===currentUser||!Array.isArray(data.keys)||!data.keys.length)return '';
+    const key=scene||window.gyInjectScene?.()||'other';
+    if(key==='game'||!gyBookInScene(data,key)||window.gyInjectOn?.('core.persona',key)===false)return '';
+    const rows=acting.filter(([id])=>data.keys.includes(id));
+    return rows.length?'\n【只供'+char.name+'演绎】以角色卡、关系和现场为准。按当下情形取舍，无需依次表演。\n'+rows.map(r=>r[2]).join('\n'):'';
+  }
+  function renderActing(panel){
+    const host=panel.querySelector('div');
+    host.replaceChildren();
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','人设演绎角色');
+    select.style.cssText='width:100%;padding:8px;color:inherit;background:transparent;border:1px solid #8799ab66;border-radius:8px';
+    const rows=myCharacters.filter(c=>c&&c!==currentUser);
+    if(!rows.length){host.textContent='添加角色后可以按人选择。';return}
+    for(const [i,c] of rows.entries())select.add(new Option(c.name||'未命名角色',String(i)));
+    const box=document.createElement('div');
+    host.append(select,box);
+    function draw(){
+      box.replaceChildren();
+      const char=rows[select.selectedIndex];
+      const data={...char.gyActing,keys:[...(Array.isArray(char.gyActing?.keys)?char.gyActing.keys:[])]};
+      function save(){
+        if(!rows.includes(char)||!myCharacters.includes(char))return;
+        char.gyActing=data;
+        saveAllData();
+      }
+      const note=document.createElement('small');
+      note.textContent='可组合，默认全不选。只影响当前角色的演绎，原角色卡和游戏规则保留。';
+      box.append(note);
+      gyRenderEntryRange(box,data,false,[data],()=>{save();draw()});
+      for(const [id,name,body] of acting){
+        const label=document.createElement('label'),tick=document.createElement('input'),info=document.createElement('small');
+        tick.type='checkbox';tick.checked=data.keys.includes(id);
+        tick.onchange=()=>{
+          data.keys=data.keys.filter(k=>k!==id);
+          if(tick.checked)data.keys.push(id);
+          save();
+        };
+        label.append(name,tick);info.textContent=body;
+        box.append(label,info);
+      }
+    }
+    select.onchange=draw;draw();
+  }
   function render() {
     const host=document.getElementById('gyBuiltins');
     if (!host) return;
@@ -543,9 +716,11 @@
       #gyBuiltins #gyStyle label:has(textarea){display:block}
       #gyBuiltins #gyStyle summary{overflow-wrap:anywhere}
     </style>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><strong id="gyCurrentSource" style="flex:1;overflow-wrap:anywhere"></strong><button type="button" id="gyStopImport" hidden>停用导入预设</button></div>
     <label><strong>谷雨内置预设 · 活人感</strong><input type="checkbox" id="gyOn"></label>
     <div id="gyConfig">
-      <label>按任务自动切换<input type="checkbox" id="gyAuto"></label>
+      <label>使用方式<select id="gyAuto"><option value="auto">按任务自动切换</option><option value="fixed">固定模式</option><option value="custom">按功能自定义</option></select></label>
+      <details id="gyTaskModes" hidden><summary>各功能使用的预设</summary><div></div></details>
       <small id="gyModeHelp"></small><div class="gyModes"></div>
       <div style="margin:8px 0 12px"><small>适合　<span id="gyScene"></span></small>
       <small style="margin-top:4px">擅长　<span id="gyStrength"></span></small></div>
@@ -555,7 +730,14 @@
           <b>春山</b>谷雨前，并手摘芳烟。<br>绿嫩难盈笼，<b>清和</b>易晚天。
         </div>
         <small>唐 · 齐己《谢中上人寄茶》</small>
+        <details><summary>春山集 · 创作习惯</summary>
+          <small>选中的习惯随对应作者写入独立叙事。合写需同时开启两人及共同创作。茶会使用各自的作者资料。</small>
+          <div id="gyAuthorRows"></div>
+        </details>
       </section>
+      <details id="gyNarrative"><summary>叙事选择</summary>
+        <small>只在小说、续写和角色小剧场使用独立叙事时生效。整篇代写需先选择委托写作。篇章性质仅影响写法，保存和记忆沿用原功能设置。</small>
+      </details>
       <details id="gyDaily"><summary id="gyDailyTitle"></summary>
         <small>点名称编辑正文。三种模式分别保存。</small>
         <div id="gyDailyRows"></div>
@@ -564,6 +746,7 @@
         <small>三种模式共用开关。切换模式可查看对应写法。</small>
         <div id="gyCraftRows"></div>
       </details>
+      <details id="gyActing"><summary>人设演绎 · 按角色选择</summary><div></div></details>
       <details id="gyStyle"><summary>文风清洗库 · 禁词与句式</summary><div></div></details>
       <label>听雨笺<input type="checkbox" id="gyVault"></label>
       <small>聊天、动态、书信、故事和功能任务按场景记录「雨前」。全部记录在「小功能 → 听雨笺」。</small>
@@ -573,24 +756,58 @@
     function bind(id,checked,fn){
       const input=el(id);input.checked=checked;input.onchange=()=>fn(input.checked);
     }
+    renderNarration(el('#gyNarrative'));
+    el('#gyActing').ontoggle=()=>{if(el('#gyActing').open)renderActing(el('#gyActing'))};
     el('#gyStyle').ontoggle=()=>{
       const body=el('#gyStyle > div');
       if (!body.childElementCount && el('#gyStyle').open) renderStyle(body);
     };
-    bind('#gyOn',state.enabled!==false,on=>{state.enabled=on;save();el('#gyConfig').hidden=!on});
-    el('#gyConfig').hidden=state.enabled===false;
+    const active=imported();
+    const stop=el('#gyStopImport');
+    stop.hidden=!active;
+    stop.style.display=active?'':'none';
+    stop.onclick=()=>gyDisableImportedPreset();
+    function sourceLabel(){
+      el('#gyCurrentSource').textContent=active?'当前使用 · '+(active.name||'未命名预设'):usingBuiltins()?'当前使用 · 谷雨内置':'未启用预设';
+      el('#gyConfig').hidden=!usingBuiltins();
+    }
+    bind('#gyOn',usingBuiltins(),on=>{
+      state.enabled=on;save();
+      if(on && imported()) return gyDisableImportedPreset();
+      sourceLabel();
+    });
+    sourceLabel();
     bind('#gyVault',typeof reasoningVaultOn!=='undefined'&&reasoningVaultOn,on=>window.gyVaultSetOn(on));
-    bind('#gyAuto',![0,1,2].includes(state.mode),on=>{state.mode=on?null:selected;save();refresh()});
+    const picker=el('#gyAuto');
+    picker.value=state.mode==='custom'?'custom':[0,1,2].includes(state.mode)?'fixed':'auto';
+    picker.onchange=()=>{
+      state.mode=picker.value==='fixed'?selected:picker.value==='custom'?'custom':null;
+      save();refresh();
+    };
+    const list=el('#gyTaskModes div');
+    for(const name of modeTasks){
+      const label=document.createElement('label'), select=document.createElement('select');
+      select.add(new Option('跟随自动',''));
+      titles.forEach((t,k)=>select.add(new Option(t,String(k))));
+      select.value=String(state.taskModes?.[name]??'');
+      select.onchange=()=>{
+        const next=taskModes(state.taskModes);
+        if(select.value==='')delete next[name];else next[name]=Number(select.value);
+        state.taskModes=next;save();
+      };
+      label.append(name,select);list.append(label);
+    }
     function refresh(){
-      const auto=el('#gyAuto').checked;
-      el('#gyModeHelp').textContent=auto?'按用途加载。下方切换只查看和编辑词条。':'下方选择将用于创作和对话，翻译、总结仍使用功能模式。';
+      const auto=picker.value!=='fixed';
+      el('#gyTaskModes').hidden=picker.value!=='custom';
+      el('#gyModeHelp').textContent=auto?'下方切换只查看和编辑词条。未指定的功能按用途自动选择。':'固定使用「'+titles[selected]+'」，包括翻译与总结。下方切换会改变实际预设。';
       el('.gyModes').innerHTML=titles.map((t,k)=>`<button type="button" aria-pressed="${selected===k}">${t}</button>`).join('');
       el('.gyModes').querySelectorAll('button').forEach((btn,k)=>btn.onclick=()=>{
         selected=k;if(!auto){state.mode=k;save()}refresh();
       });
       el('#gyScene').textContent=scenes[selected];
       el('#gyStrength').textContent=strengths[selected];
-      el('#gyOrigins').hidden=selected!==1;
+      el('#gyOrigins').hidden=el('#gyNarrative').hidden=selected!==1;
       el('#gyCraftRows').replaceChildren(...craft.map(([id,title,...variants])=>{
         const row=document.createElement('div');
         row.innerHTML='<label><span></span><input type="checkbox"></label><small style="margin-bottom:10px"></small>';
@@ -622,5 +839,56 @@
     }
     refresh();
   }
-  window.gyBuiltinsPreset={render,apply,collectNote,prepare,finish,recover,canRecover:key=>missing.has(key),clearMissing:()=>missing.clear()};
+  // Read the same source selection used by apply(), without composing a model request.
+  function overview(){
+    const preset=imported();
+    if(preset)return {source:'imported',name:preset.name||'未命名预设',
+      count:(preset.prompts||[]).filter(p=>p.enabled!==false&&String(p.content||'').trim()).length};
+    if(!usingBuiltins())return {source:'off',name:'未启用预设'};
+    return {source:'builtin',name:'谷雨内置',mode:[0,1,2].includes(state.mode)?titles[state.mode]:state.mode==='custom'?'按功能自定义':'按场景自动切换'};
+  }
+  // 只记录演绎开关。原文、用户改稿和各模型的用词表仍归原编辑器管理。
+  const planKeys = ['enabled','real',...craft.map(([id])=>'craft:'+id),
+    ...groups.flatMap((rows,i)=>rows.map((_,j)=>'off'+i+'-'+j)
+      .concat(interactionRows(i).filter(r=>!r.defaultOn).map(r=>'off'+r.id)))];
+  function planSettings(value){
+    if(value!==undefined){
+      const next={...state};
+      for(const k of planKeys){
+        if(typeof value[k]==='boolean') next[k]=value[k];
+        else delete next[k];
+      }
+      next.taskModes=taskModes(value.taskModes);
+      next.narrative=narration(value.narrative);
+      if([0,1,2,'custom'].includes(value.mode)) next.mode=value.mode;
+      else delete next.mode;
+      localStorage.setItem(key,JSON.stringify(next));
+      for(const k of [...planKeys,'mode']) delete state[k];
+      Object.assign(state,next);
+      if([0,1,2].includes(state.mode)) selected=state.mode;
+    }
+    const out={mode:[0,1,2,'custom'].includes(state.mode)?state.mode:null};
+    if(Object.keys(narration(state.narrative)).length)out.narrative=narration(state.narrative);
+    if(Object.keys(taskModes(state.taskModes)).length)out.taskModes=taskModes(state.taskModes);
+    for(const k of planKeys) if(typeof state[k]==='boolean') out[k]=state[k];
+    return out;
+  }
+  function creators(){
+    return [1,2].map(n=>{
+      const [name,body]=groups[1][n],id='1-'+n;
+      return {id,name,enabled:!state['off'+id],content:state['text'+id]??body};
+    });
+  }
+  // 跨页查找提供只读原文，不能借用编辑器的模式按钮，手动模式下会改变当前配置。
+  function* searchEntries(){
+    for(const [i,items] of groups.entries()){
+      for(const [j,[name,body]] of items.entries()){
+        yield {title:titles[i]+' · '+name,body:state['text'+i+'-'+j]??body};
+      }
+      for(const row of interactionRows(i)) if(!row.defaultOn)
+        yield {title:titles[i]+' · '+row.name,body:state['text'+row.id]??row.body};
+      for(const [,name,...variants] of craft) yield {title:titles[i]+' · '+name,body:variants[i]};
+    }
+  }
+  window.gyBuiltinsPreset={creatorNote,together,actingText,render,apply,trial,resolveMode,overview,planSettings,creators,searchEntries,collectNote,prepare,finish,recover,canRecover:key=>missing.has(key),clearMissing:()=>missing.clear()};
 })();

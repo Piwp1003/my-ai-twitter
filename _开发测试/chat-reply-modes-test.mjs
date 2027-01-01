@@ -93,7 +93,8 @@ try {
     else await root.locator('.gys-reply-mode button').last().evaluate(b=>b.click());
     await p.waitForFunction(()=>calls.length && !thread.typing);
     const rows=await p.evaluate(()=>thread.msgs.slice(57));
-    assert(rows.length>=4 && rows.every(m=>m.from==='c:a'),JSON.stringify(rows));
+    assert(rows.length===3 && rows.every(m=>m.from==='c:a'),JSON.stringify(rows));
+    assert.equal(rows[1].text,'今天刚好经过你家楼下。顺便给你买了两个包子，你下来拿吧。');
     assert(rows[0].img.startsWith('data:image'));
     assert(rows[1].at>rows[0].at);
     assert(await p.evaluate(()=>GYS.chatRepeat(thread,'c:a','今天刚好经过你家楼下！')));

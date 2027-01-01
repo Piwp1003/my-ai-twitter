@@ -225,7 +225,7 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
         let parsed = (typeof extractJsonObject === 'function') ? extractJsonObject(text) : JSON.parse(text);
         if (!parsed || !parsed.charA_status || !parsed.charB_status) return null;
 
-        if (typeof saveCharLifeState === 'function') {
+        if (automatic && typeof saveCharLifeState === 'function') {
             saveCharLifeState(charA, parsed.charA_status, '私下互动');
             saveCharLifeState(charB, parsed.charB_status, '私下互动');
         }
@@ -239,6 +239,11 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
             scene: parsed.scene || '',
             statusA: parsed.charA_status, statusB: parsed.charB_status
         };
+        if(!automatic){
+            gyTheaterIdeas.push(entry);
+            saveAllData();
+            return entry;
+        }
         addTheaterLog(entry);
         if (typeof saveAllData === 'function') saveAllData();
 
@@ -932,9 +937,14 @@ async function autonomyFinishTodo(char, param) {
         hit = list.find(t => t.text === key)
            || list.find(t => t.text.includes(key) || key.includes(t.text));
     }
+    // 联动时不能把一次模糊或未命中的请求当成另一件事的完成依据。
+    if(char.todoWorld===true){
+        const exact=list.filter(t=>t.text===key);
+        if(!key || exact.length!==1)return null;
+        hit=exact[0];
+    }
     if (!hit) hit = list[0];
-    hit.done = true;
-    hit.doneAt = Date.now();
+    if(!gySetTodoDone(char,hit,true,'autonomy'))return null;
     if (typeof saveAllData === 'function') saveAllData();
     gyAutonomyRefreshViews(char, 'todo');
     return '把「' + hit.text + '」办掉了';

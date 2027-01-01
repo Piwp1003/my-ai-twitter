@@ -171,7 +171,7 @@ window.submitCustomCharReply = async function() {
         
         // 修复：这三条"代打回复"prompt之前都只塞了人设，没带世界书/关系网/预设，容易OOC——统一换成buildBasePrompt
         if (t.type === 'anon') {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你正在逛一个匿名论坛，你的匿名ID是"${char.anonName || '匿名者'}"。
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你正在逛一个匿名论坛，你的匿名ID是"${char.anonName || '匿名者'}"。
 刚刚看到"${targetName}"说："${targetText}"，并且点名回复了你。
 
 【最重要的一条】匿名 = 不署真名，不等于换一个人格。
@@ -179,9 +179,9 @@ window.submitCustomCharReply = async function() {
 不是让你变成一个暴躁发癫的陌生人。该冷淡就冷淡，该懒得理就明说懒得理。
 直接输出你的回复内容（不超过${chatWordLimit}字），不要任何前言或解释。`;
         } else if (t.type === 'forum') {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你现在在逛中文论坛。\n刚刚看到楼主或层主"${targetName}"说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你现在在逛中文论坛。\n刚刚看到楼主或层主"${targetName}"说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
         } else {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你正在浏览社交推文。\n刚才网友"${targetName}"评论说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你正在浏览社交推文。\n刚才网友"${targetName}"评论说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
         }
         
         try {
@@ -461,7 +461,7 @@ window.triggerGroupWelcomeSequence = async function(groupId, newCharId) {
     for (let member of existingMembers) {
         if (indicator) { indicator.style.display = 'block'; typingNameEl.innerText = member.name; }
         
-        let prompt = `${buildBasePrompt(member, false, newChar.name + ' ' + newChar.persona)}\n【系统强制事件】：新成员 "${newChar.name}" (人设: ${newChar.persona}) 刚刚被拉入了本群。\n请严格结合你自身的人设，直接输出你在群里对新人的第一句话（可以热烈欢迎、高冷无视、阴阳怪气、或者敌意，必须符合你的性格）。不超过50字。不要带引号。`;
+        let prompt = `${gyPublicBasePrompt('welcome',member,newChar.name)}\n【系统强制事件】：新成员 "${newChar.name}" 刚刚被拉入了本群。只依据你已知的信息回应，不预设你们认识。\n请严格结合你自身的人设，直接输出你在群里对新人的第一句话（可以热烈欢迎、高冷无视、阴阳怪气、或者敌意，必须符合你的性格）。不超过50字。不要带引号。`;
         
         try {
             let rep = (await sendChatRequest(api, prompt)).choices?.[0]?.message?.content?.trim();
@@ -483,7 +483,7 @@ window.triggerGroupWelcomeSequence = async function(groupId, newCharId) {
     // B. 新人看完态度后给出回应
     if (indicator) { indicator.style.display = 'block'; typingNameEl.innerText = newChar.name; }
     
-    let newCharPrompt = `${buildBasePrompt(newChar, false, welcomeContext)}\n【系统强制事件】：你刚刚被邀请加入了一个新群聊。\n群里的其他老成员对你的到来做出了如下表态：\n${welcomeContext ? welcomeContext : '(大家似乎都在冷场，没有说话)'}\n请结合你的人设和别人对你的态度，直接输出你在群里的第一句回应（不超过50字）。不要带引号。`;
+    let newCharPrompt = `${gyPublicBasePrompt('welcome',newChar,welcomeContext)}\n【系统强制事件】：你刚刚被邀请加入了一个新群聊。\n群里的其他老成员对你的到来做出了如下表态：\n${welcomeContext ? welcomeContext : '(大家似乎都在冷场，没有说话)'}\n请结合你的人设和别人对你的态度，直接输出你在群里的第一句回应（不超过50字）。不要带引号。`;
     
     try {
         let rep2 = (await sendChatRequest(api, newCharPrompt)).choices?.[0]?.message?.content?.trim();

@@ -301,10 +301,70 @@ function renderSuggestedChars(forceNew) {
 
 // ===== 🎭 「Ta们在做什么」页面 =====
 // 数据是 js/14 的小剧场引擎存下来的 globalTheaterLogs，这里只负责显示。
-function renderTheaterPage(resetFilter) {
+function gyIdeaShelf(anchor,refresh,open=false){
+    const shelf=document.createElement('details');
+    shelf.dataset.ideas='';
+    shelf.style.cssText='margin:10px 0;padding:10px;border:1px solid #8883;border-radius:12px;overflow-wrap:anywhere';
+    anchor.before(shelf);
+    shelf.open=open;
+    const heading=document.createElement('summary');
+    heading.textContent='脑洞小剧场 · '+gyTheaterIdeas.length+'　手动演出先保存在这里';
+    heading.style.cursor='pointer';
+    shelf.append(heading);
+    let limit=10;
+    function draw(){
+        if(!shelf.open)return;
+        shelf.ontoggle=null;
+        shelf.replaceChildren(heading);
+        for(const x of gyTheaterIdeas.slice(-limit).reverse()){
+            const item=document.createElement('details'),title=document.createElement('summary');
+            item.style.cssText='margin-top:12px;cursor:pointer';
+            title.textContent=(x.inStory?'已入主线 · ':'')+x.charAName+'、'+x.charBName+' · '+x.summary;
+            const content=document.createElement('p');
+            content.style.whiteSpace='pre-wrap';
+            content.textContent=x.scene||x.summary;
+            item.append(title,content);
+            function action(text,message,run){
+                const b=document.createElement('button');
+                b.textContent=text;b.className='btn-secondary';b.type='button';
+                b.onclick=async()=>{
+                    b.disabled=true;
+                    try{
+                        if(!await appConfirm(message)||!gyTheaterIdeas.includes(x)||!run())return;
+                        await saveAllData({immediate:true});refresh();
+                    }finally{b.disabled=false}
+                };
+                item.append(b);
+            }
+            if(!x.inStory)action('选入主线','让这段经历进入谷雨世界和两人的记忆？之后也可能被八卦网收录。保留脑洞原文，不覆盖两人此刻的状态。',()=>{
+                const pair=[x.charAId,x.charBId].map(id=>myCharacters.find(c=>String(c.id)===String(id)));
+                if(x.inStory||globalTheaterLogs.some(s=>s.id===x.id))return false;
+                if(pair.includes(undefined)){appAlert('找不到原来的两位角色，已保留脑洞。');return false}
+                x.inStory=Date.now();
+                addTheaterLog({...x,at:x.inStory});
+                for(const c of pair)updateTheaterMemoryAsync(c);
+                return true;
+            });
+            action('删除脑洞','删除这份脑洞原文？已经选入主线的记录会保留。',()=>{
+                gyTheaterIdeas.splice(gyTheaterIdeas.indexOf(x),1);return true;
+            });
+            shelf.append(item);
+        }
+        if(limit<gyTheaterIdeas.length){
+            const more=document.createElement('button');
+            more.className='btn-secondary';more.textContent='更早的脑洞';
+            more.onclick=()=>{limit+=10;draw()};
+            shelf.append(more);
+        }
+    }
+    shelf.ontoggle=draw;draw();
+}
+function renderTheaterPage(resetFilter,openIdeas=false) {
     const list = document.getElementById('theaterLogList');
     const sel = document.getElementById('theaterFilterChar');
     if (!list) return;
+    if(list.previousElementSibling?.hasAttribute('data-ideas'))list.previousElementSibling.remove();
+    gyIdeaShelf(list,()=>renderTheaterPage(false,true),openIdeas);
     const logs = (typeof globalTheaterLogs !== 'undefined' && Array.isArray(globalTheaterLogs)) ? globalTheaterLogs : [];
 
     // 筛选下拉：只列出真的在记录里出现过的角色，避免一长串跟这里无关的名字
@@ -382,7 +442,7 @@ async function manualRunTheater() {
     } finally {
         if (btn) { btn.innerText = old; btn.disabled = false; }
     }
-    renderTheaterPage();
+    renderTheaterPage(false,true);
 }
 // 🎲 行为模式切换时的界面反馈：选了「自己决定」才露出间隔设置，
 // 并且把"这会影响哪些原来的设置"直说，避免用户以为下面那堆频率还照旧生效。
@@ -1164,8 +1224,8 @@ async function generateNovelFromSources() {
         sel.continuation.forEach(sessionId => {
             const s = (typeof storySessions !== 'undefined' ? storySessions : []).find(x => x.id === sessionId);
             if (!s) return;
-            let body = (s.chapters || []).map((c, i) => `第 ${i + 1} 章：\n${c.content}`).join('\n\n');
-            const live = (s.turns || []).map(t => `${t.role === 'user' ? '用户' : '角色'}：${t.text}`).join('\n');
+            let body = (s.chapters || []).map((c, i) => `第 ${i + 1} 章：\n${gyWorkshopSurface.history(c.content)}`).join('\n\n');
+            const live = (s.turns || []).filter(t=>!t.hidden).map(t => `${t.role === 'user' ? '用户' : '角色'}：${ssHistoryText(t)}`).join('\n');
             if (live) body += (body ? '\n\n' : '') + live;
             if (body.trim()) block += `《${s.title || '未命名续写'}》：\n${body.trim()}\n\n`;
         });

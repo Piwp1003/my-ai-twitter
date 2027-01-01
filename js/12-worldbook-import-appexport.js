@@ -4,6 +4,14 @@
 
 let wbImportPendingList = []; // 待确认的世界书导入条目：解析完先放这里，用户在弹窗里编辑确认后才真正写入 worldbooks
 
+function gyExportVolume(members){
+    const volume=members[0].gyBook;
+    const data={format:'guyu-worldbook',version:1,name:volume.name,scope:gyReadBookRange(volume.scope),
+        entries:members.map(gyPortableBookEntry)};
+    const name=volume.name.replace(/[\\/:*?"<>|]/g,'_');
+    saveTextFileForApp(name+'.json',JSON.stringify(data,null,2),'application/json');
+}
+
 async function handleWbFileUpload(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -23,7 +31,7 @@ async function handleWbFileUpload(event) {
     const defaultCategory = (activeWbCategoryFilter && activeWbCategoryFilter !== '__uncategorized__') ? activeWbCategoryFilter : '';
 
     try {
-        let parsedList = [];
+        let parsedList = [], volume=null;
 
         if (ext === 'json') {
             const rawText = await new Promise((resolve, reject) => {
@@ -36,6 +44,10 @@ async function handleWbFileUpload(event) {
             let parsed;
             try { parsed = JSON.parse(rawText); } catch (e) { throw new Error("不是合法的 JSON 文件"); }
 
+            if(parsed?.format==='guyu-worldbook'){
+                if(parsed.version!==1||!Array.isArray(parsed.entries))throw new Error('无法识别的谷雨世界书版本或条目。');
+                volume={scope:gyReadBookRange(parsed.scope),name:typeof parsed.name==='string'?parsed.name.trim().slice(0,200):''};
+            }
             let list;
             if (Array.isArray(parsed)) list = parsed;
             else if (parsed.entries && Array.isArray(parsed.entries)) list = parsed.entries;
@@ -44,7 +56,12 @@ async function handleWbFileUpload(event) {
 
             list.forEach(item => {
                 if (!item || typeof item !== 'object') return;
-                if (item.disable === true) return; // 同类软件世界书里被禁用的条目（disable:true）不导入，本app没有"禁用但保留"这个状态
+
+                if(volume){
+                    const entry=gyPortableBookEntry(item);
+                    if(!entry.content.trim())throw new Error('谷雨世界书存在空白条目，请检查原文件。');
+                    parsedList.push(entry);return;
+                }
                 const title = (item.title || item.comment || item.name || item.key || '未命名设定').toString().trim() || '未命名设定';
                 const content = (item.content || item.text || item.value || item.entry || '').toString().trim();
                 if (!content) return;
@@ -58,9 +75,10 @@ async function handleWbFileUpload(event) {
                 parsedList.push({
                     title,
                     content,
+                    enabled:item.disable!==true&&item.enabled!==false,
                     isGlobal: !!(item.isGlobal || item.constant),
                     weight: typeof item.weight === 'number' ? item.weight : 50,
-                    keywords: (keywordsRaw || '').toString(),
+                    keywords: item.constant===true?'':(keywordsRaw || '').toString(),
                     priority: typeof item.priority === 'number' ? item.priority : 0,
                     group: (item.group || '').toString(),
                     recursive: !!item.recursive,
@@ -102,7 +120,12 @@ async function handleWbFileUpload(event) {
             throw new Error("只支持导入 .txt 或 .json 格式文件");
         }
 
-        wbImportPendingList = parsedList;
+        const book={id:uidGen('book'),name:file.name.replace(/\.[^.]+$/,'').trim()||'导入世界书',enabled:false};
+        if(volume){
+            if(volume.name)book.name=volume.name;
+            if(volume.scope)book.scope=volume.scope;
+        }
+        wbImportPendingList = parsedList.map(item=>({...item,gyBook:book}));
         openWbImportPreviewModal();
 
     } catch (err) {
@@ -124,7 +147,7 @@ function renderWbImportPreviewList() {
     const container = document.getElementById('wbImportPreviewList');
     if (!container) return;
     const catOptions = '<option value="">-- 无分类 --</option>' + worldbookCategories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join('');
-    container.innerHTML = wbImportPendingList.map((item, i) => `
+    container.innerHTML = '<p>导入后整本暂时关闭。请先选择注入范围，再打开整本开关。</p>'+wbImportPendingList.map((item, i) => `
         <div class="wb-import-preview-item" style="border:1px solid #1d9bf0; border-radius:8px; padding:10px; margin-bottom:10px; background:rgba(29,155,240,0.03);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <span style="font-size:12px; color:#8b98a5;">第 ${i + 1} 条</span>
@@ -138,6 +161,7 @@ function renderWbImportPreviewList() {
                 <label style="color:#536471; display:flex; align-items:center; gap:3px;">
                     <input type="checkbox" ${item.isGlobal ? 'checked' : ''} onchange="wbImportPendingList[${i}].isGlobal = this.checked"> 全局生效
                 </label>
+                <label><input type="checkbox" ${item.enabled!==false?'checked':''} onchange="wbImportPendingList[${i}].enabled=this.checked"> 启用条目</label>
                 <label style="color:#536471;">关键词</label>
                 <input type="text" value="${escapeHtml(item.keywords || '')}" placeholder="留空则无条件生效" style="flex:1; min-width:100px; padding:4px; border:1px dashed #1d9bf0; border-radius:4px; font-size:12px; color:#f91880; box-sizing:border-box;" oninput="wbImportPendingList[${i}].keywords = this.value">
             </div>
@@ -158,16 +182,23 @@ function cancelWbImportPreview() {
 
 function confirmWbImportAll() {
     let addedCount = 0;
+    const ids=new Set(worldbooks.map(w=>String(w.id)));
+    let nextId=Date.now();
     wbImportPendingList.forEach(item => {
         const title = (item.title || '').toString().trim();
         const content = (item.content || '').toString().trim();
         if (!title || !content) return;
         const category = (item.category || '').toString().trim();
         if (category && !worldbookCategories.includes(category)) worldbookCategories.push(category);
+        while(ids.has(String(nextId)))nextId++;
         worldbooks.push({
-            id: Date.now() + Math.floor(Math.random() * 100000),
+            id: nextId++,
+            ...(item.gyEntryScope?{gyEntryScope:item.gyEntryScope}:{}),
+            ...(item.position?{position:item.position,depth:item.depth,depthRole:item.depthRole}:{}),
             title,
             content,
+            gyBook:item.gyBook,
+            enabled:item.enabled!==false,
             isGlobal: !!item.isGlobal,
             weight: typeof item.weight === 'number' ? item.weight : 50,
             keywords: (item.keywords || '').toString(),
@@ -217,12 +248,8 @@ function downloadTxt(text, filename) {
 //    把这个文件转存或分享出去，不用自己去手机里翻文件夹找。
 // ★ 补充发现：打包app里标准的 alert() 有时候压根不会弹出来（5+ Runtime某些机型/版本对网页里
 // 原生 alert/confirm 的支持不稳定），这会让上面那套"至少会弹提示"的兜底看起来还是"什么反应都没有"。
-// plus.nativeUI.alert/toast 是走系统原生对话框，不经过网页的 alert 机制，显示更可靠，这里统一改用它，
-// 网页版环境（没有 window.plus）还是用普通 alert，行为不变。
+// 提示走页面弹窗，短通知可使用原生 toast。
 function appAlert(msg) {
-    if (window.plus && plus.nativeUI && plus.nativeUI.alert) {
-        try { plus.nativeUI.alert(msg); return; } catch (e) {}
-    }
     alert(msg);
 }
 function appToast(msg) {
@@ -253,7 +280,7 @@ function appToast(msg) {
 //   · 不抢系统焦点，关掉之后光标自己回到原来的位置
 //   · 返回 Promise，调用点全都已经是 await 了，一行都不用改
 //   · 长文本自动用多行输入框（编辑消息正文这类场景原来挤在一行里很难用）
-// 打包成安卓 App（window.plus）时仍然优先走原生对话框——那条路在那个环境里是好的。
+// Android 也使用页面内弹窗，避免后台切换期间原生桥回调丢失。
 // ============================================================================
 function gyInPageDialog(opts) {
     const o = opts || {};
@@ -264,14 +291,16 @@ function gyInPageDialog(opts) {
             document.removeEventListener('keydown', onKey, true);
             if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
             // 把焦点还给弹窗之前那个元素，接着打字不用重新点
-            try { if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus(); } catch (e) {}
+            try { if (prevFocus && prevFocus.isConnected && prevFocus.focus) prevFocus.focus({preventScroll:true}); } catch (e) {}
             resolve(val);
         };
         const prevFocus = document.activeElement;
 
-        const overlay = document.createElement('div');
+        const nativeLayer=window.plus && typeof HTMLDialogElement!=='undefined' && HTMLDialogElement.prototype.showModal;
+        const overlay=document.createElement(nativeLayer?'dialog':'div');
         overlay.className = 'modal-overlay gy-dialog-overlay';
-        overlay.style.cssText = 'display:flex; z-index:100000;';
+        overlay.style.cssText = 'display:flex; z-index:2147483646;';
+        overlay.gyDismiss=()=>finish(o.cancelValue);
 
         const box = document.createElement('div');
         box.className = 'modal-box';
@@ -310,7 +339,7 @@ function gyInPageDialog(opts) {
 
         const btnRow = document.createElement('div');
         btnRow.className = 'gy-dialog-actions';
-        btnRow.style.cssText = 'display:flex; gap:10px; justify-content:flex-end;';
+        btnRow.style.cssText = 'display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end;';
         const mkBtn = (text, primary, onClick) => {
             const b = document.createElement('button');
             b.textContent = text;
@@ -320,6 +349,12 @@ function gyInPageDialog(opts) {
             b.addEventListener('click', onClick);
             return b;
         };
+        if (o.discardText) {
+            const discard = mkBtn(o.discardText, false, () => finish('discard'));
+            discard.classList.replace('gy-dialog-cancel','gy-dialog-discard');
+            btnRow.appendChild(discard);
+            btnRow.classList.add('gy-dialog-has-discard');
+        }
         if (o.showCancel) btnRow.appendChild(mkBtn(o.cancelText || '取消', false, () => finish(o.cancelValue)));
         btnRow.appendChild(mkBtn(o.okText || '确定', true, () => finish(o.withInput ? field.value : true)));
         box.appendChild(btnRow);
@@ -329,10 +364,20 @@ function gyInPageDialog(opts) {
         overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) finish(o.cancelValue); });
         document.body.appendChild(overlay);
 
+        if(nativeLayer){
+            overlay.addEventListener('close',overlay.gyDismiss,{once:true});
+            overlay.addEventListener('cancel',e=>{e.preventDefault();overlay.gyDismiss()});
+            overlay.showModal();
+        }
         // Esc 取消 / Enter 确定。用捕获阶段并且拦下来，免得被全局那个"Esc 关最上层弹窗"的
         // 监听器抢先关掉——那样关掉的话这个 promise 就永远悬着不 resolve 了。
         function onKey(e) {
+            if(done||e.isComposing||e.keyCode===229||Array.from(document.querySelectorAll('.gy-dialog-overlay')).pop()!==overlay)return;
             if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); finish(o.cancelValue); return; }
+            if (e.key === 'Enter' && o.discardText && e.target?.closest?.('button') && overlay.contains(e.target)) {
+                e.stopPropagation();
+                return; // 按键触发当前焦点按钮，避免把“取消”当成默认确认
+            }
             if (e.key === 'Enter' && (!field || field.tagName !== 'TEXTAREA' || e.ctrlKey || e.metaKey)) {
                 e.stopPropagation(); e.preventDefault(); finish(o.withInput ? field.value : true);
             }
@@ -340,31 +385,16 @@ function gyInPageDialog(opts) {
         document.addEventListener('keydown', onKey, true);
 
         setTimeout(() => {
-            try { if (field) { field.focus(); field.select && field.select(); } } catch (e) {}
+            try { if (!done && field && field.isConnected) { field.focus({preventScroll:true}); field.select && field.select(); } } catch (e) {}
         }, 30);
     });
 }
 
 function appConfirm(message, okText, cancelText) {
     okText = okText || '确定'; cancelText = cancelText || '取消';
-    if (window.plus && plus.nativeUI && plus.nativeUI.confirm) {
-        try {
-            return new Promise((resolve) => {
-                plus.nativeUI.confirm(message, (e) => resolve(e.index === 0), '', [okText, cancelText]);
-            });
-        } catch (e) {}
-    }
     return gyInPageDialog({ message, okText, cancelText, showCancel: true, cancelValue: false });
 }
 function appPrompt(message, defaultValue) {
-    if (window.plus && plus.nativeUI && plus.nativeUI.prompt) {
-        try {
-            return new Promise((resolve) => {
-                plus.nativeUI.prompt(message, (e) => resolve(e.index === 0 ? e.value : null), '',
-                    (defaultValue === undefined || defaultValue === null) ? '' : String(defaultValue), ['确定', '取消']);
-            });
-        } catch (e) {}
-    }
     return gyInPageDialog({ message, defaultValue, withInput: true, showCancel: true, cancelValue: null });
 }
 // ★ "Coding error"排查：两边目录都同样报编码错误，说明跟写哪个目录无关，问题出在内容本身——

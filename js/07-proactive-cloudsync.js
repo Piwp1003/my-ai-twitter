@@ -416,8 +416,8 @@ async function sendProactiveChatMessage(char, stillValid) {
         let sessionId = String(char.id);
         if (!globalChats[sessionId]) globalChats[sessionId] = [];
 
-        let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name);
-        let emoPrompt = getEmoticonPrompt();
+        let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name,'chat');
+        let emoPrompt = getEmoticonPrompt(sessionId);
         const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
         const actionTagReminder = gyChatActionReminder();
 
@@ -638,19 +638,20 @@ async function deletePost(postId, event) {
 }
 
 function hideAllViews() {
+    window.gyWorkshopReturnEditor?.();
     const billView = document.getElementById('view-real-ledger');
     if (billView) {
         billView.style.display = 'none';
         const panel = billView.querySelector('#gyBillPreview');
         if (panel) panel.open = false;
     }
-    ['home','profile','tag','search','notifications','post-detail','following-list','chat','anon-forum','diary','novel','theater','story-studio','tabloid','mobile-trends','faction-network','faction-members','char-relations','faction-overview','memory-album','character-center','settings','worldbook','plugins','presets','ai-enhance','memory-hub','watch-together','mini-hub','grapevine','mall','feature-page'].forEach(v => { const el = document.getElementById(`view-${v}`); if(el) el.style.display = 'none'; });
+    ['home','profile','tag','search','notifications','post-detail','following-list','chat','anon-forum','diary','novel','theater','story-studio','tabloid','mobile-trends','faction-network','faction-members','char-relations','faction-overview','memory-album','character-center','settings','workshop','worldbook','plugins','presets','ai-enhance','memory-hub','watch-together','mini-hub','grapevine','mall','feature-page'].forEach(v => { const el = document.getElementById(`view-${v}`); if(el) el.style.display = 'none'; });
     ['nav-home','nav-following','nav-notif','nav-myprofile','nav-chat','nav-anon','nav-diary','nav-novel','nav-storystudio','nav-tabloid','nav-faction','nav-memoryhub','nav-minihub','nav-grapevine'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'nav-item'; });
     ['mnav-home','mnav-notif','mnav-chat','mnav-search'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'mnav-item'; });
     document.getElementById('rightPanelTrend').style.display = 'block'; document.getElementById('rightPanelProfile').style.display = 'none';
 }
 
-const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
+const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', workshop:'演绎工坊', workshopRegex:'正则', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
 
 // One short opacity transition, cancelled when the next navigation starts.
 // Avoid transforms here: many views contain fixed headers or input bars.
@@ -681,7 +682,7 @@ function switchMainView(viewId, param = null) {
     // 「全开/全关」）。这些页面里直接收起来。
     try {
         const fab = document.getElementById('fabPost');
-        if (fab) fab.style.display = ['postDetail', 'settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
+        if (fab) fab.style.display = ['postDetail', 'settings', 'workshop', 'workshopRegex', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'storyStudio', 'novel', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
     } catch (e) {}
     // 手机顶栏中间显示当前页面名。这里的 id 以前写成 mobileTopTitle（元素其实叫 mtbCenterTitle），
     // 拿到的永远是 null，加上有 if 判空所以不报错——顶栏标题就一直是空的，谁也没发现。
@@ -734,6 +735,10 @@ function switchMainView(viewId, param = null) {
         if (typeof closeSettingsPanel === 'function') closeSettingsPanel();
         if(typeof renderCharReplyToggleList === 'function') renderCharReplyToggleList();
         if(!window.gyOpenControlCenter && typeof renderRegexScriptsList === 'function') renderRegexScriptsList();
+    }
+    else if (viewId === 'workshop' || viewId === 'workshopRegex') {
+        document.getElementById('view-workshop').style.display = 'block';
+        window.gyWorkshopRender(viewId);
     }
     else if (viewId === 'worldbook') {
         document.getElementById('view-worldbook').style.display = 'flex';

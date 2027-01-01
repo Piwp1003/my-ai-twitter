@@ -174,13 +174,16 @@ function toggleChatReplyStyleFieldsVisibility(applyToState = false) {
     const sel = document.getElementById('chatReplyStyleModeSelect');
     const fields = document.getElementById('chatReplyLimitedFields');
     if (!sel) return;
-    if (fields) fields.style.display = sel.value === 'classic' ? 'none' : '';
+    const unrestricted = ['classic','free'].includes(sel.value);
+    if (fields) fields.style.display = unrestricted ? 'none' : '';
+    const budget = document.getElementById('limitChat')?.closest?.('.input-group');
+    if (budget) budget.style.display = unrestricted ? 'none' : '';
     if (applyToState) {
-        chatReplyStyleMode = sel.value === 'classic' ? 'classic' : 'limited';
+        chatReplyStyleMode = ['classic','random','free'].includes(sel.value) ? sel.value : 'limited';
         saveAllData();
         if (typeof showToast === 'function') {
             showToast('<div class="avatar" style="width:40px;height:40px;">💬</div>', '回复模式已切换',
-                chatReplyStyleMode === 'classic' ? '经典模式：随机1~4条，不限字数' : '可控字数模式：按总字数封顶', null, null);
+                sel.selectedOptions?.[0]?.textContent || '已保存当前选择', null, null);
         }
     }
 }
@@ -234,7 +237,7 @@ function saveSettings() {
     // 元素一旦取不到（?.value 得到 undefined）就会静默地把模式重置成 'limited'——本来只想保存别的设置，
     // 结果顺手把用户选的经典模式改掉了。取不到就保持现有值不动才对。
     const chatModeSel = document.getElementById('chatReplyStyleModeSelect');
-    if (chatModeSel) chatReplyStyleMode = chatModeSel.value === 'classic' ? 'classic' : 'limited';
+    if (chatModeSel) chatReplyStyleMode = ['classic','random','free'].includes(chatModeSel.value) ? chatModeSel.value : 'limited';
     npcReplyProb = parseFloat(document.getElementById('npcProbInput').value);
     if (isNaN(npcReplyProb)) npcReplyProb = 0.4; 
     npcReplyMaxCount = parseInt(document.getElementById('npcMaxCountInput').value); 

@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>谷雨 · 分享与聊天预览</title>
+<style>[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f1f5f8;color:#1b3245;font:14px/1.55 "Microsoft YaHei",sans-serif}button,input{font:inherit;color:inherit}button{background:none;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;border-radius:9px}button:hover{background:#a8bfd72b}button:disabled{opacity:.38;cursor:default}svg{width:19px;height:19px;flex:none;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+header{background:white;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px max(20px,calc((100% - 990px)/2));border-bottom:1px solid #dfe8ef}header b{font:700 21px serif;letter-spacing:3px;display:flex;align-items:center;gap:8px}header b svg{width:29px;height:29px;color:#367d9c}nav{display:flex;gap:5px;overflow:auto;scrollbar-width:none;white-space:nowrap}nav button{padding:7px 15px;color:#546a7a}nav .on,.active{color:#1e678c;background:#e6f2fa;font-weight:bold}small,.dim{color:#647c90;font-size:12px}
+main{display:grid;grid-template-columns:384px 394px;gap:58px;justify-content:center;margin:21px auto;align-items:start}.phone{background:white;border-radius:27px;box-shadow:0 13px 36px #263c5210,0 0 0 1px #dae3ea;overflow:hidden}.screen{background:white;height:673px;display:flex;flex-direction:column;position:relative}.bar{display:flex;align-items:center;gap:5px;padding:12px 10px;min-height:57px;color:#15242e}.bar b{flex:1;font-size:17px}.bar>button svg{width:21px;height:21px}.log{flex:1;overflow:auto;padding:0 15px 10px;scrollbar-width:thin;scrollbar-color:#cad7de transparent}.when{text-align:center;font-size:11px;color:#8394a3;margin:4px auto 9px}.row{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;border-radius:10px;position:relative}.body{max-width:77%;min-width:0}.mine{flex-direction:row-reverse;text-align:right}.av{border-radius:50%;width:31px;height:31px;flex:none}.bubble{background:#ebf0f5;padding:7px 11px;font-size:14px;border-radius:16px 16px 16px 4px;color:#192c3c;display:inline-block;text-align:left;overflow-wrap:anywhere}.mine .bubble{border-radius:16px 16px 4px;background:#419de4;color:white}.tr{font-size:12.5px;color:#61788c;margin:4px 3px;text-align:left;line-height:1.5}.sticker{display:block;width:96px;height:78px;margin:0 5px 0 auto}.quote{display:flex;gap:6px;align-items:center;justify-content:flex-start;max-width:100%;border-left:2px solid #9bb9ce;color:#6b8193;border-radius:1px;margin:6px 2px;padding:1px 7px;font-size:12px;text-align:left}.quote span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.quote strong{color:#466680;white-space:nowrap}.above{background:#eaf2f8;padding:6px 8px;margin:0 0 4px;border-radius:3px 9px 9px 3px}.blink{animation:blink 1.45s}@keyframes blink{20%{background:#ffe7b1}}
+.note{font-size:12px;color:#477899;padding:3px 5px;gap:4px}.note svg{width:15px;height:15px}.foot{border-top:1px solid #eef1f4;display:flex;align-items:center;gap:8px;padding:11px 14px;color:#318dd2}.foot span{flex:1;color:#8296a5;padding:6px 4px;border-bottom:1px solid #b8d6eb}.foot>svg{width:22px;height:22px}.check{align-self:center;border:1px solid #bfcfdc;flex:none;border-radius:50%;width:18px;height:18px;display:grid;place-items:center;font-size:12px}.pick .row{cursor:pointer}.selected .check{color:white;border:0;background:#3486b1}.pick .mine .check{margin-right:auto;order:2}.pick .body{max-width:75%}.wx,.wx .bar{background:#ededed}.wx .bar b{text-align:center;font-size:16px}.wx .av{border-radius:5px;width:32px;height:32px}.wx .bubble{border-radius:5px;background:#fff;color:#161e19}.wx .mine .bubble{background:#96ec6a}.wx .foot{background:#f7f7f7;color:#333}.wx .note{color:#648373;padding-left:0}.wx .quote{color:#58696c;border-color:#94aaa3}.wx .above{background:#fff9}
+.bb .bar{color:#79446d}.bb{background:linear-gradient(#fff5fb,#f0effd)}.bb .bubble{background:white}.bb .mine .bubble{background:#916dac}.nick{font-size:12px;color:#825982;margin-bottom:5px}.bb .note{color:#a26486;margin-left:4px;padding:0 6px}.bb .foot{background:#ffffffba;color:#885882}
+.post .row,.book .row,.world .row{margin-bottom:0;padding:16px 0;border-bottom:1px solid #e4ebf0;border-radius:0}.post .body,.book .body,.world .body{max-width:none;flex:1}.post .av{width:35px;height:35px}.post p{font-size:15px;margin:7px 0}.post .note{color:#758699}.meta{display:flex;align-items:center;gap:6px}.grow{flex:1}.actions{display:flex;justify-content:space-between;color:#7c91a0;font-size:12px;margin-top:14px;align-items:center}.actions span{display:flex;align-items:center;gap:6px}.book,.world{background:#fffdf8;color:#433b34}.book .log,.world .log{padding:0 24px}.book .row{padding:6px 0;border:none}.book p,.world p{font:16px/2 Georgia,"SimSun",serif;text-indent:2em;margin:0}.book .note,.world .note{color:#947754}.heading{text-align:center;padding:22px 0 15px;font:700 21px serif;letter-spacing:2px}.heading small{display:block;margin-bottom:12px;font:12px sans-serif;color:#907253}.world p{font-size:14px;line-height:1.85;text-indent:0;margin:6px 0}.world .row{border-color:#e8e1d4}.world .body{border-left:2px solid #b7c7b7;padding-left:13px}.world small{color:#756553}
+.below{display:flex;justify-content:center;align-items:center;margin:13px auto;gap:6px;font-size:13px}.below button{padding:5px 12px}.sheet{padding:0 6px}.line{display:flex;align-items:center;gap:10px;margin:0 0 14px}.line b{font-size:19px}.paper{background:#fff;box-shadow:0 8px 24px #32475c0e;border-radius:15px;overflow:auto;max-height:585px;scrollbar-width:thin}canvas{width:100%;display:block}.settings{display:flex;align-items:center;gap:20px;padding:16px 1px;font-size:13px}label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}input{accent-color:#30789d;margin:0}.buttons{display:flex;gap:9px}.buttons button,.primary{background:#fff;border:1px solid #d5e1eb;padding:10px 12px;flex:1;font-size:13px;white-space:nowrap}.buttons button:first-child{flex:1.4}.buttons .primary,.primary{color:white;background:#285e79;border-color:#285e79}.buttons button:hover,.primary:hover{filter:brightness(.95)}.hint{margin-top:13px;font-size:12px;color:#667e90}.mobile{display:none}dialog{border:0;padding:25px;border-radius:20px;width:min(342px,90vw);color:#314b5e;background:#fffdf7;box-shadow:0 10px 40px #0001}dialog::backdrop{background:#13283955}dialog p{font:16px/1.95 serif;white-space:pre-line}dialog b{font-family:serif}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:8px 15px;background:#1c3649;color:white;border-radius:12px;z-index:5;width:max-content;max-width:90vw}#toast:empty{display:none}
+@media(max-width:880px){header{display:block;padding:10px}header b,header>small{display:none}nav{justify-content:safe center}nav button{padding:6px 11px}main{display:block;margin:12px auto;width:min(100%,404px)}.mobile{display:flex}.screen{height:calc(100dvh - 140px);min-height:430px}.phone{border-radius:14px}.sheet{display:none;padding:4px 14px}body.show .sheet{display:block}body.show .left{display:none}.paper{max-height:calc(100dvh - 295px)}.settings{gap:13px}.buttons button{padding:10px 5px}.buttons svg{width:16px}}
+</style>
+<header><b id="logo"></b><nav></nav><small>交互预览　/　示例数据</small></header>
+<main><div class="left"><div class="phone"><section id="screen"></section></div><div class="below"></div></div>
+<aside class="sheet"><div class="line"><button class="mobile" id="back">‹ 返回</button><b>分享预览</b><small id="count" class="grow"></small><button id="choose"></button></div>
+<div class="paper"><canvas id="card"></canvas></div>
+<div class="settings"><label><input id="anon" type="checkbox">隐藏身份</label><label><input id="trans" type="checkbox" checked>附上译文</label><label><input id="quotes" type="checkbox">附上引用</label></div>
+<div class="buttons"><button id="save" class="primary"></button><button id="copy"></button><button id="share"></button></div>
+<div class="hint">只导出选中的正文，听雨笺始终保留在本机。</div></aside></main>
+<dialog><div class="line"><b class="grow">听雨笺</b><button onclick="this.closest('dialog').close()">关闭</button></div><small id="source"></small><p></p></dialog><div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),paths={rain:'M3 13a5 5 0 0 1 3-9 7 7 0 0 1 13 2 4 4 0 0 1 1 8H6m1 3-1 3m7-3-1 5m7-5-1 3',back:'M20 12H4m7-7-7 7 7 7',more:'M4 12h.2m7.8 0h.2m7.8 0h.2',check:'M4 12l5 5L21 5',pick:'M10 6h11M10 12h11M10 18h11M2 5l2 2 3-4M2 11l2 2 3-4M2 17l2 2 3-4',save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',copy:'M9 8h11v13H9zM15 5V3H4v13h2',share:'M12 15V2M7 7l5-5 5 5M6 10H4v11h16V10h-2',feather:'M3 21 15 9M6 18v-6l8-8a4.3 4.3 0 0 1 6 6l-7 7h-3l-1 1zM14 13h3',book:'M6 3h12v18l-6-4-6 4z',heart:'M12 21 3 12C-2 5 7 0 12 7c5-7 14-2 9 5z',chat:'M6 18q-4-2-4-7a10 8 0 1 1 10 8H9l-5 3z',star:'M12 2Q11 11 2 12q9 1 10 10 1-9 10-10Q13 11 12 2z',send:'M3 3l19 9-19 9 3-9zM6 12h16',image:'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M15 7h.5v.5H15z',smile:'M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M7 14q5 6 10 0M8 9v1m8-1v1'};
+function ic(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" '+(k==='more'?'style="stroke-width:3"':'')+'><path d="'+paths[k]+'"/></svg>'}
+const chat=[
+['我','[贴图]',null,null,null,true],
+['我','记得拍照给我'],
+['宿弥','今、いちばん可愛いのを探してる。','我正在挑最好看的那个。',1,'烤盘边上那只耳朵一长一短。她上回在面包店指着那只，笑了好久。'],
+['宿弥','…これ、猫のつもりだったんだけど。','……本来是想捏成猫的。'],
+['我','怎么，烤成兔子了？'],
+['宿弥','アザラシ。しかも、ちょっと君に似てる。','海豹。还有点像你。',null,'收回刚才那句话还来得及吗。算了，她一准会问像在哪里。']
+];
+const data=[
+['聊天','宿弥','chat',chat],
+['微信','宿弥','wx',chat],
+['泡泡','河律','bb',[
+['河律','여러분 아직 안 자요?','大家还没睡吗？',null,'怎么还有这么多人在线。刚才排练的时候，这句倒是唱得挺顺的。'],
+['河律','오늘 연습 끝나고 빵집에 갔는데','今天练习结束去了趟面包店。'],
+['河律','내 얼굴이 있더라 ㅋㅋ','看到了一张我的脸，哈哈。'],
+['我','不会又是那只海豹面包吧'],
+['河律','누가 벌써 맞혔어 ㅋㅋㅋ','已经有人猜中了哈哈哈。',null,'这家店的老板到底看没看过我们的舞台啊。']
+]],
+['推文与评论','贴文','post',[
+['宿弥','猫パンを焼いたはずが、アザラシが六匹。','想烤几只猫，出炉时变成了六只海豹。',null,'明天少放点酵母试试。那只最胖的先藏起来，留给她。'],
+['小满','求领养一只！边上那只，脸都快挤出烤盘了。',null,null,'隔壁工位好香。刚刚到底是谁拆了袋面包。'],
+['宿弥','ごめん、そいつだけは予約済み。','抱歉，只有那只已经被预订了。',null,'原来大家都喜欢这只啊。']
+]],
+['小说','沿河往北','book',[
+['','从手术室出来的时候，沈望的手机上有一张照片。三副碗筷，四张凳子。空的那一张上，端端正正坐着他的围巾。'],
+['','他把照片放大，发现围巾前面还摆着一碟醋。',null,null,'“少个人”这件事，让一条围巾占了座。'],
+['','群里小满问，救回来了吗？'],
+['','他打了一个“嗯”，又删掉，换成一句语音。“给我留六个。醋里别放蒜。”'],
+['','隔了两秒，手机震了一下。小满发来第二张照片。围巾的那碟醋已经换过了。']
+]],
+['谷雨世界','临川 · 岁时记','world',[
+['四月二十 · 18:10','沈望临时加了一台手术，托小满帮他留个座。',null,null,'小满只知道他会晚到。手术详情留在医院。',false,'私聊 · 两人知晓'],
+['四月二十 · 20:46','面馆快打烊了。小满把围巾留在空椅上，拍了合照发进群里。',null,null,'小满跟店主商量好，最后一份饺子等人到了再下锅。',false,'晚饭群 · 4 人可见'],
+['四月二十 · 21:12','手术结束，病人脱险。沈望在群里说，他要六个饺子。',null,null,'手术结果来自沈望的个人记录。群友只收到了那句点单的语音。',false,'个人记录与群聊 · 分别可见'],
+['四月廿七 · 午后','一封没署名的感谢信送到了医院。',null,null,'收信人是整个科室，尚不能确定来信人与那场手术有关。',false,'院内公告 · 来信人待考']
+]]];
+const cat='<svg xmlns="http://www.w3.org/2000/svg" width="192" height="156" viewBox="0 0 100 80"><ellipse cx="50" cy="67" rx="44" ry="7" fill="#c2dbe9" opacity=".42"/><g stroke="#514644" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="#fffcf5"><path d="M30 45Q76 8 87 47Q103 46 94 55Q88 62 82 61Q69 69 44 64"/><path d="M12 44L15 25Q16 21 30 34L41 34Q50 21 52 27L55 44Q68 65 34 66Q-2 66 12 44Z"/><path d="M18 60Q3 57 5 65Q7 70 18 67M49 61Q64 57 62 64Q61 69 49 68"/><path d="M19 48q3 4 7 1m11 0q4 3 7-1m-15 6q2 3 4 0q2 3 4 0" fill="none"/><path stroke="#efaea4" d="M15 54h5m23 0h5"/><path stroke="#6890bc" fill="none" d="M55 18h6l-6 6h6m5-15h9l-9 9h9m5-14h11L80 15h11"/></g></svg>';
+const sticker=new Image();sticker.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cat);
+const avatar=(name)=>{const color=name==='我'?'#c68c7b':name==='小满'?'#9992bb':'#517c8a';return '<svg class="av" viewBox="0 0 40 40" style="background:'+color+';stroke:none"><circle cx="28" cy="10" r="5" fill="#ffe7b7"/><path d="M0 30Q10 11 25 26T40 14V40H0" fill="#ffffff55"/><path d="M0 35Q8 31 19 31T40 23V40H0" fill="#18324366"/><path d="M13 28V16L7 23H19L13 16M8 26L13 19L18 26" stroke="#173b49"/></svg>'};
+let tab=0,above=false,pick=false,selected,rows,kind,title;
+$('#logo').innerHTML=ic('rain')+'谷雨';
+function init(i){
+ tab=i;[,title,kind,rows]=data[i];pick=false;selected=new Set(rows.map((_,i)=>i));
+ document.body.classList.remove('show');$('#quotes').checked=true;
+ $('nav').innerHTML=data.map(([n],i)=>'<button class="'+(i===tab?'on':'')+'" onclick="init('+i+')">'+n+'</button>').join('');
+ render();$('.paper').scrollTop=0;$('.log').scrollTop=0;
+}
+function note(i){
+ const [n,t,tr,q,m]=rows[i]; if(!m||pick)return '';
+ const [icon,label]=({chat:['feather','听雨笺'],wx:['more',''],bb:['star',''],post:[i?'feather':'book',''],book:['book','页边笺'],world:['feather','出处']})[kind];
+ return '<button class="note" title="听雨笺" aria-label="查看听雨笺" onclick="openNote('+i+')">'+ic(icon)+label+'</button>';
+}
+function openNote(i){$('dialog small').textContent=data[tab][0]+' · '+(rows[i][0]||title)+' · 示例笺记';$('dialog p').textContent=rows[i][4];$('dialog').showModal()}
+function jump(i){const el=$('#r'+i);el.scrollIntoView({behavior:'smooth',block:'nearest'});el.classList.remove('blink');void el.offsetWidth;el.classList.add('blink')}
+function setPick(enabled){pick=enabled;render()}
+function toggle(i){if(!pick)return;if(selected.has(i))selected.delete(i);else selected.add(i);render()}
+function all(){selected=selected.size===rows.length?new Set():new Set(rows.keys());render()}
+function render(){
+ const scroll=$('.log')?.scrollTop||0;
+ const social=tab<=2;
+ let html='<div class="bar">'+ic('back')+'<b>'+(pick?'已选 '+selected.size+' 项':title)+'</b><button id="multi" onclick="setPick(!pick)">'+(pick?'完成':ic('pick')+'多选')+'</button><button title="分享" onclick="preview()">'+ic('share')+'</button></div><div class="log">';
+ if(social)html+='<div class="when">今天　21:16</div>';
+ if(tab>=4)html+='<div class="heading"><small>'+(tab===4?'沿河往北　/　第三章':'谷雨世界　/　乙巳年')+'</small>'+(tab===4?'空着的那把椅子':'一碟醋的来历')+'</div>';
+ rows.forEach(([n,t,tr,q,m,st,info],i)=>{
+ const mine=social&&n==='我',sel=selected.has(i);
+ const quote=q==null||pick?'':'<button class="quote '+(above?'above':'')+'" onclick="jump('+q+')"><strong>'+rows[q][0]+'</strong><span>'+rows[q][1]+'</span></button>';
+ const trans=tr?'<div class="tr">'+tr+'</div>':'';
+ html+='<div class="row '+(mine?'mine ':'')+(sel?'selected':'')+'" id="r'+i+'" '+(pick?'role="checkbox" tabindex="0" aria-checked="'+sel+'" onclick="toggle('+i+')"':'')+'>'+(pick?'<span class="check">'+(sel?'✓':'')+'</span>':'');
+ if(tab<4&&(!mine||tab===1))html+=avatar(n);
+ html+='<div class="body">';
+ if(social)html+=(tab===2&&!mine?'<div class="nick">'+n+note(i)+'</div>':'')+(above?quote:'')+(st?'<img class="sticker" alt="小猫贴图" src="'+sticker.src+'">':'<div class="bubble">'+t+'</div>')+trans+(!above?quote:'')+(tab!==2?note(i):'');
+ if(tab===3)html+='<div class="meta"><b>'+n+'</b><small class="grow">'+(i===1?'@momo':'@sumi')+' · '+(16-i*3)+' 分钟</small>'+(i?note(i):'')+'</div><p>'+t+'</p>'+trans+'<div class="actions"><span>'+ic('chat')+(2-i)+'</span><span>'+ic('heart')+(12-i*3)+'</span>'+(!i?note(i):'')+'<button title="分享此条" onclick="single('+i+',event)">'+ic('share')+'</button></div>';
+ if(tab===4)html+='<p>'+t+'</p>'+note(i);
+ if(tab===5)html+='<b>'+n+'</b><p>'+t+'</p><div class="meta"><small class="grow">'+info+'</small>'+note(i)+'</div>';
+ html+='</div></div>';
+ });
+ html+='</div>';
+ if(pick)html+='<div class="foot"><button onclick="all()">'+(selected.size===rows.length?'取消全选':'全选')+'</button><button class="primary" '+(!selected.size?'disabled':'')+' onclick="preview()">预览所选内容</button></div>';
+ else if(social)html+='<div class="foot">'+ic('image')+ic('smile')+'<span>'+(tab===2?'回复河律…':'输入消息…')+'</span>'+ic('send')+'</div>';
+ const screen=$('#screen');screen.className='screen '+kind+(pick?' pick':'');screen.innerHTML=html;
+ $('.log').scrollTop=scroll;
+ $('.below').innerHTML=tab<2?'引用样式　'+['下方摘句','上方对照'].map((n,i)=>'<button class="'+(+above===i?'active':'')+'" onclick="above='+!!i+';render()">'+n+'</button>').join(''):'<small>示例内容　·　'+['','','点名字旁的星光看听雨笺','贴文用书签，评论用小羽毛','点页边笺看这一段的旁注','点出处查看谁知道这件事'][tab]+'</small>';
+ $('#trans').parentElement.hidden=tab>=4;$('#quotes').parentElement.hidden=tab>=2;
+ $('#choose').innerHTML=ic('pick')+(pick?'完成选择':'选择内容');
+ draw();
+}
+function single(i,e){e.stopPropagation();if(pick){toggle(i);return}selected=new Set([i]);setPick(true);preview()}
+function preview(){if(!selected.size)return toast('请先选一些内容');if(matchMedia('(max-width:880px)').matches)document.body.classList.add('show');else{if(!pick)setPick(true);$('.paper').animate([{opacity:.55},{opacity:1}],{duration:300})}}
+$('#back').onclick=()=>document.body.classList.remove('show');
+$('#choose').onclick=()=>{setPick(!pick);document.body.classList.remove('show')};
+document.addEventListener('keydown',e=>{if(e.target.matches('.pick .row')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}});
+let plain='',timer,revision=0;
+function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2600)}
+async function draw(){
+ const version=++revision,anon=$('#anon').checked,trans=$('#trans').checked,quoted=$('#quotes').checked;
+ const lines=[],names=[...new Set(rows.map(m=>m[0]))];
+ const redact=t=>anon?t.replace(/沈望|宿弥|小满|河律/g,n=>n==='小满'?'乙':'甲'):t;
+ const who=n=>anon&&tab<4?'角色'+('甲乙丙丁'[names.indexOf(n)]):n;
+ const view=$('#screen').cloneNode(true);
+ view.removeAttribute('id');view.classList.remove('pick');
+ view.querySelectorAll('.bar button,.foot,.note,.check,.actions,.bar svg').forEach(n=>n.remove());
+ const heading=tab===3?'贴文':anon&&tab<3?data[tab][0]:title;
+ view.querySelector('.bar b').textContent=heading;
+ view.querySelectorAll('.row').forEach((el,i)=>{
+   if(!selected.has(i)){el.remove();return}
+   const [n,t,tr,q]=rows[i];
+   let txt=(n?who(n)+'　':'')+redact(t);
+   el.classList.remove('selected','blink');el.removeAttribute('id');
+   if(anon){
+    el.querySelectorAll('.av').forEach(a=>{a.innerHTML='';a.style.background='#bac6cf'});
+    el.querySelectorAll('.nick,.meta b').forEach(a=>a.textContent=who(n));
+    if(tab===3)el.querySelector('.meta small').textContent='';
+    el.querySelectorAll('p,.bubble,.tr').forEach(a=>a.textContent=redact(a.textContent));
+   }
+   el.querySelector('.quote')?.remove();
+   if(quoted&&q!=null&&selected.has(q)){
+     const ref=document.createElement('div');ref.className='quote'+(above?' above':'');
+     const author=document.createElement('strong'),excerpt=document.createElement('span');
+     author.textContent=who(rows[q][0]);excerpt.textContent=redact(rows[q][1]);ref.append(author,excerpt);
+     el.querySelector('.body')[above?'prepend':'append'](ref);
+     txt+='\n↳ '+author.textContent+'　'+excerpt.textContent;
+   }
+   if(!trans)el.querySelector('.tr')?.remove();
+   if(trans&&tr)txt+='\n'+redact(tr);
+   lines.push(txt);
+ });
+ for(const el of [view,...view.querySelectorAll('*')])for(const a of [...el.attributes])if(a.name.startsWith('on'))el.removeAttribute(a.name);
+ plain=heading+'\n\n'+lines.join('\n\n');
+ $('#count').textContent='已选 '+selected.size+' / '+rows.length;
+ $('.hint').textContent='沿用当前页面排版。引用需同时选中原话，听雨笺不随分享导出。';
+ document.querySelectorAll('.buttons button').forEach(b=>b.disabled=true);
+ const host=document.createElement('div');
+ const w=$('#screen').offsetWidth||384;
+ host.style.cssText='position:fixed;left:-2000px;top:0;width:'+w+'px';
+ view.style.cssText='height:auto;min-height:0;font:14px/1.55 "Microsoft YaHei",sans-serif';
+ view.querySelector('.log').style.cssText='flex:none;overflow:visible';
+ if(!selected.size)view.querySelector('.log').textContent='请先选择内容';
+ host.append(view);document.body.append(host);
+ const h=Math.ceil(view.getBoundingClientRect().height);host.remove();
+ const style=document.createElement('style');style.textContent=$('style').textContent;
+ view.prepend(style);
+ const xml=new XMLSerializer().serializeToString(view);
+ const img=new Image();
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w*3+'" height="'+h*3+'" viewBox="0 0 '+w+' '+h+'"><foreignObject width="100%" height="100%">'+xml+'</foreignObject></svg>');
+ try{
+ await img.decode();if(version!==revision||!$('#card'))return;
+ const c=$('#card');c.width=w*3;c.height=h*3;c.getContext('2d').drawImage(img,0,0);
+ c.getContext('2d').getImageData(0,0,1,1);
+ document.querySelectorAll('.buttons button').forEach(b=>b.disabled=!selected.size);
+ }catch(e){if(version===revision&&$('#copy')){$('#copy').disabled=!selected.size;toast('此浏览器无法生成图片，可复制文字分享')}}
+}
+document.querySelectorAll('.settings input').forEach(el=>el.onchange=draw);
+$('#save').innerHTML=ic('save')+'保存长图';$('#copy').innerHTML=ic('copy')+'复制文字';$('#share').innerHTML=ic('share')+'系统分享';
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=$('#card').toDataURL('image/png');a.download='谷雨-'+data[tab][0]+'.png';a.click()};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(plain);toast('已复制选中内容')}catch{const el=document.createElement('textarea');el.value=plain;document.body.append(el);el.select();const ok=document.execCommand('copy');el.remove();toast(ok?'已复制选中内容':'复制受限，请保存图片')}};
+$('#share').onclick=async()=>{
+ if(!navigator.share)return toast('当前浏览器不支持系统分享，可保存长图或复制文字');
+ try{
+ const file=new File([await new Promise(r=>$('#card').toBlob(r))],'谷雨.png',{type:'image/png'});
+ if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});
+ else await navigator.share({text:plain});
+ }catch(e){if(e.name!=='AbortError')toast('未能打开系统分享，可先保存长图')}
+};
+sticker.onload=draw;init(1);
+</script></html>

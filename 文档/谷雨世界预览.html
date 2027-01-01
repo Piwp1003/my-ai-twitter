@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>谷雨世界 · 交互预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f45;background:#f5f9fc;font:14px/1.6 "Microsoft YaHei",sans-serif;--blue:#118de1}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;padding:0;transition:.2s}button:hover{color:var(--blue)}button:focus-visible{outline:3px solid #52bafc}button,section{overflow-wrap:anywhere}header{background:white;border-bottom:1px solid #e1eaf1}.row,header>div,.tools,.pills{display:flex;align-items:center;gap:12px}header>div,main{width:min(1100px,92%);margin:auto}header>div{height:66px}header b{color:#128ede;font:24px SimSun,serif;letter-spacing:5px}header strong{padding-left:18px;border-left:1px solid #dce7f1;font-size:17px}.end{margin-left:auto}.muted,time,small{color:#687f94;font-size:13px}.pill,.blue,select{border-radius:30px;padding:8px 17px;border:1px solid #d8e6ee;background:white;font-size:13px}.blue{background:#168fe1;border-color:#168fe1;color:white;font-weight:600}.blue:hover{background:#0674bf;color:white}main{padding:34px 0 54px}h1,h2,h3,p{margin:0}h1{font-size:27px;font-weight:600;margin:2px 0}small{color:#1588cd;letter-spacing:3px;font:11px Arial}.pills{padding:4px;background:#e8f0f7;border-radius:30px;gap:0}.pills button{padding:6px 17px;border-radius:30px;font-size:13px;color:#607588}.pills .on{background:white;color:#067dcc;box-shadow:0 1px 5px #19527714;font-weight:bold}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.card,.box,.hero{background:white;border:1px solid #dfebf4;border-radius:18px;overflow:hidden;box-shadow:0 4px 16px #395b8006}.card{text-align:left;transition:.24s}.card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #24496c1a;color:inherit}.scene{position:relative;isolation:isolate;color:white;height:207px;display:flex;flex-direction:column;align-items:start;padding:21px 25px;background:#356788}.scene svg{position:absolute;width:100%;height:100%;inset:0;z-index:-2}.scene:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06264570,transparent 72%),linear-gradient(0deg,#091e3ab0,transparent 62%);z-index:-1}.scene h2{margin-top:auto;font:600 31px/1.6 SimSun,serif;letter-spacing:3px;text-shadow:0 1px 5px #06284e55}.scene p{font-size:13px;letter-spacing:.5px;color:#f5fbff}.badge{background:#10294255;border:1px solid #ffffff55;border-radius:20px;padding:3px 11px;font-size:12px;backdrop-filter:blur(6px)}.badge:before{display:inline-block;content:"";width:6px;height:6px;background:#fff;border-radius:100%;margin-right:7px;vertical-align:2px}.live:before{background:#74ffc4}.num{position:absolute;right:23px;top:24px;font:12px Georgia;letter-spacing:2px}.foot{padding:15px 21px;color:#58728a;font-size:13px}.foot b{color:#168ada;font-weight:500}.foot span+span{border-left:1px solid #dae4ec;padding-left:12px}.hint{text-align:center;margin-top:25px;font-size:12px;color:#73899d}.hero .scene{height:235px;padding:26px 34px}.hero h2{font-size:37px}.hero nav{display:flex;padding:0 14px}.hero nav button{flex:1;padding:16px 0;color:#5e758a;position:relative}.hero nav .on{font-weight:bold;color:#158bd9}.hero nav .on:after{content:"";position:absolute;bottom:0;width:35px;height:3px;border-radius:3px;left:50%;transform:translateX(-50%);background:#189cf2}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) 32%;gap:22px;margin-top:22px;align-items:start}.box{padding:22px 26px;margin-bottom:16px}h3{font-size:17px}.box .row{margin-bottom:12px}.entry{width:100%;display:flex;gap:20px;text-align:left;padding:12px 0;align-items:baseline}.entry time{font:14px Georgia;color:#547493;flex:none;width:42px}.entry div{position:relative;flex:1;border-left:1px solid #d1e7f6;padding-left:22px;padding-bottom:24px;margin-bottom:-24px}.entry div:before{content:"";position:absolute;width:8px;height:8px;border:3px solid #e6f5fe;background:#1da1f2;border-radius:50%;left:-7.5px;top:6px}.entry strong{font-size:16px}.entry p,.desc{color:#597289;margin:5px 0;line-height:1.8}.entry em{font-style:normal;color:#168ddd;font-size:12px}.line{padding:14px 0;border-bottom:1px solid #e7eff5;display:flex;gap:14px;align-items:center}.line:last-child{border:0;padding-bottom:0}.avatar{background:#e5f3fb;color:#197bb7;border-radius:50%;display:grid;place-items:center;width:40px;height:40px;flex:none}.line:nth-child(odd) .avatar{background:#f7efe7;color:#b07347}.line div{flex:1}.line p{font-size:13px;color:#647f94}.tag{color:#0b88d5;background:#edf8ff;border-radius:9px;padding:3px 9px;font-size:12px}.check{accent-color:#168fe1;width:18px;height:18px}.date{color:#158bd6;font:36px Georgia;margin-right:8px}.wide{width:100%}dialog{width:min(430px,93%);border:0;border-radius:20px;padding:25px;color:inherit}dialog::backdrop{background:#142f4f66;backdrop-filter:blur(3px)}dialog h3{font-size:20px}dialog label{display:grid;gap:5px;margin:14px 0}dialog input,dialog select{padding:10px;border-radius:9px;min-width:0;border:1px solid #d5e4ef}dialog .blue{margin-top:18px}.x{font-size:22px;color:#5b7690}#content{min-width:0}.grid>*{min-width:0}
+@media(max-width:750px){header>div{height:56px}header b{font-size:20px;letter-spacing:2px}header strong{font-size:15px;padding-left:10px}header .muted{display:none}header button{margin-left:auto}main{padding-top:19px}.grid,.columns{grid-template-columns:100%;gap:15px;margin-top:15px}.tools{gap:4px;flex-wrap:wrap}.pills button{padding:5px 10px;font-size:12px}.scene{height:175px;padding:15px 17px}.scene h2{font-size:26px}.scene p{font-size:12px}.foot{padding:12px 15px;gap:8px;font-size:12px}.foot span+span{padding-left:8px}.num{right:15px;top:19px;font-size:10px}.pill,.blue,select{padding:7px 11px}h1{font-size:21px}.hero .scene{height:202px;padding:17px}.hero h2{font-size:29px}.hero nav{padding:0 4px}.hero nav button{padding:12px 0}.box{padding:18px 15px;margin-bottom:0}.columns>aside,.columns>div{display:grid;gap:14px}.entry{gap:7px}.entry div{padding-left:14px}.entry p{font-size:13px}.entry strong{font-size:15px}.entry time{font-size:12px;width:36px}h3{font-size:16px}.tools small{letter-spacing:1px;font-size:9px}.row{gap:8px}}
+</style><header></header><main></main><dialog></dialog><script>
+function art(k){
+let seed=218+k,r=()=>((seed=seed*16807%2147483647)/2147483647),p=[['#457baa','#f5c7ac','#5080a1','#173d60'],['#d88954','#ffdfad','#ae664a','#472d35'],['#504b99','#ec92be','#695e9e','#272951'],['#67988d','#fff0ba','#58897b','#143e43']][k];
+let s='<defs><linearGradient id="sky'+k+'" x2="0" y2="1"><stop stop-color="'+p[0]+'"/><stop offset=".61" stop-color="'+p[1]+'"/><stop offset="1" stop-color="'+p[2]+'"/></linearGradient></defs>';
+const rect=(x,y,w,h,c,o=1)=>s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" opacity="'+o+'"/>',path=(d,c,o=1)=>s+='<path d="'+d+'" fill="'+c+'" opacity="'+o+'"/>';
+rect(0,0,1000,400,'url(#sky'+k+')');
+for(let i=0;i<85;i++)rect(r()*1000,20+r()*180,15+r()*140,r()*4,'white',r()*.18);
+for(let a of [84,62,43])s+='<circle cx="657" cy="142" r="'+a+'" fill="#fff8de" opacity="'+(a===43?.97:.13)+'"/>';
+for(let j=0;j<4;j++){let d='M0 264';for(let i=0;i<=101;i++)d+=' L'+i*10+' '+(174+18*j+Math.sin(i*.13+j)*24+Math.sin(i*.31)*10+r()*11);path(d+'V280H0Z',p[2],.22+j*.13)}
+rect(0,258,1000,142,p[2],.42);
+for(let i=0;i<360;i++)rect(r()*1000,260+r()*140,3+r()*64,.5+r()*2,'#ffeac5',r()*.44);
+for(let i=0;i<60;i++)rect(657+(r()-.55)*112,258+r()*100,r()*46,1+r()*2,'#fff4c8',r()*.7);
+let dark=p[3];
+if(k===0||k===2){
+for(let j=0;j<45;j++){let x=r()*1000,h=16+r()*(k===2?119:59),w=12+r()*43;rect(x,258-h,w,h,dark,.49);for(let n=0;n<h/10;n++)rect(x+4+r()*(w-8),258-r()*h,4,2,'#ffdb91',.9)}
+for(let [x,h,w] of [[790,155,48],[851,121,55],[715,83,45],[410,107,33],[300,83,74],[906,191,35]]){
+if(k===2)h*=1.2;rect(x,258-h,w,h,dark);rect(x+w*.6,238-h,2,24,dark);rect(x+w*.6,238-h,3,3,'#ffc29d');
+for(let i=0;i<w-7;i+=8)for(let j=6;j<h;j+=9)if(r()>.48)rect(x+i+3,258-j,4,4,r()>.4?'#ffce8d':'#90defc',.3+r()*.7)}
+if(k===2){
+for(let x of [180,330,820]){
+rect(x,90,8,190,dark);rect(x-95,110,175,8,dark);rect(x-82,116,2,76,dark);rect(x-88,185,13,8,dark);
+s+='<path d="M'+(x-88)+' 110l92 -32 70 32 M'+(x-26)+' 280l30 -157 19 150" stroke="'+dark+'" fill="none" stroke-width="5"/>'}
+path("M420 268H880L823 318H473Z",dark);rect(460,221,65,50,dark);rect(487,191,4,35,dark);rect(465,227,50,8,'#ffd9a1');
+for(let n=0;n<14;n++)rect(535+n%7*40,248-Math.floor(n/7)*22,38,20,['#47396c','#ab6e97','#475e94'][n%3]);
+for(let n=0;n<85;n++)rect(r()*1000,5+r()*94,2,2,'#fff',r());
+}else{
+rect(0,285,1000,9,dark);for(let x=0;x<1000;x+=102)rect(x,290,11,110,dark);
+for(let x=400;x<850;x+=90){rect(x,264,88,21,dark);rect(x,278,88,3,'#ef9164');for(let n=5;n<85;n+=10)rect(x+n,267,7,8,'#ffdf97')}
+for(let x of [70,350,954]){rect(x,45,6,310,dark);rect(x-24,63,53,4,dark);rect(x-16,78,36,3,dark)}
+s+='<path d="M-60 36 Q120 123 350 64 Q650 194 960 63L1020 86 M-30 80 Q180 114 350 80 Q630 185 960 79" stroke="'+dark+'" stroke-width="2" fill="none"/>';}
+}else{
+path('M0 300 Q360 250 460 297 T1000 231 V400H0Z',dark,.6);
+for(let i=0;i<66;i++){let x=r()*1000,h=18+r()*80,y=352-x*.08;path('M'+x+' '+y+'l17 -'+h+'l16 '+h+'Z',dark,.8)}
+if(k===1){for(let j=0;j<5;j++){let y=246-j*35,w=59-j*7;rect(806-w*.6,y,w*1.2,41,dark);for(let n=-2;n<3;n++)rect(804+n*9,y+6,5,11,'#ffd892');path('M'+(806-w)+' '+(y-11)+'q'+w*.55+' 9 '+w+' -27 q'+w*.45+' 36 '+w+' 27 l-14 15h-'+(w*2-28)+'Z',dark)}rect(804,42,4,48,dark)}
+else{path('M685 289Q766 183 878 271L887 297Q778 217 685 315Z',dark);rect(773,181,3,70,dark);rect(773,181,20,12,'#efe1c0')}
+}
+for(let i=0;i<8;i++){let x=446+r()*165,y=76+r()*55;path('M'+x+' '+y+'q6 -1 10 5q3 -7 12 -7q-7 2 -12 11Z',dark,.8)}
+return '<svg aria-hidden="true" viewBox="0 0 1000 400" preserveAspectRatio="xMidYMid slice">'+s+'</svg>'}
+
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),covers=[0,1,2,3].map(art);
+const worlds=[
+['雨季将至','12 月 29 日','17:42','小雨','现实同步','临川','桐沢宿弥','沈知夏','陆予川','旧书店的灯又亮了','停业半个月的桥西书店试营业，门口多了一张招募夜读志愿者的告示。','在书店帮忙搬书','把夜读海报发在了朋友圈','收拾出一整排临窗的位置','他把你常坐的那把椅子重新上了漆，打算等漆干了再告诉你。','旧书店夜读会','周末 19:00','18','3'],
+['长安旧事','景和三年 · 正月十五','酉时','晴','剧情时间','长安','裴行舟','阿棠','许掌柜','东市开灯','灯架搭到了桥边，今夜的灯谜改在南街摆摊。','在东市验灯','送来了灯谜的手抄本','正给灯笼添油','他把最后一盏兔子灯留给了远行归来的小女儿。','上元灯会','今夜戌时','32','5'],
+['第七码头','2087 年 6 月 13 日','22:10','薄雾','自定义时间','北港','岑野','林澈','白鸥','夜航重新开放','北港公布了本月第一张夜航时刻表，末班船将在午夜起航。','核对登船许可','发布了码头的实景图','重新排好航班表','她给旧船员留了一张没有登记的返航票。','午夜启航','明日 00:00','12','2'],
+['如果那天','12 月 24 日','16:20','阴转晴','剧情时间','临川','桐沢宿弥','沈知夏','陆予川','桥边的约定','雨停了，原定取消的河畔市集又搭起了帐篷。','在桥头等人','寄出了手绘地图','把摊位搬到了桥边','他在摊位下藏着一份没送出去的礼物。','河畔市集','今日 17:00','8','1']];
+let id=-1,tab=0,filter=0;
+const all=['此刻','人间','风起','往事','设定'],rules=['各有其生','时间留痕','一事多面','故纸重逢'],state=worlds.map(()=>({god:false,enabled:[true,true,true,false]}));
+const pill=(labels,current,fn)=>'<div class="pills">'+labels.map((s,i)=>'<button class="'+(i===current?'on':'')+'" onclick="'+fn+'('+i+')">'+s+'</button>').join('')+'</div>';
+function scene(i){
+const w=worlds[i];return '<div class="scene">'+covers[i%4]+'<span class="badge '+(i===0?'live':'')+'">'+(i===0?'运行中':i===3?'平行世界 · 暂停':'已暂停')+'</span><span class="num">WORLD　'+String(i+1).padStart(2,'0')+'</span><h2>'+esc(w[0])+'</h2><p>'+w[1]+'　'+w[2]+'　·　'+w[3]+'</p></div>'}
+function openWorld(n){id=n;tab=0;render();window.scrollTo(0,0)}
+function setFilter(n){filter=n;render()}
+function flip(n){state[id].god=!!n;render()}
+function view(n){tab=n;render()}
+function render(){
+const home=id<0,w=worlds[id],g=state[id]?.god;
+$('header').innerHTML='<div><b>谷雨</b><strong>谷雨世界</strong><span class="end muted">交互预览</span>'+(home?'<button class="blue" onclick="createWorld()">＋ 新建世界</button>':'<button class="pill" onclick="openWorld(-1)">‹ 切换世界</button>')+'</div>';
+if(home){$('main').innerHTML='<div class="tools"><div><small>WORLD LIBRARY</small><h1>我的世界</h1></div><div class="end">'+pill(['全部','运行中','已暂停'],filter,'setFilter')+'</div></div><div class="grid">'+worlds.map((v,i)=>filter===1&&i||filter===2&&!i?'':'<button class="card" onclick="openWorld('+i+')">'+scene(i)+'<div class="row foot"><span>'+v[17]+' 位角色</span><span>'+v[18]+' 件事进行中</span><b class="end">翻开手账　→</b></div></button>').join('')+'</div><p class="hint">预览数据仅在本页保留，刷新后恢复</p>';return}
+const persons=[0,1,2].map(i=>'<div class="line"><span class="avatar">'+w[6+i][0]+'</span><div><b>'+w[6+i]+'</b><p>'+(g||i===1?w[11+i]:i===0?'暂无公开动态':w[9])+'</p></div></div>').join('');
+const box=(title,body)=>'<section class="box"><h3>'+title+'</h3>'+body+'</section>';
+const entry=(time,title,desc,more=false)=>'<'+(more?'button onclick="faces()"':'div')+' class="entry"><time>'+time+'</time><div><strong>'+title+'</strong><p>'+desc+'</p>'+(more?'<em>一事多面　↗</em>':'')+'</div></'+(more?'button':'div')+'>';
+const news=entry(w[2],w[9],w[10],state[id].enabled[2])+entry(id===1?'申时':'14:15',w[7]+' 更新了动态',w[12]+'。')+entry(id===1?'午时':'11:30','记入日历',w[15]+'，'+w[16]+'。');
+const people=box('人物近况',persons);
+const timeline=box('今天的手账',news+(g?entry('幕后',w[8]+' 的心事',w[14]):''));
+const mode='<div class="tools" style="margin:20px 0 0"><h3>'+w[5]+' · '+all[tab]+'</h3><div class="end">'+pill(['沉浸视角','上帝视角'],Number(g),'flip')+'</div></div>';
+const settings=box('世界时间','<div class="line"><div>'+w[1]+'　'+w[2]+'</div><select aria-label="时间模式" onchange="worlds[id][4]=this.value;render()">'+['现实同步','剧情时间','自定义时间'].map(s=>'<option '+(w[4]===s?'selected':'')+'>'+s+'</option>').join('')+'</select></div>')+box('世界书 · 本世界启用项',rules.map((r,i)=>'<label class="line"><div>'+r+'</div><input type="checkbox" class="check" '+(state[id].enabled[i]?'checked':'')+' onchange="state[id].enabled['+i+']=this.checked"></label>').join(''));
+const empty=box('世界已创建','<p class="desc">还没有角色和事件。可以先到「设定」里调整时间和世界书。</p>');
+const body=id>=4&&tab!==4?empty:[timeline,people,box('进行中的事件',entry(w[2],w[9],w[10],state[id].enabled[2])+entry('待办',w[15],w[16])),box(w[1],news),settings][tab];
+const side=box('日程','<p class="desc">'+w[1]+'　·　'+w[4]+'</p><div class="line"><div><b>'+w[15]+'</b><p>'+w[16]+'</p></div></div>');
+$('main').innerHTML='<div class="hero">'+scene(id)+'<nav>'+all.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="view('+i+')">'+s+'</button>').join('')+'</nav></div>'+mode+'<div class="columns"><div>'+body+'</div><aside>'+side+(tab!==1&&id<4?people:'')+'</aside></div><p class="hint">视角只影响你能看到的内容，角色的知情范围保持不变</p>'
+}
+function pop(s){const d=$('dialog');d.innerHTML='<button class="x" style="float:right" aria-label="关闭" onclick="this.parentNode.close()">×</button>'+s;d.showModal()}
+function faces(){const w=worlds[id],g=state[id].god;pop('<small>一事多面</small><h3>'+w[9]+'</h3>'+[['公开消息',w[10]],[w[7],w[12]],...(g?[[w[6],w[11]],[w[8]+' · 私人视角',w[14]]]:[])].map(([a,b])=>'<div class="line"><div><b>'+a+'</b><p>'+b+'</p></div></div>').join('')+'<button class="blue wide" onclick="this.parentNode.close();flip('+Number(!g)+');faces()">切换到'+(g?'沉浸':'上帝')+'视角</button>')}
+function createWorld(){pop('<h3>新建世界</h3><form><label>世界名称<input required maxlength="16" placeholder="给这个世界起个名字"></label><label>时间模式<select><option>现实同步</option><option>剧情时间</option><option>自定义时间</option></select></label><p class="muted">仅在预览中创建，刷新后清除。</p><button class="blue wide">创建并查看</button></form>');$('form').onsubmit=e=>{e.preventDefault();const name=$('form input').value.trim();if(!name)return;worlds.push([name,'第一天','08:00','晴',$('form select').value,'新世界','','','','','','','','','','暂无安排','','0','0']);state.push({god:false,enabled:[true,true,true,false]});$('dialog').close();filter=0;openWorld(worlds.length-1)}}
+render()</script></html>

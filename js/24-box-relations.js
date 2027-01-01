@@ -957,6 +957,12 @@ ${S.distort ? '注意对方拿到的版本跟实际有出入——你心里清�
             if (!n) return '';
             let out = '';
             const mine = S.rumors.filter(r => r.told).slice(-20).reverse();
+            if(['chat','proactive'].includes(window.gyInjectScene?.())){
+                const notes=(charOf(id)?.statusLog||[]).filter(s=>s?.src==='account'&&s.gossip===true&&
+                    (s.kind==='seen'||(s.kind==='heard'&&s.by!=null))&&s.activity).slice(-n);
+                if(notes.length)out+='\n【你个人的见闻】听来的内容未经核实，不能补全经过或假定别人也知道。\n'+
+                    notes.map(s=>String(s.label)+' · '+String(s.activity).slice(0,120)).join('\n')+'\n';
+            }
 
             // ① 我是当事人：外面在传我的事
             const about = mine.filter(r => (r.subjects || []).map(String).includes(id)).slice(0, n);

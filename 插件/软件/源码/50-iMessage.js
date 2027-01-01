@@ -57,25 +57,24 @@ async function chooser(opts, title, stickers = []) {
 /* ---------------- 模型 ---------------- */
 const P = (id, def, vars) => X.pl(id, def, vars);
 const DEF_REPLY = `{{我是谁}}
-你们在用 iPhone 自带的「信息」（iMessage）聊天——跟你们平时聊天的那个软件是分开的两个地方，这里更像发短信：短、随手、一句一条，偶尔用 Tapback 贴个表情代替回复。
-你们平时聊天软件里最近聊的（你都知道）：
+当前是iMessage私聊。其他渠道的近况仅作背景：
 {{平时}}
-iMessage 里最近的：
+当前会话：
 {{记录}}
 {{情况}}
-连发的消息合起来看，按内容回 1~4 条，一句够了就停。明确说不用回时可返回空数组 []。有话要说时按平常的口吻接话。文字里可以用 **粗** *斜* ~~删除~~。偶尔（不是每次）可以发语音、拟我表情、手写字条、心跳，或者转钱、共享位置——看情况，像真人一样。
+贴图只传达语气，不能凭图判断本人状态。明确说不用回可返回 []。本次按以下平台字段输出。
 只输出 JSON 数组：[{"text":"一条消息（只贴表情不说话就空）","react":"给她最后那条贴的 Tapback（❤️ 👍 👎 😂 ‼️ ❓ 或者任意一个 emoji），不贴就空","reply":true或false（是不是在回复她某一句，会串成一条线）,"fx":"发送特效：slam / loud / gentle / ink / balloons / confetti / love / lasers / fireworks / celebration，一般空着","tfx":"动态文字：big / small / shake / nod / explode / ripple / bloom / jitter，一般空着","voice":true或false（这条用语音发，text 写语音里说的话）,"memoji":"发一个拟我表情贴纸就写一个 emoji（不发就空）","hand":"手写字条的内容（不写就空）","heart":true或false（发一个数字触感心跳）,"cash":给她转的钱（Apple Cash，数字，不转就 0）,"share":true或false（跟她共享你的实时位置）}]`;
 const DEF_GROUP = `iPhone「信息」里的一个群聊「{{群名}}」，群里有：
 {{成员}}
 最近的：
 {{记录}}
 {{情况}}
-群里接着聊 2~5 条（谁说话看谁的性格和话题，不用每个人都说；短、随手，像发短信）。只输出 JSON 数组：[{"by":"名字","text":"消息","react":"给最后一条贴的 Tapback（❤️ 👍 👎 😂 ‼️ ❓，不贴就空）"}]`;
+群里接着聊（谁说话看谁的性格和话题，不用每个人都说；短、随手，像发短信）。只输出 JSON 数组：[{"by":"名字","text":"消息","react":"给最后一条贴的 Tapback（❤️ 👍 👎 😂 ‼️ ❓，不贴就空）"}]`;
 const DEF_TEXT = `{{我是谁}}
-你想在 iPhone 的「信息」（iMessage）上给她发几条（不是平时聊天的那个软件）：随手的那种——看到什么想到她、一张照片、一句「到家了吗」、一个链接、一句没头没尾的话。{{要求}}
-最近平时聊的：
+你主动在iMessage联系对方。{{要求}}
+其他渠道的近况：
 {{平时}}
-iMessage 里上次聊到：
+当前会话：
 {{记录}}
 只输出 JSON 数组：[{"text":"消息","photo":"如果是发照片，写照片的内容（不是就空）","fx":"发送特效，一般空着"}]`;
 const DEF_POST = `{{我是谁}}
@@ -91,13 +90,14 @@ X.plGroup('💬 iMessage', 'gysImsg', [
     ['im.text', 'TA 主动在 iMessage 给你发', 'TA 自己想发时', '{{我是谁}} {{要求}} {{平时}} {{记录}}'],
     ['im.post', 'TA 把刷到的东西转给你', 'TA 刷微博 / 小红书 / 豆瓣，挑一条分享给你时', '{{我是谁}} {{刷到的}} {{平时}}']
 ], { 'im.reply': DEF_REPLY, 'im.group': DEF_GROUP, 'im.text': DEF_TEXT, 'im.post': DEF_POST });
-function whoAmI(w) { const c = charOfW(w); if (c) return X.who(c); const b = G.base(w) || {}; return `你是${b.name || nameOf(w)}。${b.persona || ''} ${b.tone || ''}\n（给你发信息的人：${G.meName()}）`; }
+function whoAmI(w) { const c = charOfW(w); if (c) return G.actorPrompt(c); const b = G.base(w) || {}; return `你是${b.name || nameOf(w)}。${b.persona || ''} ${b.tone || ''}\n（给你发信息的人：${G.meName()}）`; }
 function lineOf(t, m, viewer) {
+    m = G.promptRow(t,m);
     const who = m.from === 'me' ? (charOfW(viewer) ? X.me(charOfW(viewer)) : G.meName()) : m.from === 'sys' ? '（系统）' : m.from === viewer ? '你' : nameOf(m.from);
     if (m.unsent) return `${who}：（撤回了一条消息${m.seenText ? '，你之前看到写的是「' + m.seenText + '」' : ''}）`;
     let s = m.t === 'img' ? '[照片]' + (m.desc ? '（' + m.desc + '）' : '') : m.t === 'loc' ? '[位置] ' + m.text : m.t === 'sticker' ? '[贴纸] ' + m.text : m.t === 'checkin' ? '[报平安] ' + m.text : m.t === 'voice' ? '[语音] ' + m.text : m.t === 'memoji' ? `[拟我表情 ${m.face}]` : m.t === 'hand' ? '[手写] ' + (m.text || '（一张手写的字条）') : m.t === 'touch' ? (m.kind === 'heart' ? '[数字触感：心跳]' : '[数字触感：画了一笔 / 轻点]') : m.t === 'cash' ? `[Apple Cash ¥${m.amt}${m.note ? ' ' + m.note : ''}]（${({ pending: '还没接受', accepted: '已接受', declined: '退回了' })[m.cst]}）` : m.t === 'live' ? `[共享位置：${m.place}]${liveOn(m) ? '' : '（已停止）'}` : m.t === 'locreq' ? '[请求查看你的位置]' : m.t === 'song' ? `[分享了一首歌：${m.title || ''}${m.artist ? ' - ' + m.artist : ''}]` : m.t === 'ftmsg' ? '[FaceTime 留言] ' + (m.text || '') : m.t === 'post' ? '[分享了一条' + G.cardText(m.card) + ']' : m.t === 'game' ? `[小游戏：${GAMES[m.kind]}${m.win ? '，' + (m.win === 'draw' ? '平局' : m.win === 'me' ? '她赢了' : '你赢了') : ''}]` : m.text;
     if (m.tfx) s += `〔动态文字：${TFXN[m.tfx]}〕`;
-    const reply = m.reply && msgOf(t, m.reply); if (reply) s = `（回复「${(reply.text || '').slice(0, 20)}」）` + s;
+    const reply = m.reply && G.promptQuote(t,msgOf(t, m.reply)); if (reply) s = `（回复「${(reply.text || '').slice(0, 20)}」）` + s;
     if (m.fx) s += `〔${FXN[m.fx] || m.fx}特效〕`; if (m.edited) s += '（已编辑）';
     const rs = Object.entries(m.react || {}).map(([w, e]) => `${w === 'me' ? '她' : w === viewer ? '你' : nameOf(w)}贴了${e}`).join('，');
     return `${who}：${s}${rs ? '　〔' + rs + '〕' : ''}`;
@@ -132,12 +132,12 @@ async function taReply(t, extra) {
         const her = t.msgs.filter(m => m.from === 'me' && !m.unsent).slice(-1)[0];
         if (!current()) return;
         const interest = window.gyCuriosity?.phone(c, APP, t, 'chat');
-        const o = X.json(await X.ask(P('im.reply', DEF_REPLY, { 我是谁: whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') } ) + G.chatHint(t) + (interest?.prompt || '')));
+        const o = X.json(await X.ask(P('im.reply', DEF_REPLY, { 我是谁: c ? G.privatePrompt(c,t) : whoAmI(w), 平时: c ? G.recentAll(c, APP) : '（没有）', 记录: recLines(t, w), 情况: situ(t, w) + (extra ? '；' + extra : '') } ) + G.chatHint(t) + (interest?.prompt || '')));
         if (!current() || !Array.isArray(o) || !o.length) return;
         let first = null;
         const lr = t.msgs.filter(m => m.t === 'locreq' && m.from === 'me' && !m.done).slice(-1)[0];
         if (lr && !o.some(x => x && x.share)) o.push({ share: true });
-        for (const x of o.slice(0, 6)) {
+        for (const x of G.replyRows(o,6)) {
             if (!x) continue;
             if (x.react && her && String(x.react).length <= 4 && !/^\w+$/.test(x.react)) { her.react = her.react || {}; her.react[w] = x.react; }
             const add = async (o2, ms) => { t.typing = 1; G.repaint(APP); await waitForBubble(ms || 900); const m = addMsg(t, Object.assign({ from: w }, o2)); if (!first) first = m; if (!isViewing(t.id)) t.unread = (t.unread || 0) + 1; G.repaint(APP); return m; };
@@ -147,7 +147,7 @@ async function taReply(t, extra) {
             if (x.heart) await add({ t: 'touch', kind: 'heart' });
             if (Number(x.cash) > 0) await add({ t: 'cash', amt: Math.round(Number(x.cash) * 100) / 100, note: '', cst: 'pending' });
             if (x.share) { await add({ t: 'live', until: Date.now() + 3600e3, place: placeOf(w) }); if (lr) lr.done=1; }
-            const tx = X.plain(x.text || '').slice(0, 500); if (!tx || G.chatRepeat(t,w,tx)) continue;
+            const tx = G.replyText(X.plain(x.text || ''),500); if (!tx || G.chatRepeat(t,w,tx)) continue;
             if (x.voice) { await add({ t: 'voice', text: tx, sec: Math.max(2, Math.round(tx.length / 4)) }, 1600); continue; }
             t.typing = 1; G.repaint(APP); await waitForBubble(Math.min(2600, 400 + tx.length * 60));
             const m = addMsg(t, { from: w, text: tx, reply: G.chatQuote(t,her,x.reply), fx: FXN[x.fx] ? x.fx : '', tfx: TFXN[x.tfx] ? x.tfx : '' });
@@ -171,7 +171,7 @@ async function groupReply(t, extra) {
         if (!Array.isArray(o)) return;
         const speakers=new Set();
         const last=t.msgs.filter(m=>m.from!=='sys').at(-1);
-        for (const x of o.slice(0,Math.max(6,limit))) {
+        for (const x of G.replyRows(o,Math.max(6,limit))) {
             if (!x || !x.by) continue;
             const w=t.members.find(m=>nameOf(m)===x.by || G.base(m)?.name===x.by);
             if (!w || !G.base(w) || (limit && speakers.size>=limit && !speakers.has(w))) continue;
@@ -180,8 +180,8 @@ async function groupReply(t, extra) {
             if(sticker) parts.push(sticker);
             if(x.react && TAPS.includes(x.react) && last) { last.react=last.react||{};last.react[w]=x.react; }
             if(typeof x.text==='string') {
-                const text=X.plain(x.text).slice(0,500);
-                if (!G.chatRepeat(t,w,text)) for(const part of window.gyGroupParts(text)) parts.push({text:part});
+                const text=chatReplyStyleMode==='classic'?X.plain(x.text).slice(0,500):X.plain(x.text);
+                if (!G.chatRepeat(t,w,text)) for(const part of (chatReplyStyleMode==='classic'?window.gyGroupParts(text):[text])) parts.push({text:part});
             }
             for (const part of parts) {
                 if (!part.t && (!part.text || G.chatRepeat(t,w,part.text))) continue;
@@ -482,7 +482,7 @@ M.callMe = async w => {
     const c = charOfW(w), p = G.prof(APP, w); if (!c || BUSY['cm' + w]) return;
     if (p.callMe && !(await G.confirm(`现在存的是「${p.callMe}」。让 TA 重新想一个？`))) return;
     BUSY['cm' + w] = 1; G.repaint(APP);
-    try { const r = X.plain(await X.ask(`${X.who(c)}\n你手机通讯录里，给${X.me(c)}存的名字（备注）是什么？按你的性格和你们的关系，可以是名字、昵称、一个 emoji、一句只有你懂的话。只写那个备注名。`) || '').slice(0, 20); if (r) { p.callMe = r; G.save(); } } finally { BUSY['cm' + w] = 0; G.repaint(APP); }
+    try { const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n你手机通讯录里，给${X.me(c)}存的名字（备注）是什么？按你的性格和你们的关系，可以是名字、昵称、一个 emoji、一句只有你懂的话。只写那个备注名。`) || '').slice(0, 20); if (r) { p.callMe = r; G.save(); } } finally { BUSY['cm' + w] = 0; G.repaint(APP); }
 };
 M.gEdit = async id => { const t = thOf(id); const i = await chooser(['✏️ 改群名', '🖼️ 换群头像（能裁剪）', '去掉群头像']); if (i == null) return; if (i === 0) { const n = await G.input('群名称', t.name); if (n !== null && n !== undefined) { t.name = X.plain(n).slice(0, 20); addMsg(t, { from: 'sys', text: `你将群名称改为「${t.name || '（无）'}」` }); } } else if (i === 1) G.pickImg(1, url => { t.photo = url; addMsg(t, { from: 'sys', text: '你更改了群照片' }); G.repaint(APP); }); else t.photo = ''; saveD(); G.repaint(APP); };
 M.gAdd = async id => { const t = thOf(id); const L = cast().filter(w => !t.members.includes(w)); const i = await chooser(L.map(nameOf), '加谁？'); if (i == null) return; t.members.push(L[i]); addMsg(t, { from: 'sys', text: `你将「${nameOf(L[i])}」加入了对话` }); G.repaint(APP); };
@@ -628,7 +628,7 @@ M.shareIn = (who, card, note, from) => {
 async function taSharePost(c) {
     const L = G.feedCards(8, 'c:' + c.id); if (!L.length) return null;
     const lines = L.map((x, i) => `${i + 1}. ${G.cardText(x)}${x.by === 'me' ? '（她自己发的）' : ''}`).join('\n');
-    const o = X.json(await X.ask(P('im.post', DEF_POST, { 我是谁: X.who(c), 刷到的: lines, 平时: X.recent(c, 6) || '（最近没怎么聊）' })));
+    const o = X.json(await X.ask(P('im.post', DEF_POST, { 我是谁: G.actorPrompt(c), 刷到的: lines, 平时: G.mainRecent(c, 6) || '（最近没怎么聊）' })));
     const k = o && Number(o.i); if (!k || !L[k - 1]) return null;
     const say = (Array.isArray(o.say) ? o.say : [o.say]).map(x => X.plain(x || '').slice(0, 300)).filter(Boolean).slice(0, 2);
     const t = M.shareIn('c:' + c.id, L[k - 1], say[0] || '', 'c:' + c.id);
@@ -641,7 +641,7 @@ M.album = id => { const t = thOf(id) || dmOf(id); t.album = t.album || []; G.pus
 M.albumAdd = async id => { const t = thOf(id); t.album = t.album || []; const i = await chooser(['📷 选张照片', '✏️ 用文字描述一张']); if (i == null) return; if (i === 0) { G.pickImgs(4, L => { L.forEach(src => t.album.push({ by: 'me', img: src, at: Date.now() })); saveD(); G.repaint(APP); }); } else { const d = await G.input('这张照片是什么？', ''); if (!d) return; t.album.push({ by: 'me', desc: X.plain(d).slice(0, 60), at: Date.now() }); saveD(); G.repaint(APP); } };
 /* ---------------- 📹 FaceTime 增强 ---------------- */
 M.ftMenu = async w => { const i = await chooser(['📞 语音通话', '📹 FaceTime 视频', '📹 让 TA 给你留个 FaceTime 留言'], 'FaceTime'); if (i == null) return; if (i < 2) M.call(w); else M.ftLeave(w); };
-M.ftLeave = async w => { const c = charOfW(w); if (!c || BUSY['ft' + w]) return; BUSY['ft' + w] = 1; try { const txt = X.plain(await X.ask(`${X.who(c)}\n她给你打 FaceTime 没接到，你对着镜头留了一段 FaceTime 视频留言。写你会说的那几句（像平时说话，别太长）。只写那段话。`) || ''); if (txt) { const t = dmOf(w); addMsg(t, { from: 'c:' + c.id, t: 'ftmsg', text: txt.slice(0, 300) }); G.back(APP); M.open(t.id); } } finally { delete BUSY['ft' + w]; } };
+M.ftLeave = async w => { const c = charOfW(w); if (!c || BUSY['ft' + w]) return; BUSY['ft' + w] = 1; try { const txt = X.plain(await X.ask(`${G.actorPrompt(c)}\n她给你打 FaceTime 没接到，你对着镜头留了一段 FaceTime 视频留言。写你会说的那几句（像平时说话，别太长）。只写那段话。`) || ''); if (txt) { const t = dmOf(w); addMsg(t, { from: 'c:' + c.id, t: 'ftmsg', text: txt.slice(0, 300) }); G.back(APP); M.open(t.id); } } finally { delete BUSY['ft' + w]; } };
 M.cash = async id => {
     const t = thOf(id); if (t.kind !== 'dm') return X.toast('Apple Cash 只能一对一发', '');
     const a = parseFloat(await G.input('Apple Cash：给 ' + nameOf(t.who) + ' 转多少钱？', '52.0')); if (!a || a <= 0) return;
@@ -811,10 +811,10 @@ X.action({ key: 'gys_im_text', label: '在 iMessage 上给她发几条', hint: '
     const t = dmOf('c:' + c.id);
     if(t.batchReply && t.pendingReplies) return null;
     const interest = window.gyCuriosity?.phone(c, APP, t, 'proactive');
-    const o = X.json(await X.ask(P('im.text', DEF_TEXT, { 我是谁: X.who(c), 要求: D.focus ? `（她开着「${focusName(D.focus)}」，你的消息她可能晚点才看到）` : '', 平时: G.recentAll(c, APP), 记录: recLines(t, 'c:' + c.id, 8) } ) + G.chatHint(t) + (interest?.prompt || '')));
+    const o = X.json(await X.ask(P('im.text', DEF_TEXT, { 我是谁: G.privatePrompt(c,t), 要求: D.focus ? `（她开着「${focusName(D.focus)}」，你的消息她可能晚点才看到）` : '', 平时: G.recentAll(c, APP), 记录: recLines(t, 'c:' + c.id, 8) } ) + G.chatHint(t) + (interest?.prompt || '')));
     if (!Array.isArray(o) || !o.length) return null;
     if (current?.()===false || D.th['c:' + c.id]!==t || (t.batchReply && t.pendingReplies)) return null;
-    let first = null; o.slice(0, 4).forEach(x => { if (!x) return; const m = x.photo ? addMsg(t, { from: 'c:' + c.id, t: 'img', desc: X.plain(x.photo).slice(0, 30) }) : x.text ? addMsg(t, { from: 'c:' + c.id, text: X.plain(x.text).slice(0, 500), fx: FXN[x.fx] ? x.fx : '' }) : null; if (m && !first) first = m; if (m && !isViewing(t.id)) t.unread++; });
+    let first = null; G.replyRows(o,4).forEach(x => { if (!x) return; const m = x.photo ? addMsg(t, { from: 'c:' + c.id, t: 'img', desc: X.plain(x.photo).slice(0, 30) }) : x.text ? addMsg(t, { from: 'c:' + c.id, text: X.plain(x.text).slice(0, 500), fx: FXN[x.fx] ? x.fx : '' }) : null; if (m && !first) first = m; if (m && !isViewing(t.id)) t.unread++; });
     if (!first) return null; mark(c, 't'); interest?.finish(o); saveD(); G.repaint(APP);
     if (!D.focus || D.focus === 'personal') G.notify(APP, c, `💬 <b>${X.esc(nameOf('c:' + c.id))}</b>`, first.t === 'img' ? '[照片]' : first.text, X.go('gysImsgOpenThread', t.id));
     return { text: '在 iMessage 上给她发了消息', selfNotified: true, jump: X.go('gysImsgOpenThread', t.id) };
@@ -822,15 +822,15 @@ X.action({ key: 'gys_im_text', label: '在 iMessage 上给她发几条', hint: '
 X.action({ key: 'gys_im_reply', label: '回她在 iMessage 上发的消息', hint: '刚才没顾上 / 睡着了，现在回', need: c => { const t = D.th['c:' + c.id]; if (!t || (t.batchReply && t.pendingReplies) || BUSY[t.id] || taFocus(t.who) === 'sleep') return false; const l = lastReal(t); return !!(l && l.from === 'me' && Date.now() - l.at > 5 * 60e3); }, run: async c => { const t = D.th['c:' + c.id]; await taReply(t, '你刚才在忙 / 在睡觉，现在才看到她的消息'); return { text: '回了她的 iMessage', selfNotified: true }; } }, 'gysImsg');
 X.action({ key: 'gys_im_checkin', label: '出门时在 iMessage 开「报平安」', hint: '让她知道你什么时候到', need: c => rare(c, 'ck', 48) && (() => { const h = new Date().getHours(); return h >= 7 && h <= 23; })(), run: async c => {
     mark(c, 'ck'); const t = dmOf('c:' + c.id);
-    const dest = X.plain(await X.ask(`${X.who(c)}\n你现在要出门去一个地方（按你今天的安排和人设），用 iPhone 的「报平安」告诉她。只写你要去哪（几个字，比如：回家 / 公司 / 机场）。`) || '').slice(0, 12) || '回家';
+    const dest = X.plain(await X.ask(`${G.actorPrompt(c)}\n你现在要出门去一个地方（按你今天的安排和人设），用 iPhone 的「报平安」告诉她。只写你要去哪（几个字，比如：回家 / 公司 / 机场）。`) || '').slice(0, 12) || '回家';
     const min = G.rnd(20, 70); addMsg(t, { from: 'c:' + c.id, t: 'checkin', text: `去${dest}，预计 ${min} 分钟后到`, ck: { dest, due: Date.now() + min * 60e3, state: 'on' } });
     if (!isViewing(t.id)) t.unread++; saveD(); G.repaint(APP);
     G.notify(APP, c, `🛡️ <b>${X.esc(nameOf('c:' + c.id))}</b> 开启了报平安`, `去${dest}，预计 ${min} 分钟后到`, X.go('gysImsgOpenThread', t.id));
     return { text: `出门去${dest}，开了报平安`, selfNotified: true };
 } }, 'gysImsg');
-X.action({ key: 'gys_im_song', label: '在 iMessage 分享一首歌给她', hint: '听到一首想起她的歌', need: c => rare(c, 'sg', 48) && !taFocus('c:' + c.id), run: async c => { mark(c, 'sg'); const t = dmOf('c:' + c.id); const o = X.json(await X.ask(`${X.who(c)}\n你听到一首歌，想分享给她。只输出 JSON：{"title":"歌名","artist":"歌手","say":"附一句话（可空）"}`)); if (!o || !o.title) return null; if (o.say) addMsg(t, { from: 'c:' + c.id, t: 'text', text: X.plain(o.say).slice(0, 200) }); addMsg(t, { from: 'c:' + c.id, t: 'song', title: X.plain(o.title).slice(0, 60), artist: X.plain(o.artist || '').slice(0, 40) }); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `💬 <b>${X.esc(c.name)}</b> 分享了一首歌`, o.title, X.go('gysImsgOpenThread', t.id)); return { text: '在 iMessage 分享了一首歌：' + o.title, selfNotified: true }; } }, 'gysImsg');
+X.action({ key: 'gys_im_song', label: '在 iMessage 分享一首歌给她', hint: '听到一首想起她的歌', need: c => rare(c, 'sg', 48) && !taFocus('c:' + c.id), run: async c => { mark(c, 'sg'); const t = dmOf('c:' + c.id); const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你听到一首歌，想分享给她。只输出 JSON：{"title":"歌名","artist":"歌手","say":"附一句话（可空）"}`)); if (!o || !o.title) return null; if (o.say) addMsg(t, { from: 'c:' + c.id, t: 'text', text: X.plain(o.say).slice(0, 200) }); addMsg(t, { from: 'c:' + c.id, t: 'song', title: X.plain(o.title).slice(0, 60), artist: X.plain(o.artist || '').slice(0, 40) }); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `💬 <b>${X.esc(c.name)}</b> 分享了一首歌`, o.title, X.go('gysImsgOpenThread', t.id)); return { text: '在 iMessage 分享了一首歌：' + o.title, selfNotified: true }; } }, 'gysImsg');
 X.action({ key: 'gys_im_post', label: '把刷到的微博 / 小红书 / 豆瓣转给她', hint: '「你看这个」——刷到跟她有关、好笑、想一起去的', need: c => G.shareOn() && rare(c, 'sp', 30) && !taFocus('c:' + c.id) && G.feedCards(3, 'c:' + c.id).length > 0, run: async c => { mark(c, 'sp'); const r = await taSharePost(c); if (!r) return null; G.repaint(APP); const A = G.APPS[r.card.app] || { n: '' }; if (!isViewing(r.t.id) && !r.t.mute) G.notify(APP, c, `💬 <b>${X.esc(c.name)}</b> 分享了一条${A.n}`, r.say || G.cardText(r.card).slice(0, 40), X.go('gysImsgOpenThread', r.t.id)); return { text: `在 iMessage 把一条${A.n}转给了她：` + G.cardText(r.card).slice(0, 60), selfNotified: true, jump: X.go('gysImsgOpenThread', r.t.id) }; } }, 'gysImsg');
-X.action({ key: 'gys_im_album', label: '往你们的共享相簿加一张照片', hint: '拍到好看的 / 想一起存下来', need: c => { const t = D.th['c:' + c.id]; return !!t && (t.msgs || []).length > 3 && rare(c, 'al', 72); }, run: async c => { mark(c, 'al'); const t = dmOf('c:' + c.id); const d = X.plain(await X.ask(`${X.who(c)}\n你往你和她的「共享相簿」里加了一张照片（你拍的）。用一句话描述这张照片是什么。只写那句描述。`) || ''); if (!d) return null; t.album = t.album || []; t.album.push({ by: 'c:' + c.id, desc: d.slice(0, 60), at: Date.now() }); saveD(); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `🖼️ <b>${X.esc(c.name)}</b> 往共享相簿加了一张`, d.slice(0, 30), X.go('gysImsgOpenThread', t.id)); return { text: '往共享相簿加了一张照片：' + d, selfNotified: true }; } }, 'gysImsg');
+X.action({ key: 'gys_im_album', label: '往你们的共享相簿加一张照片', hint: '拍到好看的 / 想一起存下来', need: c => { const t = D.th['c:' + c.id]; return !!t && (t.msgs || []).length > 3 && rare(c, 'al', 72); }, run: async c => { mark(c, 'al'); const t = dmOf('c:' + c.id); const d = X.plain(await X.ask(`${G.actorPrompt(c)}\n你往你和她的「共享相簿」里加了一张照片（你拍的）。用一句话描述这张照片是什么。只写那句描述。`) || ''); if (!d) return null; t.album = t.album || []; t.album.push({ by: 'c:' + c.id, desc: d.slice(0, 60), at: Date.now() }); saveD(); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `🖼️ <b>${X.esc(c.name)}</b> 往共享相簿加了一张`, d.slice(0, 30), X.go('gysImsgOpenThread', t.id)); return { text: '往共享相簿加了一张照片：' + d, selfNotified: true }; } }, 'gysImsg');
 X.action({ key: 'gys_im_group', label: '在 iMessage 群里聊几句', hint: '群里的人自己聊起来', need: c => Object.values(D.th).some(t => t.kind === 'group' && !(t.batchReply && t.pendingReplies) && t.members.includes('c:' + c.id)) && rare(c, 'g', 24), run: async c => { mark(c, 'g'); const t = Object.values(D.th).find(t => t.kind === 'group' && !(t.batchReply && t.pendingReplies) && t.members.includes('c:' + c.id)); await groupReply(t, `${c.name}先起个话头`); if (!isViewing(t.id) && !t.mute) G.notify(APP, c, `💬 <b>${X.esc(thName(t))}</b>`, '群里有新信息', X.go('gysImsgOpenThread', t.id)); return { text: '在 iMessage 群「' + thName(t) + '」里聊了几句', selfNotified: true }; } }, 'gysImsg');
 X.today(() => { const d = X.day(); const rows = Object.values(D.th).map(t => { const L = t.msgs.filter(m => m.from !== 'sys' && X.day(new Date(m.at)) === d); return L.length ? { t: thName(t), x: `${L.length} 条 · ` + preview(t, L[L.length - 1]).slice(0, 26), go: X.go('gysImsgOpenThread', t.id) } : null; }).filter(Boolean); return rows.length ? { title: '💬 iMessage', rows: rows.slice(0, 4) } : null; }, 'gysImsg');
 X.widget('gysImW', { n: 'iMessage', sizes: ['s', 'm'], tap: () => G.open(APP), r: () => { const t = Object.values(D.th).filter(t => t.msgs.length).sort((a, b) => b.at - a.at)[0]; const u = unreadAll(); return `<div style="padding:10px;font-size:12px;line-height:1.6"><b style="color:#34c759">💬 信息</b>${u ? ` <span style="background:#ff3b30;color:#fff;border-radius:9px;padding:0 6px">${u}</span>` : ''}<br>${t ? `${esc(thName(t))}：${esc(preview(t, t.msgs[t.msgs.length - 1])).slice(0, 30)}` : '还没有信息'}</div>`; } }, 'gysImsg');
@@ -975,4 +975,4 @@ window.gysImState = () => D;
 
 try { G.badge.imsg = unreadAll; } catch (e) {}
 // 💬 互通（256）：别的软件看得到这里聊的；TA 主动找你可能来这里
-try { G.chatReg(APP, { all: c => { const t = D.th['c:' + c.id]; return t ? t.msgs.filter(m => m.from !== 'sys').map(m => ({ at: m.at, t: lineOf(t, m, 'c:' + c.id) })) : []; }, lines: c => { const t = D.th['c:' + c.id]; return t ? t.msgs.filter(m => m.from !== 'sys').slice(-6).map(m => ({ at: m.at, t: lineOf(t, m, 'c:' + c.id).replace(/^你：/, '你（' + c.name + '）：') })) : []; }, lastMe: c => { const t = D.th['c:' + c.id]; const m = t && t.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; }, proactive: async c => { const a = typeof GY_AUTONOMY_ACTIONS !== 'undefined' && GY_AUTONOMY_ACTIONS.find(x => x.key === 'gys_im_text'); return !!(a && await a.run(c)); } }); } catch (e) {}
+try { G.chatReg(APP, { all: c => { const t = D.th['c:' + c.id]; return t ? G.promptRows(t,6,true).map(m => ({ at: m.at, t: lineOf(t, m, 'c:' + c.id) })) : []; }, lines: c => { const t = D.th['c:' + c.id]; return t ? t.msgs.filter(m => m.from !== 'sys').slice(-6).map(m => ({ at: m.at, t: lineOf(t, m, 'c:' + c.id).replace(/^你：/, '你（' + c.name + '）：') })) : []; }, lastMe: c => { const t = D.th['c:' + c.id]; const m = t && t.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; }, proactive: async c => { const a = typeof GY_AUTONOMY_ACTIONS !== 'undefined' && GY_AUTONOMY_ACTIONS.find(x => x.key === 'gys_im_text'); return !!(a && await a.run(c)); } }); } catch (e) {}

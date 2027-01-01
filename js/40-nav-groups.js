@@ -1,27 +1,18 @@
-/* ============================================================
-   js/40 —— 侧边栏合并：几个本来就是一回事的页面，合成一个入口
-   ------------------------------------------------------------
-   侧边栏原来 19 项，从上翻到下要找半天，而里面有好几组其实是同一件事的两面：
-     · 世界书 / 插件 / 预设 —— 都是"配一次就放着"的原料，平时根本不进
-     · 我们的故事 / 续写   —— 一个存稿一个写稿
-   现在各自合成一个入口，进去之后**页面顶上多一条小标签栏**在组内切换。
-   ⚠️ 故意不动那几个页面本身：view-worldbook / view-plugins / view-presets /
-      view-novel / view-story-studio 的结构、函数、id 全都原样保留，
-      这里只是在它们头上挂一条标签栏、并且接管侧边栏那一项的高亮。
-      这样万一哪天想拆回去，把这个文件删掉就行，一行业务代码都不用改。
-   ============================================================ */
+/* 演绎工坊与创作页分组导航。沿用原编辑器和路由，正则表单离开工坊时移回设置。 */
 (function () {
     'use strict';
 
     const GROUPS = [
         {
-            // 设定库这一组没有自己的侧边栏行了（它在「更多」菜单里），
-            // 所以在这三页里高亮的是「更多」那一行——不然侧边栏上什么都不亮，不知道自己在哪
+            // 演绎工坊这一组没有自己的侧边栏行了（它在「更多」菜单里），
+            // 所以在组内页面里高亮的是「更多」那一行——不然侧边栏上什么都不亮，不知道自己在哪
             id: 'setup', nav: 'nav-more',
             tabs: [
-                { view: 'worldbook',   label: '📖 世界书', go: () => { switchMainView('worldbook'); if (typeof renderWorldbookCards === 'function') renderWorldbookCards(); } },
-                { view: 'plugins',     label: '🔌 插件',   go: () => switchMainView('plugins') },
-                { view: 'presets',     label: '🧩 预设',   go: () => switchMainView('presets') }
+                { view: 'workshop', label: '总览', go: () => switchMainView('workshop') },
+                { view: 'presets', label: '预设', go: () => switchMainView('presets') },
+                { view: 'worldbook', label: '世界书', go: () => switchMainView('worldbook') },
+                { view: 'workshopRegex', label: '正则', go: () => switchMainView('workshopRegex') },
+                { view: 'plugins', label: '扩展', go: () => switchMainView('plugins') }
             ]
         },
         {
@@ -34,6 +25,7 @@
     ];
     // viewId（switchMainView 用的那个名字）→ 真正的 DOM 容器 id
     const VIEW_EL = {
+        workshop: 'view-workshop', workshopRegex: 'view-workshop',
         worldbook: 'view-worldbook', plugins: 'view-plugins', presets: 'view-presets',
         novel: 'view-novel', storyStudio: 'view-story-studio'
     };
@@ -42,9 +34,164 @@
         return GROUPS.find(g => g.tabs.some(t => t.view === viewId)) || null;
     }
 
+    // Temporarily lend the existing form to the workshop, including its unsaved inputs.
+    let regexHome = null;
+    let previewScene = '';
+    // 仅检查已有配置。不要执行正则、宏、关键词雷达或任何会改变冷却的生成路径。
+    function reviewScope(scope){
+        const positions=new Map(scope.groups.flatMap(g=>g.items.map(it=>[it.key,it])));
+        const preset=getActivePresetObj();
+        const entries=(preset?.prompts||[]).filter(p=>p.enabled!==false&&String(p.content||'').trim());
+        const books=worldbooks.filter(w=>w.enabled!==false);
+        const always=books.filter(w=>w.isGlobal&&!String(w.keywords||'').trim()&&!String(w.secondaryKeywords||'').trim()
+            && !(w.probability<100 && typeof w.probability==='number') && !(w.delayTurns>0) && !(w.cooldownTurns>0));
+        const report={duplicates:0,skipped:0,chars:0};
+        gySelectWorldbookEntries(always,report);
+        const lines=gyWorkshopAdapt.warnings();
+        const seen=new Set();
+        let repeated=0;
+        for(const row of entries){
+            const key=JSON.stringify([row.position||'after_persona',row.injectionDepth||0,row.content.trim()]);
+            if(seen.has(key)) repeated++;
+            else seen.add(key);
+        }
+        if(repeated) lines.push('主预设有 '+repeated+' 条正文、位置和深度均相同的重复项，请核对是否需要重复强调。');
+        if(report.duplicates) lines.push('全局常驻世界书有 '+report.duplicates+' 条重复项，组装时会去重。');
+        for(const [prefix,rows,label] of [['preset',entries,'主预设'],['wb',books,'世界书']]){
+            const blocked=new Map();
+            for(const row of rows){
+                const item=positions.get(prefix+'.'+(row.position||'after_persona'));
+                if(item&&!item.enabled) blocked.set(item,(blocked.get(item)||0)+1);
+            }
+            for(const [item,n] of blocked){
+                lines.push(label+'有 '+n+' 条已开启，但「'+item.label+'」被'+(item.own?'此场景':'总设置')+'关闭。');
+            }
+        }
+        lines.push('全局常驻世界书约 '+report.chars+' 字，预算 '+worldbookCharBudget+' 字。'+
+            (report.skipped?'按现有顺序预计跳过 '+report.skipped+' 条。':report.chars>worldbookCharBudget?'首条超过预算，仍会保留。':''));
+        return lines;
+    }
+    window.gyWorkshopReturnEditor = function () {
+        if (!regexHome) return;
+        regexHome.replaceWith(document.getElementById('gyRegexEditor'));
+        regexHome = null;
+    };
+    window.gyWorkshopRender = function (viewId) {
+        const overview = document.getElementById('gyWorkshopOverview');
+        const regex = document.getElementById('gyWorkshopRegex');
+        overview.hidden = viewId !== 'workshop';
+        regex.hidden = !overview.hidden;
+        if (!regex.hidden) {
+            const editor = document.getElementById('gyRegexEditor');
+            if (!regex.contains(editor)) {
+                regexHome = document.createComment('regex editor');
+                editor.before(regexHome);
+                regex.append(editor);
+            }
+            renderRegexScriptsList();
+            return;
+        }
+        const active = window.gyBuiltinsPreset.overview();
+        const enabled = items => items.filter(x => x.enabled !== false);
+        const books = enabled(worldbooks);
+        const scripts = enabled(regexScripts);
+        const extensions = enabled(plugins);
+        overview.replaceChildren();
+        function add(parent, tag, text, cls) {
+            const node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (text) node.textContent = text;
+            parent.append(node);
+            return node;
+        }
+        const summary = add(overview, 'section', '', 'gw-summary');
+        add(summary, 'small', '当前主预设');
+        add(summary, 'h2', active.name);
+        const description = active.source === 'imported' ? '自定义预设 · 已开启 ' + active.count + ' 条非空提示词'
+            : active.source === 'builtin' ? active.mode : '可在预设页启用内置或导入的预设';
+        add(summary, 'p', description);
+        const edit = add(summary, 'button', '管理预设');
+        edit.type = 'button';
+        edit.onclick = () => switchMainView('presets');
+        window.gyRenderWorkshopPlans(overview);
+        window.gyWorkshopVoices.render(overview);
+        window.gyWorkshopAdapt.render(overview);
+        window.gyWorkshopSurface.render(overview);
+        window.gyWorkshopEdits.showRecent(overview);
+        add(overview, 'h3', '已开启的内容');
+        function row(view, label, detail, count, total) {
+            const button = add(overview, 'button', '', 'gw-row');
+            button.type = 'button';
+            button.dataset.route = view;
+            const info = add(button, 'span');
+            add(info, 'strong', label);
+            add(info, 'small', detail);
+            const numbers = add(button, 'span', String(count), 'gw-number');
+            add(numbers, 'small', ' / ' + total);
+            add(button, 'span', '›').setAttribute('aria-hidden','true');
+            button.onclick = () => switchMainView(view);
+        }
+        row('worldbook', '世界书', books.filter(w => w.isGlobal).length + ' 条全局条目', books.length, worldbooks.length);
+        row('workshopRegex', '正则', '处理显示文本与上下文', scripts.length, regexScripts.length);
+        row('plugins', '扩展', '提示词、动作、宏与脚本插件', extensions.length, plugins.length);
+        add(overview,'p','以上为已开启数量与总数。实际请求还受角色、场景和触发条件影响。','gw-note');
+        if (!window.gyInjectScope) return;
+        const header = add(overview,'div','','gw-scope-header');
+        add(header,'h3','注入位置');
+        const select = add(header,'select');
+        select.setAttribute('aria-label','查看场景');
+        select.add(new Option('总设置',''));
+        const initial = gyInjectScope(previewScene);
+        for (const s of initial.scenes) select.add(new Option(s.title,s.k));
+        select.value = initial.scene;
+        const scopeBox = add(overview,'div','','gw-scope');
+        const review=add(overview,'details','','gw-check');
+        add(review,'summary','检查此处配置');
+        const results=add(review,'div');
+        function inspect(scope){
+            results.replaceChildren();
+            if(!review.open) return;
+            for(const line of reviewScope(scope)) add(results,'p',line);
+            gyWorkshopCheckTags(results,scope);
+            add(results,'small','按角色提示词的组装规则估算，先计预算再过滤位置。未计入关键词、角色专属与概率触发项。');
+        }
+        review.ontoggle=()=>inspect(gyInjectScope(select.value));
+        overview.querySelector('.gw-surface')?.addEventListener('change',e=>{
+            if(review.open&&['regex','historyRegex'].includes(e.target.name)) inspect(gyInjectScope(select.value));
+        });
+        const inject = add(overview, 'button', '编辑注入设置 ›', 'gw-inject');
+        inject.type = 'button';
+        inject.onclick = () => gyInjectOpenScope(select.value);
+        function showScope(scope) {
+            previewScene = scope.scene;
+            scopeBox.replaceChildren();
+            inspect(scope);
+            for (const group of scope.groups) {
+                const list = add(scopeBox,'details');
+                const title = add(list,'summary',group.key === 'preset' ? '自定义预设' : '世界书');
+                const enabledCount = group.items.filter(x => x.enabled).length;
+                const own = group.items.filter(x => x.own).length;
+                const source = !scope.scene ? '' : own ? ' · 单独设置 ' + own + ' 项' : ' · 跟随总设置';
+                add(title,'small','开启 ' + enabledCount + '/' + group.items.length + source);
+                for (const item of group.items) {
+                    const line = add(list,'div');
+                    line.dataset.key = item.key;
+                    add(line,'span',item.label);
+                    const state = item.enabled ? '开' : '关';
+                    const origin = item.own ? '单独设置（总设置' + (item.global ? '开' : '关') + '）'
+                        : scope.scene ? '跟随总设置' : '总设置';
+                    add(line,'small',state + ' · ' + origin);
+                }
+            }
+        }
+        select.onchange = () => showScope(gyInjectScope(select.value));
+        showScope(initial);
+        add(overview,'small','这里只显示允许注入的位置，内置预设另按创作模式运行。');
+    };
+
     function paint(viewId) {
         // 先把所有标签栏摘掉，免得切走之后还挂在那儿
-        document.querySelectorAll('.gynavg-tabs').forEach(el => el.remove());
+        document.querySelectorAll('.gynavg-tabs,.gw-tools').forEach(el => el.remove());
         const g = groupOf(viewId);
         if (!g) return;
         const host = document.getElementById(VIEW_EL[viewId]);
@@ -52,8 +199,13 @@
 
         const bar = document.createElement('div');
         bar.className = 'gynavg-tabs';
+        if (g.id === 'setup') {
+            bar.classList.add('gw-tabs');
+            bar.setAttribute('aria-label','演绎工坊');
+            bar.setAttribute('role','navigation');
+        }
         bar.innerHTML = g.tabs.map((t, i) =>
-            `<button class="gynavg-tab${t.view === viewId ? ' on' : ''}" data-g="${g.id}" data-i="${i}">${t.label}</button>`
+            `<button type="button" class="gynavg-tab${t.view === viewId ? ' on' : ''}" ${t.view === viewId ? 'aria-current="page"' : ''} data-g="${g.id}" data-i="${i}">${t.label}</button>`
         ).join('');
         bar.addEventListener('click', e => {
             const b = e.target.closest('.gynavg-tab'); if (!b) return;
@@ -92,6 +244,7 @@
             else host.insertAdjacentElement('afterbegin', bar);
         }
 
+        if (g.id === 'setup') bar.after(gyWorkshopTools(viewId));
         // 侧边栏那一项的高亮：组里任何一页都算这一项亮着
         const nav = document.getElementById(g.nav);
         if (nav) nav.className = 'nav-item active';
@@ -128,12 +281,12 @@
     }
 
     /* ---------- 「更多」菜单 ----------
-       配置类的东西（设定库、记忆总览）不值得天天占一行，但塞进小功能页又得点两次才到。
+       配置类的东西（演绎工坊、记忆总览）不值得天天占一行，但塞进小功能页又得点两次才到。
        X 的做法是一个「更多」弹出菜单：行数省了，东西还是一次点击就能到。这里照抄这个思路。
        MORE 是个数组，以后想往里加只要 push 一条，不用动侧边栏。 */
     const MORE = [
-        { icon: '📖', label: '设定库', sub: '世界书 / 插件 / 预设',
-          go: () => { switchMainView('worldbook'); if (typeof renderWorldbookCards === 'function') renderWorldbookCards(); } },
+        { icon: '📖', label: '演绎工坊', sub: '预设 / 世界书 / 正则 / 扩展',
+          go: () => switchMainView('workshop') },
         { icon: '🧠', label: '记忆总览', sub: '各类记忆、自动总结、向量记忆',
           go: () => switchMainView('memoryHub') },
         { icon: '🔄', label: '刷新', sub: '导入插件后不用大退 App',
@@ -189,7 +342,90 @@
         cursor:pointer;line-height:1.6;transition:.15s;}
     .gynavg-tab:hover{border-color:#1d9bf0;color:#1d9bf0;}
     .gynavg-tab.on{background:#1d9bf0;border-color:#1d9bf0;color:#fff;font-weight:600;}
+    /* 续写工作台需留出分组标签及移动端上下导航的空间。 */
+    #view-story-studio #storyStudioWorkView{height:calc(var(--app-vh,1vh) * 100 - 56px)}
+    @media(max-width:900px){
+        body:not(.keyboard-open) #view-story-studio #storyStudioWorkView{height:calc(var(--app-vh,1vh) * 100 - 170px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px))}
+    }
     @media (max-width:700px){ .gynavg-tabs{padding:8px 12px;} .gynavg-tab{padding:4px 11px;font-size:12px;} }
+    html body .main-content .gynavg-tabs.gw-tabs{
+        display:flex!important;flex-wrap:nowrap;justify-content:space-between;gap:0!important;
+        padding:0 4%!important;background:var(--gy-bg,#fff)!important;
+        border-bottom:1px solid var(--gy-border,#e1edf6)!important}
+    html body .main-content .gw-tabs button.gynavg-tab{
+        padding:13px 0!important;margin:0!important;min-width:0;flex:1;border-radius:0!important;
+        color:inherit!important;background:transparent!important;font-size:14px!important;font-weight:400!important;
+        border:0!important;border-bottom:2px solid transparent!important;opacity:.72;white-space:nowrap}
+    html body .main-content .gw-tabs button.gynavg-tab.on{
+        color:var(--gy-accent,#208dc4)!important;border-bottom-color:currentColor!important;opacity:1;font-weight:600!important}
+    .main-content .gw-tools{padding:12px 4% 4px;flex:none;box-sizing:border-box;width:100%;font-size:13px}
+    .main-content .gw-tools>div{display:flex;align-items:center;gap:12px}
+    .main-content .gw-tools input[type=search]{flex:1;width:0;min-width:0;margin:0;padding:9px 12px;border:1px solid #8799ab35;background:#8799ab0e;border-radius:12px;color:inherit;font:inherit}
+    .main-content .gw-tools button{border:0;background:transparent;color:var(--gy-accent,#208dc4);padding:9px 0;margin:0;font:inherit;cursor:pointer}
+    .main-content .gw-tools section{max-height:36vh;overflow:auto;margin-top:8px;padding:6px 12px;border-radius:12px;background:#82badd12;overflow-wrap:anywhere}
+    .main-content .gw-tools section[hidden]{display:none!important}
+    .main-content .gw-tools section button,.main-content .gw-tools summary{display:block;width:100%;box-sizing:border-box;text-align:left;white-space:normal;overflow-wrap:anywhere;padding:10px 0;color:inherit;border-bottom:1px solid #8799ab25;cursor:pointer}
+    .main-content .gw-tools summary:before{content:'› ';color:var(--gy-accent,#208dc4)}
+    .main-content .gw-tools section p{white-space:pre-wrap;line-height:1.7}
+    .main-content .gw-tools small{display:block;line-height:1.6;opacity:.75;padding:8px 0}
+    #gyWorkshopOverview,#gyWorkshopRegex{padding:24px clamp(16px,4%,32px) 72px;max-width:760px;margin:auto;box-sizing:border-box;overflow-wrap:anywhere}
+    #gyWorkshopOverview .gw-summary{position:relative;padding:22px;border-radius:18px;background:linear-gradient(115deg,rgba(100,181,222,.16),rgba(118,181,234,.06));border:1px solid rgba(101,171,211,.2)}
+    #gyWorkshopOverview small,#gyWorkshopOverview .gw-note,#gyWorkshopOverview p{font-size:13px;line-height:1.65;opacity:.76}
+    #gyWorkshopOverview h2{font-size:23px;font-weight:600;line-height:1.45;margin:12px 0 4px}
+    #gyWorkshopOverview p{margin:0}
+    #gyWorkshopOverview h3{font-size:15px;font-weight:600;margin:28px 0 3px}
+    #gyWorkshopOverview button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+    #gyWorkshopOverview :is(.gw-plans,.gw-voices,.gw-adapt,.gw-surface){margin:15px 0;border:1px solid rgba(124,158,181,.27);border-radius:14px;padding:0 16px}
+    #gyWorkshopOverview :is(.gw-plans,.gw-voices,.gw-adapt,.gw-surface) summary{font-size:15px;font-weight:600;cursor:pointer;padding:14px 0;line-height:1.6}
+    #gyWorkshopOverview :is(.gw-plans,.gw-voices,.gw-adapt,.gw-surface) summary span{font-size:13px;font-weight:400;opacity:.75;margin-left:12px}
+    #gyWorkshopOverview .gw-plan{border-top:1px solid rgba(124,158,181,.22);padding-top:14px;font-size:15px}
+    #gyWorkshopOverview .gw-plan-actions{display:flex;flex-wrap:wrap;gap:2px 16px;padding:5px 0 8px}
+    #gyWorkshopOverview .gw-plan-actions button{padding:10px 0;color:var(--gy-accent,#208dc4);font-size:14px}
+    #gyWorkshopOverview .gw-plan-actions button[data-action=delete]{color:inherit;opacity:.75}
+    #gyWorkshopOverview .gw-voices h4{font-size:14px;font-weight:600;margin:16px 0 6px}
+    #gyWorkshopOverview :is(.gw-voices,.gw-adapt,.gw-surface) label{display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;min-height:34px}
+    #gyWorkshopOverview :is(.gw-voices,.gw-adapt,.gw-surface) input{width:16px;height:16px;margin:0;flex-shrink:0;accent-color:var(--gy-accent,#208dc4)}
+    #gyWorkshopOverview :is(.gw-voices,.gw-adapt,.gw-surface) select{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;font-size:14px;color:inherit;background:transparent;border:1px solid rgba(124,158,181,.4);border-radius:9px;padding:7px;margin:6px 0}
+    #gyWorkshopOverview :is(.gw-voices,.gw-adapt,.gw-surface) option{color:CanvasText;background:Canvas}
+    #gyWorkshopOverview .gw-surface small{display:block;line-height:1.7;opacity:.75;margin:10px 0 16px}
+    #gyWorkshopOverview .gw-surface h4{font-size:14px;margin:14px 0 6px}
+    #gyWorkshopOverview .gw-adapt label select{width:auto;flex:1}
+    #gyWorkshopOverview .gw-adapt textarea{min-height:120px;box-sizing:border-box;width:100%;background:transparent;color:inherit;border:1px solid #93aebe66;border-radius:9px;padding:10px;line-height:1.6;font-family:inherit}
+    #gyWorkshopOverview .gw-adapt small{display:block;line-height:1.7;opacity:.8;margin:6px 0}
+    #gyWorkshopOverview .gw-adapt button{font-size:13px;color:var(--gy-accent,#208dc4);padding:12px 0}
+    #gyWorkshopOverview .gw-adapt button:disabled{opacity:.55}
+    #gyWorkshopOverview .gw-voices div select{width:auto}
+    #gyWorkshopOverview .gw-voice-scenes,#gyWorkshopOverview .gw-voice-controls{display:flex;align-items:center;gap:0 16px;flex-wrap:wrap}
+    #gyWorkshopOverview .gw-voice-controls{justify-content:space-between;margin-bottom:6px}
+    #gyWorkshopOverview .gw-voice-preview{max-height:8em;overflow:auto;white-space:pre-wrap}
+    #gyWorkshopOverview .gw-voices button:disabled{opacity:.55;cursor:default}
+    #gyWorkshopOverview .gw-summary button{position:absolute;right:15px;top:11px;padding:10px;font-size:14px;color:var(--gy-accent,#208dc4)}
+    #gyWorkshopOverview .gw-row{display:flex;width:100%;text-align:left;gap:14px;align-items:center;padding:16px 2px;border-bottom:1px solid rgba(124,158,181,.2)}
+    #gyWorkshopOverview .gw-row:hover{background:rgba(100,181,222,.08)}
+    #gyWorkshopOverview .gw-row strong{display:block;font-size:16px;margin-bottom:4px;font-weight:500}
+    #gyWorkshopOverview .gw-number{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    #gyWorkshopOverview .gw-row>span:last-child{font-size:22px;color:var(--gy-accent,#208dc4)}
+    #gyWorkshopOverview .gw-note{margin:20px 0 2px}
+    #gyWorkshopOverview .gw-scope-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 8px}
+    #gyWorkshopOverview .gw-scope-header h3{margin:0}
+    #gyWorkshopOverview .gw-scope-header select{max-width:63%;width:auto;font-size:14px;background:transparent;color:inherit;border:1px solid rgba(124,158,181,.4);padding:7px 10px;border-radius:10px;text-overflow:ellipsis}
+    #gyWorkshopOverview .gw-scope-header option{background:Canvas;color:CanvasText}
+    #gyWorkshopOverview .gw-scope details{border-bottom:1px solid rgba(124,158,181,.2)}
+    #gyWorkshopOverview .gw-scope summary{cursor:pointer;padding:13px 0;font-size:15px}
+    #gyWorkshopOverview .gw-scope summary small{display:inline-block;margin-left:10px}
+    #gyWorkshopOverview .gw-scope details>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:14px;padding:6px 0 6px 15px}
+    #gyWorkshopOverview :is(.gw-check,.gw-recent) summary{cursor:pointer;padding:13px 0;font-size:15px}
+    #gyWorkshopOverview .gw-recent{border-bottom:1px solid rgba(124,158,181,.2)}
+    #gyWorkshopOverview button.gw-origin{display:block;width:100%;text-align:left;padding:11px 0;font-size:14px;line-height:1.5;white-space:normal;overflow-wrap:anywhere;color:var(--gy-accent,#208dc4)}
+    #gyWorkshopOverview .gw-recent button:last-child{font-size:13px;color:inherit;opacity:.75;width:auto}
+    #gyWorkshopOverview .gw-check p{margin-bottom:7px;opacity:1}
+    #gyWorkshopOverview .gw-tags{font-size:14px;line-height:1.6;margin:12px 0}
+    #gyWorkshopOverview .gw-tags>div{margin-top:10px;padding-top:10px;border-top:1px solid #8799ab35}
+    #gyWorkshopOverview .gw-tags button.gw-origin{padding:7px 0}
+    #gyWorkshopOverview .gw-check>div{padding:12px 14px;border-radius:12px;background:rgba(100,181,222,.08)}
+    #gyWorkshopOverview .gw-inject{display:block;color:var(--gy-accent,#208dc4);font-size:14px;padding:12px 0}
+    #gyWorkshopRegex :is(input,select,textarea){max-width:100%;min-width:0;box-sizing:border-box}
+    #gyWorkshopRegex #gyRegexEditor>label{font-weight:600}
 
     /* logo 那一行：左边 logo，右边一颗小刷新（原来刷新占着整整一行导航） */
     .gy-logo-row{display:flex;align-items:center;justify-content:space-between;gap:6px;}

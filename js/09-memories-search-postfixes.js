@@ -547,8 +547,8 @@ async function userPostInner() {
             : '';
         const markerNote = (typeof getFinalAnswerMarkerPromptNote === 'function') ? ('\n' + getFinalAnswerMarkerPromptNote()) : '';
         let prompt = isCool
-            ? `${buildBasePrompt(char, true, text)}${moveToChatOption}${postAuthorLabel}发了推文："${text}"。你性格高冷，通常只点赞、很少主动多说话，但这条动态你必须看到并作出反应，绝对不能完全无视。请输出"LIKE"，或者直接输出一句简短的话（不超过${chatWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。只能二选一，不允许输出其他内容（包括"NO"）。${actionStrictRule}\n${statusNote}${markerNote}`
-            : `${buildBasePrompt(char, true, text)}${emoPrompt}${moveToChatOption}${postAuthorLabel}发了推文："${text}"。你必须对这条动态作出反应，绝对不能完全无视。如果想认真回复，直接输出内容（不超过${chatWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若要在回复中带表情包，请在文本最后附上 [EMO:对应ID]；如果只是随手点个赞，输出"LIKE"。只能二选一，不允许输出"NO"或保持沉默。${actionStrictRule}\n${statusNote}${markerNote}`;
+            ? `${gyPublicBasePrompt('comment',char,text)}${moveToChatOption}${postAuthorLabel}发了推文："${text}"。你性格高冷，通常只点赞、很少主动多说话，但这条动态你必须看到并作出反应，绝对不能完全无视。请输出"LIKE"，或者直接输出一句简短的话（不超过${chatWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。只能二选一，不允许输出其他内容（包括"NO"）。${actionStrictRule}\n${statusNote}${markerNote}`
+            : `${gyPublicBasePrompt('comment',char,text)}${emoPrompt}${moveToChatOption}${postAuthorLabel}发了推文："${text}"。你必须对这条动态作出反应，绝对不能完全无视。如果想认真回复，直接输出内容（不超过${chatWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若要在回复中带表情包，请在文本最后附上 [EMO:对应ID]；如果只是随手点个赞，输出"LIKE"。只能二选一，不允许输出"NO"或保持沉默。${actionStrictRule}\n${statusNote}${markerNote}`;
         try {
             let data = await sendChatRequest({ url: myApiUrl, key: myApiKey, model: myModel }, prompt+gyCommentLanguageNote);
             if (data.error) { console.error(`角色"${char.name}"回复推文失败：`, data.error); continue; }
@@ -586,6 +586,7 @@ async function userPostInner() {
             else if (!repText.toUpperCase().startsWith("NO") && repText !== "") { 
                 // 添加标准的楼中楼格式回复
                 newPost.replies.push({ 
+                    gyNoteKey:data.gyNoteKey,
                     id: 'r_' + Date.now() + Math.floor(Math.random()*100),
                     parentId: null, // 根层级标记
                     char: char, 

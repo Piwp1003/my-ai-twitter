@@ -229,6 +229,12 @@ html body .gy-dialog-overlay>.modal-box{width:min(440px,calc(100vw - 32px))!impo
 .gy-dialog-heading h2{margin:0!important;font-size:22px!important;font-weight:500!important;color:#182630!important}
 html body .gy-dialog-actions{display:flex;gap:12px;margin-top:4px;flex:none}
 html body .gy-dialog-actions>button{flex:1;margin:0!important}
+html body .gy-dialog-has-discard .gy-dialog-discard{color:#b63646!important}
+@media(max-width:540px){
+    html body .gy-dialog-actions.gy-dialog-has-discard{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+    html body .gy-dialog-has-discard>button{padding:9px 6px!important;min-width:0;white-space:normal}
+    html body .gy-dialog-has-discard .gy-dialog-ok{grid-column:1/-1;grid-row:1}
+}
 /* Voice bubbles fit the available message width instead of creating horizontal scroll. */
 html body #view-chat #chatMessagesArea{overflow-x:hidden!important;min-width:0}
 html body #view-chat .chat-msg-row{box-sizing:border-box;min-width:0}

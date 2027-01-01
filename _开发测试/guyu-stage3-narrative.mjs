@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+const browser=await launchBrowser(chromium);
+try{
+ const p=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});
+ p.setDefaultTimeout(8000);
+ await p.route(/^https?:/,r=>r.abort());
+ p.on('pageerror',e=>console.log(e.message.slice(0,120)));
+ await p.goto(fileUrl(process.cwd()+'/index.html'));
+ const open=async()=>{
+  await p.waitForFunction(()=>window.__guyuBooted&&window.gyBuiltinsPreset);
+  await p.evaluate(()=>switchMainView('presets'));
+  await p.waitForSelector('#gyOn');
+ };
+ await open();
+ const ui=p.locator('#gyBuiltins');
+ await ui.locator('.gyModes button').nth(1).click();
+ const box=ui.locator('#gyNarrative');
+ await box.locator('summary').click();
+ const player=box.locator('[aria-label="参与方式"]'),authority=box.locator('[aria-label="代写权限"]');
+ await player.selectOption('委托写作');
+ await authority.selectOption('整篇代写');
+ await box.locator('[aria-label="叙事人称"]').selectOption('多视角');
+ const run=f=>p.evaluate(f=>JSON.stringify(gyBuiltinsPreset.apply([{role:'system',content:'BASE'},{role:'user',content:'内容'}],{f,d:''},'mock')),f);
+ assert.match(await run('小说'),/本篇允许代写/);
+ assert.doesNotMatch(await run('聊天'),/本篇允许代写/);
+ const saved=await p.evaluate(()=>gyBuiltinsPreset.planSettings());
+ await player.selectOption('玩家在场');
+ assert.equal(await authority.inputValue(),'');
+ assert.doesNotMatch(await run('续写'),/本篇允许代写/);
+ await player.selectOption('旁观');
+ assert(await authority.isDisabled());
+ await ui.locator('#gyOrigins summary').click();
+ await ui.locator('#gyAuthorRows').getByRole('switch',{name:'春山的创作习惯'}).check();
+ assert.match(await run('续写'),/改掉自己刚写/);
+ await p.evaluate(v=>gyBuiltinsPreset.planSettings(v),saved);
+ assert.match(await run('小说'),/本篇允许代写/);
+ assert.doesNotMatch(await run('小说'),/改掉自己刚写/);
+ console.log('PASS narrative permissions, author extras, mode and plan isolation');
+}finally{await browser.close()}

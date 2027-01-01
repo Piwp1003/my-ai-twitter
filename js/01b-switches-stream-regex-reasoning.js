@@ -506,14 +506,14 @@ async function sendChatRequestRaw(api, content, extraBody) {
 }
 async function gyRequestBody(api, content, extraBody, signal, call) {
     // 🎲 字数/条数设成「TA 定」的：把"不超过 占位数 字"换成"长短你自己定"（js/53）
-    content = gyChatLayoutForTarget(api, content);
+    if(!api.__gyTrial) content = gyChatLayoutForTarget(api, content);
     const splitChat = gySplitChatRequests.has(content);
-    if (typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
+    if (!api.__gyTrial && typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
     extraBody = extraBody || {};
     // 📊 功能归类必须在这里同步取——下面一 await，调用栈就断了（见 recordTokenUsage 的说明）
     const __gyCall = call || gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();
     const sourceMessages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
-    const messages = api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
+    const messages = api.__gyTrial || api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
     if (isAnthropicApiUrl(api.url)) {
         try {
             const systemText = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
@@ -537,9 +537,9 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
             const thinkingText = blocks.filter(b => b && b.type === 'thinking' && b.thinking).map(b => b.thinking).join('\n\n');
             let text = textBlock.text || '';
             if (api.__gyNote) text = gySplitPresetBlock(api,text);
-            else if (thinkingText) text = `<think>${thinkingText}</think>${text}`;
+            else if (thinkingText && !api.__gyTrial) text = `<think>${thinkingText}</think>${text}`;
             recordTokenUsage(data, { inChars: gyContentChars(content), outChars: text.length }, __gyCall, { api, t0: __gyT0, kind: 'chat' });
-            return { choices: [{ message: { content: text } }] };
+            return { choices: [{ message: { content: text } }], ...(api.__gyTrial?{usage:data.usage}:{}) };
         } catch (e) {
             return { error: { message: enhanceNetworkErrorMessage(e.message) } };
         }
@@ -567,7 +567,7 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
         try {
             const msg = raw && raw.choices && raw.choices[0] && raw.choices[0].message;
             const reasoningText = msg && (msg.reasoning_content || msg.reasoning);
-            if (!api.__gyNote && msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
+            if (!api.__gyTrial && !api.__gyNote && msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
         } catch (e) { /* 拼接失败就算了，不影响正文本身的返回 */ }
         try {
             const outText = (raw && raw.choices && raw.choices[0] && raw.choices[0].message && raw.choices[0].message.content) || '';
@@ -1002,13 +1002,14 @@ function macroSetGlobalVar(name, value) { globalVariables[name] = value; return 
 // 生成prompt时会自动替换成实际内容，方便写设定的时候不用每次手打角色名/用户名。
 // scopeId：变量宏({{getvar}}/{{setvar}}等)的作用域key，一般传当前聊天会话id（角色id或群聊id"g_xxx"），
 // 不传就退化到char.id、再不行退化到一个固定桶——保证怎么调用都有地方读写，不会报错。
-function applyMacros(text, char, scopeId) {
+function applyMacros(text, char, scopeId, scene) {
     if (!text || typeof text !== 'string') return text;
     const now = new Date();
     const scope = scopeId || (char && char.id) || '__default__';
     // 先过一遍EJS模板引擎（只有文本里真的有 <% 才会实际执行），这样EJS里用getvar/setvar操作的
     // 变量和下面 {{getvar::x}} 这种原生宏用的是同一份存储、同一个作用域，两套语法可以混用不冲突。
-    text = renderEjsTemplate(text, char, scope);
+    text = renderEjsTemplate(text, char, scope, scene || window.gyInjectScene?.() ||
+        (scopeId ? (String(scopeId).startsWith('g_') ? 'group' : 'chat') : 'other'));
     return text
         .replace(/\{\{char\}\}/gi, (char && char.name) || '')
         // ⚠️ 这里以前是 currentUser.name || ''：名字被清空时，{{user}} 会被替换成**空字符串**，
@@ -1044,13 +1045,14 @@ function applyMacros(text, char, scopeId) {
 // 没必要每次生成prompt都额外过一遍模板引擎，这样对没用到这个功能的人完全零开销、零风险。
 // 世界书查找辅助：按"条目标题"在这个角色能用到的世界书里查（全局的 + 挂在这个角色身上的），
 // 找不到就返回空字符串——跟同类软件的getwi()语义一致（查不到不报错，静默返回空）。
-function findWorldbookEntryByTitle(char, nameOrTitle) {
+function findWorldbookEntryByTitle(char, nameOrTitle, scene=window.gyInjectScene?.()||'other') {
     if (!worldbooks || worldbooks.length === 0 || !nameOrTitle) return null;
     const localIds = new Set((char && char.worldbooks) || []);
-    const candidates = worldbooks.filter(w => w.isGlobal || localIds.has(w.id));
+    const candidates = worldbooks.filter(w => (w.isGlobal || localIds.has(w.id)) && gyBookInScene(w,scene) &&
+        (!window.gyInjectOn || gyInjectOn('wb.'+(w.position||'after_persona'),scene)));
     return candidates.find(w => (w.title || '').trim().toLowerCase() === String(nameOrTitle).trim().toLowerCase()) || null;
 }
-function renderEjsTemplate(text, char, scopeId) {
+function renderEjsTemplate(text, char, scopeId, scene) {
     if (!text || typeof text !== 'string' || text.indexOf('<%') === -1) return text;
     if (typeof ejs === 'undefined' || !ejs.render) return text; // 模板引擎脚本没加载成功（比如极端情况下vendor文件丢失）时直接降级返回原文，不让整条prompt生成中断
     const scope = scopeId || (char && char.id) || '__default__';
@@ -1067,7 +1069,7 @@ function renderEjsTemplate(text, char, scopeId) {
         getGlobalVar: (name, opts) => (name in globalVariables) ? globalVariables[name] : ((opts && opts.defaults !== undefined) ? opts.defaults : ''),
         setGlobalVar: (name, value) => { globalVariables[name] = value; return ''; },
         getchar: (field) => (char && char[field] !== undefined && char[field] !== null) ? char[field] : '',
-        getwi: (nameOrTitle) => { const wb = findWorldbookEntryByTitle(char, nameOrTitle); return wb ? (wb.content || '') : ''; },
+        getwi: (nameOrTitle) => { const wb = findWorldbookEntryByTitle(char, nameOrTitle, scene); return wb ? (wb.content || '') : ''; },
         char: (char && char.name) || '',
         user: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '',
     };
@@ -1343,9 +1345,10 @@ function stripHtmlKeepPlainText(raw) {
     // 常见的换行/分块标签先转成 \n，避免一整段HTML被拍扁成一行、看不出原来的段落结构
     t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n');
     try {
-        const container = document.createElement('div');
+        // 模板内容保持惰性。只读文字时不加载卡片里的图片等外部资源。
+        const container = document.createElement('template');
         container.innerHTML = t;
-        t = container.textContent || container.innerText || '';
+        t = container.content.textContent || '';
     } catch (e) {
         // 万一解析出错（极端情况），退回最朴素的"硬删标签"方式，保证起码不会整体崩掉
         t = t.replace(/<[^>]+>/g, '');

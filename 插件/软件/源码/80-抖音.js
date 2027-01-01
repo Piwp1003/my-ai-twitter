@@ -52,7 +52,7 @@ const DEF_LIVE = `{{我是谁}}
 接着播：先说你（主播）要说的话（对着镜头，口语，1~3 句；她在直播间时你认得出她，会特别回她，但别太露骨让观众起哄就好），再写 3~6 条观众弹幕（网友的口吻，也可能有人刷礼物）。
 只输出 JSON：{"host":"你说的话","danmu":[{"by":"昵称","text":"弹幕","gift":"送的礼物（没有就空）"}]}`;
 const DEF_DM = `{{我是谁}}
-你们在抖音私信里聊天（抖音私信：短、常常甩视频、表情多）。最近平时聊的：
+你们在抖音私信里聊天。最近平时聊的：
 {{平时}}
 抖音私信里最近的：
 {{记录}}
@@ -86,7 +86,7 @@ async function genCmts(v, n) {
     } catch (e) {} finally { BUSY['c' + v.id] = 0; G.repaint(APP); }
 }
 async function taVid(c, req) {
-    const o = X.json(await X.ask(P('dy.ta', DEF_TA, { 我是谁: X.who(c), 要求: req || '日常', 最近: X.recent(c, 8) || '（最近没怎么聊）' }))); if (!o || (!o.scene && !o.cap)) return null;
+    const o = X.json(await X.ask(P('dy.ta', DEF_TA, { 我是谁: G.actorPrompt(c), 要求: req || '日常', 最近: G.publicRecent(c, 8) || '（最近没怎么聊）' }))); if (!o || (!o.scene && !o.cap)) return null;
     const v = mkVid({ by: charW(c), ico: X.plain(o.ico || '').slice(0, 4) || G.pick(SCENES), scene: X.plain(o.scene || '').slice(0, 200), cap: X.plain(o.cap || '').slice(0, 200), music: X.plain(o.music || '').slice(0, 40), dur: Math.max(5, Math.min(180, parseInt(o.dur, 10) || 20)), loc: X.plain(o.loc || '').slice(0, 10), likeN: G.rnd(20, 3000), shareN: G.rnd(0, 50) });
     genCmts(v, 5); return v;
 }
@@ -167,7 +167,7 @@ Y.send = async id => {
     if (rp) { top = v.cmts.find(k => k === rp || (k.kids || []).includes(rp)); c.to = rp.by; }
     if (top) top.kids.push(c); else v.cmts.unshift(c); REPLY = null; v.cmtN = (v.cmtN || 0) + 1; saveD(); G.repaint(APP);
     const ta = (rp && G.charOf(rp.by)) || G.charOf(v.by); if (!ta) return;
-    setTimeout(async () => { const r = X.plain(await X.ask(`${X.who(ta)}\n抖音上${v.by === charW(ta) ? '你发的视频（' + (v.cap || v.scene) + '）' : nameOf(v.by) + ' 的视频'}下面，她${rp && rp.by === charW(ta) ? '回复你' : '评论'}：「${t}」。你回她一句（评论区口吻，短）。只写那一句。`) || '').slice(0, 150); if (!r) return; (top || c).kids = (top || c).kids || []; (top || c).kids.push({ id: G.uid('dc'), by: charW(ta), text: r, to: 'me', at: Date.now(), likeN: G.rnd(0, 50), likes: [], kids: [] }); c.authorLike = v.by === charW(ta); saveD(); G.repaint(APP); G.notify(APP, ta, `🎶 <b>${X.esc(ta.name)}</b> 回复了你的评论`, r, X.go('gysDouyinOpenCmt', v.id)); }, G.rnd(3, 10) * 1000);
+    setTimeout(async () => { const r = X.plain(await X.ask(`${G.actorPrompt(ta)}\n抖音上${v.by === charW(ta) ? '你发的视频（' + (v.cap || v.scene) + '）' : nameOf(v.by) + ' 的视频'}下面，她${rp && rp.by === charW(ta) ? '回复你' : '评论'}：「${t}」。你回她一句（评论区口吻，短）。只写那一句。`) || '').slice(0, 150); if (!r) return; (top || c).kids = (top || c).kids || []; (top || c).kids.push({ id: G.uid('dc'), by: charW(ta), text: r, to: 'me', at: Date.now(), likeN: G.rnd(0, 50), likes: [], kids: [] }); c.authorLike = v.by === charW(ta); saveD(); G.repaint(APP); G.notify(APP, ta, `🎶 <b>${X.esc(ta.name)}</b> 回复了你的评论`, r, X.go('gysDouyinOpenCmt', v.id)); }, G.rnd(3, 10) * 1000);
 };
 
 /* ---------------- 直播 ---------------- */
@@ -199,7 +199,7 @@ function roomHtml(l) {
 async function step(l, why) {
     if (BUSY['l' + l.id] || l.end) return; BUSY['l' + l.id] = 1;
     try {
-        const c = G.charOf(l.host), who = c ? X.who(c) : `你是抖音主播「${nameOf(l.host)}」。`;
+        const c = G.charOf(l.host), who = c ? G.actorPrompt(c) : `你是抖音主播「${nameOf(l.host)}」。`;
         const o = X.json(await X.ask(P('dy.live', DEF_LIVE, { 我是谁: who, 标题: l.title, 画面: l.scene || '', 人数: l.viewers, 记录: l.lines.slice(-12).map(x => `${x.host ? '（你）' : x.me ? G.meName() + '（她）' : x.by}：${x.gift ? '送了' + x.gift : x.t}`).join('\n') || '（刚开播）', 情况: why || '' })));
         if (o) { if (o.host) l.lines.push({ host: 1, t: X.plain(o.host).slice(0, 200), at: Date.now() }); (o.danmu || []).slice(0, 6).forEach(d => { if (d && (d.text || d.gift)) l.lines.push({ by: X.plain(d.by || '路人').slice(0, 12), t: X.plain(d.text || '').slice(0, 60), gift: X.plain(d.gift || '').slice(0, 10), at: Date.now() }); }); if (l.lines.length > 300) l.lines.splice(0, l.lines.length - 300); saveD(); paintRoom(l); }
     } catch (e) {} finally { BUSY['l' + l.id] = 0; }
@@ -215,13 +215,13 @@ Y.giftMenu = async id => {
     paintRoom(l); await step(l, `她刚送了你 ${g[1]}（${g[2]} 抖币）。${G.charOf(l.host) ? '你认出是她，有反应。' : '感谢一下。'}`);
 };
 async function taLive(c, why) {
-    const o = X.json(await X.ask(`${X.who(c)}\n你要在抖音开一场直播（${why || '弹琴、做饭、打游戏、学习、随便聊聊都行'}）。只输出 JSON：{"title":"直播标题","scene":"直播画面是什么样","ico":"一个 emoji"}`)); if (!o || !o.title) return null;
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你要在抖音开一场直播（${why || '弹琴、做饭、打游戏、学习、随便聊聊都行'}）。只输出 JSON：{"title":"直播标题","scene":"直播画面是什么样","ico":"一个 emoji"}`)); if (!o || !o.title) return null;
     onAir().filter(l => l.host === charW(c)).forEach(l => { l.end = Date.now(); });
     const l = { id: G.uid('dl'), host: charW(c), ta: 1, title: X.plain(o.title).slice(0, 30), scene: X.plain(o.scene || '').slice(0, 120), ico: X.plain(o.ico || '').slice(0, 4) || '🎤', viewers: G.rnd(30, 3000), lines: [], at: Date.now(), end: 0, gifts: 0, likes: 0 };
     D.lives.unshift(l); saveD(); await step(l, '刚开播，跟大家打招呼，也想她来看。');
     setTimeout(() => taEnd(l), G.rnd(40, 90) * 60e3); return l;
 }
-async function taEnd(l) { if (!l || l.end) return; if (l.mic) Y.micEnd(l.id); l.end = Date.now(); const c = G.charOf(l.host); const ms = l.lines.filter(x => x.me).map(x => x.gift ? '送了' + x.gift : x.t).join('；'); if (c) l.sum = X.plain(await X.ask(`${X.who(c)}\n你刚播完抖音直播《${l.title}》。她在直播间：${ms || '（没来 / 只是看着）'}。用一句话（30 字以内）写下这场直播你最想记住的事。只输出这一句。`) || '').slice(0, 60) || `播了《${l.title}》`; saveD(); G.repaint(APP); }
+async function taEnd(l) { if (!l || l.end) return; if (l.mic) Y.micEnd(l.id); l.end = Date.now(); const c = G.charOf(l.host); const ms = l.lines.filter(x => x.me).map(x => x.gift ? '送了' + x.gift : x.t).join('；'); if (c) l.sum = X.plain(await X.ask(`${G.actorPrompt(c)}\n你刚播完抖音直播《${l.title}》。她在直播间：${ms || '（没来 / 只是看着）'}。用一句话（30 字以内）写下这场直播你最想记住的事。只输出这一句。`) || '').slice(0, 60) || `播了《${l.title}》`; saveD(); G.repaint(APP); }
 Y.askLive = async () => { const cs = G.chars(); if (!cs.length) return; let c = cs[0]; if (cs.length > 1) { const i = await G.sheet(cs.map(x => x.name), '叫谁开播？'); if (i == null) return; c = cs[i]; } X.toast(X.v('📣 叫了', 'TA 在准备开播'), ''); const l = await taLive(c, '她叫你开一场'); if (l) { G.repaint(APP); Y.room(l.id); } };
 Y.myLive = async () => { const t = await G.input('直播标题', '随便聊聊'); if (!t) return; const sc = await G.input('直播画面是什么（可以空着）', ''); const l = { id: G.uid('dl'), host: 'me', by: 'me', title: X.plain(t).slice(0, 30), scene: X.plain(sc || '').slice(0, 120), ico: '📡', viewers: G.rnd(5, 60), lines: [], at: Date.now(), end: 0, gifts: 0, likes: 0 }; D.lives.unshift(l); saveD(); Y.room(l.id); G.chars().forEach(c => { if (Math.random() < 0.8) setTimeout(() => { if (l.end) return; l.lines.push({ by: nameOf(charW(c)), t: X.v('来了来了', '我来看你了', '前排'), at: Date.now() }); l.viewers++; saveD(); paintRoom(l); }, G.rnd(3, 30) * 1000); }); };
 Y.endMine = async id => { const l = liveOf(id); if (!l) return; l.end = Date.now(); l.sum = `你播了《${l.title}》，${G.fmtN(l.likes || 0)} 个赞`; saveD(); G.repaint(APP); };
@@ -270,8 +270,8 @@ Y.dmSend = (w, sticker) => { const inp = document.getElementById('dyDmIn'); if (
 async function dmReply(t) {
     const c = G.charOf(t.who); if (!c || BUSY['d' + t.who]) return; BUSY['d' + t.who] = 1; G.repaint(APP);
     try {
-        const rec = t.msgs.slice(-14).map(m => `${m.from === 'me' ? X.me(c) : '你'}：${m.t === 'vid' ? '[分享了一个视频：' + ((vidOf(m.vid) || {}).cap || (vidOf(m.vid) || {}).scene || '') + ']' : m.text}`).join('\n');
-        const o = X.json(await X.ask(P('dy.dm', DEF_DM, { 我是谁: X.who(c), 平时: G.recentAll(c, APP), 记录: rec })));
+        const rec = G.promptRows(t,14,true).map(m => `${m.from === 'me' ? X.me(c) : '你'}：${m.t === 'vid' ? '[分享了一个视频：' + ((vidOf(m.vid) || {}).cap || (vidOf(m.vid) || {}).scene || '') + ']' : m.text}`).join('\n');
+        const o = X.json(await X.ask(P('dy.dm', DEF_DM, { 我是谁: G.privatePrompt(c,t), 平时: G.recentAll(c, APP), 记录: rec })));
         if (!Array.isArray(o) || !o.some(x => x?.text)) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
         o.slice(0, 3).forEach(x => { if (x && x.text) t.msgs.push({ id: G.uid('dm'), from: t.who, text: X.plain(x.text).slice(0, 500), at: Date.now() }); });
         t.at = Date.now(); const viewing = G.isOpen(APP) && G.top(APP) && G.top(APP).id === 'dm_' + t.who; if (!viewing) { t.unread = (t.unread || 0) + 1; G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b>`, (t.msgs[t.msgs.length - 1] || {}).text || '', X.go('gysDouyinOpenDm', t.who)); } saveD();
@@ -351,11 +351,11 @@ Y.dailyPost = async () => {
 };
 function taSeeDaily(d) {
     G.chars().forEach(c => { setTimeout(async () => { const x = dailies().find(y => y.id === d.id); if (!x) return; const w = charW(c); if (!x.views.includes(w)) x.views.push(w); if (Math.random() < 0.6 && !x.likes.includes(w)) x.likes.push(w); saveD(); G.repaint(APP);
-        if (Math.random() < 0.45) { const r = X.plain(await X.ask(`${X.who(c)}\n她刚在抖音发了一条日常：${x.img ? '一张照片' : '画面「' + x.scene + '」'}${x.cap ? '，配的话「' + x.cap + '」' : ''}。你看到了，私信她一句（像真的私信，短）。只写那一句。`) || '').slice(0, 120); if (!r) return; const th = dmOf(w); th.msgs.push({ id: G.uid('dm'), from: w, text: r, at: Date.now() }); th.at = Date.now(); th.unread = (th.unread || 0) + 1; saveD(); G.repaint(APP); G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 回复了你的日常`, r, X.go('gysDouyinOpenDm', w)); }
+        if (Math.random() < 0.45) { const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n她刚在抖音发了一条日常：${x.img ? '一张照片' : '画面「' + x.scene + '」'}${x.cap ? '，配的话「' + x.cap + '」' : ''}。你看到了，私信她一句（像真的私信，短）。只写那一句。`) || '').slice(0, 120); if (!r) return; const th = dmOf(w); th.msgs.push({ id: G.uid('dm'), from: w, text: r, at: Date.now() }); th.at = Date.now(); th.unread = (th.unread || 0) + 1; saveD(); G.repaint(APP); G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 回复了你的日常`, r, X.go('gysDouyinOpenDm', w)); }
     }, G.rnd(20, 240) * 1000); });
 }
 async function taDaily(c) {
-    const o = X.json(await X.ask(P('dy.daily', DEF_DAILY, { 我是谁: X.who(c), 最近: X.recent(c, 8) || '（最近没怎么聊）' }))); if (!o || !o.scene) return null;
+    const o = X.json(await X.ask(P('dy.daily', DEF_DAILY, { 我是谁: G.actorPrompt(c), 最近: G.publicRecent(c, 8) || '（最近没怎么聊）' }))); if (!o || !o.scene) return null;
     const d = { id: G.uid('dd'), by: charW(c), img: '', scene: X.plain(o.scene).slice(0, 80), ico: X.plain(o.ico || '').slice(0, 4) || G.pick(SCENES), cap: X.plain(o.cap || '').slice(0, 60), at: Date.now(), views: [], likes: [] }; dailies().push(d); saveD(); G.repaint(APP); return d;
 }
 window.gysDouyinOpenDaily = w => { G.open(APP, 'friend'); Y.dailyView(w); };
@@ -403,13 +403,13 @@ X.action({ key: 'gys_dy_post', label: '发一条抖音', hint: '随手拍的日�
 X.action({ key: 'gys_dy_live', label: '在抖音开一场直播，叫她来看', hint: '弹琴、做饭、打游戏、随便聊聊都行', need: c => rare(c, 'l', 48) && !onAir().some(l => l.host === charW(c)), run: async c => { mark(c, 'l'); const l = await taLive(c); if (!l) return null; G.notify(APP, c, `🔴 <b>${X.esc(c.name)}</b> 正在直播`, l.title, X.go('gysDouyinOpenLive', l.id)); return { text: `在抖音开了直播《${l.title}》，想她来看`, selfNotified: true, jump: X.go('gysDouyinOpenLive', l.id) }; } }, 'gysDouyin');
 X.action({ key: 'gys_dy_like', label: '刷到她的抖音，点赞评论', hint: '她发的作品', need: c => D.vids.some(v => v.by === 'me' && v.vis !== 'self' && !flat(v).some(k => k.by === charW(c))), run: async c => {
     const v = D.vids.find(v => v.by === 'me' && v.vis !== 'self' && !flat(v).some(k => k.by === charW(c))); if (!v) return null;
-    const t = X.plain(await X.ask(`${X.who(c)}\n你刷到她发的抖音：画面「${v.scene}」，文案「${v.cap}」。你点了赞，在评论区写一句（评论区的口吻，别人也看得到）。只写那一句。`) || '').slice(0, 150); if (!t) return null;
+    const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n你刷到她发的抖音：画面「${v.scene}」，文案「${v.cap}」。你点了赞，在评论区写一句（评论区的口吻，别人也看得到）。只写那一句。`) || '').slice(0, 150); if (!t) return null;
     if (!v.likes.includes(charW(c))) v.likes.push(charW(c)); v.cmts.unshift({ id: G.uid('dc'), by: charW(c), text: t, at: Date.now(), likeN: G.rnd(0, 30), likes: [], kids: [] }); v.cmtN = (v.cmtN || 0) + 1; D.notes.unshift({ t: 'cmt', by: charW(c), vid: v.id, text: t, at: Date.now() }); saveD();
     G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 评论了你的作品`, t, X.go('gysDouyinOpenCmt', v.id)); return { text: '在她的抖音下面评论：' + t, selfNotified: true, jump: X.go('gysDouyinOpenCmt', v.id) };
 } }, 'gysDouyin');
 X.action({ key: 'gys_dy_send', label: '在抖音私信甩一个视频给她', hint: '「你看这个」「好像你」', need: c => rare(c, 's', 20) && D.vids.some(v => v.by !== 'me' && v.by !== charW(c)), run: async c => {
     mark(c, 's'); const L = D.vids.filter(v => v.by !== 'me' && v.by !== charW(c)).slice(0, 8); if (!L.length) return null;
-    const o = X.json(await X.ask(`${X.who(c)}\n你在刷抖音，刷到了：\n${L.map((v, i) => `${i + 1}. @${nameOf(v.by)}：${v.cap}（画面：${v.scene}）`).join('\n')}\n挑一条最想甩给她的，在抖音私信发给她，再说一句。都不想就 {"i":0}。只输出 JSON：{"i":序号,"say":"一句话"}`)); const k = o && Number(o.i); if (!k || !L[k - 1]) return null;
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你在刷抖音，刷到了：\n${L.map((v, i) => `${i + 1}. @${nameOf(v.by)}：${v.cap}（画面：${v.scene}）`).join('\n')}\n挑一条最想甩给她的，在抖音私信发给她，再说一句。都不想就 {"i":0}。只输出 JSON：{"i":序号,"say":"一句话"}`)); const k = o && Number(o.i); if (!k || !L[k - 1]) return null;
     const t = dmOf(charW(c)); t.msgs.push({ id: G.uid('dm'), from: charW(c), t: 'vid', vid: L[k - 1].id, at: Date.now() }); if (o.say) t.msgs.push({ id: G.uid('dm'), from: charW(c), text: X.plain(o.say).slice(0, 200), at: Date.now() }); t.unread = (t.unread || 0) + 1; t.at = Date.now(); saveD();
     G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 分享了一个视频`, o.say || '', X.go('gysDouyinOpenDm', charW(c))); return { text: '在抖音私信给她甩了个视频：' + (L[k - 1].cap || ''), selfNotified: true };
 } }, 'gysDouyin');
@@ -477,10 +477,10 @@ X.css('gys-douyin-css', `
 })();
 window.gysDyState = () => D;
 // 💬 互通（256）
-try { G.chatReg(APP, { all: c => { const t = D.dms['c:' + c.id]; return t ? t.msgs.map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你') + '：' + (m.t === 'vid' ? '[分享了一个视频]' : m.text) })) : []; }, lines: c => { const t = D.dms['c:' + c.id]; return t ? t.msgs.slice(-6).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你（' + c.name + '）') + '：' + (m.t === 'vid' ? '[分享了一个视频]' : m.text) })) : []; }, lastMe: c => { const t = D.dms['c:' + c.id]; const m = t && t.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; }, proactive: async c => { const t = dmOf('c:' + c.id); const n = t.msgs.length; await dmReply(t); return t.msgs.length > n; } }); } catch (e) {}
+try { G.chatReg(APP, { all: c => { const t = D.dms['c:' + c.id]; return t ? G.promptRows(t,6,true).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你') + '：' + (m.t === 'vid' ? '[分享了一个视频]' : m.text) })) : []; }, lines: c => { const t = D.dms['c:' + c.id]; return t ? t.msgs.slice(-6).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你（' + c.name + '）') + '：' + (m.t === 'vid' ? '[分享了一个视频]' : m.text) })) : []; }, lastMe: c => { const t = D.dms['c:' + c.id]; const m = t && t.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; }, proactive: async c => { const t = dmOf('c:' + c.id); const n = t.msgs.length; await dmReply(t); return t.msgs.length > n; } }); } catch (e) {}
 // 🌀 日常 / 🎙️ 连麦（258）
 X.action({ key: 'gys_dy_daily', label: '在抖音发一条日常', hint: '24 小时消失的随手拍', need: c => dailyOn() && rare(c, 'dd', 10), run: async c => { mark(c, 'dd'); const d = await taDaily(c); if (!d) return null; return { text: `在抖音发了条日常：${d.scene}${d.cap ? '「' + d.cap + '」' : ''}`, jump: X.go('gysDouyinOpenDaily', d.by) }; } }, 'gysDyDaily');
-X.action({ key: 'gys_dy_daily_see', label: '看她的抖音日常，回一句', hint: '她 24 小时内发的', need: c => dailyOn() && dailyOf('me').some(d => !(d.views || []).includes(charW(c))), run: async c => { const d = dailyOf('me').find(x => !(x.views || []).includes(charW(c))); if (!d) return null; d.views.push(charW(c)); d.likes = d.likes || []; if (!d.likes.includes(charW(c))) d.likes.push(charW(c)); saveD(); const r = X.plain(await X.ask(`${X.who(c)}\n她在抖音发了一条日常：${d.img ? '一张照片' : '画面「' + d.scene + '」'}${d.cap ? '，配的话「' + d.cap + '」' : ''}。你私信她一句。只写那一句。`) || '').slice(0, 120); if (!r) return { text: '看了她的抖音日常，点了个赞' }; const th = dmOf(charW(c)); th.msgs.push({ id: G.uid('dm'), from: charW(c), text: r, at: Date.now() }); th.at = Date.now(); th.unread = (th.unread || 0) + 1; saveD(); G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 回复了你的日常`, r, X.go('gysDouyinOpenDm', charW(c))); return { text: '看了她的抖音日常，私信她：' + r, selfNotified: true }; } }, 'gysDyDaily');
+X.action({ key: 'gys_dy_daily_see', label: '看她的抖音日常，回一句', hint: '她 24 小时内发的', need: c => dailyOn() && dailyOf('me').some(d => !(d.views || []).includes(charW(c))), run: async c => { const d = dailyOf('me').find(x => !(x.views || []).includes(charW(c))); if (!d) return null; d.views.push(charW(c)); d.likes = d.likes || []; if (!d.likes.includes(charW(c))) d.likes.push(charW(c)); saveD(); const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n她在抖音发了一条日常：${d.img ? '一张照片' : '画面「' + d.scene + '」'}${d.cap ? '，配的话「' + d.cap + '」' : ''}。你私信她一句。只写那一句。`) || '').slice(0, 120); if (!r) return { text: '看了她的抖音日常，点了个赞' }; const th = dmOf(charW(c)); th.msgs.push({ id: G.uid('dm'), from: charW(c), text: r, at: Date.now() }); th.at = Date.now(); th.unread = (th.unread || 0) + 1; saveD(); G.notify(APP, c, `🎶 <b>${X.esc(c.name)}</b> 回复了你的日常`, r, X.go('gysDouyinOpenDm', charW(c))); return { text: '看了她的抖音日常，私信她：' + r, selfNotified: true }; } }, 'gysDyDaily');
 X.action({ key: 'gys_dy_mic', label: '在直播里邀请她连麦', hint: '你正在直播的时候', need: c => micOn() && onAir().some(l => l.host === charW(c) && !l.mic), run: async c => { const l = onAir().find(x => x.host === charW(c) && !x.mic); if (!l) return null; l.lines.push({ host: 1, t: X.v('我想叫一个人上来连麦…', '等一下，我邀请个人连麦', '连麦位给一个特别的人'), at: Date.now() }); saveD(); G.notify(APP, c, `🎙️ <b>${X.esc(c.name)}</b> 邀请你连麦`, '《' + l.title + '》', X.go('gysDouyinMicInvite', l.id)); return { text: `在直播《${l.title}》里邀请她连麦`, selfNotified: true, jump: X.go('gysDouyinMicInvite', l.id) }; } }, 'gysDyMic');
 X.today(() => { if (!dailyOn()) return null; const L = liveDaily().filter(d => G.charOf(d.by)); const mine = dailyOf('me'); if (!L.length && !mine.length) return null; return { title: '🌀 抖音日常', rows: L.slice(-3).reverse().map(d => ({ t: nameOf(d.by), x: (d.cap || d.scene).slice(0, 30) + ((d.views || []).includes('me') ? '' : ' · 没看'), go: X.go('gysDouyinOpenDaily', d.by) })).concat(mine.length ? [{ t: '我', x: `${mine.length} 条日常 · ${new Set(mine.flatMap(d => d.views || [])).size} 人看过`, go: X.go('gysDouyinOpenDaily', 'me') }] : []) }; }, 'gysDyDaily');
 X.today(() => { if (!micOn()) return null; const d = X.day(); const L = D.lives.filter(l => (l.micLog || []).some(m => X.day(new Date(m.at)) === d) || l.mic); if (!L.length) return null; return { title: '🎙️ 抖音连麦', rows: L.slice(0, 3).map(l => ({ t: nameOf(l.host), x: l.mic ? '正在连麦：' + l.title : `连麦 ${(l.micLog || []).length} 次 ·《${l.title}》`, go: X.go('gysDouyinOpenLive', l.id) })) }; }, 'gysDyMic');

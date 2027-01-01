@@ -109,3 +109,26 @@
  html body #setPanel-auto [data-gsu-pane=ai] :is(.input-group,.checkbox-group){max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
  html body #setPanel-auto .gy-ai-more{background:var(--ms-tint);color:var(--ms-blue);padding:12px;border:0;border-radius:12px}
 }
+
+@media (max-width:900px) {
+ /* Keep form origins steady as fields appear or the keyboard opens. */
+ html body .modal-overlay.gy-blue-dialog:not(.gy-aspage):has(>.modal-box :is(input,textarea,select)){
+    --form-top:max(var(--app-safe-top,0px),32px);
+    align-items:flex-start!important;padding-top:var(--form-top)!important;box-sizing:border-box;
+ }
+ html body .modal-overlay.gy-blue-dialog:not(.gy-aspage)>.modal-box:has(:is(input,textarea,select)){
+    max-height:calc(var(--app-vh,1vh)*100 - var(--form-top,32px) - 16px)!important;
+    overflow-y:auto!important;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto;
+ }
+ html body .gy-blue-dialog .modal-box :is(input,textarea,select){font-size:16px}
+}
+
+@media (pointer:coarse){
+ #view-chat :is(button,.chat-bubble,.chat-avatar),.modal-box :is(button,label,select){touch-action:manipulation}
+}
+
+html body dialog.gy-dialog-overlay[open]{
+ position:fixed;inset:0;margin:0;width:100%;max-width:none;height:calc(var(--app-vh,1vh)*100);
+ max-height:none;padding:0;border:0;box-sizing:border-box;align-items:center;justify-content:center;
+}
+dialog.gy-dialog-overlay::backdrop{background:transparent}

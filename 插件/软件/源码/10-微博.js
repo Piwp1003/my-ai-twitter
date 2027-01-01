@@ -130,7 +130,7 @@ const DEF_HOT = `这是微博热搜榜。下面是谷雨里最近发生的事（
 请生成 {{条数}} 条热搜（一半跟上面的事有关，一半是这个世界里正常会上热搜的事：天气、节日、娱乐圈、社会新闻、梗）。标题像微博热搜那样起（「XX 深夜现身」「XX 回应了」「原来 XX 才是真的」）。
 只输出 JSON 数组：[{"title":"热搜词","tag":"爆|沸|热|新|空","heat":热度数字,"desc":"导语一句话","about":"跟谁有关（名字，没有就空）"}]`;
 const DEF_DM = `{{我是谁}}
-你们在微博私信里聊天（不是平时的聊天软件），微博私信比较随意。最近的私信：
+你们在微博私信里聊天。最近的私信：
 {{记录}}
 接着回 1~3 句，只写你说的话，每句一行。`;
 const DEF_LOT = `{{我是谁}}
@@ -145,8 +145,7 @@ function castLines(whos) {
 }
 function recentCtx() {
     const mine = D.posts.filter(p => isMine(p.by) && !p.del).slice(0, 3).map(p => `${G.meName()}发了：${p.text.slice(0, 60)}`);
-    const chats = allChars().slice(0, 4).map(c => { const r = X.recent(c, 4); return r ? `${c.name}和${X.me(c)}最近聊天：${r.replace(/\n/g, ' / ').slice(0, 160)}` : ''; }).filter(Boolean);
-    return mine.concat(chats).length ? '最近发生的事：\n' + mine.concat(chats).join('\n') : '';
+    return mine.length ? '最近发生的事：\n' + mine.join('\n') : '';
 }
 function addCmts(p, arr, opt) {
     opt = opt || {};
@@ -210,7 +209,7 @@ async function genHot() {
 async function charPost(c, why) {
     const w = charWho(c);
     await G.genProfiles(APP, [w]);
-    const o = X.json(await X.ask(`${X.who(c)}\n你在玩微博，微博名叫「${nameOf(w)}」，简介「${G.prof(APP, w).bio}」。\n最近的聊天：\n${X.recent(c, 10)}\n${why ? '这次想发：' + why + '\n' : ''}发一条你会发的微博（按你的性格：可能很短、可能只有一个表情、可能是深夜碎碎念、可能晒图、可能暗戳戳说她）。只输出 JSON：{"text":"正文","pics":["图片描述"],"vis":"public|fans|self","topics":[]}`));
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你在玩微博，微博名叫「${nameOf(w)}」，简介「${G.prof(APP, w).bio}」。\n最近的聊天：\n${G.publicRecent(c, 10)}\n${why ? '这次想发：' + why + '\n' : ''}发一条你会发的微博（按你的性格：可能很短、可能只有一个表情、可能是深夜碎碎念、可能晒图、可能暗戳戳说她）。只输出 JSON：{"text":"正文","pics":["图片描述"],"vis":"public|fans|self","topics":[]}`));
     const t = o && X.plain(o.text); if (!t) return null;
     const p = mkPost({ by: w, text: t.slice(0, 500), pics: (o.pics || []).filter(Boolean).slice(0, 9).map(x => X.plain(x).slice(0, 12)), vis: /fans|self|public/.test(o.vis) ? o.vis : 'public', topics: o.topics || [], likeN: G.rnd(10, Math.max(20, Math.round(G.prof(APP, w).followers / 50))), rpN: G.rnd(0, 20) });
     if (p.vis !== 'self') { genCmts(p, 5, { quiet: true }); G.notify(APP, c, `🧣 <b>${X.esc(c.name)}</b> 发了一条微博`, t.slice(0, 80), X.go('gysWeiboOpenPost', p.id)); }
@@ -363,7 +362,7 @@ W.sendCmt = async pid => {
     const ac = charOfW(p.by), tc = c.toWho && charOfW(c.toWho);
     const who = tc || ac;
     if (who && !isMine(p.by === 'me' ? '' : p.by)) {
-        const o = X.json(await X.ask(`${X.who(who)}\n微博上${p.by === charWho(who) ? '你发的' : nameOf(p.by) + '发的'}一条微博：「${p.text.slice(0, 200)}」\n${myAcc() === 'me' ? X.me(who) + '（就是她）' : '一个叫「' + nameOf(myAcc()) + '」的网友（其实是她的小号，你不一定认得出）'}在评论区说：「${t}」\n你会在评论区回什么？（按你的性格，公开场合说话；不回就写空）只输出 JSON：{"text":"回复，没有就空","like":true或false}`));
+        const o = X.json(await X.ask(`${G.actorPrompt(who)}\n微博上${p.by === charWho(who) ? '你发的' : nameOf(p.by) + '发的'}一条微博：「${p.text.slice(0, 200)}」\n${myAcc() === 'me' ? X.me(who) + '（就是她）' : '一个叫「' + nameOf(myAcc()) + '」的网友（其实是她的小号，你不一定认得出）'}在评论区说：「${t}」\n你会在评论区回什么？（按你的性格，公开场合说话；不回就写空）只输出 JSON：{"text":"回复，没有就空","like":true或false}`));
         if (o && o.like) { c.likes.push(charWho(who)); if (p.by === charWho(who)) c.authorLiked = true; }
         if (o && o.text) { const r = { id: G.uid('c'), by: charWho(who), text: X.plain(o.text).slice(0, 200), at: Date.now(), likeN: 0, likes: [], kids: [], toWho: c.by }; const top = p.cmts.find(x => x === c || (x.kids || []).includes(c)); (top ? top.kids : p.cmts).push(r); note('cmt', r.by, p.id, r.text); G.notify(APP, who, `🧣 <b>${X.esc(who.name)}</b> 在微博回复了你`, r.text, X.go('gysWeiboOpenPost', p.id)); }
         saveD(); G.repaint(APP);
@@ -443,7 +442,7 @@ W.ifGen = async w => {
     if (BUSY['if' + w]) return; BUSY['if' + w] = 1; G.repaint(APP);
     try {
         const b = G.base(w), c = charOfW(w), p = G.prof(APP, w), he = pron(w);
-        const who = c ? X.who(c) : `「${p.nick}」：${(b && b.persona) || p.bio || '一个普通微博用户'}`;
+        const who = c ? G.actorPrompt(c) : `「${p.nick}」：${(b && b.persona) || p.bio || '一个普通微博用户'}`;
         const old = ifhe(w) ? '（上一批写过：' + ifhe(w).L.map(x => x[1]).join('、') + '，这次换不一样的）' : '';
         const o = X.json(await X.ask(`${who}\n\n给这个人写一组「如果${he}是……」（微博主页上那种十问十答，别人眼里的${he}）。10 条，问题从这些里挑或自己出：动物、天气、颜色、饮料 / 酒、季节、地方、物品、气味、一句话、一种关系、一首歌、一个时间点……答案要具体、有画面，贴着人设，不要空泛的形容词，每个不超过 12 个字。${old}\n只回 JSON：{"items":[["如果${he}是一种动物","……"]]}`)) || {};
         const L = (o.items || []).filter(x => Array.isArray(x) && x[0] && x[1]).slice(0, 12).map(x => [X.plain(x[0]).slice(0, 20), X.plain(x[1]).slice(0, 30)]);
@@ -762,13 +761,13 @@ W.dmSend = async (w, sticker) => {
     const i = document.getElementById('wbDmIn'); if (!i) return; const t = sticker ? '[表情包] ' + sticker.text : i.value.trim(); if (!t) return; if (!sticker) i.value = '';
     const k = thKey(myAcc(), w), th = D.dms[k]; th.msgs.push({ from: myAcc(), t, sticker: sticker?.img, at: Date.now() }); th.at = Date.now(); saveD(); G.repaint(APP);
     const c = charOfW(w), b = G.base(w);
-    let who = c ? X.who(c) : b ? `你是${b.name}。${String(b.persona).slice(0, 300)}` : xacc(w) && xacc(w).kind === 'bot' ? null : `你是微博用户「${nameOf(w)}」，${G.prof(APP, w).bio || '一个普通网友'}`;
+    let who = c ? (myAcc()==='me'?G.privatePrompt(c,th):G.actorPrompt(c)) : b ? `你是${b.name}。${String(b.persona).slice(0, 300)}` : xacc(w) && xacc(w).kind === 'bot' ? null : `你是微博用户「${nameOf(w)}」，${G.prof(APP, w).bio || '一个普通网友'}`;
     const x = xacc(w);
     if (x && x.kind === 'bot') { const bot = D.bots.find(z => z.who === w); if (bot) return botInbox(bot, myAcc(), t); }
     if (myAcc() !== 'me' && c) who += `\n（给你发私信的是一个叫「${nameOf(myAcc())}」的陌生网友——其实是${X.me(c)}的小号，你不知道。）`;
     BUSY['d' + k] = 1; G.repaint(APP);
     try {
-        const r = await X.ask(P('wb.dm', DEF_DM, { 我是谁: who, 记录: th.msgs.slice(-12).map(m => (m.from === w ? nameOf(w) : nameOf(myAcc())) + '：' + m.t).join('\n') }) + G.topicHint(th,w));
+        const r = await X.ask(P('wb.dm', DEF_DM, { 我是谁: who, 记录: G.promptRows(th,12,true).map(m => (m.from === w ? nameOf(w) : nameOf(myAcc())) + '：' + m.t).join('\n') }) + G.topicHint(th,w));
         if (!r) return X.toast('没有收到回复', '请检查网络和 API 设置后重试');
         String(r || '').split('\n').map(X.plain).filter(Boolean).slice(0, 3).forEach(s => !G.chatRepeat(th,w,s) && th.msgs.push({ from: w, t: s.replace(/^[^：:]{1,12}[：:]/, '').slice(0, 200), at: Date.now() }));
         th.at = Date.now(); if (!G.isOpen(APP)) th.unread = true; saveD();
@@ -842,11 +841,11 @@ function altOf(c) { const w = 'x:alt_c' + c.id; if (!D.xacc[w]) { D.xacc[w] = { 
 async function charAltPost(c) {
     const w = altOf(c);
     if (!G.hasProf(APP, w) || !G.prof(APP, w).gen) {
-        const o = X.json(await X.ask(`${X.who(c)}\n你偷偷开了一个微博小号，只关注了${X.me(c)}一个人，没人知道是你。给小号起昵称、简介（不能让人一眼认出是你，但可以留一点只有她懂的小破绽）。只输出 JSON：{"nick":"","bio":"","clue":"你留的那个小破绽（自己知道就行）"}`));
+        const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你偷偷开了一个微博小号，只关注了${X.me(c)}一个人，没人知道是你。给小号起昵称、简介（不能让人一眼认出是你，但可以留一点只有她懂的小破绽）。只输出 JSON：{"nick":"","bio":"","clue":"你留的那个小破绽（自己知道就行）"}`));
         G.prof(APP, w, {}); G.setProf(APP, w, { nick: X.plain((o && o.nick) || '一个普通人').slice(0, 16), bio: X.plain((o && o.bio) || '').slice(0, 60), emoji: G.pick(['🌫️', '🌑', '🪐', '🫧', '🕯️']), followers: G.rnd(0, 6), following: 1, gen: true, clue: o && o.clue || '' });
         D.xacc[w].name = G.nick(APP, w);
     }
-    const t = X.plain(await X.ask(`${X.who(c)}\n你在用你的微博小号「${nameOf(w)}」（没人知道是你）。最近的聊天：\n${X.recent(c, 8)}\n发一条小号微博——大号不敢说的话，多半跟她有关：想她、吃醋、后悔说错的话、偷偷开心。不要提她的名字。只写正文。`) || '');
+    const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n你在用你的微博小号「${nameOf(w)}」（没人知道是你）。最近的聊天：\n${G.publicRecent(c, 8)}\n发一条小号微博——大号不敢说的话，多半跟她有关：想她、吃醋、后悔说错的话、偷偷开心。不要提她的名字。只写正文。`) || '');
     if (!t) return null;
     return mkPost({ by: w, text: t.slice(0, 300), likeN: G.rnd(0, 3), from: devOf('c:' + c.id), ip: ipOf('c:' + c.id) });
 }
@@ -863,7 +862,7 @@ W.announce = async w => {
     if (!(await G.confirm(`和 ${c.name} 在微博官宣？（你们俩各发一条，会上热搜，评论区会炸）`))) return;
     const t = await G.input('你的官宣微博写什么？', '是的，我们在一起了 [心]'); if (!t) return;
     const mine = mkPost({ by: 'me', text: t, topics: ['官宣'] });
-    const r = X.plain(await X.ask(`${X.who(c)}\n${X.me(c)}刚在微博官宣了你们的恋情：「${t}」，还@了你。你用你的微博也发一条官宣（转发她的或者自己发，按你的性格：高调 / 害羞 / 一个字 / 一大段）。只写正文。`) || '[心]');
+    const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n${X.me(c)}刚在微博官宣了你们的恋情：「${t}」，还@了你。你用你的微博也发一条官宣（转发她的或者自己发，按你的性格：高调 / 害羞 / 一个字 / 一大段）。只写正文。`) || '[心]');
     mkPost({ by: charWho(c), text: r.slice(0, 300), rp: mine.id, topics: ['官宣'] }); mine.rpN += G.rnd(1000, 50000);
     D.hot.list.unshift({ id: G.uid('h'), title: nameOf(charWho(c)) + '官宣', tag: '爆', heat: G.rnd(800, 3000) * 10000, desc: `${nameOf(charWho(c))}和${nameOf('me')}官宣恋情`, about: charWho(c), at: Date.now() });
     D.official = D.official || {}; D.official[c.id] = Date.now(); saveD();
@@ -881,7 +880,7 @@ W.storyView = w => {
     L.forEach(s => { s.seen = s.seen || []; if (!s.seen.includes('me')) s.seen.push('me'); }); saveD();
     G.push(APP, { title: nameOf(w) + ' 的故事', cls: 'wb-storyb', html: () => L.map(s => `<div class="wb-storyc" style="background:${picBg(s.t)}"><b>${esc(s.t)}</b><em>${G.ago(s.at)}${isMine(w) ? ' · 👀 ' + (s.seen || []).filter(x => x !== 'me').map(nameOf).join('、') + ' 看过' : ''}</em></div>`).join('') });
 };
-async function charStory(c) { const t = X.plain(await X.ask(`${X.who(c)}\n发一条微博故事（24 小时消失的那种，一句话就行，比如在干嘛、心情、一张图的描述）。只写内容。`) || ''); if (!t) return null; (D.stories = D.stories || []).push({ id: G.uid('s'), by: charWho(c), t: t.slice(0, 80), at: Date.now(), seen: [] }); saveD(); return t; }
+async function charStory(c) { const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n发一条微博故事（24 小时消失的那种，一句话就行，比如在干嘛、心情、一张图的描述）。只写内容。`) || ''); if (!t) return null; (D.stories = D.stories || []).push({ id: G.uid('s'), by: charWho(c), t: t.slice(0, 80), at: Date.now(), seen: [] }); saveD(); return t; }
 
 /* ---------------- 我 ---------------- */
 function meTab() {
@@ -952,13 +951,13 @@ X.mini({ id: 'gysWeibo', icon: '🧣', title: '微博', desc: '刷微博、热�
 const rare = (c, k, h) => { const t = ((D.last = D.last || {})[k + c.id]) || 0; return Date.now() - t > h * 3600e3; };
 const mark = (c, k) => { (D.last = D.last || {})[k + c.id] = Date.now(); saveD(); };
 X.action({ key: 'gys_wb_post', label: '发一条微博', hint: '日常、碎碎念、晒图、暗戳戳说她', need: c => rare(c, 'p', D.cfg.refresh || 6), run: async c => { mark(c, 'p'); const p = await charPost(c); return p ? '发了一条微博：' + p.text.slice(0, 40) : null; }, jump: c => X.go('gysWeiboOpen', 'home') }, 'gysWeibo');
-X.action({ key: 'gys_wb_cmt', label: '去微博评论她最近发的', hint: '看到她发的微博，去评论区说一句', need: c => D.posts.some(p => isMine(p.by) && p.vis !== 'self' && Date.now() - p.at < 3 * 86400e3 && !flat(p.cmts).some(k => k.by === 'c:' + c.id)), run: async c => { const p = D.posts.find(p => isMine(p.by) && p.vis !== 'self' && !flat(p.cmts).some(k => k.by === 'c:' + c.id)); if (!p) return null; const t = X.plain(await X.ask(`${X.who(c)}\n${p.by === 'me' ? X.me(c) : '一个叫「' + nameOf(p.by) + '」的网友'}在微博上发了：「${p.text.slice(0, 200)}」\n你在评论区说一句（公开场合）。只写评论。`) || ''); if (!t) return null; p.cmts.push({ id: G.uid('c'), by: 'c:' + c.id, text: t.slice(0, 200), at: Date.now(), likeN: 0, likes: [], kids: [] }); if (!p.likes.includes('c:' + c.id)) p.likes.push('c:' + c.id); note('cmt', 'c:' + c.id, p.id, t); saveD(); G.notify(APP, c, `🧣 <b>${X.esc(c.name)}</b> 评论了你的微博`, t, X.go('gysWeiboOpenPost', p.id)); return '评论了她的微博'; } }, 'gysWeibo');
+X.action({ key: 'gys_wb_cmt', label: '去微博评论她最近发的', hint: '看到她发的微博，去评论区说一句', need: c => D.posts.some(p => isMine(p.by) && p.vis !== 'self' && Date.now() - p.at < 3 * 86400e3 && !flat(p.cmts).some(k => k.by === 'c:' + c.id)), run: async c => { const p = D.posts.find(p => isMine(p.by) && p.vis !== 'self' && !flat(p.cmts).some(k => k.by === 'c:' + c.id)); if (!p) return null; const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n${p.by === 'me' ? X.me(c) : '一个叫「' + nameOf(p.by) + '」的网友'}在微博上发了：「${p.text.slice(0, 200)}」\n你在评论区说一句（公开场合）。只写评论。`) || ''); if (!t) return null; p.cmts.push({ id: G.uid('c'), by: 'c:' + c.id, text: t.slice(0, 200), at: Date.now(), likeN: 0, likes: [], kids: [] }); if (!p.likes.includes('c:' + c.id)) p.likes.push('c:' + c.id); note('cmt', 'c:' + c.id, p.id, t); saveD(); G.notify(APP, c, `🧣 <b>${X.esc(c.name)}</b> 评论了你的微博`, t, X.go('gysWeiboOpenPost', p.id)); return '评论了她的微博'; } }, 'gysWeibo');
 X.action({ key: 'gys_wb_alt', label: '用微博小号发一条', hint: '大号不敢说的话', need: c => rare(c, 'a', 24), run: async c => { mark(c, 'a'); const p = await charAltPost(c); return p ? { text: '用小号发了一条（没告诉她）', selfNotified: true } : null; } }, 'gysWeibo');
 X.action({ key: 'gys_wb_story', label: '发一条微博故事', hint: '24 小时消失的那种', need: c => rare(c, 's', 18), run: async c => { mark(c, 's'); const t = await charStory(c); return t ? '发了条微博故事：' + t.slice(0, 30) : null; }, jump: c => X.go('gysWeiboOpen', 'home') }, 'gysWeibo');
-X.action({ key: 'gys_wb_video', label: '发一条视频号', hint: '随手拍的 vlog / 日常短视频', need: c => rare(c, 'v', 30), run: async c => { mark(c, 'v'); const o = X.json(await X.ask(`${X.who(c)}\n你在微博「视频号」发一条短视频（随手拍的日常 / vlog / 才艺）。只输出 JSON：{"cover":"一个emoji","title":"标题","desc":"文案","dur":"0:30"}`)); if (!o || !o.title) return null; (D.videos = D.videos || []).unshift({ id: G.uid('v'), by: 'c:' + c.id, cover: String(o.cover || '🎬').slice(0, 2), title: X.plain(o.title).slice(0, 60), desc: X.plain(o.desc || '').slice(0, 200), dur: String(o.dur || '0:30').slice(0, 6), likes: G.rnd(10, 2000), cmts: [], at: Date.now() }); saveD(); G.notify(APP, c, `🧣 <b>${X.esc(c.name)}</b> 发了条视频号`, o.title, X.go('gysWeiboOpen', 'find')); return { text: '发了条视频号：' + o.title, selfNotified: true }; } }, 'gysWeibo');
+X.action({ key: 'gys_wb_video', label: '发一条视频号', hint: '随手拍的 vlog / 日常短视频', need: c => rare(c, 'v', 30), run: async c => { mark(c, 'v'); const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你在微博「视频号」发一条短视频（随手拍的日常 / vlog / 才艺）。只输出 JSON：{"cover":"一个emoji","title":"标题","desc":"文案","dur":"0:30"}`)); if (!o || !o.title) return null; (D.videos = D.videos || []).unshift({ id: G.uid('v'), by: 'c:' + c.id, cover: String(o.cover || '🎬').slice(0, 2), title: X.plain(o.title).slice(0, 60), desc: X.plain(o.desc || '').slice(0, 200), dur: String(o.dur || '0:30').slice(0, 6), likes: G.rnd(10, 2000), cmts: [], at: Date.now() }); saveD(); G.notify(APP, c, `🧣 <b>${X.esc(c.name)}</b> 发了条视频号`, o.title, X.go('gysWeiboOpen', 'find')); return { text: '发了条视频号：' + o.title, selfNotified: true }; } }, 'gysWeibo');
 X.action({ key: 'gys_wb_del', label: '半夜发了条微博又删了', hint: '深夜冲动，第二天后悔', need: c => { const h = new Date().getHours(); return (h >= 23 || h < 3) && rare(c, 'd', 72); }, run: async c => { mark(c, 'd'); const p = await charPost(c, '深夜冲动想说的一句心里话（发完就后悔）'); if (!p) return null; setTimeout(() => { p.del = Date.now(); saveD(); }, G.rnd(3, 12) * 60e3); return { text: '半夜发了条微博，几分钟后删了', selfNotified: true }; } }, 'gysWeibo');
 X.action({ key: 'gys_wb_lottery', label: '在微博发一个转发抽奖', hint: '抽奶茶 / 周边 / 红包——说不定偷偷想让她中', need: c => lotOn() && rare(c, 'lt', 96) && !D.posts.some(p => p.by === 'c:' + c.id && p.lot && !p.lot.done), run: async c => {
-    mark(c, 'lt'); const o = X.json(await X.ask(P('wb.lot', DEF_LOT, { 我是谁: X.who(c), 最近: X.recent(c, 6) || '（最近没怎么聊）' }))); if (!o || !o.prize) return null;
+    mark(c, 'lt'); const o = X.json(await X.ask(P('wb.lot', DEF_LOT, { 我是谁: G.actorPrompt(c), 最近: G.publicRecent(c, 6) || '（最近没怎么聊）' }))); if (!o || !o.prize) return null;
     const hrs = G.pick([6, 24, 24, 48, 72]), w = 'c:' + c.id;
     const p = mkPost({ by: w, text: X.plain(o.text || '转发抽奖').slice(0, 300), lot: { prize: X.plain(o.prize).slice(0, 40), n: Math.max(1, Math.min(20, parseInt(o.n, 10) || 1)), end: Date.now() + hrs * 3600e3, ents: [], fake: G.rnd(80, 2000), wins: [], done: 0 } });
     genCmts(p, 4, { quiet: true });
@@ -968,7 +967,7 @@ X.action({ key: 'gys_wb_lottery', label: '在微博发一个转发抽奖', hint:
 /* 🪞 290：TA 自己改微博主页上的状态 + 如果 TA 是 */
 X.action({ key: 'gys_wb_status', label: '改一下自己微博主页上的状态', hint: '主页名字下面那个小胶囊：在干嘛、心情、一句话', need: c => ifOn() && rare(c, 'st', 20), run: async c => {
     mark(c, 'st'); const w = 'c:' + c.id, p = G.prof(APP, w);
-    const t = X.plain(await X.ask(`${X.who(c)}\n你要改一下自己微博主页名字下面的「状态」（一个小胶囊，像「在开会，晚点回」「今天不营业」）。现在是：${p.status || '（空）'}。写一句新的，口语，不超过 14 个字，只回这一句。`) || '').replace(/^["「]|["」]$/g, '').slice(0, 20);
+    const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n你要改一下自己微博主页名字下面的「状态」（一个小胶囊，像「在开会，晚点回」「今天不营业」）。现在是：${p.status || '（空）'}。写一句新的，口语，不超过 14 个字，只回这一句。`) || '').replace(/^["「]|["」]$/g, '').slice(0, 20);
     if (!t) return null; p.status = t; (p.stHist = p.stHist || []).unshift({ t, at: Date.now() }); p.stHist = p.stHist.slice(0, 20); G.save();
     return null;   // 只是改个状态，不用在聊天里说
 }, jump: c => X.go('gysWeiboProf', 'c:' + c.id) }, 'gysWbIf');
@@ -1180,4 +1179,4 @@ body.dark-theme .wb-dm span{background:#222}
 (async () => { await G.ready(); D = Object.assign(D, await ST.get('d', {})); ['posts', 'bots', 'notes', 'stories', 'fav', 'alts', 'videos'].forEach(k => { if (!Array.isArray(D[k])) D[k] = []; }); ['supers', 'dms', 'xacc', 'follow', 'seenDel', 'ifhe'].forEach(k => { if (!D[k] || typeof D[k] !== 'object') D[k] = {}; }); D.hot = D.hot || { list: [], at: 0 }; D.cfg = Object.assign({ refresh: 6, keep: 600 }, D.cfg || {}); ensureMkt(); })();
 window.gysWbState = () => D;
 // 💬 互通（256）：微博私信别处也知道
-try { G.chatReg(APP, { all: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; return th ? th.msgs.map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你') + '：' + m.t })) : []; }, lines: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; return th ? th.msgs.slice(-6).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你（' + c.name + '）') + '：' + m.t })) : []; }, lastMe: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; const m = th && th.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; } }); } catch (e) {}
+try { G.chatReg(APP, { all: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; return th ? G.promptRows(th,6,true).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你') + '：' + m.t })) : []; }, lines: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; return th ? th.msgs.slice(-6).map(m => ({ at: m.at, t: (m.from === 'me' ? '她' : '你（' + c.name + '）') + '：' + m.t })) : []; }, lastMe: c => { const th = D.dms[thKey('me', 'c:' + c.id)]; const m = th && th.msgs.filter(x => x.from === 'me').slice(-1)[0]; return m ? m.at : 0; } }); } catch (e) {}

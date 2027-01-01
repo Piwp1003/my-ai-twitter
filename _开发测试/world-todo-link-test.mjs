@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {launchBrowser,fileUrl} from './_launch.mjs';
+const b=await launchBrowser(chromium);
+try{
+ const p=await b.newPage({viewport:{width:320,height:760}});
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.route(/^https?:/,r=>r.abort());
+ await p.goto(fileUrl(process.cwd()+'/index.html'),{timeout:60000});
+ const boot=()=>p.waitForFunction(()=>window.__guyuBooted&&window.gyWorldEvents);
+ await boot();
+ const result=await p.evaluate(async()=>{
+    const a={id:71,name:'阿文',todos:['旧事','去参加婚宴','去参加婚宴','取件'].map((text,i)=>({text,id:'t'+i,done:false})),
+        statusLog:[{activity:'旧状态',at:Date.now()-1000}],lifeState:{activity:'在忙',updatedAt:Date.now()}};
+    const other={id:72,name:'阿青'};
+    myCharacters=[a,other,{id:73,name:'小江'},{id:74,name:'小李'}];
+    currentCalendarCharId=71;
+    renderCharTodoList();
+    const link=document.getElementById('gyTodoWorld');
+    const toggle=i=>document.querySelector('#charTodoList [data-todo-id="t'+i+'"] input').click();
+    const checks=[!link.checked];
+    toggle(0);link.click();
+    checks.push(a.todoWorld===true,a.statusLog.length===1);
+    toggle(1);
+    const at=a.todos[1].doneAt;
+    toggleCharTodo('t1',true);
+    checks.push(a.statusLog.length===2,a.todos[1].doneAt===at,a.lifeState.activity==='在忙');
+    const engine=gyWorldEvents;
+    const read=(mode,who)=>engine.timeline(engine.project(engine.create('local',['71','72']),{characters:myCharacters}),mode,who);
+    const own=read('role','71');
+    checks.push(own.length===1,own[0]?.id===a.todos[1].worldStatusId,!read('public').length,!read('role','72').length);
+    const prompt=sc=>gyInjectInScene(sc,()=>getScheduleContextPrompt(a));
+    const chat=prompt('chat');
+    checks.push(chat.includes('已办完 · 去参加婚宴'),!chat.includes('饮酒'),!prompt('post').includes('已办完 ·'));
+    toggle(2);
+    checks.push(read('owner').length===2);
+    toggle(1);
+    checks.push(read('owner').length===1,a.statusLog[0].activity==='旧状态');
+    checks.push(await autonomyFinishTodo(a,'无法匹配')===null);
+    await autonomyFinishTodo(a,'取件');
+    checks.push(read('owner').length===2,a.statusLog.at(-1).source==='autonomy');
+    link.click();
+    checks.push(!prompt('chat').includes('已办完 ·'),read('owner').length===2);
+    currentCalendarCharId=72;renderCharTodoList();
+    checks.push(!link.checked,!other.statusLog);
+    await saveAllData({immediate:true});
+    return {checks};
+ });
+ assert.deepEqual(result.checks.map((pass,i)=>pass?null:i).filter(x=>x!==null),[]);
+ await p.reload({timeout:60000});await boot();
+ assert.deepEqual(await p.evaluate(()=>myCharacters.find(c=>c.id===71).statusLog.map(s=>s.activity)),
+    ['旧状态','已办完 · 去参加婚宴','已办完 · 取件']);
+ p.setDefaultTimeout(5000);
+ await p.evaluate(()=>openCharCalendarModal(71));
+ await p.locator('#gyTodoWorld').check();
+ await p.locator('#charCalendarModal .gy-stcard').filter({hasText:'去参加婚宴'}).locator('summary').click();
+ await p.locator('.gy-stcard-act').filter({hasText:'已办完 · 去参加婚宴'}).waitFor();
+ const card=p.locator('.gy-stcard[open]').filter({hasText:'去参加婚宴'});
+ await card.getByPlaceholder('已确认的状态').fill('有点疲惫');
+ await card.getByLabel('持续时间').selectOption('3');
+ await card.getByText('记录状态',{exact:true}).click();
+ const status=()=>p.evaluate(()=>{
+   const a=myCharacters.find(c=>c.id===71),s=a.statusLog.find(s=>s.after);
+   const active=(c,scene)=>gyInjectInScene(scene,()=>getScheduleContextPrompt(c)).includes('有点疲惫');
+   return [active(a,'chat'),active(a,'post'),active({...a,todoWorld:false},'chat'),
+      active(myCharacters.find(c=>c.id===72),'chat'),s.after.until-s.after.from,
+      gyTodoAfterActive(s,s.after.until),s.after.text];
+ });
+ assert.deepEqual(await status(),[true,false,false,false,10800000,false,'有点疲惫']);
+ await card.getByText('提前结束').click();
+ await card.getByText(/过去的状态/).waitFor();
+ assert.equal((await status())[0],false);
+ await p.evaluate(()=>{closeModal('charCalendarModal');openMemoryHub(71)});
+ await p.locator('#gmbToc [data-index="statusLog"]').click();
+ await p.locator('#gmbBook').filter({hasText:'已办完 · 去参加婚宴'}).waitFor();
+ await p.evaluate(()=>gyOpenSerial());
+ const dialog=p.locator('#gyWorldJournalDialog');
+ await dialog.locator('select#mode').selectOption('role:71');
+ await dialog.getByText('生活',{exact:true}).click();
+ const wedding=dialog.locator('.event').filter({hasText:'去参加婚宴'});
+ await wedding.waitFor();
+ await dialog.locator('select#mode').selectOption('role:72');
+ assert.equal(await wedding.count(),0);
+ await dialog.locator('select#mode').selectOption('owner');
+ await wedding.click();
+ async function account(who,source,note,enable){
+   await dialog.getByText('一事多面 · 添加见闻').click();
+   await dialog.getByLabel('知情角色').selectOption(who);
+   await dialog.getByLabel('消息来源').selectOption(source);
+   await dialog.getByPlaceholder('亲眼见到或听来的内容').fill(note);
+   if(enable)await dialog.getByLabel('允许八卦网用于该角色私聊').check();
+   await dialog.getByText('保存见闻',{exact:true}).click();
+   await dialog.locator('.event').filter({hasText:note}).waitFor();
+ }
+ await account('72','','门口有人在迎客',false);
+ await account('73','72','好像有场聚会',true);
+ await dialog.locator('select#mode').selectOption('role:73');
+ await dialog.locator('.event').filter({hasText:'听阿青说（未核实）'}).waitFor();
+ assert.doesNotMatch(await dialog.innerText(),/婚宴|迎客|疲惫/);
+ const ctx=await p.evaluate(()=>[71,72,73,74].map(id=>gyInjectInScene('chat',()=>__gyGossipCtxFor(id))));
+ assert.match(ctx[2],/听阿青说（未核实） · 好像有场聚会/);
+ assert.doesNotMatch(ctx.join(''),/婚宴|迎客|疲惫/);
+ assert.deepEqual([ctx[0],ctx[1],ctx[3]],['','','']);
+ assert.equal(await p.evaluate(()=>gyInjectInScene('post',()=>__gyGossipCtxFor(73))),'');
+ await dialog.locator('select#mode').selectOption('owner');
+ await dialog.locator('.event').filter({hasText:'好像有场聚会'}).click();
+ await dialog.getByLabel('允许八卦网用于该角色私聊').uncheck();
+ assert.equal(await p.evaluate(()=>gyInjectInScene('chat',()=>__gyGossipCtxFor(73))),'');
+ await p.evaluate(()=>saveAllData({immediate:true}));
+ await p.reload({timeout:60000});await boot();
+ assert.deepEqual(await p.evaluate(()=>{
+    const c=myCharacters.find(x=>x.id===71);
+    const count=()=>myCharacters.flatMap(x=>x.statusLog||[]).filter(x=>x.src==='account').length;
+    const before=count();
+    gySetTodoDone(c,c.todos.find(t=>t.done&&t.text==='去参加婚宴'),false);
+    return [before,count()];
+ }),[2,0]);
+ assert.deepEqual(errors,[]);
+ console.log('PASS per-role opt-in, same text, completion and undo, private scope, autonomous match, reload');
+}finally{await b.close()}

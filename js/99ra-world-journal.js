@@ -56,6 +56,49 @@ article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{fon
     const date=at=>fmt(at,{month:'long',day:'numeric'});
     const clock=at=>fmt(at,{hour:'2-digit',minute:'2-digit',hour12:false});
     const roles=()=>myCharacters.filter(c=>c&&c.id!=null&&!c.isGroup);
+    function accountPanel(host,event,refresh){
+        const people=roles(),owner=people.find(c=>String(c.id)===event.actors[0]);
+        if(event.id.startsWith('account:')){
+            const note=owner?.statusLog?.find(s=>s?.src==='account'&&s.id===event.id);
+            if(!note)return;
+            const label=document.createElement('label'),toggle=document.createElement('input');
+            toggle.type='checkbox';toggle.checked=note.gossip===true;
+            toggle.onchange=()=>{note.gossip=toggle.checked;saveAllData()};
+            label.append(toggle,' 允许八卦网用于该角色私聊');
+            host.append(label);
+            return;
+        }
+        const original=owner?.statusLog?.find(s=>s?.src==='todo'&&s.id===event.id&&s.at===event.at);
+        if(!original)return;
+        const entry=c=>c.statusLog?.find(s=>s?.src==='account'&&s.origin===event.id&&s.originAt===event.at);
+        const rest=people.filter(c=>c!==owner&&!entry(c));
+        if(!owner.todoWorld||!rest.length)return;
+        const panel=document.createElement('details');
+        panel.innerHTML='<summary class="read">一事多面 · 添加见闻</summary>'+
+            '<p>只写这个人知道的部分。保存到对方的状态历史，撤回完成时一并移除。</p>'+
+            '<select aria-label="知情角色"></select> <select aria-label="消息来源"></select>'+
+            '<textarea rows="3" maxlength="120" placeholder="亲眼见到或听来的内容" style="display:block;width:100%;box-sizing:border-box;margin:10px 0"></textarea>'+
+            '<label><input type="checkbox"> 允许八卦网用于该角色私聊</label><br><button class="read" disabled>保存见闻</button>';
+        const [target,by]=panel.querySelectorAll('select'),note=panel.querySelector('textarea'),save=panel.querySelector('button');
+        for(const c of rest)target.add(new Option(c.name,c.id));
+        by.add(new Option('亲眼见到',''));
+        const sources=people.filter(c=>c===owner||entry(c)?.kind==='seen');
+        for(const c of sources)by.add(new Option('听'+c.name+'说',c.id));
+        note.oninput=()=>save.disabled=!note.value.trim();
+        save.onclick=()=>{
+            const c=rest.find(x=>String(x.id)===target.value),from=sources.find(x=>String(x.id)===by.value);
+            if(!owner.todoWorld||!owner.statusLog?.includes(original)||!c||!roles().includes(c)||entry(c)||
+                !note.value.trim()||(by.value&&(!from||!roles().includes(from)||(from!==owner&&entry(from)?.kind!=='seen'))))return;
+            save.disabled=true;
+            const key=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+            gyStatusLogAdd(c,{id:'account:'+key,src:'account',at:Date.now(),
+                origin:event.id,originAt:event.at,kind:from?'heard':'seen',by:from?String(from.id):null,
+                label:from?'听'+String(from.name).slice(0,32)+'说（未核实）':'亲眼见到',
+                activity:note.value.trim().slice(0,120),gossip:panel.querySelector('input').checked});
+            saveAllData();refresh();
+        };
+        host.append(panel);
+    }
     const authorOf=id=>roles().find(c=>String(c.id)===id);
     const pending=new Set();
     const career=window.gyCareer;
@@ -68,6 +111,14 @@ article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{fon
         });
         const role=mode.startsWith('role:')?mode.slice(5):null;
         const list=engine.timeline(state,role?'role':mode,role).map(e=>({...e,info:e.actors.map(a=>authorOf(a)?.name).join('、')}));
+        if(mode==='owner'){
+            const byId=new Map(list.map(e=>[e.id,e]));
+            for(const c of people)for(const s of c.statusLog||[]){
+                if(s?.src!=='account')continue;
+                const child=byId.get(s.id),source=byId.get(s.origin);
+                if(child&&source&&source.at===s.originAt)child.parent=source.id;
+            }
+        }
         for(const {book,source} of works()){
             let previous=null;
             for(const [i,ch] of (book.chapters||[]).entries()){
@@ -615,6 +666,9 @@ article{padding:28px 23px 25px;border-bottom:7px solid #f5f9fc}article small{fon
                     (canContinue?planControls(e.book):'')+'</article><section>'+
                     (prev?'<div class="date">'+(e.book?.kind?'上一件':e.chapter?'上一章':'起因')+'</div>'+row(prev):'')+
                     (next.length?'<div class="date">'+(e.book?.kind?'下一件':e.chapter?'下一章':'后续')+'</div>'+next.map(row).join(''):'')+'</section>';
+            }
+            if(detail&&mode.value==='owner'&&!studio&&!direct&&/^(todo|account):/.test(detail.id)){
+                accountPanel(body.querySelector('article'),detail,()=>render(id));
             }
             if($('[data-piece]')){
                 if(keptPiece)$('[data-piece]').replaceWith(keptPiece);

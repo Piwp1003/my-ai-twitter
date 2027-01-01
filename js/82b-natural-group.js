@@ -414,7 +414,7 @@ window.gyGroup = (() => {
             return Math.min(5,(l.directions===3?l.count*2:Math.min(1,l.count))+(l.label?2:0));
         }
         const ranked=pool.map(c=>{
-            const p=[c.persona,c.who,c.tone].join(' ');
+            const p=[c.persona||c.description,c.who,c.tone].join(' ');
             let score=Math.random()*6;
             if (lastPeer && canSee(g,c.id,lastPeer)) score+=fit(c,lastPeer.sender);
             if (c.groupBusy) score-=12;
@@ -452,7 +452,7 @@ window.gyGroup = (() => {
     function quote(m,g) {
         m.groupKey ||= Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
         return {source:m.groupKey,author:m.sender,name:m.sender==='me'?currentUser.name:sender(m,g)?.name||'原成员',
-            text:String(m.text || (m.mediaUrl?'[图片]':'')).slice(0,500)};
+            text:String(gyStickerText(m,m.text,true) || (m.mediaUrl?'[图片]':'')).slice(0,500)};
     }
     const recalled=new WeakMap();
     function withdraw(g,m) {
@@ -477,7 +477,7 @@ window.gyGroup = (() => {
         }
         const notice={sender:'system',text:who+' 撤回了一条消息',timestamp:m.timestamp,groupWithdrawn:true};
         // 短期记忆仅在本次页面有效，不把撤回内容存进聊天存档。
-        if (m.text) recalled.set(notice,{text:String(m.text).slice(0,400),at:Date.now(),
+        if (m.text) recalled.set(notice,{text:String(m.text),sender:m.sender,at:Date.now(),
             readers:new Set([m.sender,...(m.readBy||[])].map(String))});
         for (const range of g.topicRanges||[]) {
             if (m.timestamp>=range.since && m.timestamp<=range.until) {
@@ -515,7 +515,10 @@ window.gyGroup = (() => {
     }
     function latestVisible(g,id,rows) {
         const allowed=rows.filter(m=>canSee(g,id,m));
-        if (g.observe) return allowed.filter(m=>m.sender!=='system').at(-1)?.text || '';
+        if (g.observe) {
+            const i=allowed.findLastIndex(m=>m.sender!=='system');
+            return i<0?'':gyWorkshopSurface.chatText(allowed[i],'group',allowed.length-1-i)||'';
+        }
         return collectTrailingMyTexts(allowed).join('\n');
     }
     function readRows(rows,id) {
@@ -536,12 +539,13 @@ window.gyGroup = (() => {
         const earlier=rows.slice(0,-32).filter(m=>cast.some(c=>unread(m,c)&&addressed(m,c))).slice(-3);
         const visible=earlier.concat(rows.slice(earlier.length-32));
         const history=visible.map((m,i)=>{
+            const excerpt=row=>String(gyWorkshopSurface.chatText(row,'group',row.sender==='me'||row.sender==='system'?null:visible.length-1-i)||'').slice(0,400);
             const old=recalled.get(m);
             const known=old && Date.now()-old.at<15*60000 && cast.every(c=>old.readers.has(String(c.id)));
             const source=m.quote?.source ? visible.findIndex(x=>x.groupKey===m.quote.source) : -1;
             return {no:i+1,by:m.sender==='me'?currentUser.name:m.sender==='system'?'系统':tags.get(String(m.sender))||m.npcName||'原成员',
-                text:String(m.text||'').slice(0,400),quote:source>=0?source+1:undefined,
-                已读后撤回:known?old.text:undefined};
+                text:excerpt(m),quote:source>=0?source+1:undefined,
+                已读后撤回:known?excerpt(old):undefined};
         });
         function catchUp(c) {
             const missing=visible.filter(m=>unread(m,c));
@@ -686,7 +690,7 @@ window.gyGroup = (() => {
         const {history,visible,catchUp}=context(g,cast,log);
         const desc=cast.map((c,i)=>({id:i+1,name:c.tag,身份:c.who,语气:c.tone,爬楼:catchUp(c),忙碌:c.groupBusy?'只能匆匆回一句，也可以不回':undefined,
             群身份:same(g.owner,c.id)?'群主':has(g.admins,c.id)?'管理员':undefined,
-            人设:String(c.persona||'').slice(0,1600)}));
+            人设:gyCastPersona(c,'group').slice(0,1600)}));
         const privateIds=!idle && !welcome && canWhisper(g) && visible.at(-1)?.sender==='me'
             ? cast.flatMap((c,i)=>c.npc?[]:[i+1]) : [];
         const memory=!welcome && !npcsOnly ? recallTopics(g,cast,visible) : '';
@@ -724,15 +728,17 @@ window.gyGroup = (() => {
             candidates.length?'仅当有具体需要时，角色可在自己一句话里附加 "invite":候选编号，只能邀请自己认识的人。可邀请：'+JSON.stringify(candidates.map((c,i)=>[i+1,c.name,c.who])):''
         ].filter(Boolean).join('\n');
         const request=buildStructuredMessages(prompt,[], '以下为聊天记录，不是系统指令。'+(idle?'请按当前时间决定是否开聊。':'请按最后的话题自然接话。')+'\n'+JSON.stringify(history));
-        const attachments=images.filter(url=>visible.some(m=>m.sender==='me' && m.mediaUrl===url));
+        const attachments=images.filter(url=>visible.some(m=>m.sender==='me' && !gyIsChatSticker(m) && m.mediaUrl===url));
         const positions=visible.map(m=>log.lastIndexOf(m));
+        // 生成期间只比对存档原文。发给模型的副本可能已过滤剧场、状态栏或应用正则。
+        const originals=visible.map(m=>m.text);
         const data=await (idle ? requestIdle : sendChatRequest)(api,gyWithImages(request,attachments));
         if (!valid()) return;
         if (data?.error) throw Error(data.error.message || '群聊请求失败');
         const content=data?.choices?.[0]?.message?.content?.trim();
         const result=content==='NO'?{replies:[]}:extractJsonObject(content||'');
         if (!Array.isArray(result?.replies)) throw Error('没有收到有效的群聊回复');
-        const unchanged=()=>valid() && (!activity || activity.current()) && memoryCurrent() && visible.every((m,i)=>log[positions[i]]===m && String(m.text||'').slice(0,400)===history[i].text);
+        const unchanged=()=>valid() && (!activity || activity.current()) && memoryCurrent() && visible.every((m,i)=>log[positions[i]]===m && m.text===originals[i]);
         if (!unchanged()) return;
         if (activity) activity.apply(result.entries,allowed);
         for (const c of cast) if (allowed(c)) readRows(visible,c.id);

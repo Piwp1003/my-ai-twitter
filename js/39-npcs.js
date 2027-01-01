@@ -106,6 +106,10 @@
     window.gyNpcCommentHint = function (ownerId, count, scene) {
         const p = window.gyNpcPick(scene || 'tweet', ownerId, count);
         if (!p.n) return '';
+        if(scene==='anon'){
+            return '\n匿名区中有 '+p.n+' 条评论来自以下账号。只参考各自口吻，无法从匿名帖得知作者的现实身份和私交。\n'+
+                p.npcs.map(x=>'· '+x.name+(x.handle?'（@'+x.handle+'）':'')+(x.tone?'。说话'+x.tone:'')).join('\n')+'\n';
+        }
         const owner = ownerId === 'me' ? meName() : ((charOf(ownerId) || {}).name || '博主');
         const allNpc = p.n >= (count || 1);
         return `\n【这一次里有 ${p.n} 条是${owner}身边真认识的人说的，不是路人】\n`

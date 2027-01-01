@@ -59,6 +59,7 @@
         });
         return out;
     }
+    window.gyswSettingsBoxes = settingsBoxes;
 
     /* ---------- 各功能页自己的开关（按接口） ---------- */
     const MOD = [
@@ -191,6 +192,7 @@
             window.renderAutoFeatureList.__gysw = true;
         }
         // 设置目录里那一项改名
+        if (document.getElementById('gsuDirectory')) return;
         document.querySelectorAll('#setIndex .set-entry').forEach(b => {
             if (/openSettingsPanel\('auto'\)/.test(b.getAttribute('onclick') || '')) {
                 const t = b.querySelector('.set-entry-title'); if (t && t.innerText !== '全部开关') t.innerText = '全部开关';

@@ -11,7 +11,7 @@
  function tidy(root){
   root.querySelectorAll('.gyx-btn,.btn-primary,.btn-secondary,.gyx-chip,h3,h4,summary,.gyfp-title,.set-entry-title,.set-menu-sep,.header-title,.header-title h2,.gyx-hd b,.gyf-hd b,.gymcp-hd span:not(.bk),#gyNpcTitle').forEach(el=>{if(el.querySelector('input,select,textarea,img,canvas'))return;for(const node of el.childNodes)if(node.nodeType===3){const next=clean(node.textContent);if(next!==node.textContent.trim())node.textContent=next}});
  }
- function scrollbar(el){if(el.dataset.gbuScroll)return;el.dataset.gbuScroll='1';let t;const hide=()=>{clearTimeout(t);el.classList.remove('gbu-scroll-visible')};const arm=()=>{hide();t=setTimeout(()=>el.classList.add('gbu-scroll-visible'),1200)};el.addEventListener('pointerenter',arm);el.addEventListener('pointermove',arm);el.addEventListener('pointerleave',hide);el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')hide()})}
+ function scrollbar(el){if(matchMedia("(pointer:coarse)").matches)return;if(el.dataset.gbuScroll)return;el.dataset.gbuScroll='1';let t;const hide=()=>{clearTimeout(t);el.classList.remove('gbu-scroll-visible')};const arm=()=>{hide();t=setTimeout(()=>el.classList.add('gbu-scroll-visible'),1200)};el.addEventListener('pointerenter',arm);el.addEventListener('pointermove',arm);el.addEventListener('pointerleave',hide);el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')hide()})}
  const panelAllows=(id,title)=>{const rules=M.panelRules[id]||[],name=clean(title);const exact=rules.find(r=>clean(r.title)===name);return exact?exact.adapt:rules.length>0&&rules.every(r=>r.adapt)};
  function adaptPanel(root,title){
   if(root.classList.contains('gy-blue-panel'))return;root.classList.add('gy-blue-panel');root.setAttribute('data-gy-nopage','1');
@@ -34,10 +34,30 @@
  const nativeSelectors=Object.keys(M.nativeRoots).map(id=>'#'+id).join(',');
  function nativeNav(root){const head=root.querySelector('[class$="-hd"],.modal-header');if(!head||head.dataset.gbuNav&&head.querySelector('.gbu-title-return'))return;const title=head.querySelector('b,h2,h3,[class$="-title"],span:not(.bk):not(.x):not(.close)');if(!title||title.querySelector('input,select,textarea'))return;head.dataset.gbuNav='1';const label=title.textContent.trim();title.replaceChildren();const back=document.createElement('button');back.type='button';back.className='gbu-title-return';back.textContent=clean(label);back.setAttribute('aria-label',clean(label)+'，返回小功能选择页面');back.onclick=()=>returnMini(root);title.append(back);head.querySelectorAll('button,a,span').forEach(el=>{if(el===title||el.contains(back))return;if(/^[✕×✖╳⨯]$/.test(el.textContent.trim()))el.remove()})}
  function native(root){if(root.closest('#gyImageHub,#gyCognitionHub,#gyWeatherLinked,#gyRealHotHost,#gyAppearanceHotList,#gySupportHub,#gyLifeSpaces,#gylDialog,.gsu-help-embedded,.gsu-embedded,.gy-space-native,[data-gy-merged],.hub-addon-host'))return;if(root.classList.contains('gy-blue-native')){tidy(root);nativeNav(root);return;}root.classList.add('gy-blue-native');root.setAttribute('data-gy-nopage','1');root.querySelectorAll('h2,h3').forEach(h=>{if(h.children.length===0)h.textContent=clean(h.textContent)});tidy(root);nativeNav(root);scrollbar(root);}
- let pending=false;
- function scan(){pending=false;if(nativeSelectors)document.querySelectorAll(nativeSelectors).forEach(native);document.querySelectorAll('#view-settings .set-panel,'+(M.extraSettingsViews||[]).map(id=>'#'+id).join(',')).forEach(p=>{p.classList.add('gy-blue-form');tidy(p);scrollbar(p)});const title=document.getElementById('settingsTitle');if(title){const v=clean(title.textContent);if(v!==title.textContent)title.textContent=v}}
- const kick=()=>{if(!pending){pending=true;requestAnimationFrame(scan)}};
- new MutationObserver(ms=>{if(ms.some(m=>m.target.id==='settingsTitle'||m.type==='childList'&&[...m.addedNodes].some(n=>n.nodeType===1)||m.type==='characterData'&&m.target.parentElement?.id==='settingsTitle'))kick()}).observe(document.body,{childList:true,subtree:true,characterData:true});scan();
+ const forms=['#view-settings .set-panel',...(M.extraSettingsViews||[]).map(id=>'#'+id)].join(',');
+ const watched=[nativeSelectors,forms,'#settingsTitle'].filter(Boolean).join(',');
+ const dirty=new Set();
+ let frame=0;
+ function refresh(root){
+  if(!root.isConnected)return;
+  if(root.id==='settingsTitle'){const v=clean(root.textContent);if(v!==root.textContent)root.textContent=v;return}
+  if(nativeSelectors&&root.matches(nativeSelectors))native(root);
+  if(root.matches(forms)){root.classList.add('gy-blue-form');tidy(root);scrollbar(root)}
+ }
+ function scan(){document.querySelectorAll(watched).forEach(refresh)}
+ new MutationObserver(ms=>{
+  for(const m of ms){
+   const parent=m.target.nodeType===1?m.target:m.target.parentElement;
+   if(parent?.id==='settingsTitle')dirty.add(parent);
+   for(const n of m.addedNodes){
+    if(n.nodeType!==1||!n.isConnected)continue;
+    const owner=n.closest(watched);
+    if(owner)dirty.add(owner);
+    if(n.childElementCount)n.querySelectorAll(watched).forEach(el=>dirty.add(el));
+   }
+  }
+  if(dirty.size&&!frame)frame=requestAnimationFrame(()=>{frame=0;const roots=[...dirty];dirty.clear();roots.forEach(refresh)});
+ }).observe(document.body,{childList:true,subtree:true,characterData:true});scan();
  // Public registry-driven mini-feature index. One row per real destination.
  let category='全部',query='',browse='';
  function collect(){const map=new Map();const add=(f,group)=>{if(window.gyInteractionAlias?.(f?.id)||window.gyHubAddonAlias?.(f?.id)||window.gyCognitionAlias?.(f?.id)||window.gySettingsManaged?.(f?.id)||!f?.id||M.aliases[f.id]||['gyHelp','@play','gyxLang','gyxPhoneW','gyxStTheme'].includes(f.id))return;if(window.gyRelationshipAlias?.(f.id)||window.gyLifeSpaceAlias?.(f.id)||window.gyGameHallAlias?.(f.id)||window.gyImageHubAlias?.(f.id)||window.gyApiConfigAlias?.(f.id))return;if(window.gyCustomizationAlias?.(f.id)||window.gyWorldFeatureAlias?.(f.id)||window.gyCommerceAlias?.(f.id))return;const id=f.id;if(map.has(id))return;map.set(id,{...f,id,group})};

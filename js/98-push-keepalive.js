@@ -234,6 +234,12 @@
             } catch (e) { res(''); }
         });
     }
+    // 后台的画布、读图回调和定时器都可能暂停。只同步取已经画好的头像。
+    window.gyCachedNotifIcon = function(opt,title){
+        const w=whoOf(opt,title);
+        const cached=w && ICON[w.key];
+        return cached && cached.h===hashStr(w.img || w.txt+w.color) ? cached : null;
+    };
     window.gyNotifIcon = async function (opt, title) {
         const w = whoOf(opt, title); if (!w) return null;
         const h = hashStr(w.img || w.txt + w.color);

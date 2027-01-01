@@ -115,6 +115,10 @@
                 e.innerHTML = '<span class="set-entry-ico">📦</span><span class="set-entry-main"><span class="set-entry-title">下载安装包</span><span class="set-entry-desc">安卓安装包、电脑版——每次更新完这里就是最新的</span></span><span class="set-entry-arrow">›</span>';
                 e.onclick = open;
             }
+            if (document.getElementById('gsuDirectory')) {
+                if (!e.isConnected) menu.append(e);
+                return;
+            }
             var h = document.getElementById('gsuHelpEntry') || document.getElementById('gyHelpEntry') || document.getElementById('gyGuideEntry');
             var want = h ? h.nextElementSibling : menu.firstElementChild;
             if (want !== e) menu.insertBefore(e, want);

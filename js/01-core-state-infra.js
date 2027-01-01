@@ -85,6 +85,7 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
         var h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
         // A suspended Android WebView can briefly report a zero-sized viewport.
         if (!Number.isFinite(h) || h < 1 || window.innerWidth < 1 || document.hidden) return;
+        h=Math.round(h);
         const heightValue=(h * 0.01) + 'px';
         if (document.documentElement.style.getPropertyValue('--app-vh')!==heightValue)
             document.documentElement.style.setProperty('--app-vh',heightValue);
@@ -138,10 +139,32 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
     setSafeTop();
     setNavHeight();
     window.addEventListener('load', setNavHeight); // 首屏样式还没算完时量出来是 0，load 之后再量一次
-    window.addEventListener('resize', setAppVH);
+    let viewportFrame=0;
+    function queueViewport(){
+        if(!viewportFrame)viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;setAppVH()});
+    }
+    window.addEventListener('resize', queueViewport);
     let restoreFrame=0, restoreTimer=0;
+    // Android may restore the activity before its first WebView frame arrives.
+    // Request a redraw without reloading the document or dropping form state.
+    let repaintTimer=0;
+    function repaintOnReturn(){
+        clearTimeout(repaintTimer);
+        if(document.hidden||!window.plus?.android?.invoke)return;
+        repaintTimer=setTimeout(()=>{
+            if(document.hidden)return;
+            try{
+                const a=window.plus.android;
+                const win=a.invoke(a.runtimeMainActivity(),'getWindow');
+                const view=a.invoke(win,'getDecorView');
+                if(view)a.invoke(view,'postInvalidate');
+            }catch(e){ /* Native.js is optional. */ }
+        },60);
+    }
     function restoreViewport(){
         if(document.hidden)return;
+        repaintOnReturn();
+        setAppVH();
         cancelAnimationFrame(restoreFrame);
         clearTimeout(restoreTimer);
         restoreFrame=requestAnimationFrame(()=>{
@@ -157,26 +180,17 @@ function startDragResize(e, handleEl, minHeight, maxHeight) {
     window.addEventListener('orientationchange', function () { setAppVH(); setSafeTop(); setNavHeight(); });
     document.addEventListener('plusready', setSafeTop); // App 环境下 plus 是异步就绪的，这里再补一次
     if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', setAppVH);
-        window.visualViewport.addEventListener('scroll', setAppVH);
+        window.visualViewport.addEventListener('resize', queueViewport);
+        window.visualViewport.addEventListener('scroll', queueViewport);
     }
 })();
 
-// ★ 全局适配修复：之前排查"导出没反应"的bug时发现，打包后的安卓App(5+ Runtime)里网页原生的
-// alert() 有时候压根不会弹出来（某些机型/安卓版本对WebView里 alert 的支持不稳定），当时是单独给
-// 导出功能改用了 plus.nativeUI.alert 才解决。但代码里其它一百多处提示（删除成功、保存成功、各种
-// 报错提示等）用的都还是普通 alert()，同样可能在手机上"点了没反应"，静默失败。
-// 与其把这一百多处调用一个个改掉（改动面太大、容易漏改也容易改错），这里直接把全局的 window.alert
-// 本身替换掉：在打包后的App环境里自动改用更可靠的 plus.nativeUI.alert 弹出，网页版环境完全不受影响、
-// 行为和原来一模一样。这样现有代码里所有 alert(...) 调用不用改一个字，都会自动变得可靠。
-(function () {
-    // 注意：这里不能用"if(window.plus)才覆盖"来做前置判断——window.plus这个对象本身虽然在
-    // 5+ Runtime里通常很早就存在，但要严谨起见，判断逻辑放到每次真正调用alert的时候再做（跟
-    // appAlert用的是同一个套路），不管此刻plus是否已经就绪，都不影响后面用户点按钮时的判断结果。
+// 应用内提示与确认共用页面弹层，启动期间保留浏览器回退。
+(function(){
     var nativeAlert = window.alert.bind(window);
     window.alert = function (msg) {
-        if (window.plus && plus.nativeUI && plus.nativeUI.alert) {
-            try { plus.nativeUI.alert(String(msg)); return; } catch (e) {}
+        if(window.plus && typeof gyInPageDialog==='function' && document.body){
+            gyInPageDialog({message:String(msg)});return;
         }
         nativeAlert(msg);
     };
@@ -454,6 +468,7 @@ let plugins = []; // 插件系统：[{id, name, description, type:'prompt'|'acti
 // AI预设系统（仿照同类软件的"Chat Completion 预设"）：每个预设是一整套可整体切换的提示词模块+采样参数。
 // [{id, name, enabled(同一时间只有一个预设enabled=true，切换时互斥), prompts:[{id,name,role,content,enabled}], samplerParams:{temperature?,top_p?,frequency_penalty?,presence_penalty?,top_k?}}]
 let aiPresets = [];
+let gyWorkshopPlans = {items: [], active: null, undo: null};
 // 多用户人设（仿照同类软件的Persona管理）：保存多份"我"的资料快照，可随时另存/切换，
 // 切换时会把快照里的字段整体覆盖进 currentUser（跟原有到处使用 currentUser.xxx 的代码完全兼容，不用改任何引用点）。
 // [{id, label, data:{name,handle,persona,bio,gender,avatarImg,bgImg,...currentUser的其它字段}}]
@@ -608,11 +623,30 @@ function gyChatActionReminder() {
         ? '\n【重要格式要求】有具体动作或神态时，用括号（如()或【】）简短写出角色自己的反应。动作有变化才写，不必给每句配动作或心理旁白。\n'
         : '\n【重要格式要求】绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n';
 }
-function getChatMultiReplyBlock() {
-    if (chatReplyStyleMode === 'classic') {
-        return `【多段回复指令】\n只用当前角色自己的口吻接话，不照搬其他角色的人设、说法或示例。回复随机发送1到4条，单条不限制字数。${NO_WORD_LIMIT_PRIORITY_NOTE}按想说的内容自然停顿，意思说完就停，不为凑条数换句话重复。\n输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法、不要带有 \`\`\`json 前缀，不要有任何其他的说明文字；text字段内部如果要出现双引号（比如引用/复述一句话），必须写成转义的 \\" ，不能直接写裸的 " ，否则JSON会解析失败、导致整段代码原样显示出来。如果决定不回复，请直接返回 {"replies": []}。\n格式示例：\n{\n  "replies": [\n    {"delay": 2, "text": "你要这么说的话..."},\n    {"delay": 3, "text": "我可就不困了啊[EMO:emo_123]"}\n  ],\n  "stateUpdate": "打算回去继续睡回笼觉", "statusTypeLabel": "睡觉"\n}`;
+function gyChatReplySize() {
+    const min = Math.max(1, Math.floor(Number(chatMsgCountMin)) || 1);
+    const max = Math.max(min, Math.floor(Number(chatMsgCountMax)) || min);
+    let size;
+    if (chatReplyStyleMode === 'free') {
+        size='回复几条、写多长都按角色性格和这次聊天内容决定。'+NO_WORD_LIMIT_PRIORITY_NOTE;
+    } else if (chatReplyStyleMode === 'classic') {
+        size='回复1到4条，按意思自然停顿。'+NO_WORD_LIMIT_PRIORITY_NOTE;
+    } else {
+        const byRole = Number(chatMsgCountMin)===91006 || Number(chatMsgCountMax)===91007;
+        size = byRole ? '根据内容决定回复条数' : chatReplyStyleMode === 'random'
+            ? '本轮回复'+(min+Math.floor(Math.random()*(max-min+1)))+'条'
+            : '回复条数在'+min+'到'+max+'条之间自己决定，意思完整就停，不必凑到上限';
+        size += '，合计不超过'+chatWordLimit+'字。'+WORD_LIMIT_PRIORITY_NOTE;
     }
-    return `【多段回复指令】\n回复条数在${chatMsgCountMin}到${chatMsgCountMax}条之间自己决定（不固定，别每次都卡最大值），这几条加起来的总字数不超过${chatWordLimit}字（这是硬性上限，不是必须写满）——自己按内容需要把这个总字数分配到每一条里，可以有长有短，不要求条条都写满。${WORD_LIMIT_PRIORITY_NOTE}模仿真实的微信聊天，通过多条简短消息和随机的时间间隔发送。\n输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法、不要带有 \`\`\`json 前缀，不要有任何其他的说明文字；text字段内部如果要出现双引号（比如引用/复述一句话），必须写成转义的 \\" ，不能直接写裸的 " ，否则JSON会解析失败、导致整段代码原样显示出来。如果决定不回复，请直接返回 {"replies": []}。\n格式示例：\n{\n  "replies": [\n    {"delay": 2, "text": "你要这么说的话..."},\n    {"delay": 3, "text": "我可就不困了啊[EMO:emo_123]"}\n  ],\n  "stateUpdate": "打算回去继续睡回笼觉", "statusTypeLabel": "睡觉"\n}`;
+    return size;
+}
+function getChatMultiReplyBlock() {
+    const size=gyChatReplySize();
+    return '【多段回复指令】\n'+size+
+        '先把想说的一件事说完整。换个意思才另发一条，不拆成几个词或一串回执。短也能带出你自己的态度和对彼此的在意。'+
+        '\n输出格式【必须严格遵守JSON】，不加 Markdown。replies 数组每项含 delay（秒）和 text（实际说的话），引号按 JSON 转义。角色本人状态确有变化时才附 stateUpdate 和 statusTypeLabel，不替对方更新状态。决定不回复才返回 {"replies":[]}。'+
+        '\n格式示例：{"replies":[{"delay":1,"text":"<本条正文>"}]}';
+
 }
 
 // 「🔄 侧滑重新生成」单条回复用的指令。它和 getChatMultiReplyBlock 一样，必须跟着
@@ -624,7 +658,7 @@ function getChatMultiReplyBlock() {
 // 注意：重新生成替换的是**一条**气泡，所以这里不套用经典模式"随机发1~4条"的分条要求，
 // 只把"不限字数、写得自然"这部分对齐（真返回多条的话，调用处会用 \n 合并进同一条，不会出错）。
 function getChatRegenReplyBlock() {
-    const lengthRule = chatReplyStyleMode === 'classic'
+    const lengthRule = ['classic','free'].includes(chatReplyStyleMode)
         ? NO_WORD_LIMIT_PRIORITY_NOTE + '这一条不限制字数。按角色自己的口吻重新接话，保留前后语境，别只给上一版换同义词。'
         : `回复字数不超过${chatWordLimit}字（这是硬性上限，不是必须写满）。${WORD_LIMIT_PRIORITY_NOTE}`;
     return `\n【回复指令】\n${lengthRule}输出格式【必须严格遵守JSON】，不要包含任何 Markdown 语法。格式示例：\n{\n  "replies": [\n    {"text": "你想回复的对话或动作"}\n  ],\n  "stateUpdate": "你的内部状态", "statusTypeLabel": "闲"\n}`;
@@ -835,6 +869,7 @@ function userDisplayName(char) {
 //   charUserPersona    = { 角色id: 人设id }
 //   factionUserPersona = { 势力名: 人设id }
 // 优先级：角色单独绑的 > 它所属势力绑的（按角色的势力列表顺序取第一个命中的）> 当前资料。
+let gyTheaterIdeas = [];
 let globalTheaterLogs = [];   // 🎭 小剧场记录：角色私下发生的事。默认不限条数，上限在「记忆总览」里可调（见 js/14）
 let theaterLogKeep = 0;       // 0 ＝ 不限；填了正数就只保留最近这么多场
 let charUserPersona = {};

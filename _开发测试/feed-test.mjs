@@ -48,7 +48,8 @@ await page.route('**/chat/completions', route => {
       body: JSON.stringify({ choices: [{ message: { content: JSON.stringify(interestedIdx) } }] }) });
   }
   // 路人之间接话
-  if (body.includes('接话')) {
+  // 人物的通用预设也提及接话，只匹配路人互评这一类请求。
+  if (body.includes('你是评论区里的路人网友')) {
     return route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ choices: [{ message: { content: npcArgueReply } }] }) });
   }

@@ -20,6 +20,8 @@ try{
  p.setDefaultTimeout(15000);
  await p.waitForFunction(()=>window.__guyuBooted&&window.gyChatThinkSink&&window.gyVaultOpen);
  await p.evaluate(async(stream)=>{
+   document.getElementById('limitChatMsgCountMin').value='2';
+   chatMsgCountMin=2; // A lone bilingual reply needs repair only below the minimum.
    gyVaultSetOn(true);
    myApiKey='sk-test';myApiUrl='https://api.test.local/v1';myModel='test';enableStreaming=stream;
    const id='test-rain';
@@ -51,6 +53,8 @@ try{
  await p.locator('.gyrv-round .gyrv-body').waitFor();
  assert.match(await p.locator('.gyrv-round').innerText(),/（补写）/);
  assert.doesNotMatch(await p.locator('.gyrv-round').innerText(),/RAW_TEST/);
+ await p.locator('.gyrv-round .gyrv-usage summary').click();
+ assert.match(await p.locator('.gyrv-round .gyrv-usage').innerText(),/角色人格.*聊天[\s\S]*自然接话/);
  assert.equal(sent.length,2);
  assert.equal(await p.evaluate(()=>gyVaultListMeta().length),1);
  console.log('PASS');

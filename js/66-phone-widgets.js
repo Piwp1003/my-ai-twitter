@@ -349,7 +349,7 @@
         };
         window.gyPmSearchQ = function (q) {
             const box = document.getElementById('gyPmSeRes'); if (!box) return; q = String(q || '').trim();
-            const apps = (G().APPS || []).filter(a => !q || a[1].includes(q)).slice(0, q ? 12 : 8);
+            const apps = window.gyPmAppChoices(q).slice(0, q ? 12 : 8);
             const cs = chars().filter(c => q && ((c.name || '').includes(q) || (c.remark || '').includes(q))).slice(0, 8);
             box.innerHTML = `${cs.length ? `<div class="lbl">角色</div>${cs.map(c => `<div class="pm-se-row" onclick="gyPmCloseSheet();gyPmOpenChat('${esc(c.id)}')"><span class="av">${G().av(c, 34)}</span><b>${esc(c.remark || c.name)}</b><em>聊天 ›</em></div>`).join('')}` : ''}
                 <div class="lbl">${q ? 'App' : '常用'}</div>${apps.map(a => `<div class="pm-se-row" onclick="gyPmCloseSheet();gyPmOpen('${a[0]}')"><span class="ic">${G().svg(a[2], 1.6)}</span><b>${esc(a[1])}</b><em>打开 ›</em></div>`).join('') || '<div class="pm-lib-tip">没找到</div>'}`;

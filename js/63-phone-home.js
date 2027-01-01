@@ -213,8 +213,21 @@
     };
 
     /* ---------------- App 的样子（可改名/换色/换图） ---------------- */
-    const appDef = k => (G().APPS || []).find(a => a[0] === k);
+    const appDef = k => G().appOf?.(k);
     const appName = k => C.names[k] || (appDef(k) || [])[1] || k;
+    const oldTitles = {diary:'信件日记',forum:'论坛',anon:'匿名区',photos:'图片与相册 图库'};
+    function appChoices(query = '') {
+        const {APPS, appKey} = G();
+        const matches = new Set();
+        if (query) {
+            for (const [key, name] of Object.entries(C.names)) {
+                if (typeof name === 'string' && name.includes(query)) matches.add(appKey(key));
+            }
+        }
+        return APPS.filter(([key, title]) => appKey(key) === key &&
+            (!query || title.includes(query) || matches.has(key) || oldTitles[key]?.includes?.(query)));
+    }
+    window.gyPmAppChoices = appChoices;
     function iconHtml(k, where, p, i) {
         const a = appDef(k); if (!a) return '';
         const svg = G().svg;
@@ -453,7 +466,7 @@
         if (typeof G().miniApps !== 'function' && typeof window.gyPmMiniApps !== 'function') return false;
         const keys = window.gyPmMiniApps(); C.mfSeen = C.mfSeen || []; let ch = false;
         const placed = new Set(C.dock.concat(...C.pages.map(pg => pg.filter(x => x.t === 'app').map(x => x.k))));
-        keys.forEach(k => { if (C.mfSeen.includes(k)) return; C.mfSeen.push(k); ch = true; if (placed.has(k)) return;
+        keys.forEach(k => { if (G().appKey(k) !== k || C.mfSeen.includes(k)) return; C.mfSeen.push(k); ch = true; if (placed.has(k)) return;
             let pg = C.mfPg != null ? C.pages[C.mfPg] : null;
             if (!pg || pg.length >= 24) { pg = []; C.pages.push(pg); C.mfPg = C.pages.length - 1; }
             pg.push({ id: uid(), t: 'app', k }); });
@@ -461,12 +474,27 @@
     }
     window.gyPmSyncMinis = () => { if (syncMinis()) { save(); window.gyPmHomeRender(); } };
     setInterval(() => { try { if (document.body.classList.contains('gyphm') && !document.body.classList.contains('gyphm-app')) window.gyPmSyncMinis(); } catch (e) {} }, 4000);
+    let draftPage=null, refreshTimer=0;
+    function pruneEmptyPages() {
+        const old=C.pages, mini=old[C.mfPg], current=old[cur];
+        if(draftPage?.length || !editing) draftPage=null;
+        const kept=old.filter(pg=>pg.length || pg===draftPage);
+        if(!kept.length) kept.push(old[0] || []);
+        if(kept.length===old.length) return;
+        if(cur>=0) cur=kept.includes(current) ? kept.indexOf(current) :
+            Math.min(kept.length-1,old.slice(0,cur).filter(pg=>pg.length).length);
+        C.mfPg=kept.includes(mini)?kept.indexOf(mini):null;
+        C.pages=kept;
+        save();
+    }
     window.gyPmHomeRender = function () {
+        clearTimeout(refreshTimer);
         const home = document.getElementById('gyPmHome'); if (!home) return;
         try { if (syncMinis()) save(); } catch (e) {}
         applyPrefs();
         M = mt(); if (norm(C, M)) save();
         if (window.gyPmCatFit && window.gyPmCatFit(C, M, {layout, firstFree, spotFor, isW, rectOf, cellR})) save();
+        pruneEmptyPages();
         const flip = flipNext ? new Map([...home.querySelectorAll('.pm-page .pm-item[data-id]')].map(e => [e.dataset.id, e.getBoundingClientRect()])) : null; flipNext = false;
         cur = Math.max(-1,Math.min(cur,C.pages.length-1));
         const keepY = [...home.querySelectorAll('.pm-page')].map(e => e.scrollTop);
@@ -487,7 +515,7 @@
         if (box) {
             box.scrollTo({left:(cur+1)*box.clientWidth, behavior:'instant'});
             [...home.querySelectorAll('.pm-page')].forEach((e, i) => { if (keepY[i]) e.scrollTop = keepY[i]; });
-            box.onscroll = () => { if (!box.isConnected || !box.clientWidth) return; const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) - 1; if (n !== cur) { cur = n; window.gyPmRefreshDesktop?.(false); home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur + 1)); } };
+            box.onscroll = () => { if (!box.isConnected || !box.clientWidth) return; const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) - 1; if (n !== cur) { cur = n; clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{if(box.isConnected && !document.body.classList.contains("gyphm-app")) window.gyPmRefreshDesktop?.(false)},120); home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur + 1)); } };
         }
         home.scrollTop = 0; home.scrollLeft = 0;   // 桌面本身不许被「滚」走（overflow:hidden 的元素也能被代码滚动）
         if (!home.__pmBound) { home.__pmBound = true; bind(home); home.addEventListener('scroll', () => { if (home.scrollTop || home.scrollLeft) { home.scrollTop = 0; home.scrollLeft = 0; } }); }
@@ -524,7 +552,7 @@
             let badge=el.querySelector('.pm-badge');
             if (!n) return badge?.remove();
             if (!badge) {badge=document.createElement('span');badge.className='pm-badge';el.append(badge);}
-            badge.textContent=n>99?'99+':n;
+            const count=n>99?'99+':String(n); if(badge.textContent!==count) badge.textContent=count;
         });
         home.querySelectorAll('.pm-page[data-page="'+cur+'"] .pm-w[data-wid]').forEach(el=>{
             const w=findW(el.dataset.wid);
@@ -564,12 +592,20 @@
         const box = document.querySelector('#gyPmHome .pm-pages'); if (!box) return;
         cur = n; box.scrollTo({ left: (n + 1) * box.clientWidth, behavior: 'smooth' });
     };
-    window.gyPmNewPage = function () { C.pages.push([]); save(); cur = C.pages.length - 1; render(); window.gyPmPage(cur); window.gyPmEdit(true); };
+    window.gyPmNewPage = function () {
+        window.gyPmEdit(true);
+        draftPage=C.pages.find(pg=>!pg.length) || [];
+        if(!C.pages.includes(draftPage)) C.pages.push(draftPage);
+        cur=C.pages.indexOf(draftPage); render();
+    };
 
     // 📚 App 资源库：不占桌面一页，做成从底下拉上来的一张（编辑时顶上「资源库」、美化里、页码旁边的小方格都能打开）
+    function desktopKeys() {
+        return [...C.dock, ...C.pages.flat().filter(x => x.t === 'app').map(x => x.k)];
+    }
     function libGrid() {
-        const all = (G().APPS || []).filter(a => !q || a[1].includes(q) || appName(a[0]).includes(q));
-        const onDesk = new Set([...C.dock, ...C.pages.flat().filter(x => x.t === 'app').map(x => x.k)]);
+        const all = appChoices(q);
+        const onDesk = new Set(desktopKeys().map(G().appKey));
         return all.map(a => iconHtml(a[0], 'lib').replace('class="pm-app pm-item"', `onclick="gyPmLibTap('${a[0]}')" class="pm-app pm-item${onDesk.has(a[0]) ? '' : ' off'}"`)).join('');
     }
     window.gyPmLibrary = function () {
@@ -718,6 +754,10 @@
     }
     function bind(home) {
         const clear = () => { clearTimeout(D.t); D.t = null; };
+        // 浏览器原生图片拖动会取消桌面正在处理的指针手势。
+        home.ondragstart = e => {
+            if (editing && e.target.closest('.pm-item')) e.preventDefault();
+        };
         home.onpointerdown = e => {
             if (locked || e.button === 2) return;
             if (e.target.closest('.pm-cat-role,.pm-editbar,.pm-pg,.pm-lib-s,input,textarea,[data-mc],[data-todo],[data-todoadd],.pm-sb,.pm-txe')) return;
@@ -954,7 +994,7 @@
         C.pages.forEach(pg => { const i = pg.findIndex(x => wid ? x.id === wid : (x.t === 'app' && x.k === k)); if (i >= 0 && !it) it = pg.splice(i, 1)[0]; });
         if (it && isW(it)) { const f = spotFor(C.pages[p], it.g.w, it.g.h); it.g = Object.assign({}, it.g, f); C.pages[p].push(it); layout(C.pages[p]); }
         else if (it) { const f = firstFree(C.pages[p]) || { x: 0, y: 0 }; it.x = f.x; it.y = f.y; C.pages[p].push(it); }
-        save(); G().closeSheet(); cur = p; render(); window.gyPmPage(p);
+        save(); G().closeSheet(); cur = p; render();
     };
     window.gyPmDock = function (k, into) {
         if (into) {
@@ -1219,8 +1259,12 @@
     };
     // 🎨 换图标：所有 App 一张表，每个都能换图片 / 还原
     window.gyPmIcons = function () {
+        // 已经摆放或定制过的旧快捷方式仍可单独换图。
+        const placed = new Set(desktopKeys());
+        const icons = G().APPS.filter(([k]) => G().appKey(k) === k ||
+            placed.has(k) || C.imgs[k] || C.names[k] || C.colors[k]);
         window.gyPmSheet(`<h4>换图标</h4><div class="pm-wg-tip">点「换图片」挑一张，会自动裁成方的；「还原」回到原来的样子。改名字、换底色在编辑桌面时点图标。</div>
-            <div class="pm-ic-list">${(G().APPS || []).map(a => `<div class="row">${iconHtml(a[0], 'lib')}<b>${esc(appName(a[0]))}</b>
+            <div class="pm-ic-list">${icons.map(a => `<div class="row">${iconHtml(a[0], 'lib')}<b>${esc(appName(a[0]))}</b>
                 <label class="mini">换图片<input type="file" accept="image/*,video/*" style="display:none" onchange="gyPmAppImg('${a[0]}',this,1)"></label>${C.imgs[a[0]] ? `<span class="mini" onclick="gyPmAppSet('${a[0]}','resetimg')">还原</span>` : ''}</div>`).join('')}</div>
             <button class="it muted" onclick="gyPmBeauty()">返回美化</button>`);
     };
@@ -1320,6 +1364,7 @@
 #gyPmHome{position:fixed;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #gyPmHome .pm-pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #gyPmHome .pm-pages::-webkit-scrollbar{display:none}
+body:not(.gyphm-edit) #gyPmHome .pm-page[data-page]{contain:layout paint;content-visibility:auto;contain-intrinsic-size:auto 380px auto 620px}
 #gyPmHome .pm-page{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;overflow-x:hidden;padding:8px 20px 12px;box-sizing:border-box;scrollbar-width:none}
 #gyPmHome .pm-page::-webkit-scrollbar{display:none}
 #gyPmHome .pm-grid{grid-auto-rows:76px;gap:14px 10px;min-height:100%;align-content:start;padding-top:2px}

@@ -34,9 +34,11 @@ async function boot(plugs) {
       else if (/用「泡泡信」给所有订阅/.test(t)) c = '亲爱的(昵称)：\n最近天气转凉……\nLeon';
       return { choices: [{ message: { content: c } }] }; };
     window.sendChatRequest = fake; try { sendChatRequest = fake; } catch (e) {}
-    window.sendProactiveChatMessage = async c => { window.__reach.push(c.id); }; try { sendProactiveChatMessage = window.sendProactiveChatMessage; } catch (e) {}
+    window.sendProactiveChatMessage = async c => { window.__reach.push(c.id); return true; }; try { sendProactiveChatMessage = window.sendProactiveChatMessage; } catch (e) {}
     const an = (...a) => window.__notifs.push(a); window.addNotification = an; try { addNotification = an; } catch (e) {}
     window.appConfirm = async () => true; window.appPrompt = async (q, d) => (window.__inputs.length ? window.__inputs.shift() : d);
+    GYS.confirm=window.appConfirm;
+    GYS.input=window.appPrompt;
     plugs.forEach(p => executePluginOnLoad(p));
   }, { plugs });
   await page.waitForTimeout(2500);
@@ -95,12 +97,12 @@ const r = await page.evaluate(async () => {
   o.bbProfDiff = GYS.prof('bubble', 'c:9991').nick !== GYS.prof('weibo', 'c:9991').nick;
   gysBb.room('c:9991'); await s(100);
   const txt = BR.querySelector('.bb-room').innerText;
-  o.bbNick = /小雨 今天吃饭了吗/.test(txt) && !/昵称/.test(txt) && BR.querySelector('.bb-ph') && BR.querySelector('.bb-bub.voice');
+  o.bbNick = /小雨 今天吃饭了吗/.test(txt) && !/[（(]昵称[）)]/.test(txt) && !!BR.querySelector('.photo-message') && !!BR.querySelector('.bubble.voice');
   const inp = () => document.getElementById('bbIn');
-  o.bbLimit = inp() && inp().maxLength === 15;
+  o.bbLimit = inp() && inp().dataset.charLimit === '30';
   for (const t of ['好吃', '想你', '晚安', '第四句']) { inp().value = t; gysBb.reply('c:9991'); await s(30); }
   const last = B.rooms['c:9991'][2];
-  o.bbReply3 = last.rep.length === 3 && inp().disabled && /回满 3 次/.test(inp().placeholder);
+  o.bbReply3 = last.rep.length === 3 && inp().disabled && /本轮回复次数已用完/.test(inp().placeholder);
   // 👥 别的粉丝回了什么、相册、收藏
   gysBb.wall('c:9991'); await s(200);
   o.bbWall = (B.wall['c:9991|' + last.id] || []).length === 2 && /小太阳/.test(BR.innerText);
@@ -119,7 +121,8 @@ const r = await page.evaluate(async () => {
   const m = B.my.msgs[0];
   o.bbFans = m && m.fan.length === 3 && m.fan.some(f => f.who === 'c:9991' && f.alt && f.nick === '路过的摄影爱好者') && m.fan.some(f => f.who === 'c:9992' && !f.alt);
   const altR = m.fan.find(f => f.alt);
-  o.bbAltHidden = !/Leon/.test(document.querySelector('#gys_bubble .bb-fan:not(.known)') ? document.querySelector('#gys_bubble .bb-fan:not(.known)').innerText : 'Leon');
+  const fanRow=[...BR.querySelectorAll('.artist-fan')].find(row=>row.dataset.fan===String(altR.id));
+  o.bbAltHidden = !!fanRow && !/Leon/.test(fanRow.innerText);
   window.__reach = [];
   const gp = gysBb.guess(m.id, altR.id); await s(50);
   const opt = [...document.querySelectorAll('.bb-sheet-in div[data-i]')].find(d => d.textContent === 'Leon'); opt.click(); await gp; await s(50);

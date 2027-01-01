@@ -33,7 +33,7 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   await page.waitForTimeout(400);
   const st = await page.evaluate(() => ({ pm: document.body.classList.contains('gyphm'), wx: document.body.classList.contains('gywx'), wxLs: localStorage.getItem('gyWxMode') }));
   check(`[${tag}] 切到小手机`, st.pm && !st.wx, JSON.stringify(st));
-  check(`[${tag}] 进来先是锁屏：时间 + 上滑解锁`, await vis(page, '#gyPmHome .pm-lock') && /上滑解锁/.test(await page.evaluate(() => document.querySelector('#gyPmHome .pm-lock').innerText)));
+  check(`[${tag}] 进来先是锁屏：时间 + 上滑解锁`, await vis(page, '#gyPmHome .pm-lock') && /上滑.*解锁/.test(await page.evaluate(() => document.querySelector('#gyPmHome .pm-lock').innerText)));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-lock.png` });
   const lr = await page.evaluate(() => { const r = document.querySelector('#gyPmHome .pm-lock').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height - 60 }; });
   await page.mouse.click(lr.x, lr.y); await page.waitForTimeout(200);
@@ -46,7 +46,7 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   await page.waitForTimeout(500);
   check(`[${tag}] 上滑解锁`, !(await vis(page, '#gyPmHome .pm-lock')));
   check(`[${tag}] 桌面显示出来了`, await vis(page, '#gyPmHome'));
-  check(`[${tag}] 默认桌面：指针时钟 + 日历 + 正在播放 小组件`, await page.evaluate(() => !!document.querySelector('.pm-page[data-page="0"] .wk-aclock .dial') && !!document.querySelector('.pm-page[data-page="0"] .wk-cal') && !!document.querySelector('.pm-page[data-page="0"] .wk-music')));
+  check(`[${tag}] 默认桌面：数字时钟 + 日历 + 正在播放 小组件`, await page.evaluate(() => !!document.querySelector('.pm-page[data-page="0"] .wk-clock') && !!document.querySelector('.pm-page[data-page="0"] .wk-cal') && !!document.querySelector('.pm-page[data-page="0"] .wk-music')));
   await page.evaluate(() => gyPmAddW('recent', 'm'));
   if (tag === '电脑') {
     const r = await page.evaluate(() => { const b = document.getElementById('gyPmHome').getBoundingClientRect(); return { x: b.left, w: b.width, h: b.height }; });
@@ -57,16 +57,18 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
     check(`[${tag}] 手机上整屏就是这台手机`, r >= 389, String(r));
   }
   const home = await page.evaluate(() => document.getElementById('gyPmHome').innerText);
-  check(`[${tag}] 状态栏时间 + 时钟小组件`, /\d\d:\d\d/.test(home) && /周/.test(home), home.slice(0, 100));
-  check(`[${tag}] 「最近在聊」小组件：最后一句，状态栏不露出来`, home.includes('沈之遥') && home.includes('今天店里来了只猫') && !home.includes('jsy_status') && !home.includes('Location'), home.slice(0, 300));
-  check(`[${tag}] 图标：推特（聊天并进来了）/信件日记/TA们/今天/日历/音乐/电影/阅读/购物/设置…`, await page.evaluate(() => !document.querySelector('#gyPmHome [data-pmapp="chat"]:not([data-where="lib"])') && ['home', 'diary', 'theater', 'today', 'calendar', 'music', 'film', 'book', 'mall', 'forum', 'anon', 'beauty', 'set'].every(k => document.querySelector(`#gyPmHome [data-pmapp="${k}"]`))));
+  check(`[${tag}] 顶部通知区时间 + 时钟小组件`, /\d\d:\d\d/.test(home) && /周|星期/.test(home), home.slice(0, 100));
+  check(`[${tag}] 「最近在聊」小组件：最后一句，顶部通知区不露出来`, home.includes('沈之遥') && home.includes('今天店里来了只猫') && !home.includes('jsy_status') && !home.includes('Location'), home.slice(0, 300));
+  check(`[${tag}] 图标：推特与聊天/信件日记/TA们/今天/日历/音乐/电影/阅读/购物/设置…`, await page.evaluate(() => !!document.querySelector('#gyPmHome .pm-dock [data-pmapp="chat"]') && ['home', 'diary', 'theater', 'today', 'calendar', 'music', 'film', 'book', 'mall', 'forum', 'anon', 'beauty', 'set'].every(k => document.querySelector(`#gyPmHome [data-pmapp="${k}"]`))));
   check(`[${tag}] 推特图标上有未读数（私信）`, await page.evaluate(() => { const b = document.querySelector('.pm-app[data-pmapp="home"] .pm-badge'); return b && +b.innerText >= 1; }));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-home.png` });
 
   await page.evaluate(() => document.querySelector('.pm-grid .pm-app[data-pmapp="diary"]').click());
   await page.waitForTimeout(400);
-  const d1 = await page.evaluate(() => ({ app: document.body.classList.contains('gyphm-app'), t: document.getElementById('gyPmT').textContent, diary: getComputedStyle(document.getElementById('view-diary')).display }));
-  check(`[${tag}] 点「信件日记」：屏幕里打开信件与日记，顶上「‹ 桌面  信件与日记」`, d1.app && d1.t === '信件与日记' && d1.diary !== 'none' && await vis(page, '#gyPmBar'), JSON.stringify(d1));
+
+
+  const d1 = await vis(page, '#gylContent');
+  check(`[${tag}] 信件日记打开信件主页`, d1 && await page.evaluate(()=>document.body.classList.contains('gyphm-app')));
   if (tag === '电脑') {
     const mr = await page.evaluate(() => { const m = document.querySelector('.main-content').getBoundingClientRect(), h = document.getElementById('gyPmBar').getBoundingClientRect(); return { l: m.left, w: m.width, top: m.top, barBottom: h.bottom }; });
     check(`[${tag}] 页面就在手机屏幕里（不是满屏）`, mr.w <= 384 && mr.l > 400 && mr.top >= mr.barBottom - 2, JSON.stringify(mr));
@@ -89,7 +91,7 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
 
   await page.evaluate(() => document.querySelector('.pm-app[data-pmapp="today"]').click());
   await page.waitForTimeout(300);
-  check(`[${tag}] 「今天」图标能打开今天面板`, await vis(page, '#gyTodayM') && await page.evaluate(() => document.getElementById('gyPmT').textContent === '今天'));
+  check(`[${tag}] 「今天」图标能打开今天面板`, await vis(page, '#gyTodayPage') && await page.evaluate(() => document.getElementById('gyPmT').textContent === '今天'));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-today.png` });
   await page.evaluate(() => gyPmHome());
 
@@ -112,8 +114,24 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   await page.evaluate(() => gyPmCloseSheet());
 
   // ---- 编辑桌面 ----
+  // 以定制桌面复测旧布局的换位、删除、指针时钟和倒数日。
+  await page.evaluate(()=>{
+    const {pages}=gyPmDesktopConfig();
+    const keys=['diary','forum','music','film','gossip','beauty','today','calendar'];
+    const apps=keys.map((key,i)=>{
+      const pg=pages.find(p=>p.some(a=>a.k===key && a.t==='app'));
+      const [item]=pg.splice(pg.findIndex(a=>a.k===key && a.t==='app'),1);
+      return {...item,x:i%4,y:2+Math.floor(i/4)};
+    });
+    pages.push(pages[0]);
+    pages[0]=[{id:'testClock',t:'w',k:'aclock',size:'s',d:{},x:0,y:0},...apps];
+    gyPmHomeRender();gyPmPage(0);
+  });
+  await page.waitForTimeout(450);
+  check(`[${tag}] 定制桌面指针时钟`,await vis(page,'.pm-page[data-page="0"] .wk-aclock .dial'));
+  await page.evaluate(()=>{gyPmIsland.hide();document.querySelector('.pm-grid [data-pmapp="diary"]').scrollIntoView({block:'center'})});await page.waitForTimeout(450);
   const box = await page.evaluate(() => { const r = document.querySelector('.pm-grid .pm-app[data-pmapp="diary"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 20 }; });
-  await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up();
+  await page.mouse.move(box.x, box.y); await page.mouse.down(); await page.waitForFunction(()=>document.body.classList.contains("gyphm-edit"),null,{timeout:3000}); await page.mouse.up();
   await page.waitForTimeout(100);
   check(`[${tag}] 长按图标进「编辑桌面」（图标抖起来，出现 − 和 完成）`, await page.evaluate(() => document.body.classList.contains('gyphm-edit')) && await vis(page, '#gyPmHome .pm-editbar .done'));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-edit.png` });
@@ -123,8 +141,10 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   await page.waitForTimeout(100);
   const pA = await page.evaluate(() => { const e = document.querySelector('.pm-page[data-page="0"] .pm-app[data-pmapp="diary"]'), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 22, pos: e.style.gridColumn + '/' + e.style.gridRow }; });
   const pB = await page.evaluate(() => { const e = document.querySelector('.pm-page[data-page="0"] .pm-app[data-pmapp="forum"]'), r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 22, pos: e.style.gridColumn + '/' + e.style.gridRow }; });
+
   const gB0 = await page.evaluate(() => { const e = document.querySelector('.pm-page[data-page="0"] .pm-app[data-pmapp="beauty"]'); return e.style.gridColumn + '/' + e.style.gridRow; });
   await page.mouse.move(pA.x, pA.y); await page.mouse.down(); await page.mouse.move(pA.x + 10, pA.y + 5, { steps: 3 }); await page.mouse.move(pB.x, pB.y, { steps: 8 }); await page.mouse.up();
+
   await page.waitForTimeout(150);
   const order1 = await page.evaluate(() => [...document.querySelectorAll('.pm-page[data-page="0"] .pm-app')].map(e => e.dataset.pmapp).join(','));
   const gpos = k => page.evaluate(k => { const e = document.querySelector(`.pm-page[data-page="0"] .pm-app[data-pmapp="${k}"]`); return e ? e.style.gridColumn + '/' + e.style.gridRow : ''; }, k);
@@ -137,14 +157,17 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   await page.evaluate(() => { gyPmLibrary(); document.querySelector('#gyPmLibGrid .pm-app[data-pmapp="film"]').click(); gyPmCloseSheet(); });
   check(`[${tag}] App 资源库不再占一页`, await page.evaluate(() => !document.querySelector('.pm-page.lib') && document.querySelectorAll('#gyPmHome .pm-pg i:not(.newpg)').length === document.querySelectorAll('#gyPmHome .pm-page').length));
   // 小组件拖到图标中间：图标自己让开
-  const wBefore = await page.evaluate(() => [...document.querySelectorAll('.pm-page[data-page="0"] .pm-item')].map(e => e.dataset.pmapp || e.dataset.wid ? (e.dataset.pmapp || 'W:' + e.className.match(/wk-(\w+)/)[1]) : '').join(','));
+
   await page.evaluate(() => document.querySelector('.pm-page[data-page="0"] .wk-aclock').scrollIntoView({ block: 'center' }));
-  const wA = await page.evaluate(() => { const r = document.querySelector('.pm-page[data-page="0"] .wk-aclock').getBoundingClientRect(); return { x: r.left + 30, y: r.top + 30 }; });
+
   await page.evaluate(() => { document.querySelector('.pm-page[data-page="0"]').scrollTop = 0; document.querySelectorAll('[class*="toast"]').forEach(e => { if (e.id !== 'gyPmHome') e.style.display = 'none'; }); });
   await page.waitForTimeout(100);
-  const wA2 = await page.evaluate(() => { const r = document.querySelector('.pm-page[data-page="0"] .wk-aclock').getBoundingClientRect(); return { x: r.left + 30, y: r.top + 30 }; });
-  const wB = await page.evaluate(() => { const e = document.querySelector('.pm-page[data-page="0"] .pm-app[data-pmapp="music"]'), r = e.getBoundingClientRect(); return { x: r.left + 30, y: r.top + 30, x0: r.left, y0: r.top }; });
+  const wA2 = await page.evaluate(() => { const r = document.querySelector('.pm-page[data-page="0"] .wk-aclock').getBoundingClientRect(); return { x: r.left + 56, y: r.top + 56 }; });
+  const wB = await page.evaluate(() => { const e = document.querySelector('.pm-page[data-page="0"] .pm-app[data-pmapp="music"]'), r = e.getBoundingClientRect(); return { x: r.left + 56, y: r.top + 56, x0: r.left, y0: r.top }; });
+  await page.evaluate(()=>gyPmIsland.hide());await page.waitForTimeout(450);
+
   await page.mouse.move(wA2.x, wA2.y); await page.mouse.down(); await page.mouse.move(wA2.x + 8, wA2.y + 8, { steps: 3 }); await page.mouse.move(wB.x, wB.y, { steps: 10 }); await page.waitForTimeout(250); await page.mouse.up();
+
   await page.waitForTimeout(450);
   const wAfter = await page.evaluate(() => [...document.querySelectorAll('.pm-page[data-page="0"] .pm-item')].map(e => (e.dataset.pmapp || 'W:' + (e.className.match(/wk-(\w+)/) || [])[1]) + '@' + e.style.gridColumn + '/' + e.style.gridRow).join(','));
   const ovl = await page.evaluate(() => { const els = [...document.querySelectorAll('.pm-page[data-page="0"] .pm-item')], rs = els.map(e => e.getBoundingClientRect()); for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { if (els[i].dataset.wid && els[j].dataset.wid) continue; const a = rs[i], b = rs[j]; if (a.left < b.right - 6 && b.left < a.right - 6 && a.top < b.bottom - 6 && b.top < a.bottom - 6) return true; } return false; });
@@ -169,11 +192,11 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   check(`[${tag}] 小组件挑选页：每个都有预览`, await page.evaluate(() => document.querySelectorAll('#gyPmSheet .pm-wg-card .pv .pm-w').length >= 15));
   check(`[${tag}] ＋ 加小组件：15 种`, ['数字时钟', '指针时钟', '日历', '本周', '正在播放', '天气', '电量', '待办', '最近在聊', '联系人', '便签', '纪念日', '相片', '未读', 'TA 说过的话'].every(t => wl.includes(t)), wl);
   await page.evaluate(() => [...document.querySelectorAll('.pm-wg-card')].find(r => r.querySelector('.nm b').innerText === '联系人').querySelector('.nm .chip').click());
-  check(`[${tag}] 加了「联系人」小组件`, await page.evaluate(() => !!document.querySelector('.pm-page[data-page="0"] .wk-contact')));
+  check(`[${tag}] 加了「联系人」小组件`, await page.evaluate(() => !!document.querySelector('.pm-page .wk-contact')));
   await page.evaluate(() => { gyPmAddWidget(); [...document.querySelectorAll('.pm-wg-card')].find(r => r.querySelector('.nm b').innerText === '纪念日').querySelector('.nm .chip').click(); });
-  await page.evaluate(() => document.querySelector('.pm-page[data-page="0"] .wk-count').click());
+  await page.evaluate(() => document.querySelector('.pm-page .wk-count').click());
   await page.evaluate(() => { const i = document.querySelector('#gyPmSheet .in'); i.value = '见面'; i.dispatchEvent(new Event('input')); const d = document.querySelector('#gyPmSheet input[type=date]'); const t = new Date(Date.now() + 5 * 864e5); d.value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; d.dispatchEvent(new Event('change')); });
-  const cw = await page.evaluate(() => document.querySelector('.pm-page[data-page="0"] .wk-count').innerText);
+  const cw = await page.evaluate(() => document.querySelector('.pm-page .wk-count').innerText);
   check(`[${tag}] 倒数日：改名字、改日子`, cw.includes('见面') && /还有\s*5/.test(cw.replace(/\n/g, ' ')), cw);
   await page.evaluate(() => gyPmCloseSheet());
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-widgets.png` });
@@ -182,8 +205,8 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   // 待办：点一下打勾
   await page.evaluate(() => gyPmPage(1));
   await page.waitForTimeout(300);
-  await page.evaluate(() => document.querySelector('.pm-page[data-page="1"] :is(.wg-todo,.gi-todo) .ti').click());
-  check(`[${tag}] 待办：点一下打勾`, await page.evaluate(() => document.querySelector('.pm-page[data-page="1"] :is(.wg-todo,.gi-todo) .ti').classList.contains('done')));
+  await page.evaluate(() => document.querySelector('.pm-page :is(.wg-todo,.gi-todo) .ti').click());
+  check(`[${tag}] 待办：点一下打勾`, await page.evaluate(() => document.querySelector('.pm-page :is(.wg-todo,.gi-todo) .ti').classList.contains('done')));
   await page.evaluate(() => gyPmPage(0));
   await page.waitForTimeout(300);
 
@@ -194,28 +217,33 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   const cal = await page.evaluate(() => ({ app: document.body.classList.contains('gyphm-native'), t: document.getElementById('gyPmT').textContent, txt: (document.getElementById('gyPmApp') || {}).innerText || '' }));
   check(`[${tag}] 点日历小组件：打开日历 App，看得到今天的纪念日`, cal.app && cal.t === '日历' && cal.txt.includes('第一次见面') && cal.txt.includes('在这一天记一条'), JSON.stringify(cal).slice(0, 300));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-calendar.png` });
+  const month=page.locator('.pmc-hd em');
+  const prior=await month.innerText({timeout:2000});
   await page.evaluate(() => gyPmCalMove(1));
-  check(`[${tag}] 日历能翻月`, await page.evaluate(() => /\d+月/.test(document.querySelector('.pmc-hd b').innerText)));
+  check(`[${tag}] 日历能翻月`, prior!==await month.innerText()&&/\d+月/.test(await month.innerText()));
   await page.evaluate(() => gyPmHome());
-  // 🔔 通知中心：从状态栏往下拉
-  await page.evaluate(() => { globalNotifications.unshift({ text: '沈之遥 给你发了一条消息', chatCharId: '9101', timestamp: Date.now() }); unreadNotifs = 3; document.querySelectorAll('.toast-item').forEach(t => t.remove()); });
+  // 🔔 通知中心：从顶部通知区往下拉
+  await page.evaluate(() => { globalChats['9101'].push({sender:9101,text:'今天店里来了只猫<br><jsy_status>[Location|店里]</jsy_status>',timestamp:Date.now()});globalNotifications.unshift({ text: '沈之遥 给你发了一条消息', chatCharId: '9101', timestamp: Date.now() }); unreadNotifs = 3; document.querySelectorAll('.toast-item').forEach(t => t.remove()); });
   await page.waitForTimeout(1500);
   await page.evaluate(() => window.gyPmIsland && gyPmIsland.hide());
   await page.waitForTimeout(500);
-  const sbR = await page.evaluate(() => { const r = document.querySelector('#gyPmHome .pm-sb').getBoundingClientRect(); const e = document.elementFromPoint(r.left + 60, r.top + r.height / 2); return { x: r.left + 60, y: r.top + r.height / 2, hit: e && e.outerHTML.slice(0, 90), cls: document.body.className }; });
+
+
+  const sbR = await page.locator('#gyPmPullEdge button').first().evaluate(el=>{ const r=el.getBoundingClientRect(); return {x:r.left+60,y:r.top+r.height/2}; });
   await page.mouse.move(sbR.x, sbR.y); await page.mouse.down(); await page.mouse.move(sbR.x, sbR.y + 60, { steps: 4 }); await page.mouse.move(sbR.x, sbR.y + 200, { steps: 6 }); await page.mouse.up();
   await page.waitForTimeout(400);
   const nc = await page.evaluate(() => ({ on: !!document.querySelector('#gyPmNC.on'), txt: (document.getElementById('gyPmNC') || {}).innerText || '', un: unreadNotifs }));
-  check(`[${tag}] 从状态栏往下拉：出来通知中心，通知带具体内容（那句话），不放大时钟，角标清零`, nc.on && nc.txt.includes('通知中心') && nc.txt.includes('沈之遥 给你发了一条消息') && nc.un === 0 && nc.txt.includes('今天店里来了只猫') && !/星期/.test(nc.txt), JSON.stringify(nc).slice(0, 200));
+
+  check(`[${tag}] 从顶部通知区往下拉：出来通知中心，通知带具体内容（那句话），不放大时钟，角标清零`, nc.on && nc.txt.includes('通知中心') && nc.txt.includes('沈之遥 给你发了一条消息') && nc.un === 0 && nc.txt.includes('今天店里来了只猫') && !/星期/.test(nc.txt), JSON.stringify(nc).slice(0, 200));
   if (shots) await page.screenshot({ path: `${shots}/pm-${tag}-nc.png` });
   await page.evaluate(() => [...document.querySelectorAll('#gyPmNC .nc-n')].find(n => n.innerText.includes('沈之遥 给你发了')).click());
   await page.waitForTimeout(400);
   check(`[${tag}] 点一条通知：收起通知中心，直接进那个聊天`, await page.evaluate(() => !document.querySelector('#gyPmNC.on') && document.body.classList.contains('gyphm-app') && String(currentChatSessionId) === '9101'));
   await page.evaluate(() => gyPmHome());
-  await page.evaluate(() => document.querySelector('#gyPmHome .pm-sb').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 20, pointerId: 7 })));
-  await page.evaluate(() => document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 50, clientY: 20, pointerId: 7 })));
+  await page.locator('#gyPmPullEdge button').first().click({timeout:3000});
+
   await page.waitForTimeout(200);
-  check(`[${tag}] 点一下状态栏也能打开（不用拉）`, await page.evaluate(() => !!document.querySelector('#gyPmNC.on')));
+  check(`[${tag}] 点一下顶部通知区也能打开（不用拉）`, await page.evaluate(() => !!document.querySelector('#gyPmNC.on')));
   await page.evaluate(() => document.querySelector('#gyPmNC .nc-grab').click());
   check(`[${tag}] 底下小横条收起`, await page.evaluate(() => !document.querySelector('#gyPmNC.on')));
   // 指针时钟 → 此刻
@@ -242,12 +270,12 @@ for (const [vp, tag] of [[{ width: 1280, height: 860 }, '电脑'], [{ width: 390
   const nav2 = await page.evaluate(() => ({ app: document.body.classList.contains('gyphm-app'), t: document.getElementById('gyPmT').textContent, set: getComputedStyle(document.getElementById('view-settings')).display }));
   check(`[${tag}] 左上角一直是「‹」：最外层点了回桌面，进下一层点了回上一层`, nav0 === 'back' && nav1.v === 'back' && nav2.app && nav2.set !== 'none' && nav2.t === '系统设置', JSON.stringify({ nav0, nav1, nav2 }));
   await page.evaluate(() => gyPmHome());
-  await page.evaluate(() => document.querySelector('.pm-page[data-page="0"] .wk-contact').click());
+  await page.evaluate(() => document.querySelector('.pm-page .wk-contact').click());
   await page.waitForTimeout(300);
   check(`[${tag}] 点「联系人」小组件直接进那个人的聊天`, await page.evaluate(() => document.body.classList.contains('gyphm-app') && String(currentChatSessionId) === '9101'));
   check(`[${tag}] 聊天里只有一条顶栏（聊天页自己那条收起来了）`, !(await vis(page, '#gyChatHead')) && await page.evaluate(() => getComputedStyle(document.querySelector('#gyPmBar .nav .l')).visibility === 'visible'));
-  check(`[${tag}] 底下回桌面的小横杠看得见`, await page.evaluate(() => { const i = document.querySelector('#gyPmInd i'); const r = i.getBoundingClientRect(); const cs = getComputedStyle(i); return r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) >= 4 && getComputedStyle(document.getElementById('gyPmInd')).display !== 'none'; }));
-  await page.evaluate(() => document.querySelector('#gyPmBar .nav .l').click());
+  check(`[${tag}] 顶部返回按钮有可点击区域`,await vis(page,'#gyPmXHead .xb') || await vis(page,'#gyPmBar .nav .l'));
+  await page.locator('#gyPmXHead .xb:visible, #gyPmBar .nav .l:visible').first().click({timeout:3000});
   await page.waitForTimeout(200);
   check(`[${tag}] 聊天里点「‹」回到联系人那一层（还在聊天 App 里）`, await page.evaluate(() => document.body.classList.contains('gyphm-app') && document.getElementById('gyPmT').textContent === '聊天'));
   await page.evaluate(() => gyPmHome());

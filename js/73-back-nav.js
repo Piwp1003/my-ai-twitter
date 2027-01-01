@@ -9,7 +9,7 @@
     const main = () => [...document.querySelectorAll('.main-content > [id^="view-"]')].find(vis);
     const features = '.gy-blue-panel:not(.gyx-inhub),#gyInnerOv:not([data-gy-merged]),.gy-blue-native,.gy-world-map';
     function topOverlay() {
-        const dialog = document.querySelector('dialog[open]');
+        const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop();
         if (dialog) return dialog;
         const candidates = [...document.querySelectorAll(
             '.modal-overlay,#gyMysOv,[data-gy-overlay],.gy-aspage,#gyConfirmedPages,#gyPmSheet.on,#gyCallModal,' +
@@ -25,6 +25,7 @@
 
     function closeEl(top) {
         if (!top) return false;
+        if(top.gyDismiss){top.gyDismiss();return true;}
         // 动态建出来的浮层（xxxOv）：直接拿掉
         if (/Ov$/.test(top.id || '') || top.dataset.gyOverlay != null) { top.remove(); return true; }
         // 有自己的关闭按钮就点它（它可能还要顺手存东西）
@@ -203,6 +204,7 @@
         }
         if (byId('mobileDrawer')?.classList.contains('open')) return {el:byId('mobileDrawer'),run:closeDrawer};
         if (vis(byId('characterFormView'))) return {el:byId('characterFormView'),run:showRoleList};
+        if (vis(byId('gyRoleDetail'))) return {el:byId('gyRoleDetail'),run:()=>byId('gyRoleDetail')?.querySelector('[data-social=roster]')?.click()};
         if (vis(byId('view-settings')) && typeof currentSettingsPanel !== 'undefined' && currentSettingsPanel)
             return {el:byId('view-settings'),token:currentSettingsPanel,preview:()=>preview(byId('setIndex')),run:closeSettingsPanel};
         const b = document.body.classList;

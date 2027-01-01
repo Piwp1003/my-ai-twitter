@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 const out='文档/谷雨界面预览-426';
-await mkdir(out,{recursive:true});
+const preview=process.argv.includes('--preview');
+if(preview) await mkdir(out,{recursive:true});
 import {chromium} from 'playwright';
 import {launchBrowser,fileUrl} from './_launch.mjs';
 const b=await launchBrowser(chromium),p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
 try{
+// 保持在午间，避免早安插件恰好在群聊模拟请求期间触发。
+await p.clock.setFixedTime(new Date(2026,11,29,12,30));
 await p.route(/^https?:/,r=>r.abort());const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(()=>localStorage.setItem('gyPlayOn','1'));await p.goto(fileUrl(process.cwd()+'/index.html'));await p.waitForFunction(()=>window.__guyuBooted&&window.__gyPmResponsiveLoaded&&window.__gyPlayReady);await p.waitForTimeout(700);
 await p.evaluate(async()=>{document.documentElement.classList.add('native-host');GYX.set('gyxPet',false);AUTO_FEATURE_DEFS.forEach(d=>setAutoFeature(d.key,false,true));myCharacters=[{id:'t',name:'林知夏',handle:'@linxia',avatarImg:'./img/phone-cat/cat-app-characters.png',worldbooks:[]},{id:'a',name:'晚风'}];globalChats.t=Array.from({length:4},(_,i)=>({sender:i%2?'me':'t',text:['今天要去哪里？','出去散散步吧。','好呀，一起去公园。','那我们等会见。'][i],timestamp:Date.now(),read:true}));chatListViewMode='list';switchMainView('settings');});
 p.setDefaultTimeout(3000);
 
 
-const shot=async(name,sel)=>{await p.waitForTimeout(500);await p.screenshot({path:out+'/'+name+'.png',style:'#gyxPet{visibility:hidden!important}'});assert(await p.locator(sel).first().isVisible(),name);};
+const shot=async(name,sel)=>{await p.waitForTimeout(500);if(preview)await p.screenshot({path:out+'/'+name+'.png',style:'#gyxPet{visibility:hidden!important}'});assert(await p.locator(sel).first().isVisible(),name);};
 
 await p.evaluate(()=>gyOpenControlCenter('alive'));
 await p.locator('#gyAliveRepeat').check();

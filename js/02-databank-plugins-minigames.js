@@ -468,7 +468,7 @@ function togglePluginClamp(hintEl) {
 
 function togglePluginEnabled(id) {
     const p = plugins.find(p => p.id === id);
-    if (p) { p.enabled = !(p.enabled !== false); saveAllData(); renderChatPluginActionsBar(); }
+    if (p) { p.enabled = !(p.enabled !== false); gyWorkshopEdits.mark('plugins',p); saveAllData(); renderChatPluginActionsBar(); }
 }
 
 async function deletePlugin(id) {
@@ -567,6 +567,7 @@ function createPlugin() {
     if (type === 'macro') { p.macroName = document.getElementById('newPluginMacroName').value.trim().replace(/[^a-zA-Z0-9_]/g, ''); p.macroValue = document.getElementById('newPluginMacroValue').value.trim(); }
     if (type === 'script') { p.code = document.getElementById('newPluginScriptCode').value; p.onResponse = document.getElementById('newPluginScriptOnResponse').value; p.onLoad = document.getElementById('newPluginScriptOnLoad').value; }
     if (!existing) plugins.push(p);
+    gyWorkshopEdits.mark('plugins',p);
     saveAllData();
     if (type === 'script' && p.onLoad) executePluginOnLoad(p); // 新建/编辑后立刻跑一次启动钩子，不用等刷新页面
     cancelPluginEdit();

@@ -397,13 +397,68 @@ function gyCalStatusOpen(det) {
         const b = det.querySelector('.gy-stcard-b'); if (!b || !st) return;
         const esc = s2 => (typeof escapeHtml === 'function') ? escapeHtml(s2 || '') : String(s2 || '');
         let h = '';
-        if (st.activity) h += `<div class="gy-stcard-act">在做：${esc(st.activity)}${st.label ? `　<span>${esc(st.label)}</span>` : ''}</div>`;
+        if (st.activity) h += `<div class="gy-stcard-act">${['todo','account'].includes(st.src)?'':'在做：'}${esc(st.activity)}${st.label ? `　<span>${esc(st.label)}</span>` : ''}</div>`;
         if (st.seg && typeof gyExtractChatStatus === 'function') {
             const ex = gyExtractChatStatus(st.seg, char.id);
             h += (typeof gyChatStatusBlockHtml === 'function') ? gyChatStatusBlockHtml(ex, char.id, undefined, true, 'cal' + st.at) : `<pre>${esc(st.seg)}</pre>`;
         }
         b.innerHTML = h || '<div style="color:#8b98a5;">（没有更多内容）</div>';
+        if(st.src==='todo' && st.id) gyTodoAfterView(b,char,st);
     } catch (e) {}
+}
+
+function gyTodoAfterActive(st,now){
+    const a=st?.after;
+    return st?.src==='todo' && typeof a?.text==='string' && a.text.trim() &&
+        st.at<=a.from && a.from<=now && now<a.until && a.until-a.from<=86400000;
+}
+
+function gyTodoAfterView(box,char,st){
+    const section=document.createElement('div');
+    section.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center';
+    box.append(section);
+    const draw=()=>{
+        section.replaceChildren();
+        const a=st.after;
+        const label=document.createElement('div');
+        label.style.cssText='width:100%;overflow-wrap:anywhere';
+        section.append(label);
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='btn-edit-small';
+        const save=()=>{
+            if(gyCalChar()!==char || !char.statusLog?.includes(st))return;
+            const now=Date.now();
+            if(a){
+                if(gyTodoAfterActive(st,now))a.until=now;
+            }else{
+                if(!char.todoWorld || !input.value.trim() || st.at>now)return;
+                st.after={text:input.value.trim(),from:now,until:now+Number(hours.value)*3600000};
+            }
+            saveAllData();
+            draw();
+        };
+        button.onclick=save;
+        if(a){
+            const active=gyTodoAfterActive(st,Date.now());
+            label.textContent=(active?'状态持续中':'过去的状态')+' · '+a.text+'（至 '+new Date(a.until).toLocaleString()+'）';
+            if(active){button.textContent='提前结束';section.append(button)}
+            return;
+        }
+        if(!char.todoWorld)return;
+        label.textContent='记录此事带来的当前状态（可选，仅本人聊天使用）';
+        const input=document.createElement('input'),hours=document.createElement('select');
+        input.placeholder='已确认的状态';
+        input.maxLength=80;
+        input.style.cssText='width:100%;min-width:0';
+        hours.setAttribute('aria-label','持续时间');
+        for(const n of [1,3,8,24])hours.add(new Option(n+' 小时',n));
+        button.textContent='记录状态';
+        button.disabled=true;
+        input.oninput=()=>button.disabled=!input.value.trim();
+        section.append(input,hours,button);
+    };
+    draw();
 }
 
 // ---------- ＋添加：日程 / 纪念日 / 待办，加在选中的那一天 ----------
@@ -486,17 +541,54 @@ function addCharTodo() {
     renderCharTodoList();
     renderCharCalendarGrid();
 }
+function gyTodoWorldToggle(on){
+    const char=gyCalChar();
+    if(!char)return;
+    char.todoWorld=!!on;
+    renderCharCalendarDayDetail();
+    saveAllData();
+}
+// 唯一的完成记录归入已有状态历史。世界时间线从这里读取，不依赖另一个数据库。
+function gySetTodoDone(char,t,done,source='manual'){
+    if(!char || !t || !char.todos?.includes(t) || !!t.done===!!done) return false;
+    const completedAt=t.doneAt;
+    t.done=!!done;
+    t.doneAt=done?Date.now():null;
+    if(!done){
+        if(t.worldStatusId && Array.isArray(char.statusLog)){
+            const i=char.statusLog.findIndex(s=>s?.src==='todo' && s.id===t.worldStatusId);
+            if(i>=0)char.statusLog.splice(i,1);
+            for(const c of myCharacters){
+                if(!Array.isArray(c.statusLog))continue;
+                for(let j=c.statusLog.length-1;j>=0;j--){
+                    const s=c.statusLog[j];
+                    if(s?.src==='account' && s.origin===t.worldStatusId && s.originAt===completedAt) c.statusLog.splice(j,1);
+                }
+            }
+        }
+        delete t.worldStatusId;
+    } else if(char.todoWorld===true && String(t.text||'').trim()){
+        const id='todo:'+String(char.id)+':'+String(t.id);
+        if(id.length<=180 && t.id!=null){
+            t.worldStatusId=id;
+            gyStatusLogAdd(char,{id,at:t.doneAt,src:'todo',label:'待办完成',source,
+                activity:'已办完 · '+String(t.text).trim().slice(0,160)});
+        }
+    }
+    return true;
+}
 function toggleCharTodo(id, done) {
     const char = gyCalChar(); if (!char) return;
     const t = getCharTodos(char).find(x => x.id === id); if (!t) return;
-    t.done = !!done; t.doneAt = done ? Date.now() : null;
+    if(!gySetTodoDone(char,t,done)) return;
     if (typeof saveAllData === 'function') saveAllData();
     renderCharTodoList();
+    renderCharCalendarGrid();
 }
 async function deleteCharTodo(id) {
     const char = gyCalChar(); if (!char) return;
     const t = getCharTodos(char).find(x => x.id === id);
-    if (t && typeof appConfirm === 'function' && !(await appConfirm(`删掉这条待办？\n\n${t.text}`))) return;
+    if (t && typeof appConfirm === 'function' && !(await appConfirm(`删掉这条待办？${t.worldStatusId?'已完成的状态历史会保留。':''}\n\n${t.text}`))) return;
     char.todos = getCharTodos(char).filter(x => x.id !== id);
     if (typeof saveAllData === 'function') saveAllData();
     renderCharTodoList();
@@ -506,6 +598,8 @@ function renderCharTodoList() {
     const box = document.getElementById('charTodoList');
     if (!box) return;
     const char = gyCalChar();
+    const link=document.getElementById('gyTodoWorld');
+    if(link) link.checked=char?.todoWorld===true;
     const list = getCharTodos(char).slice().sort((a, b) => {
         if (!!a.done !== !!b.done) return a.done ? 1 : -1;       // 没办的排前面
         const ad = a.date || '9999-99-99', bd = b.date || '9999-99-99';
@@ -1059,6 +1153,13 @@ function importChatJsonl(event) {
     reader.readAsText(file);
 }
 
+function gyPostChatContext(charId,limit=chatHistoryTurns){
+    if(window.gyInjectSrc?.on('post','recentChat','post')!==true) return '';
+    const rows=(globalChats[charId]||[]).slice(-Math.min(limit,chatHistoryTurns))
+        .filter(m=>!m.recalled&&!m.unsent&&(m.sender==='me'||String(m.sender)===String(charId)));
+    const text=buildTimeAwareHistoryText(rows,'你','chat');
+    return text?'\n【供发帖参考的最近私聊】仅供把握近况，保留私下约定和未公开内容的边界。\n'+text:'';
+}
 function getRecentChatContext(charId) {
     let session = globalChats[charId] || [];
     return session.slice(-chatHistoryTurns).filter(m => m.sender !== 'system').map(m => `[${new Date(m.timestamp).toLocaleString()}] ${m.sender === 'me' ? "用户" : "你"}: ${m.text}`).join('\n');
@@ -1073,11 +1174,17 @@ function buildQuotableRecentMessages(sessionId, char, isGroup) {
     // 在任务指令里再列一遍等于把聊天历史整份复制了一份，纯浪费（实测占单条聊天请求的 5~10%）。
     // 引用功能真正会用到的基本只有最近几句，取 5 条足够，编号也更短、模型更不容易选错。
     const g = isGroup && groupChats.find(x=>x.id===sessionId);
-    const msgs = (globalChats[sessionId] || []).slice(-5).filter(m => m.sender !== 'system' && m.text && m.text.trim() &&
-        (!g || gyGroup.canSee(g,char.id,m)));
-    const list = msgs.map(m => g ? gyGroup.quote(m,g) : {name:m.sender==='me'?currentUser.name:char.name,text:m.text});
+    const rows=(globalChats[sessionId]||[]).slice(-5).filter(m=>!g || gyGroup.canSee(g,char.id,m));
+    const list=[], previews=[];
+    rows.forEach((m,i)=>{
+        if(m.sender==='system' || !m.text?.trim()) return;
+        const text=gyWorkshopSurface.chatText(m,isGroup?'group':'chat',rows.length-1-i);
+        if(!text?.trim()) return;
+        list.push(g ? gyGroup.quote(m,g) : {name:m.sender==='me'?currentUser.name:char.name,text:m.text,author:m.sender});
+        previews.push(text);
+    });
     if (list.length === 0) return { promptText: '', list: [] };
-    const linesText = list.map((m, i) => `${i + 1}. ${m.name}: ${m.text.slice(0, 60)}`).join('\n');
+    const linesText = list.map((m, i) => `${i + 1}. ${m.name}: ${previews[i].slice(0, 60)}`).join('\n');
     const promptText = `\n【可引用的最近消息（可选功能，大部分时候不需要用）】：如果这一轮你想明确引用/回应最近说过的某一句话（不管是对方说的还是你自己之前说的），可以在其中一条回复的text最前面加上 [QUOTE:编号]（编号对照下面列表），没有特别想引用的就完全不要加这个标记：\n${linesText}\n`;
     return { promptText, list };
 }
@@ -1166,51 +1273,71 @@ function applyGreetingAsFirstMessage(sessionId, greetingText) {
     if (currentChatSessionId === sessionId) { try { renderChatMessages(); } catch (e) { console.error('渲染聊天消息时出错：', e); } }
 }
 
-// 统一的"重新开始聊天"入口（长按头像触发）：先问要不要保留现在这段对话——
-// 保留的话会自动克隆一个角色副本把旧聊天记录存进去，当前角色再清空重新开始；
-// 不保留就直接清空。无论角色有几个开场白（0个/1个/多个）都能用这个入口重新开始。
+// 归档、直接删除和取消分开。退出确认框时不能丢失原聊天。
+const gyRestartingChats = new Set();
 async function restartChatWithGreeting(charId) {
+    const id = String(charId);
+    if (gyRestartingChats.has(id)) return;
+    gyRestartingChats.add(id);
+    try {
+        await gyRestartSession(id);
+    } finally {
+        gyRestartingChats.delete(id);
+    }
+}
+
+async function gyRestartSession(charId) {
     const char = myCharacters.find(c => c.id == charId);
     if (!char) return;
-    const hasHistory = globalChats[charId] && globalChats[charId].length > 0;
+    const previous = globalChats[charId];
+    const hasHistory = !!previous?.length;
 
     if (hasHistory) {
-        // 💡 修复：修改提示文案与逻辑，改为将旧对话收纳进历史记录
-        const keepOld = await appConfirm(`要保留现在和${char.name}的这段对话吗？\n【确定】= 将旧对话收拢归档到历史记录中（可在右键菜单查看），当前清空重新开始\n【取消】= 直接彻底清空重新开始（旧记录会丢失）`);
-        if (keepOld) {
+        const choice=await gyInPageDialog({
+            message:'重新开始与「'+char.name+'」的聊天？新对话不会沿用旧聊天总结。选择直接删除将丢失当前聊天记录。',
+            okText:'归档并重新开始',discardText:'直接删除',showCancel:true,cancelValue:null
+        });
+        if (choice !== true && choice !== 'discard') return;
+        if (globalChats[charId] !== previous || !myCharacters.includes(char)) return;
+        if(choice===true){
             if (!char.archivedChats) char.archivedChats = [];
             char.archivedChats.push({
                 id: Date.now(),
                 timeStr: new Date().toLocaleString('zh-CN'),
-                messages: JSON.parse(JSON.stringify(globalChats[charId]))
+                chatSummary: char.chatSummary || "",
+                // 旧会话从活动表移到归档，避免同步序列化全部图片和长记录。
+                messages: previous
             });
-            saveAllData();
         }
-        globalChats[charId] = [];
-        if (char?.curiosity) char.curiosity = {...char.curiosity, items:[]};
-        if (char) { char.sharedMoments=[]; char.lifeParticipation=[]; delete char.lastSocialAt; delete char.socialUnanswered; }
     }
+    globalChats[charId] = [];
+    clearTimeout(pendingBatchReplyTimers[charId]);
+    delete pendingBatchReplyTimers[charId];
+    delete pendingBatchReplyTexts[charId];
+    // 旧请求晚到也不能再把上一段总结写回新会话。
+    gyCancelSummaries(char,'chat');
+    char.chatSummary='';
+    if (char.curiosity) char.curiosity = {...char.curiosity, items:[]};
+    char.sharedMoments=[]; char.lifeParticipation=[];
+    delete char.lastSocialAt; delete char.socialUnanswered;
+    if (currentMemoryHubTargetId==charId) {
+        const area=document.getElementById('memHubChatSummaryArea');
+        if(area)area.value='';
+        window.gyMemoryBookRefresh?.();
+    }
+    saveAllData();
 
-    const options = getGreetingOptions(char);
-    if (options.length === 0) {
-        saveAllData();
-        if (currentChatSessionId === charId) renderChatMessages();
-        else switchChatSession(charId);
-        alert(hasHistory ? '已经清空并重新开始了（这个角色没有设置开场白，你可以先开口打个招呼）。' : '这个角色没有设置开场白，直接开口聊就行～');
+    // 列表视图会保留上次的 sessionId，重开相同角色时也要真正回到消息页。
+    if (String(currentChatSessionId) === charId) {
+        clearChatQuote();
+        gyPaintReplyBtn();
+    }
+    if (String(currentChatSessionId) !== charId || chatListShowingList) {
+        switchChatSession(charId);
     } else {
-        // 💡 不管候选开场白有几个，统一走"先跳转过去→弹出选择框（含"不使用开场白"选项）"这条路径，
-        // 不再对"只有一个候选"的情况自动帮用户选定——用户始终能自己决定要不要用、用哪个开场白。
-        // 🐛 修复：这里之前漏了"如果当前不在这个角色的聊天里，先跳转过去"这一步
-        // （options.length === 1 的分支上面就有这一句，多开场白这条分支却漏掉了）。
-        // 不加这句的话，从别的角色的聊天页/联系人列表右键"重新开始聊天"选中一个有多开场白的角色时，
-        // 选完开场白后画面还留在原来那个角色的聊天里，看起来就像"点了开场白但没跳转过去"。
-        if (currentChatSessionId !== charId) {
-            // switchChatSession 内部的 sendFirstMessageIfNeeded 会检测到"没有历史记录+多个候选开场白"
-            // 并自动弹出选择框，这里不用再手动调一次 showGreetingPicker，不然会连续弹两次（虽然内容一样、无害，但没必要）。
-            switchChatSession(charId);
-        } else {
-            showGreetingPicker(charId);
-        }
+        window.gyChatEnterLatest?.();
+        renderChatMessages();
+        sendFirstMessageIfNeeded(charId);
     }
 }
 

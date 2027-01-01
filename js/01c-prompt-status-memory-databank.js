@@ -108,7 +108,9 @@ function gyStatusLogAdd(char, entry) {
         const e = Object.assign({ at: Date.now() }, entry);
         const last = char.statusLog[char.statusLog.length - 1];
         // 同一段内容连着来两次（重生成、流式补发）只记一次
-        if (last && (last.seg || '') === (e.seg || '') && (last.activity || '') === (e.activity || '') && e.at - last.at < 10 * 60000) return;
+        if((e.src==='todo'||e.src==='account') && e.id) {
+            if(char.statusLog.some(s=>s?.src===e.src && s.id===e.id))return;
+        } else if (last && last.src!=='todo' && (last.seg || '') === (e.seg || '') && (last.activity || '') === (e.activity || '') && e.at - last.at < 10 * 60000) return;
         char.statusLog.push(e);
         gyStatusLogTrim(char);
     } catch (e) {}
@@ -183,7 +185,7 @@ function gySplitUntaggedThinking(text) {
 
 // 渲染侧兜底（推文/评论/营销号）：存档里已经带着思考的**旧内容**（修好之前生成的）打开就干净。
 // 只认成对的思考标签（<think> 一类、不含 <details>）和上面那种开场白式的无标签思考。
-// 收纳盒开着时，摘下来的不扔，在正文上方给一个很小的可折叠 💭。
+// 只清理正文。听雨笺入口由专用记录标识生成，旧标签内容不作为预设栏目。
 function gyPeelReasoningForDisplay(text) {
     const out = { rest: text, html: '' };
     try {
@@ -194,14 +196,11 @@ function gyPeelReasoningForDisplay(text) {
         tags.forEach(tag => {
             t = t.replace(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi'), (m0, inner) => { if (inner.trim()) parts.push(inner.trim()); return ''; });
         });
-        if (parts.length && !t.trim()) return out;   // 全删光了说明判断错了，原样显示
+        if (parts.length && !t.trim()) return {rest:'',html:''};
         const u = gySplitUntaggedThinking(t);
         if (u) { parts.push(u.thinking); t = u.rest; }
         if (!parts.length) return out;
         out.rest = t.replace(/^\s+/, '');
-        if (typeof reasoningVaultOn !== 'undefined' && reasoningVaultOn) {
-            out.html = `<details class="gyrv-inline" onclick="event.stopPropagation()"><summary>💭</summary><div class="gyrv-inline-body">${escapeHtml(parts.join('\n\n―――――\n\n'))}</div></details>`;
-        }
     } catch (e) { return { rest: text, html: '' }; }
     return out;
 }
@@ -219,11 +218,11 @@ const GY_CHAT_STATUS_LABELS = {
 // 每张卡的格式都不一样（<baixinghe_status> 时间:"…"、<jsy_status>[DateTime|…]、<闻述状态>地点：…），
 // 靠写死几种通用格式是认不全的，但卡片作者自己写的那条正则一定认得出自己的格式。
 // 认不出再退回通用写法：<xxx_status>…</xxx_status>、<xxx状态>…</xxx状态>、[XXX_START]…[XXX_END]。
-function gyFindStatusSegment(text, charId) {
+function gyFindStatusSegment(text, charId, allowRegex=true) {
     if (!text || typeof text !== 'string') return null;
     const hits = [];
     try {
-        for (const sc of (regexScripts || [])) {
+        for (const sc of (allowRegex ? regexScripts || [] : [])) {
             if (!sc || sc.enabled === false || !sc.isRegex || !sc.find || sc.promptOnly) continue;
             if (!regexScriptMatchesChar(sc, charId)) continue;
             const named = /状态|status/i.test(sc.name || '');
@@ -249,11 +248,11 @@ function gyFindStatusSegment(text, charId) {
     if (m) return { start: m.index, end: m.index + m[0].length, seg: m[0], viaCard: false };
     return null;
 }
-function gyExtractChatStatus(text, charId) {
+function gyExtractChatStatus(text, charId, allowRegex=true) {
     const res = { rest: text, rows: [], raw: '', seg: '', viaCard: false };
     try {
         if (!text || typeof text !== 'string') return res;
-        const f = gyFindStatusSegment(text, charId);
+        const f = gyFindStatusSegment(text, charId, allowRegex);
         if (!f) return res;
         res.seg = f.seg; res.viaCard = f.viaCard;
         if (f.all && f.all.length > 1) {
@@ -282,13 +281,13 @@ function gyExtractChatStatus(text, charId) {
 }
 // 状态栏卡片：角色卡自己带了状态栏正则的，就用**卡片作者设计的那张**（跟推文/日记里同一套渲染，
 // 完整 HTML 页面会进 iframe）；没有的用谷雨自己的通用小卡。都收在一个可折叠框里，最新一条默认展开。
-function gyChatStatusBlockHtml(st, charId, depth, openIt, keyForIds) {
+function gyChatStatusBlockHtml(st, charId, depth, openIt, keyForIds, scene) {
     if (!st || !st.seg) return '';
     let inner = '';
     // 跟推文里同一套渲染：卡片自带的显示正则 + 项目自己的状态卡（蓝框那种）。渲染出东西了就用它
     if (typeof renderMarkdownLite === 'function') {
         try {
-            let h = renderMarkdownLite(st.seg, charId, depth, { statusContext: 'chat' });
+            let h = renderMarkdownLite(st.seg, charId, depth, { statusContext: scene });
             if (typeof namespaceInjectedIds === 'function') h = namespaceInjectedIds(h, keyForIds || ('cs' + depth));
             const made = h && (/class="ai-status-(block|chip)/.test(h) || (st.viaCard && h.indexOf(st.seg.slice(0, 20)) === -1)
                 || /<(div|table|section|details|ul|img|svg)\b/i.test(h.replace(/<br\s*\/?>/gi, '')));
@@ -921,7 +920,7 @@ function populateRegexCharScopeOptions() {
     const prevValue = sel.value;
     const chars = (typeof myCharacters !== 'undefined' ? myCharacters : []) || [];
     sel.innerHTML = '<option value="">🌐 全局（不限定角色，默认）</option>' + chars.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-    if (chars.some(c => c.id === prevValue)) sel.value = prevValue; // 保留用户已经选中的角色，避免每次刷新列表都被重置回"全局"
+    if (chars.some(c => String(c.id) === prevValue)) sel.value = prevValue; // 旧存档也可能使用数字 ID
 }
 
 function renderNewRegexCharScopeHint() {
@@ -948,7 +947,7 @@ function renderRegexScriptsList() {
             ? ` 🎭${s.charScope.map(id => escapeHtml(charNameById[id] || '未知角色')).join('/')}专属`
             : '';
         return `
-        <div style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
+        <div class="gy-regex-row" data-script-index="${index}" style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
             <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} onchange="toggleRegexScriptEnabled('${s.id}')" title="启用/禁用">
             <div style="flex:1; min-width:0;">
                 <div style="font-size:13px; font-weight:bold;">${escapeHtml(s.name) || '未命名脚本'} <span style="font-weight:normal; font-size:11px; color:#8b98a5;">${scopeTag}${s.isRegex ? ' 🔤正则' : ''}${depthTag}${charTag}</span></div>
@@ -1006,6 +1005,7 @@ function addRegexScript() {
     if (document.getElementById('newRegexCharScopeHint')) document.getElementById('newRegexCharScopeHint').innerText = '';
     if (document.getElementById('newRegexMinDepth')) document.getElementById('newRegexMinDepth').value = '';
     if (document.getElementById('newRegexMaxDepth')) document.getElementById('newRegexMaxDepth').value = '';
+    gyWorkshopEdits.mark('workshopRegex',regexScripts.at(-1));
     saveAllData();
     renderRegexScriptsList();
 }
@@ -1018,7 +1018,7 @@ function deleteRegexScript(id) {
 
 function toggleRegexScriptEnabled(id) {
     const s = regexScripts.find(s => s.id === id);
-    if (s) { s.enabled = !(s.enabled !== false); saveAllData(); }
+    if (s) { s.enabled = !(s.enabled !== false); gyWorkshopEdits.mark('workshopRegex',s); saveAllData(); }
 }
 
 

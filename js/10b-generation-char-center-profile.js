@@ -86,7 +86,7 @@ async function executeGenerationInner(charsToPost, storyContext, customWordLimit
 
     for (let char of charsToPost) {
         const storyPart = storyContext ? `\n【当前故事背景】：${storyContext}\n请结合故事背景从你的视角发表看法。` : '';
-        const chatPart = `\n【最近对话上下文】：\n${getRecentChatContext(char.id)}`;
+        const chatPart = gyPostChatContext(char.id);
 
         let finalWordLimit = customWordLimit ? customWordLimit : postWordLimit;
 
@@ -108,7 +108,7 @@ async function executeGenerationInner(charsToPost, storyContext, customWordLimit
             // 跟text分开：模型每次都必须显式填这个字段（够格填标签、不够格必须显式填null），
             // 而不是"要不要在文字里顺便加个#号"这种容易被跳过的隐性决定，结构化字段通常比自然语言
             // 描述更能保证AI真的执行到。生成后再由代码把tag拼接回text末尾，显示效果不变。
-            let p = `${buildBasePrompt(char, true, (storyContext || '') + chatPart)}${storyPart}${chatPart}${emoPrompt}${quotableText}
+            let p = `${gyPublicBasePrompt('post',char,(storyContext || '') + chatPart)}${storyPart}${chatPart}${emoPrompt}${quotableText}
 发一条推文，分享你的见闻或看法，不超过${finalWordLimit}字（这段纯文字，不要在里面写"#标签"，标签单独填在下面JSON的tag字段里）。${WORD_LIMIT_PRIORITY_NOTE}
 【tag字段怎么填，按顺序判断】：
 1. 内容如果能提炼出一个简短贴切的词就算够格——不需要是大事件，具体的活动、场景、心情、小兴趣点都算，比如"在咖啡馆写稿""被猫吵醒""通宵改方案"。够格的话，先看是否和"最近活跃标签"（${recentTags.length>0 ? recentTags.join('、') : '目前没有'}）里某一个相关，相关就直接把tag填成那一个；都不相关就自己现想一个贴切、有个性的新标签填进tag。
@@ -165,6 +165,7 @@ ${getFinalAnswerMarkerPromptNote()}
                     stats: { retweets: getRandomStat(1000), likes: getRandomStat(5000), views: getRandomStat(50000), comments: 0 },
                     isStory: !!storyContext, location: parsed.location || ""
                 };
+                if(data.gyNoteKey) post.gyNoteKey=data.gyNoteKey;
                 newPosts.push(post);
                 saveCharLifeState(char, parsed.text); // 顺手用推文内容记录角色当下状态，不额外耗费一次AI调用
             }

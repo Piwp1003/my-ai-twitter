@@ -70,12 +70,12 @@
     const APPS = [
         ['chat', '聊天', 'chat', '#dcefe0', { view: 'chat' }],
         ['home', '推特', 'home', '#e1e9fa', { view: 'home' }],
-        ['diary', '信件日记', 'diary', '#fbe6d6', { view: 'diary' }],
+        ['diary', '信件与日记', 'diary', '#fbe6d6', { view: 'diary' }],
         ['theater', 'TA们', 'theater', '#efe5fa', { view: 'theater' }],
         ['today', '今天', 'today', '#fff1c2', { today: 1 }],
         ['calendar', '日历', 'cal', '#fde8e8', { fn: 'gyPmCalendar', native: true }],
-        ['forum', '论坛', 'forum', '#e5eef0', { view: 'novel' }],
-        ['anon', '匿名区', 'mask', '#ececec', { view: 'anonForum' }],
+        ['forum', '故事', 'forum', '#e5eef0', { view: 'novel' }],
+        ['anon', '匿名论坛', 'mask', '#ececec', { view: 'anonForum' }],
         ['gossip', '八卦网', 'gossip', '#fbe1e8', { feature: 'gossip' }],
         ['music', '音乐', 'music', '#fde0e0', { feature: 'music' }],
         ['film', '电影', 'film', '#e0e6f5', { view: 'watchTogether' }],
@@ -441,7 +441,14 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         const ks = new Set(keys); for (let i = APPS.length - 1; i >= 0; i--) if (/^mf_/.test(APPS[i][0]) && !ks.has(APPS[i][0])) APPS.splice(i, 1);
         return keys;
     };
-    const appOf = k => APPS.find(a => a[0] === k);
+    // 仅合并候选。桌面和 Dock 里的旧键仍能保留自己的图标、位置和打开方式。
+    const aliases = new Map([
+        ['mf_letters-diary', 'diary'], ['mf_at_letters', 'diary'],
+        ['mf_stories', 'forum'], ['mf_anonymous-forum', 'anon'], ['mf_gallery', 'photos']
+    ]);
+    const appKey = k => aliases.get(k) || k;
+    const appOf = k => APPS.find(a => a[0] === k) ||
+        (aliases.has(k) && APPS.find(a => a[0] === appKey(k)));
     // 🔁 289：桌面上老的几个图标换成后来做好的软件（她说「购物明明做成拼多多了还是以前的样子」）——
     //   购物 → 拼多多、音乐 → 网易云、电影 → 抖音「一起看」；那个软件关了 / 没装就还是原来的页面。
     //   换成软件时，单独的「拼多多 / 网易云」小功能图标就不再重复出现（抖音本身还有自己的图标）。
@@ -831,7 +838,17 @@ body.gyphm #gyChatHead{background:transparent!important;border-bottom:.5px solid
         sh.classList.remove('pm-pulling');
         sh.style.removeProperty('--pull-y');
         const again = sh.classList.contains('on');   // 已经开着（比如点了个选项又重画）就别再从底下弹一次
-        sh.innerHTML = `<div class="box${again ? ' still' : ''}">${html}</div>`; sh.classList.add('on'); return sh;
+        const box = again && sh.querySelector(':scope > .box');
+        if (box) {
+            const title=box.querySelector('h4')?.textContent;
+            const top=box.scrollTop;
+            box.classList.add('still');
+            box.innerHTML=html;
+            box.scrollTop=title && title===box.querySelector('h4')?.textContent ? top : 0;
+        } else {
+            sh.innerHTML = `<div class="box">${html}</div>`;
+        }
+        sh.classList.add('on'); return sh;
     };
 
     /* ---------------- 🔔 通知中心：从顶上的状态栏往下拉（或点一下状态栏）----------------
@@ -1422,7 +1439,7 @@ body.gyphm.gyphm-xs #view-search{background:var(--xb)!important;color:var(--xf)}
 `;
         document.head.appendChild(st);
     })();
-    window.__gyPm = { S, canBack, APPS, svg, tickSb: () => tickSb(), esc, av, chars, groups, sessOf, unread, lastChat, plain, sbHtml, pad, store, isDesk, closeSheet, enterApp: () => enterApp(), setTitle: t => setTitle(t) };
+    window.__gyPm = { S, canBack, APPS, appKey, appOf, svg, tickSb: () => tickSb(), esc, av, chars, groups, sessOf, unread, lastChat, plain, sbHtml, pad, store, isDesk, closeSheet, enterApp: () => enterApp(), setTitle: t => setTitle(t) };
 
     /* ---------------- 开关 ---------------- */
     function paintEntry() { const sw = document.querySelector('#gyPmSetEntry .gypm-sw'); if (sw) sw.classList.toggle('on', isOn()); }
@@ -1502,7 +1519,17 @@ body.gyphm.gyphm-xs #view-search{background:var(--xb)!important;color:var(--xf)}
             window.gyPmBack();
         });
         let rt = null;
-        window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (window.gyPmIsOn()) { layout(); if (!document.body.classList.contains('gyphm-app') && !document.body.classList.contains('gyphm-edit')) renderHome(); } }, 120); });
+        let desktopWidth=window.innerWidth;
+        window.addEventListener('resize', () => {
+            clearTimeout(rt);
+            rt=setTimeout(()=>{
+                if(!window.gyPmIsOn()) return;
+                const changed=desktopWidth!==window.innerWidth;
+                desktopWidth=window.innerWidth;
+                layout();
+                if(changed && !document.body.matches('.gyphm-app,.gyphm-edit')) renderHome();
+            },120);
+        });
         setInterval(() => {
             if (!window.gyPmIsOn()) return;
             tickSb();
