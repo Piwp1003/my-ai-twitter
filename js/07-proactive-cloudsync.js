@@ -167,14 +167,28 @@ document.addEventListener("plusready", () => {
 // 手机后台时，系统会限流甚至暂停JS定时器和正在进行的请求，导致"挂后台就停止生成"——
 // 这是安卓/WebView本身的省电机制，网页层面没法让后台无限期跑下去，只能在切回前台的
 // 瞬间把该检查的都补一遍，尽量做到"回来就自动接上"，而不是干等着下一次触发。
+// Android can deliver resume and visibilitychange for a single foreground transition.
+let gyForegroundTimer=0, gyLastForeground=-Infinity;
 function onAppForeground() {
+    if(gyForegroundTimer || performance.now()-gyLastForeground<650)return;
+    gyForegroundTimer=setTimeout(()=>{
+        gyForegroundTimer=0;
+        if(document.hidden)return;
+        gyLastForeground=performance.now();
+        gyRunForegroundTasks();
+    },120);
+}
+function gyRunForegroundTasks() {
     checkAndTriggerProactiveChats();
     checkAndTriggerProactiveLetters();
     checkAndTriggerLetterReplies();
     checkAndTriggerDiaryReactions();
     if (typeof checkAndFlowSchedules === 'function') checkAndFlowSchedules();
     // 如果正在看着某个聊天，回到前台时重新渲染一下，避免停留在挂起前的旧画面
-    if (currentChatSessionId && document.getElementById('view-chat') && document.getElementById('view-chat').style.display !== 'none') {
+    const area=document.getElementById('chatMessagesArea');
+    const count=globalChats[currentChatSessionId]?.length||0;
+    if (currentChatSessionId && area?.getClientRects().length &&
+        (Number(area.dataset.renderedCount)!==count || (count && !area.firstElementChild))) {
         renderChatMessages();
     }
     // 回到前台时，把云端Worker在网页关闭期间生成的消息/推文拉回来合并进本地记录
@@ -301,6 +315,7 @@ async function fetchPendingFromCloud() {
                         if (!post.likedBy.includes(reactor.id)) post.likedBy.push(reactor.id);
                     } else if (item.kind === 'comment' && item.text && !post.replies.some(r=>r.cloudPendingId===item.id)) {
                         post.replies.push({ cloudPendingId:item.id, id: 'r_' + item.timestamp + Math.floor(Math.random() * 100), parentId: null, char: reactor, text: item.text, timestamp: item.timestamp, likes: 0, liked: false, likedBy: [] });
+                        gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
                         post.stats.comments = (post.stats.comments || 0) + 1;
                     }
                     postsAdded = true;
@@ -311,6 +326,8 @@ async function fetchPendingFromCloud() {
 
             const char = myCharacters.find(c => c.id === item.charId || String(c.id) === String(item.charId));
             if (!char) { consumedIds.push(item.id); continue; }
+            // 旧云队列留在服务端，切回后再接收，不能消费或写入新线。
+            if(!gyLineVisible(char,item.timestamp))continue;
 
             if (item.type === 'post') {
                 // 云端生成的推文：拼成本地帖子结构塞进feed里
@@ -332,6 +349,7 @@ async function fetchPendingFromCloud() {
                     stats: { retweets: getRandomStat ? getRandomStat(1000) : 0, likes: getRandomStat ? getRandomStat(5000) : 0, views: getRandomStat ? getRandomStat(50000) : 0, comments: 0 },
                     isStory: false, location: '',
                 };
+                gyWorkshopSurface.markClips(post,'post');
                 globalPosts.unshift(post);
                 gyPostMemoryAdded(post);
                 char.lastPostTime = Math.max(char.lastPostTime || 0, item.timestamp);
@@ -350,11 +368,14 @@ async function fetchPendingFromCloud() {
                 const dupChat = globalChats[sessionId].some(m => m.cloudPendingId ? m.cloudPendingId === item.id :
                     String(m.sender) === sessionId && m.timestamp === item.timestamp && m.text === item.text);
                 if (dupChat) { consumedIds.push(item.id); continue; }
-                if (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false) {
+                if (window.gyCuriosity?.pauseActive?.(char) ||
+                    (item.followId && window.gyCuriosity?.cloudEligible(char,item)===false)) {
                     consumedIds.push(item.id);
                     continue;
                 }
                 globalChats[sessionId].push({ cloudPendingId:item.id, sender: char.id, text: item.text, timestamp: item.timestamp, readBy: [] });
+                gyWorkshopSurface.markClips(globalChats[sessionId].at(-1),'chat');
+                if(currentChatSessionId===sessionId && document.getElementById('view-chat')?.style.display!=='none')window.gyBackgroundChatMessage?.(sessionId,globalChats[sessionId].at(-1));
                 window.gyCuriosity?.cloudReceived(char, item);
                 window.gyContinuity?.recordSent(char,item.timestamp);
                 // 逐条检查，避免一次拉到多条时跨过总结间隔。重复或已失效的消息已在上面跳过。
@@ -389,7 +410,8 @@ async function fetchPendingFromCloud() {
     }
 }
 
-async function sendProactiveChatMessage(char, stillValid) {
+async function sendProactiveChatMessage(char, check) {
+    const stillValid=()=>myCharacters.includes(char)&&(!check||check());
     const api = getApiConfig(true);
     if (!api.key || (stillValid && !stillValid())) return false;
 
@@ -401,12 +423,10 @@ async function sendProactiveChatMessage(char, stillValid) {
         let sessionId = String(char.id);
         if (!globalChats[sessionId]) globalChats[sessionId] = [];
 
-        let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name);
-        let emoPrompt = getEmoticonPrompt();
+        let recentHistory = buildTimeAwareHistoryText(globalChats[sessionId].slice(-chatHistoryTurns), char.name,'chat');
+        let emoPrompt = getEmoticonPrompt(sessionId);
         const chatPresenceMode = window.gyChatModeGet?.(sessionId) || 'online';
-        let actionTagReminder = allowActionTags
-            ? `\n【重要格式要求】：你可以且应该适度使用括号（如()或【】）穿插动作、神态、心理描写，让对话更有画面感——这和"像真人一样自然聊天"并不冲突。\n`
-            : `\n【重要格式要求】：绝对不要有任何动作、神态或心理描写，不要使用括号()或【】，只输出你直接说出的话。\n`;
+        const actionTagReminder = gyChatActionReminder();
 
         const curiosity = window.gyCuriosity?.prepare(char, 'proactive');
         const delivered=[];
@@ -419,10 +439,10 @@ async function sendProactiveChatMessage(char, stillValid) {
             curiosity?.commit(edits,delivered);
             return true;
         }
-        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode)}
+        let prompt = `${buildBasePrompt(char, true, recentHistory)}${getRecentPostsAwarenessText(char)}${getTimeAwarenessPrompt(sessionId, char)}${getChatNaturalnessPrompt(sessionId, chatPresenceMode, char.id)}
 以下是你们最近的聊天记录（每条前面的[时间标记]是真实发出时间，不是现在；时间是持续流动的，不要把很久以前的事当成刚发生的）：
 ${recentHistory || '(暂无记录)'}
-现在，请主动找用户开启一次对话。${curiosity ? '结合人设分享近况，也可以关心对方还没结果的事。避免重复聊完的内容。' + curiosity.prompt : '优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。'}
+现在，请主动找用户开启一次对话。先看上次停在哪里。对方没回时别催回、试探或追问去向。可以只说自己刚想到的一件小事，别编造亲历或把每次分享都绕回对方。${curiosity ? '按自己此刻的兴趣和情绪选一个由头，分享完可以停在陈述上。避免重复聊完的内容。' + curiosity.prompt : '优先考虑聊你自己感兴趣、最近在琢磨的新鲜事（结合你的兴趣列表和人设），而不是重复或延续之前已经聊完的旧话题；只有当你的兴趣里确实没什么可聊、或者上次的话题明显没聊完时，才继续之前的话题。'}
 你可以通过输出 [NUDGE] 主动拍一拍用户。
 ${emoPrompt}
 ${actionTagReminder}
@@ -436,6 +456,7 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
         try {
             let parsed = extractJsonObject(rawText);
             if (!parsed) throw new Error("No JSON object found");
+            if (Array.isArray(parsed.replies) && !parsed.replies.length) return false;
             curiosityChanges = parsed.curiosity;
             if (parsed.replies && Array.isArray(parsed.replies) && parsed.replies.length > 0) replies = parsed.replies;
             else if (parsed.stateUpdate) replies = [{ delay: 1, text: `(${parsed.stateUpdate})` }];
@@ -452,7 +473,7 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
 
         const replyText=obj=>typeof gyBilingualReplyText === 'function' ? gyBilingualReplyText(obj) : obj.text || "";
         const skip=text=>!text || (text.toUpperCase().startsWith("NO") && text.length < 5);
-        for (let replyObj of replies) {
+        for (let replyObj of gyExpandChatReplies(replies,chatPresenceMode)) {
             if (stillValid && !stillValid()) return finish(false);
             let repText = replyText(replyObj);
             let delaySec = replyObj.delay || 1;
@@ -514,10 +535,12 @@ ${window.gyChatModeReplyBlock?gyChatModeReplyBlock(getChatMultiReplyBlock(),chat
             } catch (e) {}
 
             if (repText || repMediaUrl) {
-                const message={ sender: char.id, text: repText, timestamp: Date.now(), mediaUrl: repMediaUrl, readBy: [], mvuSnapshot: mvuResult.snapshot };
+                const message={ sender: char.id, text: repText, timestamp: Date.now(), mediaUrl: repMediaUrl, ...(repMediaUrl?{attachmentKind:'sticker'}:{}), readBy: [], mvuSnapshot: mvuResult.snapshot };
+                if (!delivered.length && data.gyNoteKey) message.reasoningKey=data.gyNoteKey;
                 globalChats[sessionId].push(message);
+                if(currentChatSessionId===sessionId && document.getElementById('view-chat')?.style.display!=='none')window.gyBackgroundChatMessage?.(sessionId,message);
                 delivered.push(message);
-                try { const __sf = (typeof gyFindStatusSegment === 'function') ? gyFindStatusSegment(repText, char.id) : null; if (__sf && typeof gyStatusLogAdd === 'function') gyStatusLogAdd(char, { seg: __sf.seg, src: 'chat' }); } catch (e) {}
+                gyWorkshopSurface.chatArchive(message,char,'chat');
                 
                 if (currentChatSessionId === sessionId && document.getElementById('view-chat').style.display !== 'none') { 
                     renderChatMessages(); 
@@ -623,21 +646,41 @@ async function deletePost(postId, event) {
 }
 
 function hideAllViews() {
+    window.gyWorkshopReturnEditor?.();
     const billView = document.getElementById('view-real-ledger');
     if (billView) {
         billView.style.display = 'none';
         const panel = billView.querySelector('#gyBillPreview');
         if (panel) panel.open = false;
     }
-    ['home','profile','tag','search','notifications','post-detail','following-list','chat','anon-forum','diary','novel','theater','story-studio','tabloid','mobile-trends','faction-network','faction-members','char-relations','faction-overview','memory-album','character-center','settings','worldbook','plugins','presets','ai-enhance','memory-hub','watch-together','mini-hub','grapevine','mall','feature-page'].forEach(v => { const el = document.getElementById(`view-${v}`); if(el) el.style.display = 'none'; });
+    ['home','profile','tag','search','notifications','post-detail','following-list','chat','anon-forum','diary','novel','theater','story-studio','tabloid','mobile-trends','faction-network','faction-members','char-relations','faction-overview','memory-album','character-center','settings','workshop','worldbook','plugins','presets','ai-enhance','memory-hub','watch-together','mini-hub','grapevine','mall','feature-page'].forEach(v => { const el = document.getElementById(`view-${v}`); if(el) el.style.display = 'none'; });
     ['nav-home','nav-following','nav-notif','nav-myprofile','nav-chat','nav-anon','nav-diary','nav-novel','nav-storystudio','nav-tabloid','nav-faction','nav-memoryhub','nav-minihub','nav-grapevine'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'nav-item'; });
     ['mnav-home','mnav-notif','mnav-chat','mnav-search'].forEach(id => { const el = document.getElementById(id); if(el) el.className = 'mnav-item'; });
     document.getElementById('rightPanelTrend').style.display = 'block'; document.getElementById('rightPanelProfile').style.display = 'none';
 }
 
-const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
+const mobileViewTitles = { home:'主页', anonForum:'匿名论坛', diary:'信件与日记', novel:'故事', theater:'Ta们在做什么', storyStudio:'续写', tabloid:'营销号', profile:'个人资料', tag:'标签', search:'全站搜索', notifications:'通知', postDetail:'帖子', followingList:'我的关注', chat:'聊天', factionNetwork:'势力关系网', factionMembers:'势力成员', charRelations:'角色关系', factionOverview:'势力总览', characterCenter:'角色中心', settings:'系统设置', workshop:'演绎工坊', workshopRegex:'正则', worldbook:'世界书', plugins:'插件', presets:'预设', 'ai-enhance':'AI增强功能', memoryHub:'记忆总览', watchTogether:'一起看电影', miniHub:'小功能', grapevine:'日常' };
 
+// One short opacity transition, cancelled when the next navigation starts.
+// Avoid transforms here: many views contain fixed headers or input bars.
+(() => {
+    let current;
+    window.gyCancelPageFade = () => {
+        current?.cancel();
+        current = null;
+    };
+    window.gyPageFade = el => {
+        window.gyCancelPageFade();
+        if (!el?.animate || window.gyBackSliding || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        current = el.animate([{opacity:.84},{opacity:1}],{duration:145,easing:'ease-out'});
+        const anim=current;
+        anim.onfinish=()=>{ if (current===anim) current=null; };
+    };
+})();
 function switchMainView(viewId, param = null) {
+    window.gyCancelPageFade();
+    const animatePage = innerWidth <= 900 && !document.body.matches('.gyphm,.gywx') && viewHistory.at(-1)!==viewId;
+    window.gyRememberRoute?.(viewId, param);
     window.gyBeforeMainNavigation?.(viewId, param);
     pushViewHistory(viewId);
     hideAllViews();
@@ -647,7 +690,7 @@ function switchMainView(viewId, param = null) {
     // 「全开/全关」）。这些页面里直接收起来。
     try {
         const fab = document.getElementById('fabPost');
-        if (fab) fab.style.display = ['settings', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
+        if (fab) fab.style.display = ['postDetail', 'settings', 'workshop', 'workshopRegex', 'worldbook', 'plugins', 'presets', 'ai-enhance', 'memoryHub', 'chat', 'storyStudio', 'novel', 'watchTogether', 'miniHub', 'mall', 'featurePage', 'realLedger'].includes(viewId) ? 'none' : '';
     } catch (e) {}
     // 手机顶栏中间显示当前页面名。这里的 id 以前写成 mobileTopTitle（元素其实叫 mtbCenterTitle），
     // 拿到的永远是 null，加上有 if 判空所以不报错——顶栏标题就一直是空的，谁也没发现。
@@ -699,7 +742,11 @@ function switchMainView(viewId, param = null) {
         // 直接把目录摆出来比"接着上次"更好找。
         if (typeof closeSettingsPanel === 'function') closeSettingsPanel();
         if(typeof renderCharReplyToggleList === 'function') renderCharReplyToggleList();
-        if(typeof renderRegexScriptsList === 'function') renderRegexScriptsList();
+        if(!window.gyOpenControlCenter && typeof renderRegexScriptsList === 'function') renderRegexScriptsList();
+    }
+    else if (viewId === 'workshop' || viewId === 'workshopRegex') {
+        document.getElementById('view-workshop').style.display = 'block';
+        window.gyWorkshopRender(viewId);
     }
     else if (viewId === 'worldbook') {
         document.getElementById('view-worldbook').style.display = 'flex';
@@ -796,7 +843,8 @@ function switchMainView(viewId, param = null) {
     // 而且不报任何错，非常难查。这里补一层：谁都没显示出来就退回主页，并在控制台留下线索。
     try {
         const anyVisible = Array.from(document.querySelectorAll('.main-content > div[id^="view-"]'))
-            .some(el => el.style.display && el.style.display !== 'none');
+            .find(el => el.style.display && el.style.display !== 'none');
+        if (animatePage && anyVisible) window.gyPageFade(anyVisible);
         if (!anyVisible) {
             console.warn('[switchMainView] 未知的 viewId：', viewId, '——已退回主页，请检查调用处的拼写');
             const home = document.getElementById('view-home');

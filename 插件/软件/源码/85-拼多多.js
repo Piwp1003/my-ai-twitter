@@ -47,7 +47,7 @@ P.restock = async () => {
     if (BUSY) return; BUSY = 'stock'; G.repaint(APP);
     try {
         const c = X.cur();
-        const r = X.json(await X.ask(`给一个拼多多风格的购物软件上架 10 样商品。${c ? '买东西的人和 ' + nm(c) + ' 是一对，' + X.who(c).slice(0, 300) + '\n' : ''}要日常、便宜、有生活感（零食、日用、小摆件、衣服、给对象的小礼物都可以），标题像拼多多那样长一点、带卖点。
+        const r = X.json(await X.ask(`给一个拼多多风格的购物软件上架 10 样商品。${c ? '买东西的人和 ' + nm(c) + ' 是一对，' + G.actorPrompt(c).slice(0, 300) + '\n' : ''}要日常、便宜、有生活感（零食、日用、小摆件、衣服、给对象的小礼物都可以），标题像拼多多那样长一点、带卖点。
 只输出 JSON 数组：[{"name":"商品标题（20 字以内）","price":"价格数字","emoji":"一个 emoji","desc":"一句话卖点","tag":"百亿补贴/秒杀/新品/包邮 选一个或空"}]`));
         const L = Array.isArray(r) && r.length ? r : [
             { name: '手冲咖啡套装 玻璃滤杯+分享壶', price: 39.9, emoji: '☕', desc: '送 100 张滤纸', tag: '百亿补贴' },
@@ -129,7 +129,7 @@ P.startGroup = async pid => {
     const i = await G.sheet(L.map(c => '和 ' + nm(c) + ' 拼'), '叫谁一起拼？'); if (i == null) return;
     const c = L[i], g = { id: 'pg' + Date.now().toString(36), pid, by: 'me', with: String(c.id), at: Date.now(), until: Date.now() + 24 * 3600e3, done: false };
     D.groups.unshift(g); saveD(); G.repaint(APP); X.toast('拼单发出去了', '等 ' + nm(c) + ' 回你');
-    let r = X.json(await X.ask(`${X.who(c)}\n她在拼多多上发起拼单，叫你一起拼：${p.emoji || ''}${p.name}，拼单价 ¥${groupPrice(p)}（单买 ¥${price(p)}）。按你的性格决定拼不拼、回她一句（口语，像微信）。只输出 JSON：{"join":true/false,"line":"回她的话"}`));
+    let r = X.json(await X.ask(`${G.actorPrompt(c)}\n她在拼多多上发起拼单，叫你一起拼：${p.emoji || ''}${p.name}，拼单价 ¥${groupPrice(p)}（单买 ¥${price(p)}）。按你的性格决定拼不拼、回她一句（口语，像微信）。只输出 JSON：{"join":true/false,"line":"回她的话"}`));
     if (!r) r = { join: Math.random() < 0.8, line: X.v('拼了。', '行，算我一个。', '又在拼多多上买东西？……拼吧。') };
     X.say(c, X.plain(r.line || '拼。'));
     if (r.join !== false) { g.done = true; g.joined = Date.now(); const o = await order(pid, groupPrice(p), '跟 ' + nm(c) + ' 拼单买'); g.orderId = o && o.id; X.toast('拼单成功', nm(c) + ' 跟你拼上了'); }
@@ -169,7 +169,7 @@ async function helpCut(k, c, self) {
     const p = prodOf(k.pid) || {}, rest = left(k); if (!rest || k.done) return null;
     const last = rest <= 0.6 || (k.helpers.length >= 2 && Math.random() < 0.5);
     const amt = last ? rest : r1(Math.max(0.1, rest * (0.25 + Math.random() * 0.35)));
-    let line = X.plain(await X.ask(`${X.who(c)}\n她在拼多多上「砍一刀」想免费拿：${p.name || ''}，还差 ¥${rest}。${self ? '你自己看到了，主动去帮她砍了一刀' : '她叫你帮她砍一刀'}，你砍掉了 ¥${amt}${last ? '，刚好砍完，她能免费拿了' : ''}。用你的口吻回她一句（口语，可以吐槽拼多多，一句话）。`) || '') || X.v('砍了。', '砍了一刀，就剩一点了。', '拼多多又来这一套……行，砍了。');
+    let line = X.plain(await X.ask(`${G.actorPrompt(c)}\n她在拼多多上「砍一刀」想免费拿：${p.name || ''}，还差 ¥${rest}。${self ? '你自己看到了，主动去帮她砍了一刀' : '她叫你帮她砍一刀'}，你砍掉了 ¥${amt}${last ? '，刚好砍完，她能免费拿了' : ''}。用你的口吻回她一句（口语，可以吐槽拼多多，一句话）。`) || '') || X.v('砍了。', '砍了一刀，就剩一点了。', '拼多多又来这一套……行，砍了。');
     k.cut = r1(k.cut + amt); k.helpers.unshift({ cid: String(c.id), amt, line, at: Date.now() });
     X.say(c, line);
     if (left(k) <= 0) { k.done = true; k.cut = k.total; const o = await order(k.pid, 0, '砍一刀免费拿'); k.orderId = o && o.id; X.toast('🎉 砍成功了', '免费拿，已经下单'); }
@@ -236,7 +236,7 @@ const rare = (c, k, h) => Date.now() - ((D.last[k + c.id]) || 0) > h * 3600e3;
 const stamp = (c, k) => { D.last[k + c.id] = Date.now(); saveD(); };
 X.action({ key: 'gys_pdd_group', label: '在拼多多上开个团，叫她来拼', hint: '看到便宜好东西，叫她一起拼单', need: c => prods().length > 0 && rare(c, 'g', 48) && !openGroups().some(g => g.by === 'c:' + c.id), run: async c => {
     stamp(c, 'g'); const L = prods(), p = L[Math.floor(Math.random() * Math.min(L.length, 10))];
-    const line = X.plain(await X.ask(`${X.who(c)}\n你在拼多多上看到「${p.name}」拼单 ¥${groupPrice(p)}，开了个团想叫她一起拼。用你的口吻发给她一句（口语，一句话）。`) || '') || X.v('拼多多上这个，拼不拼？', '开了个团，你来拼一下。', '这个挺便宜的，一起拼。');
+    const line = X.plain(await X.ask(`${G.actorPrompt(c)}\n你在拼多多上看到「${p.name}」拼单 ¥${groupPrice(p)}，开了个团想叫她一起拼。用你的口吻发给她一句（口语，一句话）。`) || '') || X.v('拼多多上这个，拼不拼？', '开了个团，你来拼一下。', '这个挺便宜的，一起拼。');
     const g = { id: 'pg' + Date.now().toString(36), pid: p.id, by: 'c:' + c.id, at: Date.now(), until: Date.now() + 24 * 3600e3, done: false, line }; D.groups.unshift(g); saveD();
     X.notify(c, `👥 ${nm(c)} 在拼多多开了个团`, (p.emoji || '') + p.name + ' · 去拼单', X.go('gysPddGroup', g.id));
     return { text: line + `（拼多多 · ${p.name} · 拼单 ¥${groupPrice(p)}）`, jump: { fn: 'gysPddGroup', args: [g.id] } };

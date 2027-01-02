@@ -15,7 +15,14 @@
     var isApp = false, force = false;
     try { isApp = /Html5Plus/i.test(navigator.userAgent) || !!window.plus; } catch (e) {}
     try { force = localStorage.getItem('gyPumpForce') === '1'; if (localStorage.getItem('gyPumpOff') === '1') { isApp = false; force = false; } } catch (e) {}
-    if (!isApp && !force) { window.__gyBeat = function () { P.beats++; P.last = Date.now(); }; return; }
+    if (!isApp && !force) {
+        window.__gyBeat = function () { P.beats++; P.last = Date.now(); };
+        document.addEventListener('plusready',function(){if(window.plus?.android && !P.on)install()},{once:true});
+        return;
+    }
+    install();
+    function install(){
+    try { if(localStorage.getItem('gyPumpOff')==='1')return; } catch(e){}
 
     var _st = window.setTimeout, _si = window.setInterval, _ct = window.clearTimeout, _ci = window.clearInterval;
     var T = new Map(), I = new Map();   // 真定时器的 id → 记录
@@ -32,7 +39,7 @@
         if (typeof fn !== 'function') return _si.apply(window, arguments);
         var args = arguments.length > 2 ? slice.call(arguments, 2) : null;
         var rec = { fn: fn, args: args, per: Math.max(+d || 0, 4), last: Date.now(), id: 0 };
-        rec.id = _si.call(window, function () { rec.last = Date.now(); fn.apply(window, args || []); }, d);
+        rec.id = _si.call(window, function () { var now=Date.now(); if(rec.pumped && now>=rec.last && now-rec.last<rec.per)return;rec.pumped=false;rec.last=now;fn.apply(window,args||[]); }, d);
         I.set(rec.id, rec);
         return rec.id;
     };
@@ -57,7 +64,7 @@
         }
         I.forEach(function (r) {
             if (now - r.last < r.per + Math.max(1500, r.per * 0.5)) return;
-            r.last = now;
+            r.last = now; r.pumped=true;
             try { r.fn.apply(window, r.args || []); n++; } catch (e) { try { console.warn('[后台心跳] 定时任务出错：', e); } catch (e2) {} }
         });
         return n;
@@ -73,5 +80,6 @@
         return n;
     };
     P.info = function () { return { on: P.on, beats: P.beats, ran: P.ran, last: P.last, stalled: P.stalled, lag: P.lag, timeouts: T.size, intervals: I.size }; };
-    P.__canary = function (t) { canary = t; };   // 测试用：假装定时器停了
+    P.__canary = function (t) { canary = t; };
+    }   // 测试用：假装定时器停了
 })();

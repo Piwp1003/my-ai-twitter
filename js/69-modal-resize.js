@@ -227,6 +227,7 @@
         list.forEach(n => { try { if (n.isConnected) scan(n); } catch (e) {} });
     }
     function boot() {
+        if (matchMedia('(max-width: 900px) and (pointer:coarse)').matches) return;
         scan(document.body);
         try {
             new MutationObserver(muts => {

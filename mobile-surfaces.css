@@ -1,0 +1,134 @@
+/* Shared mobile page geometry. Keep native scrolling and the current skin. */
+@media(max-width:900px){
+ html body {
+  --ms-top:var(--app-safe-top,env(safe-area-inset-top,0px));
+  --ms-blue:var(--gy-accent,#178bcc);
+  --ms-ink:var(--gy-text,#203746);
+  --ms-line:color-mix(in srgb,var(--ms-ink) 10%,transparent);
+  --ms-tint:color-mix(in srgb,var(--ms-blue) 7%,white);
+ }
+ html.native-host body:not(.gyphm) #mainLayoutContainer>.main-content:has(>#view-settings:not([style*="display: none"])){
+  padding-top:var(--ms-top)!important
+ }
+ html body.dark-theme{--ms-ink:#e2edf4;--ms-tint:#243543;--ms-card:#17222a}
+ html body.dark-theme #userProfileModal .pp-intro p,html body.dark-theme #gyConfirmedPages .hero p{color:#adbfcc!important}
+ html body.gyphm{--ms-top:var(--pm-status,52px);--ms-ink:var(--pm-text,#554d51);--ms-blue:var(--pm-accent,#a58494)}
+ html,html body,html body *,html body .gy-sb-on{scrollbar-width:none!important;-ms-overflow-style:none}
+ html::-webkit-scrollbar,html body::-webkit-scrollbar,html body *::-webkit-scrollbar,html body .gy-sb-on::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+ html body.gyphm.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home),html body.gyphm.gyphm-xa #gyPmBar:has(#gyPmXHead.x-home) .nav,
+ html body.gyphm #gyPmXHead.x-home button.xl{border-bottom:0!important;box-shadow:none!important;text-decoration:none!important}
+ html body.gyphm #gyPmXHead.x-home .xl::after{display:none!important}
+ html body .main-content .header-title:has(.gy-result-kind){
+   display:grid!important;grid-template-columns:40px minmax(0,1fr);gap:2px 8px!important;
+   padding:10px 16px 12px 10px!important;height:auto!important;align-items:center;min-height:64px!important;
+   background:var(--ms-card,var(--pm-card,#fff));border-bottom:1px solid var(--ms-line)!important
+ }
+ html body .header-title:has(.gy-result-kind)>.back-btn{grid-row:1/3;align-self:center;margin:0!important}
+ html body .header-title .gy-result-kind{font-size:12px;font-weight:500;line-height:16px;color:var(--ms-blue)}
+ html body .header-title :is(#currentTagTitle,#currentSearchTitle){margin:0!important;color:var(--ms-ink)!important;font-size:17px!important;font-weight:650;line-height:1.4;white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+ html body :is(#view-search,#view-tag) .feed-section{padding-top:0!important;margin-top:0!important}
+ html body :is(#view-search,#view-tag) .empty-state{color:#83939d!important;font-size:14px!important;padding:52px 16px!important}
+ html body #chatContextMenu.custom-context-menu[style*="display: flex"]{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;
+  position:fixed!important;inset:auto 10px max(12px,env(safe-area-inset-bottom))!important;transform:none!important;
+  width:auto!important;max-width:500px!important;min-width:0!important;margin:auto!important;box-sizing:border-box!important;
+  max-height:calc(100dvh - var(--ms-top) - 32px)!important;overflow:auto!important;overscroll-behavior:contain;
+  background:var(--ms-card,var(--pm-card,#fff))!important;border:1px solid var(--ms-line)!important;border-radius:25px!important;
+  padding:12px!important;box-shadow:0 0 0 150vmax rgba(30,53,69,.19)!important;z-index:2147483600!important
+ }
+ html body #chatContextMenu .rx-pick{width:100%!important;max-width:none!important;box-sizing:border-box;grid-column:1/-1;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between;align-items:center;overflow-x:auto;padding:0 0 8px!important;gap:0!important;border-bottom:1px solid var(--ms-line)!important}
+ html body #chatContextMenu .rx-pick button{flex:1 0 32px!important;min-width:32px!important;height:40px!important;font-size:clamp(17px,5vw,22px)!important;padding:0!important;margin:0!important}
+ html body .modal-box>.gy-rz,html body .pp-body .gy-rz{display:none!important}
+ html body #upWalletBox .gy-wallet-state{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;margin-bottom:12px}
+ html body #upWalletBox .gy-wallet-state svg{color:var(--ms-blue);background:var(--ms-tint);padding:9px;border-radius:13px;box-sizing:content-box}
+ html body #userProfileModal.pp-page #upWalletBox>.btn-secondary{border-radius:14px!important;font-size:15px!important}
+ html body #userProfileModal.pp-page .pp-footer button{font-size:14px!important;border-radius:13px!important}
+ html body #gyConfirmedPages .gyl-empty:before{display:block;content:"";margin:0 auto 14px;width:54px;height:54px;border-radius:50%;background:var(--ms-tint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%235a94b4' stroke-width='1.6' stroke-linejoin='round'%3E%3Cpath d='M3 12l13-9 13 9v15H3zM3 12l13 9 13-9M3 27l9-9m17 9-9-9'/%3E%3C/svg%3E") center/29px no-repeat}
+ html body #gyConfirmedPages:not([data-section=letters]) .gyl-empty:before{display:none}
+ html body #setPanel-auto [data-gsu-pane=ai]>div>div:first-child:has(#enableChatScriptExecution) :is(b,div:first-child,label){color:#994310!important}
+ html body #setPanel-auto [data-gsu-pane=ai] .checkbox-group{border-radius:12px!important;display:flex!important;align-items:center;gap:8px}
+ html body #setPanel-auto [data-gsu-pane=ai] .checkbox-group label{line-height:1.6;font-size:13px!important}
+ html body #setPanel-auto [data-gsu-pane=ai] .checkbox-group input{flex:none}
+ html body #setPanel-auto [data-gsu-pane=ai] .input-group>label{font-size:15px}
+ html body #setPanel-auto [data-gsu-pane=ai] #regexScriptsList>div{border-radius:12px!important}
+ html body #setPanel-auto [data-gsu-pane=ai] code{overflow-wrap:anywhere}
+ html body #setPanel-auto [data-gsu-pane=ai] :is(input,textarea){max-width:100%;box-sizing:border-box}
+ html body #gyConfirmedPages .gyl-tabs button[aria-selected=true]{box-shadow:none!important}
+ html body #gyConfirmedPages .gyl-tabs button::after,html body #gsuControlTabs button::after{display:none!important}
+ html body #chatContextMenu.custom-context-menu button.context-btn{display:flex!important;align-items:center;justify-content:flex-start;gap:9px!important;border-radius:14px!important;
+   width:100%!important;min-width:0;min-height:50px!important;height:auto!important;margin:0!important;padding:10px 12px!important;
+   white-space:normal!important;font-size:14px!important;color:var(--ms-ink)!important;background:var(--ms-tint)!important;border:0!important}
+ html body #chatContextMenu .context-btn svg{width:19px;height:19px;stroke:var(--ms-blue);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+ html body #chatContextMenu.custom-context-menu button[data-compact="删除"]{color:#ca455f!important;background:#fff2f4!important}
+ html body #chatContextMenu button[data-compact="删除"] svg{stroke:currentColor}
+ html body #chatContextMenu button:active{opacity:.65}
+ html body :is(.chat-bubble,.chat-bubble *){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ html body .chat-bubble :is(textarea,input,[contenteditable=true]){user-select:text;-webkit-user-select:text}
+ html body #userProfileModal.pp-page,html body #gyConfirmedPages{
+  --blue:var(--ms-blue);--ink:var(--ms-ink);--line:var(--ms-line);
+  background:var(--ms-card,var(--pm-card,#fff))!important;color:var(--ms-ink)!important;box-sizing:border-box!important;resize:none!important
+ }
+ html body:not(.gyphm) #userProfileModal.pp-page,html body:not(.gyphm) #gyConfirmedPages{top:var(--ms-top)!important;height:auto!important;bottom:var(--app-nav-h,56px)!important}
+ html body #userProfileModal.pp-page>.pp-body{resize:none!important;max-width:100%!important;border:none!important;padding:0 18px 22px!important;box-sizing:border-box!important}
+ html body #userProfileModal.pp-page>.pp-top,html body #gyConfirmedPages .gyl-head{
+   height:56px!important;min-height:56px!important;padding:0 14px!important;gap:10px!important;border-bottom:1px solid var(--ms-line)!important;background:var(--ms-card,var(--pm-card,#fff))!important;color:var(--ms-ink)!important}
+ html body #userProfileModal .pp-top :is(h1,h2,b),html body #gyConfirmedPages .gyl-head h1{color:var(--ms-ink)!important;font-size:18px!important;font-weight:650!important}
+ html body #userProfileModal .pp-intro,html body #gyConfirmedPages .hero{
+   background:linear-gradient(120deg,var(--ms-tint),color-mix(in srgb,var(--ms-blue) 3%,white))!important;
+   padding:18px!important;margin:16px 0!important;border-radius:20px;box-sizing:border-box;gap:14px;line-height:1.5
+ }
+ html body #gyConfirmedPages .hero{margin:16px 16px 12px!important;flex-wrap:wrap}
+ html body #gyConfirmedPages .hero>div{flex:1 1 190px;min-width:0}
+ html body #gyConfirmedPages .hero label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+ html body #gyConfirmedPages .hero select{margin:0!important;max-width:155px!important}
+ html body #userProfileModal .pp-intro small,html body #gyConfirmedPages :is(.eyebrow,.stationery-label){display:none!important}
+ html body #userProfileModal .pp-intro h2,html body #gyConfirmedPages .hero h2{font-size:18px!important;line-height:1.5!important;font-weight:600!important;margin:0!important;color:var(--ms-ink)!important}
+ html body #userProfileModal .pp-intro p,html body #gyConfirmedPages .hero p{font-size:13px!important;line-height:1.65!important;margin:6px 0 0!important;max-width:none!important;color:#687e8b!important}
+ html body #userProfileModal .pp-footer{display:flex!important;flex-wrap:wrap;gap:8px!important;padding:14px 0!important;margin-top:18px!important}
+ html body #userProfileModal .pp-footer button{min-width:0!important;white-space:normal!important;flex:auto;margin:0!important;min-height:44px!important;padding:8px!important;border-radius:13px!important;font-size:13px!important;text-decoration:none!important}
+ html body #upWalletBox:has(>.form-hint:first-child){border:1px solid var(--ms-line);padding:18px;border-radius:18px}
+ html body #upWalletBox>.form-hint{font-size:14px!important;line-height:1.8!important;color:var(--ms-ink)!important;margin:0 0 16px!important}
+ html body #upWalletBox>.form-hint+button{width:100%!important;background:var(--ms-blue)!important;color:white!important;border-radius:13px!important;margin:0!important;min-height:44px}
+ html body #gyConfirmedPages .gyl-tabs,html body #setPanel-auto #gsuControlTabs{
+   display:flex!important;flex-wrap:wrap!important;gap:4px!important;justify-content:space-between;
+   padding:4px!important;border:none!important;border-radius:14px!important;background:var(--ms-tint)!important;overflow:visible!important;width:auto!important}
+ html body #gyConfirmedPages .gyl-tabs{margin:0 16px!important}
+ html body #gyConfirmedPages .gyl-tabs button,html body #setPanel-auto #gsuControlTabs button{
+   flex:1 0 auto!important;min-width:0!important;font-size:12px!important;min-height:38px!important;height:auto!important;padding:6px 5px!important;border:0!important;border-radius:11px!important;color:var(--ms-ink)!important;background:transparent!important}
+ html body #gyConfirmedPages .gyl-tabs button[aria-selected=true],html body #setPanel-auto #gsuControlTabs button[aria-selected=true]{color:white!important;background:var(--ms-blue)!important}
+ html body #gyConfirmedPages #gylContent{padding:18px 16px 34px!important}
+ html body #gyConfirmedPages .letter-box-foot{gap:12px;display:flex;flex-wrap:wrap;align-items:center}
+ html body #gyConfirmedPages .letter-box-foot button{background:var(--ms-blue)!important;color:white!important;border-radius:14px!important;min-height:44px;padding:8px 18px!important;width:100%}
+ html body #gyConfirmedPages .gyl-empty{grid-column:1/-1;text-align:center;padding:40px 8px!important}
+ html body #gyConfirmedPages .gyl-actions{display:flex;gap:10px}
+ html body #gyConfirmedPages .gyl-actions button{flex:auto;border-radius:13px!important;min-height:42px}
+ html body #setPanel-auto.gsu-control{padding:12px 16px 28px!important}
+ html body #setPanel-auto .gsu-intro{display:none!important}
+ html body #setPanel-auto [data-gsu-pane=ai]>div{padding:0!important;margin:16px 0!important}
+ html body #setPanel-auto [data-gsu-pane=ai]>div>div:first-child:has(#enableChatScriptExecution){background:#fff8ef!important;border:1px solid #f6dcc0!important;border-radius:16px!important;padding:15px!important;line-height:1.65;color:#5e4937!important}
+ html body #setPanel-auto [data-gsu-pane=ai] :is(.input-group,.checkbox-group){max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ html body #setPanel-auto .gy-ai-more{background:var(--ms-tint);color:var(--ms-blue);padding:12px;border:0;border-radius:12px}
+}
+
+@media (max-width:900px) {
+ /* Keep form origins steady as fields appear or the keyboard opens. */
+ html body .modal-overlay.gy-blue-dialog:not(.gy-aspage):has(>.modal-box :is(input,textarea,select)){
+    --form-top:max(var(--app-safe-top,0px),32px);
+    align-items:flex-start!important;padding-top:var(--form-top)!important;box-sizing:border-box;
+ }
+ html body .modal-overlay.gy-blue-dialog:not(.gy-aspage)>.modal-box:has(:is(input,textarea,select)){
+    max-height:calc(var(--app-vh,1vh)*100 - var(--form-top,32px) - 16px)!important;
+    overflow-y:auto!important;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto;
+ }
+ html body .gy-blue-dialog .modal-box :is(input,textarea,select){font-size:16px}
+}
+
+@media (pointer:coarse){
+ #view-chat :is(button,.chat-bubble,.chat-avatar),.modal-box :is(button,label,select){touch-action:manipulation}
+}
+
+html body dialog.gy-dialog-overlay[open]{
+ position:fixed;inset:0;margin:0;width:100%;max-width:none;height:calc(var(--app-vh,1vh)*100);
+ max-height:none;padding:0;border:0;box-sizing:border-box;align-items:center;justify-content:center;
+}
+dialog.gy-dialog-overlay::backdrop{background:transparent}

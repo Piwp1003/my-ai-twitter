@@ -22,7 +22,12 @@
     const blobTo = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(b); });
     // 值里有 Blob / File 的，转成 dataURL 才能放进 JSON
     async function enc(v, depth) {
+        if (v instanceof File) return { __gyBlob: await blobTo(v), type: v.type, fileName: v.name, lastModified: v.lastModified };
         if (v instanceof Blob) return { __gyBlob: await blobTo(v), type: v.type };
+        if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) {
+            // 只导出视图实际覆盖的字节，避免连带导出同一缓冲区里的其他数据。
+            return { __gyBlob: await blobTo(new Blob([v])), binaryType:v.constructor.name };
+        }
         if (!v || typeof v !== 'object' || (depth || 0) > 12) return v;
         if (Array.isArray(v)) { const o = []; for (const x of v) o.push(await enc(x, (depth || 0) + 1)); return o; }
         if (v instanceof Date) return v;
@@ -30,7 +35,18 @@
     }
     function dec(v) {
         if (!v || typeof v !== 'object') return v;
-        if (v.__gyBlob && typeof v.__gyBlob === 'string') { try { const [h, b] = v.__gyBlob.split(','), bin = atob(b), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: v.type || (h.match(/data:([^;]+)/) || [])[1] || '' }); } catch (e) { return null; } }
+        if (v.__gyBlob && typeof v.__gyBlob === 'string') {
+            try {
+                const [h,b] = v.__gyBlob.split(','), bin = atob(b), u = new Uint8Array(bin.length);
+                for (let i=0; i<bin.length; i++) u[i] = bin.charCodeAt(i);
+                if (v.binaryType === 'ArrayBuffer') return u.buffer;
+                if (typeof v.binaryType === 'string' && /^(?:DataView|(?:Uint8Clamped|(?:Uint|Int)(?:8|16|32)|Float(?:16|32|64)|Big(?:Uint|Int)64)Array)$/.test(v.binaryType)
+                    && typeof window[v.binaryType] === 'function') return new window[v.binaryType](u.buffer);
+                const type = v.type ?? (h.match(/data:([^;]+)/) || [])[1] ?? '';
+                if (typeof v.fileName === 'string') return new File([u],v.fileName,{type,lastModified:v.lastModified});
+                return new Blob([u],{type});
+            } catch (e) { return null; }
+        }
         if (Array.isArray(v)) return v.map(dec);
         const o = {}; Object.keys(v).forEach(k => o[k] = dec(v[k])); return o;
     }
@@ -169,14 +185,14 @@
           keys: ['globalChats', 'groupChats', 'pinnedSessionIds', 'aliveHeld', 'chatVariables', 'mvuStats'],
           count: d => Object.keys(d.globalChats || {}).length + ' 段聊天 · ' + Object.values(d.globalChats || {}).reduce((a, x) => a + ((x || []).length || 0), 0) + ' 条' },
         { id: 'memory', n: '🧠 记忆', d: '聊天总结、资料库、回忆相册、小剧场、角色之间的来往',
-          keys: ['memoryEntries', 'dataBank', 'memoryAlbum', 'globalTheaterLogs', 'gyPeerLog'] },
+          keys: ['memoryEntries', 'dataBank', 'memoryAlbum', 'globalTheaterLogs', 'gyTheaterIdeas', 'gyPeerLog'] },
         { id: 'feed', n: '🐦 推文与社区', d: '推文、匿名区、小报、热搜、论坛',
           keys: ['globalPosts', 'anonPosts', 'tabloidPosts', 'tabloidAccount', 'trendingTags', 'forumThreads'],
           count: d => (d.globalPosts || []).length + ' 条推文' },
-        { id: 'writing', n: '📖 日记与小说', d: '你的日记、小说、剧情工作台', keys: ['globalUserDiaries', 'globalNovels', 'storySessions'] },
-        { id: 'world', n: '🌍 世界书 · 正则 · 预设', d: '世界书和分类、正则脚本、AI 预设、思考格式',
-          keys: ['worldbooks', 'worldbookCategories', 'regexScripts', 'aiPresets', 'reasoningFormats'],
-          count: d => (d.worldbooks || []).length + ' 本世界书 · ' + (d.regexScripts || []).length + ' 条正则' },
+        { id: 'writing', n: '📖 日记与小说', d: '你的日记、小说、剧情工作台、试演与茶会收藏及称呼', keys: ['globalUserDiaries', 'globalNovels', 'storySessions','gyTrialClips','gyTeaSeats'] },
+        { id: 'world', n: '🌍 世界书 · 正则 · 预设', d: '世界书和分类、正则脚本、AI 预设、演绎方案、思考格式',
+          keys: ['worldbooks', 'worldbookCategories', 'regexScripts', 'aiPresets', 'gyWorkshopPlans', 'reasoningFormats'],
+          count: d => (d.worldbooks || []).length + ' 条世界书设定 · ' + (d.regexScripts || []).length + ' 条正则' },
         { id: 'plugins', n: '🔌 插件列表', d: '装了哪些插件（插件自己记的数据在下面那项）', keys: ['plugins'], count: d => (d.plugins || []).length + ' 个插件' },
         { id: 'settings', n: '⚙️ 设置与外观', d: '开关、字数、主题、背景、皮肤、各种小设置（上面没列到的都在这）', keys: null },
         { id: 'extra', n: '🧩 插件和小盒子的数据', d: '星图、小屋、成就、每日一问……音乐盒、地图、钱包、关系账本等各自的小数据库', extra: true }
@@ -197,7 +213,7 @@
     }
     let transferMode = 'export', lastImport = null;
     window.gyModTab = function(mode) {
-        if(mode === 'export') return window.gyModExportOpen();
+        if(mode === 'export') return window.gyModExportOpen(document.getElementById('gyModOv')?.dataset.scope==='workshop');
         transferMode = 'import';
         if(lastImport) return window.gyModImportOpen(lastImport);
         return ov('<div class="gsu-import-start"><h3>选择备份文件</h3><p>支持完整备份、分模块备份与插件数据备份。解析后先核对模块，再确认覆盖。</p><button type="button" onclick="gyModImportPick()">选择文件</button></div>');
@@ -224,6 +240,9 @@
     window.gyModWarn = () => { const w = document.getElementById('gyModWarn'); if (!w) return; const p = picked(); const msg = [];
         if (p.includes('api')) msg.push('勾了「API 与模型」：文件里有你的 API 密钥，别发给别人、别传到公开的地方。');
         if (w.dataset.mode === 'in' && (p.includes('chars') !== p.includes('chats')) && document.querySelector('#gyModOv input[data-m="chars"]') && document.querySelector('#gyModOv input[data-m="chats"]')) msg.push('角色和聊天记录最好一起勾：只换其中一个，聊天可能对不上角色。');
+        if (p.includes('world') && (!p.includes('chars') || !p.includes('writing'))) {
+            msg.push('角色绑定保存在「角色与人设」，小说和续写绑定保存在「日记与小说」。只选世界书不会迁移这些关系。');
+        }
         w.style.display = msg.length ? 'block' : 'none'; w.innerHTML = msg.join('<br>'); };
     window.gyModAll = v => { document.querySelectorAll('#gyModOv input[data-m]').forEach(x => x.checked = v); window.gyModWarn(); };
     function listHtml(mods, d, checkedFn) {
@@ -232,12 +251,13 @@
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ---- 导出 ----
-    window.gyModExportOpen = function () { transferMode='export';
+    window.gyModExportOpen = function (workshop) { transferMode='export';
         let d = {}; try { d = getFullDataSnapshot(); } catch (e) {}
         ov(`<h3>📦 分模块导出</h3><div class="gymod-tip">勾要带走的部分。导入时还能再挑一次。<span class="gymod-all" onclick="gyModAll(true)">全选</span> · <span class="gymod-all" onclick="gyModAll(false)">全不选</span></div>
-            ${listHtml(MODS, d, m => m.id !== 'api')}
+            ${listHtml(MODS, d, m => workshop===true ? m.id==='world' : m.id !== 'api')}
             <div class="gymod-warn" id="gyModWarn" data-mode="out"></div>
             <div class="gymod-row"><button onclick="document.getElementById('gyModOv').remove()">取消</button><button class="ok" onclick="gyModExportGo()">导出</button></div>`);
+        document.getElementById('gyModOv').dataset.scope=workshop===true?'workshop':'';
         window.gyModWarn();
     };
     window.gyModExportGo = async function (ids) {
@@ -278,7 +298,7 @@
         if (!has.length) { alert('这个文件里没有能导入的内容'); return; }
         PENDING = { data, ex }; lastImport=file;
         ov(`<h3>📦 分模块导入</h3><div class="gymod-tip">认出来是：<b>${esc(kind)}</b>。勾哪几块就只覆盖哪几块，没勾的保持现在的样子。<span class="gymod-all" onclick="gyModAll(true)">全选</span> · <span class="gymod-all" onclick="gyModAll(false)">全不选</span></div>
-            ${listHtml(has, data, m => m.id !== 'api')}
+            ${listHtml(has, data, m => document.getElementById('gyModOv')?.dataset.scope==='workshop' ? m.id==='world' : m.id !== 'api')}
             <div class="gymod-warn" id="gyModWarn" data-mode="in"></div>
             <div class="gymod-tip">⚠️ 覆盖是整块换掉（比如勾了「角色与人设」，现在的角色列表会换成文件里的）。不放心的话先用上面「导出备份」存一份现在的。</div>
             <div class="gymod-row"><button onclick="document.getElementById('gyModOv').remove()">取消</button><button class="ok" onclick="gyModImportGo()">覆盖勾选的</button></div>`);

@@ -38,24 +38,31 @@
         reCache.set(key, re);
         return re;
     }
-    window.gyChatWidgetSplit = function (text, charId, depth) {
+    window.gyChatWidgetSplit = function (text, charId, depth, scene='chat') {
         const out = { rest: text, html: '' };
         try {
             if (!text || typeof text !== 'string' || typeof regexScripts === 'undefined') return out;
             if (typeof isAutoOn === 'function' && !isAutoOn('chatCardWidgets')) return out;
-            const list = regexScripts.filter(rs => rs && rs.enabled !== false && rs.promptOnly !== true && rs.target !== 'user_input'
+            const list = regexScripts.filter(rs => rs && (rs.enabled !== false||window.gyDressVisual?.selected(rs,scene)) && (!rs.promptOnly||rs.displayOnly) && gyRegexInScene(rs,scene) && gyRegexMatchesSource(rs,'ai_output')
+                && !(rs.minDepth>depth||rs.maxDepth!=null&&rs.maxDepth<depth) && rs.target !== 'user_input'
                 && scopedTo(rs, charId) && !/状态|status/i.test(rs.name || '') && rs.find);
             if (!list.length) return out;
             const hits = [];
             list.forEach(rs => {
+                if(gyRegexSkip(rs,text))return;
+                const start=performance.now(),before=hits.length;
                 const re = reOf(rs); if (!re) return;
                 re.lastIndex = 0;
                 let m, guard = 0;
-                while ((m = re.exec(text)) && guard++ < 50) {
+                while (guard++ < 50 && performance.now()-start<=60 && (m = re.exec(text))) {
                     if (!m[0]) { re.lastIndex++; continue; }
                     if (m[0].length < 4) continue;
                     if (hits.some(h => m.index < h.end && m.index + m[0].length > h.start)) continue;
                     hits.push({ start: m.index, end: m.index + m[0].length, seg: m[0] });
+                }
+                if(performance.now()-start>60){
+                    hits.length=before;
+                    Object.assign(gyRegexNotices.get(rs),{block:true,reason:'卡片识别过慢，本次会话暂停此规则'});
                 }
             });
             if (!hits.length) return out;
@@ -70,7 +77,7 @@
             let rest = text, html = '';
             const used = [];
             blocks.forEach(b => {
-                let h = (typeof renderMarkdownLite === 'function') ? renderMarkdownLite(b.seg, charId, depth, { statusContext: 'chat' }) : '';
+                let h = (typeof renderMarkdownLite === 'function') ? renderMarkdownLite(b.seg, charId, depth, { statusContext: scene }) : '';
                 if (typeof namespaceInjectedIds === 'function') h = namespaceInjectedIds(h, 'cw' + b.start + '_' + (depth || 0));
                 // 渲染完跟原文一样（正则没真的把它变成界面）就还给正文
                 if (!h || h.indexOf(b.seg.slice(0, 12)) !== -1) { return; }
@@ -143,7 +150,7 @@
         const box = document.getElementById('regexScriptsList');
         if (!box || typeof regexScripts === 'undefined' || !regexScripts.length) return;
         const rows = Array.from(box.children);
-        if (rows.length !== regexScripts.length) return;
+        if (rows.length !== regexScripts.length || box.querySelector('.gy-ai-more')) return;
         const nameOf = id => { const c = chars().find(x => String(x.id) === String(id)); return c ? c.name : '（已删除的角色）'; };
         const groups = new Map();
         regexScripts.forEach((rs, i) => {
@@ -228,6 +235,11 @@
 .gy-rx-sec.all .gy-rx-hd{border-color:#f4a100;}
 .gy-rx-warn{font-size:12px;line-height:1.6;color:#b07500;background:rgba(244,161,0,.1);border-radius:8px;padding:6px 10px;}
 .gy-rx-own{width:auto;max-width:120px;font-size:12px;padding:3px 6px;flex-shrink:0;}
+#regexScriptsList{container-type:inline-size}
+@container (max-width:420px){
+  .gy-regex-row{flex-wrap:wrap;overflow-wrap:anywhere}
+  .gy-regex-row .gy-rx-own{order:1;max-width:100%;width:100%}
+}
 `;
         document.head.appendChild(st);
     } catch (e) {}

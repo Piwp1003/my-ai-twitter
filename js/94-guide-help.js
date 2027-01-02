@@ -135,7 +135,7 @@
             { id: 'card', t: '② 导入角色卡', d: '左边栏「角色中心」，顶上有「🖼️ 导入角色卡(图片)」和「📄 导入角色卡(JSON)」；也可以点「+ 创建新角色」自己写。', go: ['chars'], k: '角色卡 导入角色 新建角色 创建角色' },
             { id: 'plugin', t: '③ 新玩法不用装', d: '新玩法（陪你、我们、游戏这些）现在都是谷雨自带的，不用再导入插件。以前装过的「新玩法全家桶」和单个插件，打开谷雨时会自动拿掉，你关掉过的功能照样关着，数据都在。不想要哪个：设置 → 🧩 新玩法，按入口和页一个总开关。「🔌 插件」页只用来装别人写的插件。', go: ['view', 'plugins'], k: '插件 全家桶 json 导入插件' },
             { id: 'backup', t: '④ 记得备份', d: '设置 → 数据备份与恢复。换手机、清缓存之前一定先导出一份，回来用「📤 导入恢复」。', go: ['settings', 'data'], k: '备份 导出 恢复 换手机 存档 丢' },
-            { id: 'move', t: '从别的软件搬过来', d: '数据备份与恢复那一页能导入外部聊天记录（TXT / .jsonl）；预设去「更多」→ 设定库 → 🧩 预设。', go: ['settings', 'data'], k: '酒馆 聊天记录 预设 搬家 jsonl' }
+            { id: 'move', t: '从别的软件搬过来', d: '数据备份与恢复那一页能导入外部聊天记录（TXT / .jsonl）；预设去「更多」→ 演绎工坊 → 预设。', go: ['settings', 'data'], k: '酒馆 聊天记录 预设 搬家 jsonl' }
         ] },
         { id: 'setup', icon: '🔧', title: '接口配置教程（手把手）', intro: '一步一步照着点就行，不用懂技术。最少只要配好「① 聊天」就能用；记忆、语音、生图都是选填，想要哪个配哪个。每一条右上角「去看看 ›」直接跳到要填的地方。', items: [
             { id: 'cfg_abc', t: '🌱 先认识三样东西', d: '不管配哪个接口，都是这三样：\n· 地址（Base URL）：去哪里要回答，像门牌号。比如 https://api.deepseek.com\n· Key（密钥）：你的钥匙，一长串，一般 sk- 开头。等于你的钱包，别发给别人。\n· 模型：要哪个 AI 来回答，比如 deepseek-v4-flash。\n地址的写法：一般写到 /v1 为止（https://某某.com/v1），后面的 /chat/completions 不要写，谷雨会自己加；DeepSeek 官方带不带 /v1 都行。\nKey 粘贴的时候前后别带空格。', go: ['settings', 'api'], k: '教程 配置 怎么填 地址 key 密钥 base url 什么意思 不会 小白' },
@@ -183,7 +183,7 @@
             { id: 'voice', t: '🗣️ TA 怎么说话', d: '小功能 → TA 怎么说话：相处模式、风格调料、平视、口头禅。', go: ['hub', 'hub_voice'], sw: ['x:gyxBond', 'x:gyxSpice', 'x:gyxFair', 'x:gyxEcho'], k: '语气 口癖 口头禅 风格 人设 写弱' },
             { id: 'tts', t: '🎙️ TA 的声音', d: '设置 → 🧰 功能设置 → TA 的声音。', go: ['mini', 'voice'], k: '语音 声音 朗读 语音条' },
             { id: 'vo_click', t: '🔊 TA 出声：点 ▶ 才放', d: '会念出来的小功能（抱抱、散步、做饭、私教、叫醒、听心跳、过生日、安静待着、桌面上的 TA……）都有自己的「🔊 TA 出声」开关，默认关着。\n打开以后也不会自己念：TA 说完一句，屏幕下方冒一个小条「▶ 名字 那句话」，点 ▶ 才放，再点一下停，✕ 关掉。用的是「TA 的声音」里设好的声音（没设就是浏览器自带的）。\n回忆放映、听取模式、电台、留声机、语音条是你自己点「播放」才出声。\n打电话：纯文字模式下 TA 每句旁边有 ▶，点了才念（在打电话设置里选了「加朗读」才会自己念）；微信语音 / 视频通话也是点 ▶ 才念。', go: ['hub', 'hub_with'], k: '自动念 自己念 突然出声 吓一跳 声音 静音 朗读 出声 播放' },
-            { id: 'unsaid', t: '🤐 TA 没说出口的', d: '小功能 → TA 没说出口的：心声、思维链收纳盒、草稿箱。', go: ['hub', 'hub_unsaid'], sw: ['x:gyxDraft'], k: '心声 思维链 草稿' },
+            { id: 'unsaid', t: '🤐 TA 没说出口的', d: '小功能 → TA 没说出口的：心声、听雨笺、草稿箱。', go: ['hub', 'hub_unsaid'], sw: ['x:gyxDraft'], k: '心声 思维链 草稿' },
             { id: 'alive', t: '🫀 活人感', d: '设置 → 活人感：TA 不总是在线、情绪会留到下一轮、按 TA 自己的打字习惯说话。', go: ['settings', 'alive'], sw: ['c:aliveOffline', 'c:aliveMood', 'c:aliveVoice'], k: '在线 情绪 打字 真人' }
         ] },
         { id: 'life', icon: '🌿', title: 'TA 自己的生活', intro: '谷雨里的 TA 不只是等你说话，TA 会自己过日子、自己来找你。', items: [
@@ -242,7 +242,7 @@
             { id: 'ritual', t: '🔁 我们的小习惯', d: '💞 我们的关系 → 我们的小习惯。从聊天里自己认出你们固定的小仪式（每晚晚安、早安、下班报平安……），哪天到点了没出现，TA 会注意到。不调接口。', go: ['mini', 'gyxRitual'], sw: ['x:gyxRitual', 'x:gyxRitual.auto'], k: '习惯 仪式 晚安 早安 没说晚安' },
             { id: 'ping', t: '📤 角标和分享', d: '📱 小手机 → 角标和分享。添加到主屏幕后，TA 的未读消息显示在桌面图标上；TA 的话、信、散步日记、小任务照片能一键做成卡片分享到微信（电脑上是下载图片）。聊天输入框左边 ⋮ 里也有。', go: ['mini', 'gyxPing'], sw: ['x:gyxPing'], k: '角标 红点 未读 分享 微信 卡片 存图' },
             { id: 'h_touch', t: '💓 贴贴', d: '在 🚶 陪你 里：听心跳、摇一摇贴贴。', go: ['mini', 'hub_with'], sw: ['x:gyxBeat', 'x:gyxShake'], k: '心跳 摇一摇 贴贴' },
-            { id: 'h_unsaid', t: '🤐 TA 没说出口的', d: '心声、📜 TA 的往事、📼 TA 的录像带、思维链收纳盒、草稿箱（和「你打了又删」一页两栏）、🌈 情绪皮肤（TA 的心情改变聊天界面）。', go: ['mini', 'hub_unsaid'], sw: ['x:gyxDraft', 'x:gyxMoodSkin'], k: '心声 思维链 草稿 情绪 皮肤 心情' },
+            { id: 'h_unsaid', t: '🤐 TA 没说出口的', d: '心声、📜 TA 的往事、📼 TA 的录像带、听雨笺、草稿箱（和「你打了又删」一页两栏）、🌈 情绪皮肤（TA 的心情改变聊天界面）。', go: ['mini', 'hub_unsaid'], sw: ['x:gyxDraft', 'x:gyxMoodSkin'], k: '心声 思维链 草稿 情绪 皮肤 心情' },
             { id: 'h_custom', t: '⚙️ 个性化', d: '皮肤、手机文件夹、TA 的声音、聊天统计 · 词云、开场动画、美化、开关和后台——设置 → 🧰 功能设置里有，小功能里的这个合集也有，两边一样。', go: ['mini', 'hub_custom'], k: '皮肤 声音 美化 开场动画 统计 词云 文件夹 个性化 找不到设置' },
             { id: 'h_phone', t: '📱 小手机', d: 'TA 的手机、备忘录、🧩 AI 小程序、来电画面和铃声、📞 来电增强（拒接理由 / 查岗电话 / 语音留言 / 通话小结）、桌面小组件、桌面上的 TA、📤 角标和分享。', go: ['mini', 'hub_phone'], sw: ['x:gyxMemo', 'x:gyxApps', 'x:gyxRing', 'x:gyxCallPlus', 'x:gyxPhoneW', 'x:gyxPet', 'x:gyxPing'], k: '角标 分享 卡片 TA的手机 备忘录 来电 铃声 小程序 App 语音留言 拒接' },
             { id: 'h_life', t: '🧺 生活', d: '行程与天气（还有 🌏 两地）、随身物、商城、🛍️ 装扮商店（头像框 / 聊天背景 / 气泡套装）、经期记录、心情手账、生活小档案（她的真实情况）。', go: ['mini', 'hub_life'], sw: ['x:gyxShop', 'x:gyxNotes'], k: '行程 天气 两地 随身物 商城 装扮 头像框 经期 心情手账 档案' },
@@ -309,7 +309,7 @@
         { id: 'mem', icon: '🧠', title: '记忆', items: [
             { id: 'memall', t: '记忆总览', d: '左边栏「更多」→ 🧠 记忆总览。聊天里的记忆、自动总结、向量记忆，还有每个小功能自己记的东西（成就、等级称号、小生命种类、TA 送的皮肤、客服记下的问题……）都在这一页，每一条都能改、能删。', go: ['mem'], sw: ['c:chatSummary', 'c:vecAutoBackfill'], k: '记忆 记错 删除记忆 总结 向量' },
             { id: 'truth', t: '让所有角色都知道我的基本情况', d: '写在「生活小档案 → 她的真实情况」，只用写一次。', go: ['mini', 'gyxNotes'], sw: ['x:gyxNotes'] },
-            { id: 'wb', t: '世界书 / 设定', d: '不在记忆总览，在「更多」→ 📖 设定库。', go: ['view', 'worldbook'], k: '世界书 设定库 lore' }
+            { id: 'wb', t: '世界书 / 设定', d: '打开「更多」→ 演绎工坊 → 世界书。', go: ['view', 'worldbook'], k: '世界书 设定库 lore' }
         ] },
         { id: 'phone', icon: '📱', title: '小手机模式', items: [
             { id: 'pmon', t: '打开小手机模式', d: '设置 → 小手机模式。打开后整个谷雨变成一台手机，桌面上是图标和小组件。（原来的「微信模式」去掉了，换成了 📱 软件 里单独的 💚 微信。）\n小功能里的每一项都会自动变成桌面上的一个图标（放在最后的「小功能」那页），点了直接进去，不用再先打开小功能找；不想要哪个就在编辑桌面里挪走或删掉。', go: ['settings'], k: '手机模式 小手机' },
@@ -341,7 +341,7 @@
             { id: 'inter', t: '💬 互动与描写', d: '动作描写、状态栏、打字指示、免打扰时段。', go: ['settings', 'interaction'], k: '描写 状态栏 免打扰' }
         ] },
         { id: 'plugin', icon: '🔌', title: '插件', items: [
-            { id: 'imp', t: '导入插件', d: '「更多」→ 📖 设定库 → 🔌 插件。新玩法、📱 软件、角色立绘差分现在都是谷雨自带的，<b>不用导入</b>；以前导过的会自动拿掉（数据、开关都不动）。这里只用来装别人写的插件（.json）。「插件/新玩法/」文件夹里只剩源码和一个给别人分享用的全家桶。', go: ['view', 'plugins'], k: '插件 导入 全家桶 软件全家桶' },
+            { id: 'imp', t: '导入插件', d: '「更多」→ 演绎工坊 → 扩展。新玩法、📱 软件、角色立绘差分现在都是谷雨自带的，<b>不用导入</b>；以前导过的会自动拿掉（数据、开关都不动）。这里只用来装别人写的插件（.json）。「插件/新玩法/」文件夹里只剩源码和一个给别人分享用的全家桶。', go: ['view', 'plugins'], k: '插件 导入 全家桶 软件全家桶' },
             { id: 'plgupd', t: '🔄 插件自动检查更新', d: '网页托管（比如 GitHub Pages）更新了，已经导入的插件不会自己变——插件存在每台设备的浏览器里。现在打开网页几秒后会自动去网站上看一眼，有新版就问你要不要更新（你的开关和数据都不动），更新完刷新一次。插件页最上面也能手动点「🔄 检查插件更新」、关掉自动检查。双击 index.html 打开的不检查，导入一次就行。', go: ['view', 'plugins'], k: '插件更新 插件怎么更新 新版本 自动更新 插件没变 旧版 换设备' },
             { id: 'pages', t: '🌐 传到 GitHub 后网页不更新', d: '先看仓库的 Actions 页：红叉＝网站没发布成功。最常见是说明文档里的 {{宏}} 让 GitHub Pages 编译失败——仓库根目录要有一个 .nojekyll 文件（「上传到GitHub.bat」会自动补上）。绿勾了还是旧的：刷新一次，看设置页最底下的版本号；插件要靠上面的「检查插件更新」。', k: '网页 不更新 网页更新了没变 没变 还是旧的 托管 github pages 部署 版本 旧版本 上传' },
             { id: 'refresh2', t: '导入后要刷新', d: '「更多」→ 🔄 刷新，不用大退。', go: ['refresh'] },
@@ -876,6 +876,7 @@ ${diag()}`;
         const dot = document.querySelector('#gyHelpEntry .gyh-dot'); if (dot) dot.style.display = D.unread ? '' : 'none';
     }
     function setEntries() {
+        if(document.getElementById('gsuHelpEntry'))return;
         const menu = document.querySelector('#setIndex .set-menu'); if (!menu || document.getElementById('gyGuideEntry')) return;
         const mk = (id, ico, title, desc, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'set-entry'; b.id = id; b.dataset.core = '1'; b.innerHTML = `<span class="set-entry-ico">${ico}</span><span class="set-entry-main"><span class="set-entry-title">${title}${id === 'gyHelpEntry' ? '<i class="gyh-dot" style="display:none"></i>' : ''}</span><span class="set-entry-desc">${desc}</span></span><span class="set-entry-arrow">›</span>`; b.onclick = fn; return b; };
         const g = mk('gyGuideEntry', '📘', '使用指南', '功能在哪、要开什么开关，点一下直接跳过去', () => window.gyGuideOpen());
@@ -884,6 +885,7 @@ ${diag()}`;
         paintBadge();
     }
     function keepTop() {
+        if(document.getElementById('gsuHelpEntry'))return;
         const menu = document.querySelector('#setIndex .set-menu'); if (!menu) return;
         const g = document.getElementById('gyGuideEntry'), h = document.getElementById('gyHelpEntry');
         if (!g || !h) { setEntries(); return; }

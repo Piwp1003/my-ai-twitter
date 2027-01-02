@@ -12,6 +12,18 @@ async function importData(event) {
     reader.onload = async function(e) {
         try {
             const data = JSON.parse(e.target.result);
+            // 文件选择器也能选到预设、角色卡或分模块包，写入前先核对主存档结构。
+            if (data?.__gyModular || data?.__gyExtraOnly) {
+                alert('这是分模块或插件备份，请从分模块导入中恢复。当前存档未更改。');
+                return;
+            }
+            if (!Array.isArray(data?.myCharacters) ||
+                (Object.prototype.hasOwnProperty.call(data,'globalChats')
+                    ? !data.globalChats || typeof data.globalChats !== 'object' || Array.isArray(data.globalChats)
+                    : !Array.isArray(data.globalPosts))) {
+                alert('未识别到完整备份，请检查所选文件。当前存档未更改。');
+                return;
+            }
             // 直接写入和自动存档同一个数据库，再用同一套（已经过充分测试的）加载逻辑来应用，
             // 这样备份恢复和日常自动存档永远读取的是同一份字段清单，不会再出现"恢复漏了什么"的问题
             await gyHoldSaves(async () => { await localforage.setItem('myTwitterAppData', data); await loadAllData(); });
@@ -174,13 +186,16 @@ function toggleChatReplyStyleFieldsVisibility(applyToState = false) {
     const sel = document.getElementById('chatReplyStyleModeSelect');
     const fields = document.getElementById('chatReplyLimitedFields');
     if (!sel) return;
-    if (fields) fields.style.display = sel.value === 'classic' ? 'none' : '';
+    const unrestricted = ['classic','free'].includes(sel.value);
+    if (fields) fields.style.display = unrestricted ? 'none' : '';
+    const budget = document.getElementById('limitChat')?.closest?.('.input-group');
+    if (budget) budget.style.display = unrestricted ? 'none' : '';
     if (applyToState) {
-        chatReplyStyleMode = sel.value === 'classic' ? 'classic' : 'limited';
+        chatReplyStyleMode = ['classic','random','free'].includes(sel.value) ? sel.value : 'limited';
         saveAllData();
         if (typeof showToast === 'function') {
             showToast('<div class="avatar" style="width:40px;height:40px;">💬</div>', '回复模式已切换',
-                chatReplyStyleMode === 'classic' ? '经典模式：随机1~4条，不限字数' : '可控字数模式：按总字数封顶', null, null);
+                sel.selectedOptions?.[0]?.textContent || '已保存当前选择', null, null);
         }
     }
 }
@@ -192,6 +207,7 @@ function saveSettings() {
     subApiKey = document.getElementById('subApiKeyInput').value.trim(); subModel = document.getElementById('subModelSelect').value;
     if (document.getElementById('vecApiUrlInput')) { vecApiUrl = document.getElementById('vecApiUrlInput').value.trim(); if (vecApiUrl.endsWith('/')) vecApiUrl = vecApiUrl.slice(0, -1); }
     if (document.getElementById('vecApiKeyInput')) vecApiKey = document.getElementById('vecApiKeyInput').value.trim();
+    gyFlexibleLength=!!document.getElementById('gyFlexibleLength')?.checked;
     chatWordLimit = gyNum(document.getElementById('limitChat').value, 50); postWordLimit = gyNum(document.getElementById('limitPost').value, 50);
     diaryWordLimit = gyNum(document.getElementById('limitDiary').value, 400); letterWordLimit = gyNum(document.getElementById('limitLetter').value, 400);
     commentWordLimit = gyNum(document.getElementById('limitComment').value, 30);
@@ -234,7 +250,7 @@ function saveSettings() {
     // 元素一旦取不到（?.value 得到 undefined）就会静默地把模式重置成 'limited'——本来只想保存别的设置，
     // 结果顺手把用户选的经典模式改掉了。取不到就保持现有值不动才对。
     const chatModeSel = document.getElementById('chatReplyStyleModeSelect');
-    if (chatModeSel) chatReplyStyleMode = chatModeSel.value === 'classic' ? 'classic' : 'limited';
+    if (chatModeSel) chatReplyStyleMode = ['classic','random','free'].includes(chatModeSel.value) ? chatModeSel.value : 'limited';
     npcReplyProb = parseFloat(document.getElementById('npcProbInput').value);
     if (isNaN(npcReplyProb)) npcReplyProb = 0.4; 
     npcReplyMaxCount = parseInt(document.getElementById('npcMaxCountInput').value); 
@@ -1066,6 +1082,7 @@ else gySetupInputWatchdog();
 // 而且每次只往上找到**最近的那个**可滚动祖先就停，不遍历整棵树。
 // ============================================================================
 (function () {
+    if (matchMedia('(max-width: 900px), (pointer: coarse)').matches) return;
     const CLS = 'gy-sb-on';
     let hoverEl = null;                 // 当前因为"鼠标在上面"而点亮的元素
     const scrollTimers = new WeakMap(); // 因为"正在滚动"而临时点亮的元素

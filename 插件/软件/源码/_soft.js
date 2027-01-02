@@ -136,11 +136,41 @@ ${list}
     } catch (e) {}
     S.isOpen = key => { const r = document.getElementById('gys_' + key); return !!(r && r.classList.contains('on')); };
     // 往里推一页：view = {title, html: fn|str, right: html, cls, back}
-    S.push = (key, view) => { const A = SHELL[key]; A.stack.push(view); S.__anim = key; S.paint(key); const b = root(key).querySelector('.gys-body'); if (b) b.scrollTop = 0; };
-    S.replace = (key, view) => { const A = SHELL[key]; if (A.stack.length) A.stack[A.stack.length - 1] = view; else A.stack.push(view); S.paint(key); };
+    const parents = new WeakMap();
+    S.push = (key, view) => {
+        const A = SHELL[key], r = root(key);
+        const body = r.querySelector('.gys-body');
+        parents.set(view, {
+            y: body?.scrollTop || 0,
+            draft: r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn,#wxIn')?.value,
+            preview: window.gyBackPreview?.(r)
+        });
+        A.stack.push(view); S.__anim = key; S.paint(key);
+    };
+    S.parentPreview = key => parents.get(S.top(key))?.preview;
+    S.replace = (key, view) => {
+        const A = SHELL[key];
+        if (!A.stack.length) return S.push(key, view);
+        parents.set(view, parents.get(A.stack.at(-1)));
+        A.stack[A.stack.length - 1] = view; S.paint(key);
+    };
     const leave = v => { if (v && typeof v.onLeave === 'function' && !v.__left) { v.__left = 1; try { v.onLeave(); } catch (e) {} } };   // 页面被退掉时（草稿箱用）
     S.__leave = leave;
-    S.back = key => { const A = SHELL[key]; if (A.stack.length) { leave(A.stack.pop()); S.__anim = key + '<'; S.paint(key); } else S.close(key); };
+    S.back = key => {
+        const A = SHELL[key];
+        if (!A.stack.length) return S.close(key);
+        const page = A.stack.pop(), parent = parents.get(page);
+        leave(page);
+        S.__anim = window.gyBackSliding ? null : key + '<';
+        S.paint(key);
+        const r = root(key), body = r.querySelector('.gys-body');
+        const input = r.querySelector('#wbDmIn,#rdDm,#dyDmIn,#bbIn,#wxIn');
+        if (parent?.draft && input && !input.value) input.value = parent.draft;
+        if (body && parent) {
+            body.scrollTop = parent.y;
+            requestAnimationFrame(() => { if (body.isConnected) body.scrollTop = parent.y; });
+        }
+    };
     S.tab = (key, t) => { const A = SHELL[key]; A.tab = t; A.stack.splice(0).reverse().forEach(leave); S.paint(key); const b = root(key).querySelector('.gys-body'); if (b) b.scrollTop = 0; };
     S.top = key => { const A = SHELL[key]; return A && A.stack.length ? A.stack[A.stack.length - 1] : null; };
     S.paint = key => {
@@ -173,15 +203,214 @@ ${list}
                 }
             }
         }
+        const opening=S.__anim===key || (v && r.__last!==v.id);
         S.__anim = null; swipe(r, key);
         const nb = r.querySelector('.gys-body'); if (nb && st) nb.scrollTop = st;
         r.__last = v ? v.id || v.title : A.tab;
         if (v && v.after) try { v.after(r); } catch (e) {} else if (!v && A.after) try { A.after(r); } catch (e) {}
+        if (v && /^(th_|dm_|room_|ch_|tgchat)/.test(v.id||'') && opening && nb) {
+            const bottom=()=>{if(nb.isConnected) nb.scrollTop=nb.scrollHeight};
+            bottom();
+            requestAnimationFrame(bottom);
+            const follow=()=>{if(nb.scrollHeight-nb.clientHeight-nb.scrollTop>64)nb.removeEventListener('load',bottom,true)};
+            nb.addEventListener('load',bottom,true);
+            nb.addEventListener('scroll',follow,{passive:true});
+        }
         if (A.afterPage) try { A.afterPage(r, v); } catch (e) { console.error('[软件布局]', key, e); }
     };
     S.stickers = () => (typeof globalEmoticons !== 'undefined' && Array.isArray(globalEmoticons) ? globalEmoticons : [])
         .filter(e => e && typeof e.url === 'string' && e.url)
         .map(e => ({ img: e.url, text: e.desc || '表情包' }));
+    // Android 长按的计时器、系统菜单与松手点击共用一次手势。
+    const held=new WeakSet();
+    S.bindHold=(el,open)=>{
+        if(held.has(el)) return;
+        held.add(el);
+        el.style.webkitTouchCallout='none';
+        let timer,active=false,blocked=false,until=0,x,y;
+        const cancel=()=>clearTimeout(timer);
+        const fire=()=>{
+            cancel();
+            if(blocked || !el.isConnected) return;
+            blocked=true;
+            until=Date.now()+800;
+            open();
+        };
+        el.addEventListener('touchstart',e=>{
+            cancel();
+            active=true;
+            blocked=e.touches.length!==1;
+            if(blocked) return;
+            x=e.touches[0].clientX;
+            y=e.touches[0].clientY;
+            timer=setTimeout(fire,500);
+        },{passive:true});
+        el.addEventListener('touchmove',e=>{
+            const p=e.touches[0];
+            if(!p || Math.hypot(p.clientX-x,p.clientY-y)>10){cancel();blocked=true}
+        },{passive:true});
+        for(const name of ['touchend','touchcancel']) el.addEventListener(name,()=>{
+            cancel();
+            active=false;
+            if(blocked) until=Date.now()+800;
+        },{passive:true});
+        el.addEventListener('contextmenu',e=>{
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if(!active && Date.now()>=until) blocked=false;
+            fire();
+        },true);
+        el.addEventListener('click',e=>{
+            if(blocked && (active || Date.now()<until)){
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+        },true);
+    };
+    S.replyLimit=t=>{
+        const n=t.members.filter(w=>S.base(w)).length;
+        return ['free','random'].includes(t.chatSize) ? (n?S.rnd(1,n):0) : Math.min(n,Number(t.chatSize)||0);
+    };
+    // 保留用户原话和软件各自的消息格式，只过滤送给模型的角色附加段落。
+    S.promptRow=(t,m)=>{
+        if(!m || m.from==='me'||m.from==='sys'||!window.gyWorkshopSurface) return m;
+        const key=typeof m.text==='string'?'text':'t';
+        if(typeof m[key]!=='string') return m;
+        const value=gyWorkshopSurface.filter(m[key],t.kind==='group'?'group':'chat',true);
+        return value===m[key]?m:{...m,[key]:value};
+    };
+    S.promptRows=(t,n,other=false)=>t.msgs.slice(-n)
+        .filter(m=>!m.unsent && (!other || (!m.recalled&&m.from!=='sys')))
+        .map(m=>S.promptRow(t,m));
+    S.promptQuote=(t,m)=>m&&!m.recalled&&!m.unsent?S.promptRow(t,m):null;
+    S.topicHint = (t,w) => {
+        const lines=t.msgs.slice(-60,-18).filter(m=>(!w || m.from===w) && m.from!=='me' && m.from!=='sys' && !m.recalled && !m.unsent && (m.text||m.t)?.length>=6)
+            .map(m=>window.gyWorkshopSurface?.filter(String(m.text||m.t),t.kind==='group'?'group':'chat',true)??String(m.text||m.t))
+            .filter(text=>text.trim().length>=6).slice(-5).map(text=>text.slice(0,60));
+        return '\n直接回应最新消息，不复述或引用对方的话。'+(lines.length? '以下是早先发过的话，只用于避重，除非对方重提或有新进展，否则别再绕回这些话题：'+JSON.stringify(lines):'');
+    };
+    // Carry only the user turn that started this reply across model and typing waits.
+    S.replyGuard=(t,lookup)=>{
+        const latest=()=>t.msgs.findLast(m=>m.from==='me' && !m.recalled && !m.unsent);
+        const anchor=latest(),text=anchor?.text;
+        return ()=>lookup(t.id)===t && !t.pendingReplies && latest()===anchor && anchor?.text===text;
+    };
+    // Keep the app-specific message schema and the group speaker limit.
+    S.replyText = (text,cap) => chatReplyStyleMode==='free'?text:text.slice(0,cap);
+    S.replyRows = (rows,legacyCap) => {
+        if(chatReplyStyleMode==='free'||Number(chatMsgCountMin)===91006||Number(chatMsgCountMax)===91007)return rows;
+        const cap=chatReplyStyleMode==='classic'?legacyCap:Math.max(1,Number(chatMsgCountMin)||1,Number(chatMsgCountMax)||1);
+        return rows.slice(0,cap);
+    };
+    S.chatHint = (t,limit=0,exclude) => {
+        const library=S.stickers().filter(s=>!exclude?.has(s.text)).slice(0,40).map(s=>String(s.text).slice(0,40));
+        const actor=t.kind==='group' ? null : S.charOf(t.who||t.id);
+        const shared=actor && typeof window.gyChatCharacterPrompt==='function';
+        const voice=!shared && actor && window.gyInjectOn?.('core.voice')!==false ? window.aliveVoicePrompt?.(actor) : '';
+        const privateHint=shared || t.kind==='group' ? '' : (voice||'')+(window.gyPrivateMoodTone?.(actor) || '')+
+            (window.gyNaturalReaction?.(false,t.msgs||[],true,actor && {persona:String(actor.persona||actor.description||"").slice(0,900)}) || '');
+        return S.topicHint(t,t.who)+privateHint+'\n'+gyChatReplySize()+'\n贴图结合前文和关系理解，可用表情接话，不当成事实。紧接最新消息，之前已聊完的事没有新进展别再主动提，也别重复自己或别人问过的问题。默认直接回复，quote 和 reply 填 false，只有隔了几条容易混淆才引用一次。'+
+            (t.kind==='group' ? '各自严格按本人身份、口吻、关系远近和可知信息发言，别混用记忆或替用户说话。by 只填成员名。不要轮流表态、强行@人或无缘无故发钱。气泡数按整轮计算，完整的一句话不拆开。'+(t.chatSize==='free'?'在已设上限内根据话题和忙闲自由插话、连发、接梗或沉默，不必凑足人数。':'')+(limit?(t.chatSize==='random'?'这轮随机抽到':'最多')+limit+'位不同成员发言，优先被点名的人。':'') : '')+
+            '\n可选字段 sticker 只填单个 emoji'+(library.length?'或以下收藏表情原名 '+JSON.stringify(library):'')+'，不用时留空。';
+    };
+    S.chatSticker = value => {
+        if(typeof value!=='string') return null;
+        const text=value.trim().replace(/^\[?(?:表情包|贴纸)[:：]\s*(.+?)\]?$/,'$1').trim();
+        if(!text || /^(?:无|没有|空|null|undefined|false|true|none|表情包|🖼️?)$/i.test(text)) return null;
+        const match=S.stickers().find(s=>s.text===text);
+        if(match) return {t:'sticker',...match};
+        if(/^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D\p{Emoji_Modifier}]*$/u.test(text)) return {t:'sticker',text};
+        return null;
+    };
+    S.publicRecent=(c,n)=>c && typeof window.gyPostChatContext==='function' ? window.gyPostChatContext(c.id,n) : '';
+    S.actorPrompt = (c,scene='post') => {
+        if (!c || typeof window.gyPublicCharacterPrompt!=='function') return X.who(c);
+        const build=()=>window.gyPublicCharacterPrompt(c);
+        return (window.gyInjectInScene?window.gyInjectInScene(scene==='group'?'group':'post',build):build())+'请按当前发言对象把握称呼。未公开的经历与关系不要透露给旁人。';
+    };
+    S.privatePrompt = (c,t) => {
+        if (typeof window.gyChatCharacterPrompt!=='function') return X.who(c);
+        const thread=t.msgs.slice(-24).filter(m=>!m.recalled&&!m.unsent&&m.from!=='sys').map(m=>({
+            sender:m.from==='me'?'me':c.id,
+            text:m.t==='sticker'||m.sticker?'[贴图，仅传达语气]':String(m.text??m.t??''),
+            timestamp:m.at||m.timestamp
+        }));
+        for(const m of thread) if(m.sender!=='me' && window.gyWorkshopSurface) m.text=gyWorkshopSurface.chatText(m,'chat');
+        const build=()=>window.gyChatCharacterPrompt(c,thread.map(m=>m.text).join('\n'),
+            {sessionId:String(c.id)},'online','',thread);
+        return window.gyInjectInScene?window.gyInjectInScene('chat',build):build();
+    };
+    S.chatMember = (w,name) => {
+        const actor=S.charOf(w);
+        if(actor)return '· '+name+'：'+S.actorPrompt(actor,'group');
+        const b=S.base(w)||{};
+        return '· '+name+(b.name && b.name!==name?'（'+b.name+'）':'')+'：'+[b.persona,b.tone].filter(Boolean).join('；').slice(0,1600);
+    };
+    S.chatRepeat = (t,w,text) => window.gyRecentDuplicate(t.msgs.slice(-60).filter(m=>m.from===w && !m.recalled && !m.unsent).flatMap(m=>{
+        const value=m.text||m.t;
+        // Compare clauses too, without splitting the displayed bubble.
+        return [...new Set([value,...window.gyGroupParts(value)])].map(text=>({text}));
+    }),text);
+    S.chatQuote = (t,her,flag) => {
+        if(flag!==true || !her || her.recalled || her.unsent || t.msgs.slice(-10).some(m=>m.from!=='me' && (m.quote||m.reply))) return '';
+        const prior=t.msgs[t.msgs.indexOf(her)-1];
+        return prior?.from==='me' ? her.id : '';
+    };
+    // 每个会话独立存模式和未回复条数。定时器不写入存档。
+    S.chatControls = (app,api,alias,lookup,save,busy,respond) => {
+        const timers=new WeakMap();
+        function flush(t,urgent=false) {
+            clearTimeout(timers.get(t));
+            if (!t.pendingReplies || lookup(t.id)!==t) return;
+            if (busy[t.id]) {
+                timers.set(t,setTimeout(()=>flush(t,urgent),400));
+                return;
+            }
+            const count=t.pendingReplies;
+            t.pendingReplies=0;
+            save();
+            const start=t.msgs.at(-1);
+            Promise.resolve(respond(t,urgent)).catch(e=>console.warn('[聊天回复]',e)).finally(()=>{
+                if(t.batchReply && lookup(t.id)===t && !t.msgs.slice(t.msgs.indexOf(start)+1).some(m=>m.from!=='me' && m.from!=='sys')) {
+                    t.pendingReplies=(t.pendingReplies||0)+count;
+                    save();
+                    S.repaint(app);
+                }
+            });
+            S.repaint(app);
+        }
+        api.replyMode=id=>{
+            const t=lookup(id);
+            if(!t) return;
+            clearTimeout(timers.get(t));
+            t.batchReply=!t.batchReply;
+            save();
+            if(!t.batchReply) flush(t);
+            S.repaint(app);
+        };
+        api.replyNow=id=>{const t=lookup(id);if(t) flush(t,true)};
+        api.chatSize=id=>{
+            const t=lookup(id);
+            if(!t) return;
+            const n=t.members.length;
+            S.sheet(['自动','随机人数',...Array.from({length:n},(_,i)=>'最多 '+(i+1)+' 人'),'自由参与（可连发或沉默）'],'群聊回复人数').then(i=>{
+                if(i!=null){t.chatSize=i===n+2?'free':i===1?'random':Math.max(0,i-1);save();S.repaint(app)}
+            });
+        };
+        const button=(t,key,label)=>`<button type="button" style="font:inherit;color:inherit;border:0;background:transparent;padding:3px 7px;cursor:pointer" onclick="${alias}.${key}(${S.esc(JSON.stringify(t.id))})">${label}</button>`;
+        return {
+            bar(t) {
+                return `<div class="gys-reply-mode" style="display:flex;align-items:center;font-size:12px;line-height:18px;color:${app==='wechat'?'#07875c':'#087df1'}">${button(t,'replyMode',t.batchReply?'积攒回复 ⇄':'发完就回 ⇄')}${t.kind==='group'?button(t,'chatSize',t.chatSize==='free'?'自由参与':t.chatSize==='random'?'随机人数':t.chatSize?'最多 '+t.chatSize+' 人':'人数自动'):''}${t.batchReply && t.pendingReplies?button(t,'replyNow','现在回复 ('+t.pendingReplies+')'):''}</div>`;
+            },
+            send(t,opt) {
+                t.pendingReplies=(t.pendingReplies||0)+1;
+                save();
+                clearTimeout(timers.get(t));
+                if(t.batchReply && !opt?.urgent) return S.repaint(app);
+                timers.set(t,setTimeout(()=>flush(t,!!opt?.urgent),350));
+            }
+        };
+    };
     S.stickerButton = (action, who) => `<button type="button" aria-label="表情包" style="flex:0 0 34px;width:34px;height:36px;padding:0;border:0;background:transparent;color:inherit;font-size:24px" onclick="GYS.pickSticker(s=>${action}(${S.esc(JSON.stringify(who))},s))">☺</button>`;
     S.messageHtml = (m, text) => m.sticker ? `<img loading="lazy" style="width:104px;max-width:100%;max-height:128px;object-fit:contain" src="${S.esc(m.sticker)}" alt="${S.esc(text)}">` : S.esc(text);
     S.pickSticker = send => {
@@ -285,8 +514,9 @@ ${list}
     setInterval(() => { document.querySelectorAll('.gys-root.on .gys-sb b').forEach(b => { b.textContent = S.hm(Date.now()); }); }, 20e3);
     // 左滑返回（从左边缘往右拖）
     function swipe(r, key) {
+        if (window.__gyBackNavLoaded && innerWidth <= 900) return;
         if (r.__sw) return; r.__sw = 1; let x0 = null, y0 = 0, t0 = 0;
-        r.addEventListener('touchstart', e => { const t = e.touches[0], L = r.getBoundingClientRect().left; if (!S.ui.swipe || t.clientX - L > 26) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+        r.addEventListener('touchstart', e => { const t = e.touches[0], L = r.getBoundingClientRect().left; if ((window.__gyBackNavLoaded && innerWidth <= 900) || !S.ui.swipe || t.clientX - L > 26) { x0 = null; return; } x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
         r.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0; const b = r.querySelector('.gys-body'); if (b && dx > 0 && SHELL[key].stack.length) b.style.transform = `translateX(${Math.min(dx, 300) * 0.6}px)`; }, { passive: true });
         r.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); const b = r.querySelector('.gys-body'); if (b) b.style.transform = ''; if (dx > 70 && dy < 80 && Date.now() - t0 < 900) S.back(key); x0 = null; }, { passive: true });
     }
@@ -352,11 +582,11 @@ ${list}
 
     /* ---------- 🔗 软件之间分享（255）：微博 / 小红书 / 豆瓣 的东西 → iMessage 里一张卡片（点了回原帖），或者发到平时聊天 ----------
        card = { app, kind:'微博'|'笔记'|'电影'…, title, text, img, by, byName, at, go:X.go('打开函数', …) } */
-    try { X.feat('gysShare', { n: '🔗 软件之间分享', desc: '微博、小红书、豆瓣里看到的能「↗ 分享」到 iMessage（一张能点回原帖的卡片）或平时聊天；TA 刷到有意思的也会转给你。关掉就跟以前一样：小红书只能分享到平时聊天' }); } catch (e) {}
+    try { X.feat('gysShare', { n: '🔗 软件之间分享', desc: '微博、小红书、豆瓣里看到的能「↗ 分享」到微信、iMessage（一张能点回原帖的卡片）或平时聊天；TA 刷到有意思的也会转给你。关掉就跟以前一样：小红书只能分享到平时聊天' }); } catch (e) {}
     try { X.feat('gysDraft', { n: '📝 草稿箱', desc: '微博、小红书写到一半退出来会自动存进草稿箱（在「我」页面里找回来接着写）。关掉就跟以前一样：退出就没了' }); } catch (e) {}
     S.draftOn = () => { try { return X.on('gysDraft'); } catch (e) { return true; } };
     S.shareOn = () => { try { return X.on('gysShare'); } catch (e) { return true; } };
-    S.cardText = c => { c = c || {}; const A = S.APPS[c.app] || {}; return `${A.n || ''}${c.kind ? '·' + c.kind : ''}：${c.byName ? '@' + c.byName + ' ' : ''}${c.title ? '「' + c.title + '」' : ''}${String(c.text || '').slice(0, 140)}`; };
+    S.cardText = c => { c = c || {}; if(c.chatLog)return c.text; const A = S.APPS[c.app] || {}; return `${A.n || ''}${c.kind ? '·' + c.kind : ''}：${c.byName ? '@' + c.byName + ' ' : ''}${c.title ? '「' + c.title + '」' : ''}${String(c.text || '').slice(0, 140)}`; };
     S.cardImg = s => (s && String(s).length < 160000 ? String(s) : '');
     S.sheet = (opts, title) => new Promise(res => {
         const d = document.createElement('div'); d.className = 'gys-sheet';
@@ -374,22 +604,81 @@ ${list}
         return L.slice(0, n || 8);
     };
     const SHARE_OK = [['↗ 分享过去了', ''], ['发过去了', 'TA 会看的'], ['已发送', '等 TA 回你'], ['送达', '']];
+    // 由目标应用提供自己的联系人行和消息发送入口。打开、返回均走原页面栈。
+    S.forwardPage=(app,card,people,renderRows,nameOf,deliver)=>{
+        const wasOpen=S.isOpen(app);
+        if(!wasOpen)S.open(app);
+        const recipients=people().filter(w=>w.startsWith('c:'));
+        let selected='', note='', query='', sent=false;
+        const view={id:'forward',title:app==='wechat'?'选择一个聊天':'新信息',
+            html:()=>'<section class="gy-forward" style="padding:14px;overflow-wrap:anywhere">'+
+                '<div style="padding:12px;background:#85899415;border-radius:12px;white-space:pre-wrap;max-height:30vh;overflow:auto">'+S.esc(card.chatLog?card.text:S.cardText(card).slice(0,140))+'</div>'+
+                '<label class="gys-f"><span>搜索联系人</span><input type="search" maxlength="60" data-search></label>'+
+                '<div data-contacts class="'+(app==='wechat'?'wx-cells':'')+'">'+renderRows(recipients)+'</div></section>',
+            foot:()=>'<div style="padding:8px 14px calc(10px + env(safe-area-inset-bottom))"><label class="gys-f"><input data-note placeholder="附一句话（选填）" maxlength="500"></label><div class="gys-acts"><button class="gys-btn" data-send disabled>选择联系人后发送</button></div></div>',
+            after:r=>{
+                const find=r.querySelector('[data-search]'),memo=r.querySelector('[data-note]'),send=r.querySelector('[data-send]');
+                const rows=[...r.querySelectorAll('[data-contacts] [data-who]')];
+                function paint(){
+                    for(const row of rows){
+                        const w=row.dataset.who;
+                        row.style.display=nameOf(w).toLowerCase().includes(query.trim().toLowerCase())?'':'none';
+                        row.style.background=w===selected?'#168dda22':'';
+                        row.setAttribute('aria-pressed',String(w===selected));
+                    }
+                    send.disabled=!selected||sent;
+                    send.textContent=selected?'发送给 '+nameOf(selected):'选择联系人后发送';
+                }
+                find.value=query;memo.value=note;
+                find.oninput=()=>{query=find.value;paint()};
+                memo.oninput=()=>{note=memo.value};
+                for(const row of rows){
+                    row.setAttribute('role','button');row.tabIndex=0;
+                    row.onclick=()=>{selected=row.dataset.who;paint()};
+                    row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();row.click()}};
+                }
+                send.onclick=()=>{
+                    if(sent||S.top(app)!==view||!S.isOpen(app)||!people().includes(selected))return;
+                    sent=true;paint();
+                    deliver(selected,card,note.trim(),'me');
+                    S.back(app);
+                    X.toast('已发送',nameOf(selected));
+                };
+                paint();
+            },
+            onLeave:()=>{if(!wasOpen)queueMicrotask(()=>{if(!S.top(app))S.close(app)})}
+        };
+        S.push(app,view);
+    };
+    S.bindDmSelection=(root,app,thread,selector,save)=>{
+        const page=S.top(app);
+        root.querySelectorAll(selector).forEach((row,i)=>{
+            row.gyMessage=thread.msgs[i];
+            S.bindHold(row,async()=>{
+                const msg=row.gyMessage;
+                const op=await S.sheet(['分享消息','保存到回忆相册','多选']);
+                if(op==null||!S.isOpen(app)||S.top(app)!==page||!thread.msgs.includes(msg))return;
+                const source={app,id:String(thread.who||thread.with||thread.id||app).replace(/^c:/,'')};
+                if(op!==2)return gyMessageActions(op===0?'share':'save',[msg],source);
+                gySelectMessages(root,selector,el=>el.gyMessage,msg,()=>thread.msgs,
+                    ()=>S.isOpen(app)&&S.top(app)===page,()=>{save();S.repaint(app)},source);
+            });
+        });
+    };
     S.share = async card => {
-        if (!card) return; const cs = (typeof X.chars === 'function' ? X.chars() : chars()); if (!cs.length) return X.toast('还没有角色', '先去加一个吧');
+        if (!card) return; const cs = (typeof X.chars === 'function' ? X.chars() : chars()); if (!cs.length&&!card.chatLog) return X.toast('还没有角色', '先去加一个吧');
         const im = S.shareOn() && window.gysIm && typeof window.gysIm.shareIn === 'function' && X.on('gysImsg');
         const wx = S.shareOn() && window.gysWx && typeof window.gysWx.shareIn === 'function' && X.on('gysWechat');
-        const ways = (wx ? [['wx', '💚 用微信发给 TA']] : []).concat(im ? [['im', '💬 用 iMessage 发给 TA']] : [], [['chat', '🗨️ 发到平时聊天']], S.shareOn() ? [['copy', '📋 复制内容']] : []);
+        const ways = (wx ? [['wx', '💚 用微信发给 TA']] : []).concat(im ? [['im', '💬 用 iMessage 发给 TA']] : [], [['chat', '🗨️ 发到平时聊天']], (card.chatLog||S.shareOn()) ? [['copy', '📋 复制内容']] : []);
         const wi = ways.length > 1 ? await S.sheet(ways.map(w => w[1]), '分享到…') : 0; if (wi == null) return;
         const way = ways[wi][0];
         if (way === 'copy') { try { await navigator.clipboard.writeText(S.cardText(card)); X.toast('复制了', ''); } catch (e) { X.toast('复制不了', '这个浏览器不让'); } return; }
+        if (way==='wx'||way==='im') return (way==='wx'?window.gysWx:window.gysIm).forwardCard(card);
+        if(card.chatLog)return gyShareToChat(card);
         let c = cs[0];
-        if (cs.length > 1) { const ci = await S.sheet(cs.map(x => ({ im: '💬 ', wx: '💚 ' }[way] || '🗨️ ') + X.name(x)), '发给谁？'); if (ci == null) return; c = cs[ci]; }
+        if (cs.length > 1) { const ci = await S.sheet(cs.map(x => '🗨️ ' + X.name(x)), '发给谁？'); if (ci == null) return; c = cs[ci]; }
         const A = S.APPS[card.app] || { n: '' };
-        if (way === 'im' || way === 'wx') {
-            const note = await S.input(`附一句话（可以空着）`, '');
-            if (note === null || note === undefined) return;
-            (way === 'wx' ? window.gysWx : window.gysIm).shareIn('c:' + c.id, card, String(note || ''), 'me');
-        } else {
+        {
             X.reach(c, `她从${A.n}分享了一条${card.kind || '内容'}给你：${card.byName ? '@' + card.byName + ' 的' : ''}${card.title ? '「' + card.title + '」' : ''}${String(card.text || '').slice(0, 200)}${card.by === 'me' ? '（是她自己发的）' : card.by === 'c:' + c.id ? '（是你自己发的）' : ''}`);
         }
         const t = X.pick(SHARE_OK); X.toast(t[0], t[1]);
@@ -410,6 +699,9 @@ ${list}
     setInterval(() => { try { if (S.isOpen('home') && !SHELL.home.stack.length) S.paint('home'); } catch (e) {} }, 30e3);
     /* ---------- 💬 所有聊天软件互通（256）：TA 在每个软件里都记得别的软件里聊过什么；TA 主动找你时去你在的那个 ----------
        各软件登记：GYS.chatReg(app, { lines: c => [{at, t:'她：…'}], lastMe: c => 时间, proactive: async c => true/false }) */
+    window.gyLineStore?.('soft',({id,entries,flush})=>{
+        entries('softSum',D.sum,(_,key)=>key.endsWith('|'+id));flush.add(S.saveNow);
+    });
     S.chatApps = {};
     S.chatReg = (app, o) => { S.chatApps[app] = Object.assign(S.chatApps[app] || {}, o); };
     const appOn = k => { const A = S.APPS[k]; try { return !A || !A.feat || X.on(A.feat); } catch (e) { return true; } };
@@ -418,7 +710,18 @@ ${list}
         L.sort((a, b) => a.at - b.at); return L.slice(-(n || 8)).map(x => x.t).join('\n');
     };
     // 给各软件的提示词用：平时聊天 + 别的软件里最近的
-    S.recentAll = (c, except, n) => { const a = X.recent(c, n || 8) || '', b = S.otherChats(c, except, n || 8); const sm = String((c && c.chatSummary) || '').split('\n').filter(l => l.trim()).slice(-4).join('\n'); return [sm ? '（之前聊过的总结，[微信] 这种标的是在哪个软件聊的）\n' + sm : '', a ? '（平时聊天的那个软件）\n' + a : '', b ? '（别的软件里）\n' + b : ''].filter(Boolean).join('\n') || '（最近没怎么聊）'; };
+    S.mainRecent = (c,n=8,scene='chat') => {
+        return window.gyInjectSrc?.on(scene,'mainThread',scene)!==false && c && typeof globalChats!=='undefined'
+            ? (globalChats[c.id]||[]).slice(-n)
+                .filter(m=>!m.recalled&&!m.unsent&&(m.sender==='me'||String(m.sender)===String(c.id)))
+                .map(m=>(m.sender==='me'?X.me(c):X.name(c))+'：'+X.plain(window.gyWorkshopSurface?.chatText(m,'chat')??m.text).slice(0,120)).join('\n'):'';
+    };
+    S.recentAll = (c, except, n=8) => {
+        // 摘要已由 privatePrompt 按场景、记忆开关和预算统一提供。
+        const a=S.mainRecent(c,n);
+        const b=window.gyInjectSrc?.on('chat','otherThreads','chat')!==false?S.otherChats(c,except,n):'';
+        return [a?'（平时聊天的那个软件）\n'+a:'',b?'（别的软件里）\n'+b:''].filter(Boolean).join('\n')||'（最近没怎么聊）';
+    };
     // 🧠 每个软件里的聊天也做总结（256）：攒够「聊天自动总结」的条数就总结一次，标上是哪个软件，存进角色的「聊天总结」（记忆总览里能看能改），
     //    这样在任何地方聊，TA 都能说「之前在微信上你说……」。各软件登记 all: c => [{at, t}]（全部消息）
     S.sumTick = async () => {

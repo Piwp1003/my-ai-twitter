@@ -2,7 +2,7 @@
 (() => {
     'use strict';
     const originals=new WeakMap(), copies=new Map();
-    let pending;
+    let pending, previousWidth = 0;
     function applyRules(rules,on,width) {
         for(const rule of rules) {
             if(rule.type===CSSRule.MEDIA_RULE) {
@@ -21,8 +21,12 @@
         }
     }
     function sync() {
-        const on=document.body.classList.contains('gyphm');
-        const width=parseFloat(getComputedStyle(document.getElementById('gyPmHome') || document.body).width) || innerWidth;
+        // Only the desktop simulator needs emulated media queries. A real
+        // phone already uses its own width, including when the keyboard opens.
+        const on=document.body.classList.contains('gyphm-desk');
+        const width=on ? parseFloat(document.documentElement.style.getPropertyValue('--pm-sw')) || 380 : 0;
+        if (!on && !previousWidth) return;
+        previousWidth=width;
         if(!on) {
             for(const [link,copy] of copies){link.disabled=copy.wasDisabled;copy.style.remove();}
             copies.clear();
@@ -46,7 +50,9 @@
         for(const {style} of copies.values()) try{applyRules(style.sheet.cssRules,on,width);}catch(e){}
     }
     const schedule=()=>{clearTimeout(pending);pending=setTimeout(sync,20);};
-    new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(()=>{
+        if (document.body.classList.contains('gyphm-desk') !== !!previousWidth) schedule();
+    }).observe(document.body,{attributes:true,attributeFilter:['class']});
     new MutationObserver(records=>{
         if(records.some(r=>!r.target.dataset?.pmReadable && [...r.addedNodes,...r.removedNodes].some(n=>n.nodeType===1&&!n.dataset?.pmReadable))) schedule();
     }).observe(document.head,{childList:true});

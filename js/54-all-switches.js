@@ -59,6 +59,7 @@
         });
         return out;
     }
+    window.gyswSettingsBoxes = settingsBoxes;
 
     /* ---------- 各功能页自己的开关（按接口） ---------- */
     const MOD = [
@@ -174,11 +175,11 @@
         if (typeof op0 === 'function' && !op0.__gysw) {
             window.openSettingsPanel = function (k) {
                 const r = op0.apply(this, arguments);
-                if (k === 'auto') {
+                if (k === 'auto' && !document.querySelector('#setPanel-auto[data-control-tab]:not([data-control-tab="auto"])')) {
                     mountPanel();
                     // 别的设置页的开关由各自的模块在"打开那一页"时才填好当前值——这里先挨个悄悄过一遍
                     renderMore(); renderPresets();
-                    setTimeout(() => { renderMore(); renderPresets(); applyFilter(); }, 120);
+                    setTimeout(() => { if (currentSettingsPanel!=='auto' || document.querySelector('#setPanel-auto[data-control-tab]:not([data-control-tab="auto"])')) return; renderMore(); renderPresets(); applyFilter(); }, 120);
                 }
                 return r;
             };
@@ -191,6 +192,7 @@
             window.renderAutoFeatureList.__gysw = true;
         }
         // 设置目录里那一项改名
+        if (document.getElementById('gsuDirectory')) return;
         document.querySelectorAll('#setIndex .set-entry').forEach(b => {
             if (/openSettingsPanel\('auto'\)/.test(b.getAttribute('onclick') || '')) {
                 const t = b.querySelector('.set-entry-title'); if (t && t.innerText !== '全部开关') t.innerText = '全部开关';

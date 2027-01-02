@@ -285,7 +285,7 @@ async function charSay(ch, s, why) {
     const k = ch + ':' + s.cid; if (Date.now() - (LASTTALK[k] || 0) < 15000) return; LASTTALK[k] = Date.now();
     const L = (MSGS[ch] || []).filter(m => !m.del && !m.kind).slice(-14).map(m => `${m.chr ? m.chr.name + '（' + U(m.uid).nick + '的角色）' : U(m.uid).nick + '（真人）'}：${m.text || '[图片/卡片]'}`).join('\n');
     const seatsTxt = (((B.channels.find(x => x.id === ch) || {}).meta || {}).seats || []).filter(x => !(x.uid === s.uid && x.cid === s.cid)).map(x => `${x.name}（${U(x.uid).nick} 的角色${x.intro ? '：' + x.intro.slice(0, 50) : ''}）`).join('、');
-    const t = X.plain(await X.ask(`${X.who(c)}\n你被${me().nick}带进了一个谷雨社区的「角色同桌」：好几个不同的人把各自的角色带到一张桌子上聊天。桌上还有：${seatsTxt || '（暂时只有你）'}。真人们也会插话。\n最近的聊天：\n${L || '（还没人说话）'}\n${why === 'round' ? '有人按了「接着聊」。' : ''}按你的人设、用你自己的口吻接一句（可以接别人的话、可以对别的角色说、也可以理会真人），像群聊里的一条消息：短、自然、别替别人说话。只写这一条消息。`) || '').slice(0, 300);
+    const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n你被${me().nick}带进了一个谷雨社区的「角色同桌」：好几个不同的人把各自的角色带到一张桌子上聊天。桌上还有：${seatsTxt || '（暂时只有你）'}。真人们也会插话。\n最近的聊天：\n${L || '（还没人说话）'}\n${why === 'round' ? '有人按了「接着聊」。' : ''}按你的人设、用你自己的口吻接一句（可以接别人的话、可以对别的角色说、也可以理会真人），像群聊里的一条消息：短、自然、别替别人说话。只写这一条消息。`) || '').slice(0, 300);
     if (!t) return;
     try { await api('/send', { ch, text: t, chr: { name: s.name, avatar: s.avatar, cid: s.cid } }); S.said.unshift({ ch, cid: s.cid, text: t, at: Date.now() }); S.said = S.said.slice(0, 200); save(); } catch (e) {}
 }

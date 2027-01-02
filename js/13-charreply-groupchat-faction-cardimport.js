@@ -171,7 +171,7 @@ window.submitCustomCharReply = async function() {
         
         // 修复：这三条"代打回复"prompt之前都只塞了人设，没带世界书/关系网/预设，容易OOC——统一换成buildBasePrompt
         if (t.type === 'anon') {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你正在逛一个匿名论坛，你的匿名ID是"${char.anonName || '匿名者'}"。
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你正在逛一个匿名论坛，你的匿名ID是"${char.anonName || '匿名者'}"。
 刚刚看到"${targetName}"说："${targetText}"，并且点名回复了你。
 
 【最重要的一条】匿名 = 不署真名，不等于换一个人格。
@@ -179,13 +179,13 @@ window.submitCustomCharReply = async function() {
 不是让你变成一个暴躁发癫的陌生人。该冷淡就冷淡，该懒得理就明说懒得理。
 直接输出你的回复内容（不超过${chatWordLimit}字），不要任何前言或解释。`;
         } else if (t.type === 'forum') {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你现在在逛中文论坛。\n刚刚看到楼主或层主"${targetName}"说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你现在在逛中文论坛。\n刚刚看到楼主或层主"${targetName}"说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
         } else {
-            promptStr = `${buildBasePrompt(char, false, targetText)}你正在浏览社交推文。\n刚才网友"${targetName}"评论说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
+            promptStr = `${gyPublicBasePrompt('custom',char,targetText)}你正在浏览社交推文。\n刚才网友"${targetName}"评论说："${targetText}"。\n请结合你的人设，直接输出你要回复的话（不超过50字，不要带引号）。`;
         }
         
         try {
-            text = (await sendChatRequest(api, promptStr)).choices?.[0]?.message?.content?.trim() || "";
+            text = (await sendChatRequest(api, promptStr+(t.type==="forum"?"":gyCommentLanguageNote))).choices?.[0]?.message?.content?.trim() || "";
             text = text.replace(/^["“]|["”]$/g, '');
         } catch(e) {
             console.error("生成代打回复失败:", e);
@@ -289,6 +289,7 @@ window.openChatOptions = function(id, event) {
 
     // 一键清空聊天记录：只在群聊里显示（个人聊天已经有"重新开始聊天"，会自动帮你归档旧记录，更安全）
     const clearGroupBtn = document.getElementById('btnClearGroupChatOption');
+    document.getElementById('btnDeleteGroup').style.display = isGroup ? 'block' : 'none';
     if (clearGroupBtn) clearGroupBtn.style.display = isGroup ? 'block' : 'none';
 
     // 群聊发言顺序设置（顺序/随机/仅@回复）—— 这块之前被本函数的群聊邀请覆盖版本漏掉了，补回来
@@ -461,7 +462,7 @@ window.triggerGroupWelcomeSequence = async function(groupId, newCharId) {
     for (let member of existingMembers) {
         if (indicator) { indicator.style.display = 'block'; typingNameEl.innerText = member.name; }
         
-        let prompt = `${buildBasePrompt(member, false, newChar.name + ' ' + newChar.persona)}\n【系统强制事件】：新成员 "${newChar.name}" (人设: ${newChar.persona}) 刚刚被拉入了本群。\n请严格结合你自身的人设，直接输出你在群里对新人的第一句话（可以热烈欢迎、高冷无视、阴阳怪气、或者敌意，必须符合你的性格）。不超过50字。不要带引号。`;
+        let prompt = `${gyPublicBasePrompt('welcome',member,newChar.name)}\n【系统强制事件】：新成员 "${newChar.name}" 刚刚被拉入了本群。只依据你已知的信息回应，不预设你们认识。\n请严格结合你自身的人设，直接输出你在群里对新人的第一句话（可以热烈欢迎、高冷无视、阴阳怪气、或者敌意，必须符合你的性格）。不超过50字。不要带引号。`;
         
         try {
             let rep = (await sendChatRequest(api, prompt)).choices?.[0]?.message?.content?.trim();
@@ -483,7 +484,7 @@ window.triggerGroupWelcomeSequence = async function(groupId, newCharId) {
     // B. 新人看完态度后给出回应
     if (indicator) { indicator.style.display = 'block'; typingNameEl.innerText = newChar.name; }
     
-    let newCharPrompt = `${buildBasePrompt(newChar, false, welcomeContext)}\n【系统强制事件】：你刚刚被邀请加入了一个新群聊。\n群里的其他老成员对你的到来做出了如下表态：\n${welcomeContext ? welcomeContext : '(大家似乎都在冷场，没有说话)'}\n请结合你的人设和别人对你的态度，直接输出你在群里的第一句回应（不超过50字）。不要带引号。`;
+    let newCharPrompt = `${gyPublicBasePrompt('welcome',newChar,welcomeContext)}\n【系统强制事件】：你刚刚被邀请加入了一个新群聊。\n群里的其他老成员对你的到来做出了如下表态：\n${welcomeContext ? welcomeContext : '(大家似乎都在冷场，没有说话)'}\n请结合你的人设和别人对你的态度，直接输出你在群里的第一句回应（不超过50字）。不要带引号。`;
     
     try {
         let rep2 = (await sendChatRequest(api, newCharPrompt)).choices?.[0]?.message?.content?.trim();
@@ -1085,9 +1086,9 @@ async function handleCharCardImport(event) {
     // 🆕 一张卡/一份 JSON 里可能打包了不止一个角色（少数导出工具会这样），
     // 这种情况不该只认第一个——弹个勾选框让你自己挑要导入哪几个，一个个走完整流程排队导入。
     if (charData) {
-        const multiList = detectMultiCharList(charData);
+        const multiList = detectMultiCharList(charData)||detectMultiCharList(charData.data);
         if (multiList) {
-            openMultiCardPickerModal(multiList, b64Image);
+            openMultiCardPickerModal(multiList, b64Image,file);
             return;
         }
     }
@@ -1128,7 +1129,7 @@ async function handleCharCardImport(event) {
         // ① 正文里就写了好几个人（双人卡/CP卡）
         const parts = splitCardPersonaByCharacter(data);
         if (parts && parts.length > 1) {
-            openCardSplitModal(parts, data, b64Image);
+            openCardSplitModal(parts, data, b64Image,{file});
             return;
         }
         // ② 正文空/很短，人全在世界书里（世界卡、剧情卡）——这种卡照老办法导，
@@ -1136,7 +1137,7 @@ async function handleCharCardImport(event) {
         const wbFound = findCharsInWorldbook(data);
         if (wbFound.length) {
             openCardSplitModal(wbCharsToParts(wbFound, data), data, b64Image, {
-                fromWorldbook: true,
+                fromWorldbook: true,file,
                 sure: wbFound.map(c => !!c.sure),
                 meta: wbFound.map(c => `${c.entries.length} 条词条`)
             });
@@ -1370,6 +1371,7 @@ function openCardSplitModal(parts, data, b64Image, opts) {
     const old = document.getElementById('gyCardSplitModal'); if (old) old.remove();
     document.body.insertAdjacentHTML('beforeend', html);
     window.__gyCardSplitParts = parts; window.__gyCardSplitData = data; window.__gyCardSplitB64 = b64Image;
+    window.gyCardWorld?.offer('gyCardSplitModal',parts,opts.file||new File([JSON.stringify(data)],'原卡.json'),true);
 }
 function cancelCardSplit() {
     const m = document.getElementById('gyCardSplitModal'); if (m) m.remove();

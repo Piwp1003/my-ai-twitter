@@ -86,7 +86,7 @@ async function executeGenerationInner(charsToPost, storyContext, customWordLimit
 
     for (let char of charsToPost) {
         const storyPart = storyContext ? `\n【当前故事背景】：${storyContext}\n请结合故事背景从你的视角发表看法。` : '';
-        const chatPart = `\n【最近对话上下文】：\n${getRecentChatContext(char.id)}`;
+        const chatPart = gyPostChatContext(char.id);
 
         let finalWordLimit = customWordLimit ? customWordLimit : postWordLimit;
 
@@ -108,7 +108,7 @@ async function executeGenerationInner(charsToPost, storyContext, customWordLimit
             // 跟text分开：模型每次都必须显式填这个字段（够格填标签、不够格必须显式填null），
             // 而不是"要不要在文字里顺便加个#号"这种容易被跳过的隐性决定，结构化字段通常比自然语言
             // 描述更能保证AI真的执行到。生成后再由代码把tag拼接回text末尾，显示效果不变。
-            let p = `${buildBasePrompt(char, true, (storyContext || '') + chatPart)}${storyPart}${chatPart}${emoPrompt}${quotableText}
+            let p = `${gyPublicBasePrompt('post',char,(storyContext || '') + chatPart)}${storyPart}${chatPart}${emoPrompt}${quotableText}
 发一条推文，分享你的见闻或看法，不超过${finalWordLimit}字（这段纯文字，不要在里面写"#标签"，标签单独填在下面JSON的tag字段里）。${WORD_LIMIT_PRIORITY_NOTE}
 【tag字段怎么填，按顺序判断】：
 1. 内容如果能提炼出一个简短贴切的词就算够格——不需要是大事件，具体的活动、场景、心情、小兴趣点都算，比如"在咖啡馆写稿""被猫吵醒""通宵改方案"。够格的话，先看是否和"最近活跃标签"（${recentTags.length>0 ? recentTags.join('、') : '目前没有'}）里某一个相关，相关就直接把tag填成那一个；都不相关就自己现想一个贴切、有个性的新标签填进tag。
@@ -165,6 +165,8 @@ ${getFinalAnswerMarkerPromptNote()}
                     stats: { retweets: getRandomStat(1000), likes: getRandomStat(5000), views: getRandomStat(50000), comments: 0 },
                     isStory: !!storyContext, location: parsed.location || ""
                 };
+                if(data.gyNoteKey) post.gyNoteKey=data.gyNoteKey;
+                gyWorkshopSurface.markClips(post,'post');
                 newPosts.push(post);
                 saveCharLifeState(char, parsed.text); // 顺手用推文内容记录角色当下状态，不额外耗费一次AI调用
             }
@@ -236,8 +238,9 @@ function openCharacterCenter() { switchMainView('characterCenter'); }
 function showRoleList() { renderCenterCharList(); document.getElementById('characterListView').style.display = 'block'; document.getElementById('characterFormView').style.display = 'none'; }
 
 function clearForm() {
+    window.gyCardWorld?.clear();
     editingCharId = null;
-    document.getElementById('formTitle').innerText = "创建新 AI 角色";
+    document.getElementById('formTitle').innerText = "创建角色";
     ['charName', 'charHandle', 'charPersona', 'charBio', 'charFollowers', 'charFollowing', 'charLocation', 'charWebsite', 'charBirthdate', 'charAutoReply', 'charBusyAutoReply', 'charAnonName', 'charAnonId', 'charNudgeText', 'charFirstMessage'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('charVerified').checked = false;
     document.getElementById('charAvatar').value = '';
@@ -268,10 +271,34 @@ function clearForm() {
     if (dbBox) dbBox.innerHTML = '<span style="color:#536471; font-size:13px;">请先保存角色，再回来上传专属资料库</span>';
 }
 
-function openFormForCreate() { clearForm(); document.getElementById('characterListView').style.display = 'none'; document.getElementById('characterFormView').style.display = 'block'; renderStatusTypesList(); }
+function gyPersonaUpdate() {
+    const value = document.getElementById('charPersona').value;
+    if (!document.getElementById('gyPersonaCount')) return;
+    document.getElementById('gyPersonaCount').textContent = Array.from(value).length + ' 字';
+    document.getElementById('gyOutline').disabled = !!value.trim();
+}
+function gyPersonaOutline() {
+    const field = document.getElementById('charPersona');
+    if (field.value.trim()) return;
+    field.value = gyPersonaTemplate;
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+    field.focus();
+    field.setSelectionRange(3,3);
+}
+const gyPersonaTemplate = '姓名：\n\n身份背景：\n\n性格习惯：\n\n说话方式：\n\n与你的关系：\n\n日常生活：';
+function gyPersonaOpen() {
+    gyPersonaUpdate();
+    for (const id of ['collapse-char-behavior','collapse-char-knowledge']) {
+        const panel=document.getElementById(id);
+        if(panel) panel.style.display='none';
+    }
+    document.querySelectorAll('#characterFormView .gy-sheet').forEach(d=>d.open=false);
+}
+function openFormForCreate() { clearForm(); document.getElementById('characterListView').style.display = 'none'; document.getElementById('characterFormView').style.display = 'block'; gyPersonaOpen(); renderStatusTypesList(); }
 
 function openFormForEdit(charId) {
     editingCharId = charId; let char = charId === 'tabloid_admin' ? tabloidAccount : myCharacters.find(c => c.id == charId); if (!char) return;
+    window.gyCardWorld?.edit(char);
     document.getElementById('formTitle').innerText = "修改角色资料";
     document.getElementById('charName').value = char.name; document.getElementById('charHandle').value = char.handle; document.getElementById('charPersona').value = char.persona;
     document.getElementById('charBio').value = char.bio; document.getElementById('charFollowers').value = char.followers; document.getElementById('charFollowing').value = char.following;
@@ -319,7 +346,7 @@ function openFormForEdit(charId) {
         if (typeof onCharActModeChange === 'function') onCharActModeChange();
     }
 
-    document.getElementById('characterListView').style.display = 'none'; document.getElementById('characterFormView').style.display = 'block';
+    document.getElementById('characterListView').style.display = 'none'; document.getElementById('characterFormView').style.display = 'block'; gyPersonaOpen();
 }
 
 async function deleteCharacter(charId) {
@@ -471,7 +498,7 @@ ${want.map(k => `- ${k}：${fieldDesc[k]}`).join('\n')}
 async function autoFillCharProfile(manual = false) {
     const $ = id => document.getElementById(id);
     const persona = ($('charPersona')?.value || '').trim();
-    if (!persona) { if (manual) alert('请先填写「角色人设」，自动补全是照着人设来的。'); return false; }
+    if (!persona || persona===gyPersonaTemplate) { if (manual) alert('请先填写「角色人设」，自动补全是照着人设来的。'); return false; }
 
     // 先白捡：生日能直接从人设里认出来就不劳烦AI了
     const filledLocally = [];
@@ -560,7 +587,7 @@ async function saveCharacter() {
     let persona = document.getElementById('charPersona').value;
     // 现在只有「人设」是必填的。用户名/账号ID/简介/生日这些留空的话，下面会照着人设自动补全，
     // 不用再逼着用户把表单填满才能保存。
-    if (!persona.trim()) return alert('「角色人设」是必填项——其它资料留空的话，会照着人设自动补全。');
+    if (!persona.trim() || persona.trim()===gyPersonaTemplate) return alert('「角色人设」是必填项——请先写一点角色的具体信息。');
 
     // 🆕 多角色排队导入时，这次保存完还要不要自动接着填下一个——存在这，函数末尾读
     const wasCreatingNew = !editingCharId;
@@ -578,7 +605,7 @@ async function saveCharacter() {
     // 补全也可能没补出来（没配API、请求失败、AI返回空）——这时候给个能用的兜底，
     // 而不是把用户卡在这里不让保存。
     // 名字/账号留空的兜底：本地生成，不调 API（想要像样的就去点那颗补全按钮）
-    if (!name) name = persona.trim().slice(0, 6).replace(/[\s\n]/g, '') || '新角色';
+    if (!name) name = (persona.match(/^姓名：[ \t]*([^\r\n]+)/)?.[1]?.trim() || persona.trim().replace(/^姓名：\s*/, '')).slice(0, 6).replace(/[\s\n]/g, '') || '新角色';
     if (!handle) handle = 'user_' + Math.random().toString(36).slice(2, 8);
     if (!handle.startsWith('@')) handle = '@' + handle;
     document.getElementById('charName').value = name;
@@ -642,6 +669,7 @@ async function saveCharacter() {
             char.firstMessage = document.getElementById('charFirstMessage')?.value.trim() || '';
             if (pendingImportedGreetings) { char.alternateGreetings = pendingImportedGreetings; pendingImportedGreetings = null; }
             char.worldbooks = selectedWbs;
+            window.gyCardWorld?.attach(char);
 
             globalPosts.forEach(p => { if (p?.char?.id == char.id) { Object.assign(p.char, char); } (p.replies || []).forEach(r => { if (r?.char?.id == char.id) { Object.assign(r.char, char); } }); });
         }
@@ -677,6 +705,7 @@ async function saveCharacter() {
             worldbooks: selectedWbs, postCount: 0
         };
         pendingImportedGreetings = null;
+        window.gyCardWorld?.attach(newChar);
         myCharacters.push(newChar);
         // 👤 新建角色时选的"在这个角色面前我是谁"
         {

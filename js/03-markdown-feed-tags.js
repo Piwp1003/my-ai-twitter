@@ -103,13 +103,13 @@ function replaceVhForFrontend(content) {
         (_m, prefix, value) => prefix + conv(value));
 }
 
-function buildFrontendSrcdoc(content, charId) {
+function buildFrontendSrcdoc(content, charId, scene) {
     const vh = (window.innerHeight || 800) + 'px';
     // 卡片里的 getChatMessages 是同步调用的（没有 await），来不及等 iframe 问完主页面再回答，
     // 所以在建 iframe 的这一刻就把需要的数据一起塞进去。见 js/17。
     let tavernCtx = { charId: null, charName: '', userName: '', messages: [], currentMessageId: 0 };
     try {
-        if (typeof gyTavernContextFor === 'function') tavernCtx = gyTavernContextFor(charId);
+        if (typeof gyTavernContextFor === 'function') tavernCtx = gyTavernContextFor(charId,scene);
     } catch (e) { console.warn('[同类软件兼容层] 准备上下文失败：', e); }
     // JSON 里如果出现 </script> 会把外面这个 <script> 提前截断，尖括号一律转义掉
     const tavernCtxJson = JSON.stringify(tavernCtx).replace(/</g, '\\u003c');
@@ -804,9 +804,9 @@ ${content}
 // 地方（续写、小说章节、推文、日记、评论、论坛……）都不用改，自动都能用上。
 const __frontendPending = new Map();
 let __frontendSeq = 0;
-function makeFrontendPlaceholder(html, charId) {
+function makeFrontendPlaceholder(html, charId, scene) {
     const id = 'gyfe_' + (++__frontendSeq);
-    __frontendPending.set(id, { html: html, charId: charId });
+    __frontendPending.set(id, {html,charId,scene});
     // 存档里可能留着很久以前渲染过、但一直没被挂载的占位（比如渲染完没插进页面就被丢弃了），
     // 不清理的话这个 Map 会一直涨。只保留最近的一批。
     if (__frontendPending.size > 200) {
@@ -837,7 +837,7 @@ function mountFrontendFrames(root) {
         // 不加 sandbox：卡片脚本要能正常跑（同类软件那边也是不加的）。iframe 自带的
         // 文档边界已经把样式冲突这个真正的问题解决掉了。
         frame.__gyFrontendSrc = src;
-        frame.srcdoc = buildFrontendSrcdoc(replaceVhForFrontend(src.html), src.charId);
+        frame.srcdoc = buildFrontendSrcdoc(replaceVhForFrontend(src.html), src.charId,src.scene);
         ph.appendChild(frame);
     });
 }
@@ -880,7 +880,7 @@ window.addEventListener('message', function (e) {
     // 让桥接方法知道这是哪个角色的卡片——换开场白得知道换谁的
     const src = frame.__gyFrontendSrc || {};
     try {
-        const r = bridge[method].apply(bridge, (args || []).concat([{ charId: src.charId }]));
+        const r = bridge[method].apply(bridge, (args || []).concat([{ charId: src.charId,scene:src.scene }]));
         Promise.resolve(r).then(res => {
             if (res && res.ok === false) reply(false, undefined, res.reason);
             else reply(true, res && 'value' in res ? res.value : res);
@@ -923,19 +923,24 @@ if (typeof MutationObserver === 'function') {
 }
 
 function renderMarkdownLite(text, charId, depth, opts) {
-    // opts.statusContext：'post' | 'comment' | undefined
-    // 状态栏在推文/评论里分别有独立开关（有些卡的状态栏又长又私密，刷在时间线上很挤）。
-    // 没传 context 的场景（日记、小说、续写等）沿用总开关，行为跟以前一样。
+    // 显式传来源，避免后台回复或双语切换读取当前页面的开关。
     const _ctx = opts && opts.statusContext;
+    const surface=window.gyWorkshopSurface;
     const _statusOn = (typeof autoRenderStatusChips === 'undefined' || autoRenderStatusChips)
-        && !(_ctx === 'post' && typeof showStatusInPosts !== 'undefined' && !showStatusInPosts)
-        && !(_ctx === 'comment' && typeof showStatusInComments !== 'undefined' && !showStatusInComments)
-        && !(_ctx === 'diary' && typeof showStatusInDiary !== 'undefined' && !showStatusInDiary);
+        && surface?.on(_ctx,'status')!==false;
     if (!text) return '';
     let t = String(text);
     // 仅影响界面显示的正则脚本（displayOnly）在这里生效：不改动传进来的原始文本/存档，只在渲染这一刻处理一次
     // charId 有值时，绑定了专属角色（charScope）的脚本只在渲染"那个角色自己的内容"时才生效，不会波及其它角色
-    if (typeof applyDisplayOnlyRegex === 'function') t = applyDisplayOnlyRegex(t, charId, depth);
+    if(surface) t=surface.filter(t,_ctx);
+    if (surface?.on(_ctx,'regex')!==false && typeof applyDisplayOnlyRegex === 'function') {
+        const rendered=applyDisplayOnlyRegex(t, charId, depth,opts?.regexSource,_ctx,false,true);
+        t=surface&&rendered!==t?surface.filter(rendered,_ctx):rendered;
+    }
+    if(surface?.on(_ctx,'html')===false && t.includes('<')){
+        // 富文本降级，不生成 iframe 占位，也不把卡片脚本当作正文。
+        t=escapeHtml(stripHtmlKeepPlainText(t.replace(/```[ \t]*html\s*([\s\S]*?)```/gi,'$1')));
+    }
 
     // 💡 核心修复 1：提前把 <script> 和 <style> 标签整个"保护"起来，防止里面的代码被当成 Markdown 解析
     // 🐛 修复：占位符原来用的是三个下划线包一个数字（___BLOCK_PLACEHOLDER_0___），一旦一段内容里连续出现
@@ -952,6 +957,9 @@ function renderMarkdownLite(text, charId, depth, opts) {
         protectedBlocks.push(chunk);
         return `${PH}BLOCKPLACEHOLDER${protectedBlocks.length - 1}${PH}`;
     };
+    if(_ctx&&window.gyDressVisual&&surface?.on(_ctx,'regex')&&surface.on(_ctx,'html')){
+        t=gyDressVisual.decorate(t,_ctx,charId,depth,opts?.regexSource,protect);
+    }
 
     // 🐛 关键修复（状态栏）：代码围栏必须**最先**处理，而且处理完就立刻保护起来。
     //
@@ -978,7 +986,7 @@ function renderMarkdownLite(text, charId, depth, opts) {
         // 完整的前端页面（带 <head>/<body>/html>）交给 iframe：样式和脚本都关在里面，
         // 既不会被谷雨自己的样式压住，也不会反过来污染谷雨
         if (typeof isFrontendHtml === 'function' && isFrontendHtml(withMacros)) {
-            return protect(makeFrontendPlaceholder(withMacros, charId));
+            return protect(makeFrontendPlaceholder(withMacros, charId,_ctx));
         }
         return protect(withMacros);
     });
@@ -986,7 +994,7 @@ function renderMarkdownLite(text, charId, depth, opts) {
     // 围栏之外，正则/AI 有时候会直接吐一整份裸的 HTML 文档（没包围栏）。同样按前端页面处理。
     t = t.replace(/<!DOCTYPE\s+html[\s\S]*?<\/html\s*>/gi, (m) => {
         if (typeof makeFrontendPlaceholder !== 'function') return m;
-        return protect(makeFrontendPlaceholder(applyDisplayMacros(m), charId));
+        return protect(makeFrontendPlaceholder(applyDisplayMacros(m), charId,_ctx));
     });
 
     t = t.replace(/<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/gi, (match) => protect(match));
@@ -1091,39 +1099,23 @@ function renderMarkdownLite(text, charId, depth, opts) {
 
 function formatPostText(text, charId, opts) {
 if (!text) return '';
-// 💭 渲染侧兜底：修好之前存进来的旧推文/评论里还带着思考（<think>… 或"好的，我来梳理一下……"），
-//    这里显示前摘掉；思维链收纳盒开着的话，摘下来的放进正文上方一个很小的可折叠 💭。只影响显示，不改存档。
-let __rsnHtml = '';
-if (typeof gyPeelReasoningForDisplay === 'function') { const __pr = gyPeelReasoningForDisplay(text); text = __pr.rest; __rsnHtml = __pr.html; }
+// 旧记录中的推理标签只做显示清理。听雨笺沿用预设的单轮记录。
+if (typeof gyPeelReasoningForDisplay === 'function') text=gyPeelReasoningForDisplay(text).rest;
+const chip=opts?.noteKey && window.gyWorkshopSurface?.on(opts.statusContext,'note')
+    ? window.gyVaultChipHtml?.(opts.noteKey)||'' : '';
 let html = renderMarkdownLite(text, charId, 0, opts);
 
-// 💡 修复：#话题标签 / @提及 高亮的正则之前是对整个渲染后的HTML字符串做全局替换，没有跳过HTML标签本身。
-// 角色卡自带的富文本状态栏卡片里到处是十六进制颜色值（style="...background:...#e8636f..."这种），
-// #(\S+) 会把这些颜色值一路匹配到下一个空白字符为止，把好端端的style属性值从中间硬拆开塞进一个
-// <span class="clickable-tag">，直接打穿了原本合法的HTML结构，表现为大段样式代码变成可见乱码文字，
-// 甚至能把 onmouseout="this.style.color='#ddd'" 这种事件属性也拆坏。这里先保护两层：
-// 1) <script>...</script> 和 <style>...</style> 整块（含内部代码），不能只护住标签本身——
-//    脚本代码里同样一大堆 '#e8636f' 这种字符串，只保护标签边界的话内部JS代码里的#还是会被
-//    当成话题标签拆开插入<span>，把好端端的JS语句拆成语法错误（实测会报 Unexpected identifier）。
-// 2) 剩下所有HTML标签本身（<...>，包括属性），只在标签与标签之间的纯文本部分做话题标签/提及高亮。
-let protectedTags = [];
-html = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (m) => {
-    protectedTags.push(m);
-    return `___TAG_PLACEHOLDER_${protectedTags.length - 1}___`;
+// 在原始文本节点上一次识别话题和提及，不再二次匹配刚生成的标签或事件属性。
+html = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:[^>"']|"[^"]*"|'[^']*')+>|[^<]+/gi, part => {
+    if (part.startsWith('<')) return part;
+    return part.replace(/&(?:#\d+|#x[\da-fA-F]+);|#[^#@\s<>]+#|#[^\s#@<>，。！？、；：…]+|@[\p{L}\p{N}_-]+/gu, token => {
+        if (token.startsWith('&')) return token;
+        if (token.startsWith('@')) return '<span class="mention-tag" onclick="event.stopPropagation();">'+token+'</span>';
+        const tag=token.replace(/&(?:amp|quot|lt|gt|#39);/g,e=>({'&amp;':'&','&quot;':'"','&lt;':'<','&gt;':'>','&#39;':"'"}[e]));
+        return '<span class="clickable-tag" onclick="event.stopPropagation(); switchMainView(\'tag\', \''+escapeJsArg(tag)+'\')">'+escapeHtml(tag)+'</span>';
+    });
 });
-html = html.replace(/<[^>]+>/g, (m) => {
-    protectedTags.push(m);
-    return `___TAG_PLACEHOLDER_${protectedTags.length - 1}___`;
-});
-
-html = html.replace(/#(\S+)/g, (m, tag) =>
-        // 标签文本要转义两次：onclick 里那份是"属性里的 JS 字符串"，显示的那份是普通文本。
-        // 以前直接拼 $1，遇到 #can't、#老王's笔记 这种带撇号的标签属性会被提前截断。
-        `<span class="clickable-tag" onclick="event.stopPropagation(); switchMainView('tag', '#${escapeJsArg(tag)}')">#${escapeHtml(tag)}</span>`)
-           .replace(/@(\S+)/g, '<span class="mention-tag" onclick="event.stopPropagation();">@$1</span>');
-
-html = html.replace(/___TAG_PLACEHOLDER_(\d+)___/g, (m, idx) => protectedTags[idx]);
-return __rsnHtml + html;
+return chip + html;
 }
 
 // ==========================================

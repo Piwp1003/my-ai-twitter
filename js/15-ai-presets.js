@@ -63,9 +63,11 @@ function getTheaterPromptInjection() {
     return getTheaterPromptInjectionInner.apply(null, a);
 }
 function getTheaterPromptInjectionInner(char, scopeId) {
-    const enabledOnes = getTheaterPresetPrompts().filter(p => p.enabled !== false && (p.content || '').trim());
+    if(window.gyWorkshopSurface?.on('story','append')===false) return '';
+    const enabledOnes = getTheaterPresetPrompts().filter(p => gyBookInScene(p,'novel') &&
+        (!window.gyInjectOn || gyInjectOn('preset.'+(p.position||'after_persona'),'novel')) && (p.content || '').trim());
     if (enabledOnes.length === 0) return '';
-    return enabledOnes.map(p => applyMacros(p.content, char, scopeId)).join('\n');
+    return enabledOnes.map(p => applyMacros(p.content, char, scopeId, 'novel')).join('\n');
 }
 
 // buildBasePrompt() 里调用：把当前启用预设里勾选的提示词模块，按它们在预设里的顺序拼成一段文本注入prompt。
@@ -74,23 +76,27 @@ function getTheaterPromptInjectionInner(char, scopeId) {
 // positionFilter：每条模块也能各自设置"插入位置"('before_persona'/'after_persona'/'end')，不设置就是默认的'after_persona'
 // （老数据都是这样，等价于改造前"预设固定插在人设/世界书/记忆总结/关系那一段之后"的行为）。
 // buildBasePrompt 会用三个不同的 positionFilter 分别调用这个函数三次，把各条模块分到它自己要求的位置。
-function getActivePresetPromptText(char, excludeDepthEntries, sessionId, positionFilter) {
+function gyEntryScene(sessionId){
+    return window.gyInjectScene?.() || (sessionId ? (String(sessionId).startsWith('g_')?'group':'chat'):'other');
+}
+function getActivePresetPromptText(char, excludeDepthEntries, sessionId, positionFilter, scene=gyEntryScene(sessionId)) {
     const preset = getActivePresetObj();
     if (!preset || !Array.isArray(preset.prompts) || preset.prompts.length === 0) return '';
     const pos = positionFilter || 'after_persona';
-    const applicable = preset.prompts.filter(p => p.enabled !== false && (p.content || '').trim() && !(excludeDepthEntries && p.injectionDepth > 0) && (p.position || 'after_persona') === pos);
+    const applicable = preset.prompts.filter(p => gyBookInScene(p,scene) && (p.content || '').trim() && !(excludeDepthEntries && p.injectionDepth > 0) && (p.position || 'after_persona') === pos);
     if (applicable.length === 0) return '';
-    return '\n' + applicable.map(p => applyMacros(p.content, char, sessionId)).join('\n') + '\n';
+    return '\n' + applicable.map(p => applyMacros(p.content, char, sessionId, scene)).join('\n') + '\n';
 }
 
 // 取出当前启用预设里"深度注入"的模块（injectionDepth>0），按depth从大到小排序（深的先插，浅的后插，
 // 这样多条深度注入互相插入时不会互相打乱相对次序）。返回 [{depth, content}]，配合 insertTextAtDepth() 使用。
-function getActivePresetDepthEntries(char, sessionId) {
+function getActivePresetDepthEntries(char, sessionId, scene=gyEntryScene(sessionId)) {
     const preset = getActivePresetObj();
     if (!preset || !Array.isArray(preset.prompts) || preset.prompts.length === 0) return [];
     return preset.prompts
-        .filter(p => p.enabled !== false && (p.content || '').trim() && p.injectionDepth > 0)
-        .map(p => ({ depth: p.injectionDepth, content: applyMacros(p.content, char, sessionId) }))
+        .filter(p => gyBookInScene(p,scene) && (p.content || '').trim() && p.injectionDepth > 0
+            && injOn('preset.' + (p.position || 'after_persona')))
+        .map(p => ({ depth: p.injectionDepth, content: applyMacros(p.content, char, sessionId, scene) }))
         .sort((a, b) => b.depth - a.depth);
 }
 
@@ -127,6 +133,7 @@ function applyPresetSamplerParams(preset) {
 // ===================== 页面渲染 =====================
 
 function renderPresetsPage() {
+    window.gyBuiltinsPreset?.render();
     if (!currentEditingPresetId || !aiPresets.some(p => p.id === currentEditingPresetId)) {
         const fallback = getActivePresetObj() || aiPresets[0];
         currentEditingPresetId = fallback ? fallback.id : null;
@@ -167,10 +174,18 @@ function renderPresetDetail() {
 
     const nameInput = document.getElementById('presetDetailName');
     if (nameInput) nameInput.value = preset.name || '';
+    const sourceButton=document.getElementById('gyPresetSourceExport');
+    if(sourceButton)sourceButton.hidden=!preset.gySourceJSON;
+    const pairedButton=document.getElementById('gyPresetPairedExport');
+    if(pairedButton)pairedButton.hidden=!gyPresetRules(preset.id).length;
     const badge = document.getElementById('presetActiveBadge');
     if (badge) badge.style.display = preset.enabled ? 'flex' : 'none';
     const activateBtn = document.getElementById('presetActivateBtn');
-    if (activateBtn) { activateBtn.disabled = !!preset.enabled; activateBtn.style.opacity = preset.enabled ? '0.5' : '1'; }
+    if (activateBtn) {
+        activateBtn.disabled = false;
+        activateBtn.textContent = preset.enabled ? '停用此预设' : '启用此预设';
+        activateBtn.setAttribute('aria-pressed', String(!!preset.enabled));
+    }
 
     const sp = preset.samplerParams || {};
     const tempEl = document.getElementById('presetParamTemp'); if (tempEl) tempEl.value = sp.temperature ?? '';
@@ -210,9 +225,200 @@ function renderPresetAddEntryFormHtml() {
         </div>`;
 }
 
+// 整理时移动已有节点，保留原 data-idx。只有回到原序列表才允许拖动。
+const gyPresetViews=new WeakMap();
+function gyPresetOrganizer(container,preset){
+    const state=gyPresetViews.get(preset)||{grouped:preset.prompts.some(p=>p.gyGroup),query:'',filter:'all',collapsed:new Set()};
+    gyPresetViews.set(preset,state);
+    const panel=document.createElement('div');
+    panel.className='gy-prompt-tools';
+    panel.innerHTML=`
+        <input type="search" placeholder="搜索条目、正文、分组" aria-label="搜索预设条目">
+        <select aria-label="筛选条目"><option value="all">全部</option><option value="on">已启用</option><option value="off">已停用</option><option value="repeat">重复正文</option></select>
+        <button type="button" data-mode></button><small aria-live="polite"></small>
+        <button type="button" data-duplicates hidden></button>
+        <details><summary>批量整理</summary>
+            <p>仅操作展开且符合筛选条件的条目。分组不改变提示词顺序。</p>
+            <label><input type="checkbox">全选可见条目</label>
+            <button type="button" data-action="on">启用所选</button><button type="button" data-action="off">停用所选</button>
+            <input type="text" maxlength="60" placeholder="输入新组名或已有组名" aria-label="目标分组">
+            <button type="button" data-action="group">移入分组</button><button type="button" data-action="clear">移出分组</button>
+        </details>`;
+    container.prepend(panel);
+    const duplicates=panel.querySelector('[data-duplicates]');
+    const search=panel.querySelector('[type=search]'),filter=panel.querySelector('select'),mode=panel.querySelector('[data-mode]');
+    const bulk=panel.querySelector('details'),master=bulk.querySelector('input'),target=bulk.querySelector('[type=text]');
+    const status=panel.querySelector('small'),groups=new Map(),counts=new Map();
+    search.value=state.query;filter.value=state.filter;
+    mode.textContent=state.grouped?'按原序查看':'按分组查看';
+    mode.onclick=()=>{state.grouped=!state.grouped;renderPresetPromptList(preset)};
+    const rows=[...container.querySelectorAll(':scope > .preset-prompt-row[data-idx]')];
+    const anchor=rows.at(-1).nextSibling;
+    const entries=rows.map(row=>{
+        const item=preset.prompts[Number(row.dataset.idx)],key=item.gyGroup||'';
+        const body=(item.content||'').trim();
+        if(body)counts.set(body,(counts.get(body)||0)+1);
+        const pick=document.createElement('input');
+        pick.type='checkbox';pick.hidden=true;pick.className='gy-prompt-pick';
+        pick.setAttribute('aria-label','选择条目 '+item.name);
+        pick.onchange=sync;
+        row.append(pick);
+        gyRenderEntryRange(row,item,false,[item],()=>{
+            gyWorkshopEdits.mark('presets',preset,item);
+            saveAllData();
+            renderPresetPromptList(preset);
+        });
+        let section;
+        if(state.grouped){
+            if(!groups.has(key)){
+                const d=document.createElement('details');
+                d.className='gy-prompt-group';d.open=!state.collapsed.has(key);
+                d.append(document.createElement('summary'));
+                d.ontoggle=()=>{
+                    if(!d.isConnected)return;
+                    if(!state.query&&state.filter==='all'){
+                        if(d.open)state.collapsed.delete(key);else state.collapsed.add(key);
+                    }
+                    sync();
+                };
+                container.insertBefore(d,anchor);groups.set(key,d);
+            }
+            section=groups.get(key);section.append(row);
+        }
+        row.querySelector('[title="启用/禁用这条模块"]').addEventListener('change',refresh);
+        return {row,item,key,pick,section,body,text:[item.name,item.content,key].join(' ').toLowerCase()};
+    });
+    const visible=e=>!e.row.hidden&&(!e.section||e.section.open);
+    function sync(){
+        const shown=entries.filter(visible);
+        for(const e of entries){
+            e.pick.hidden=!bulk.open;
+            if(!bulk.open||!visible(e))e.pick.checked=false;
+            e.row.draggable=!bulk.open&&!state.grouped&&!state.query&&state.filter==='all';
+        }
+        const n=shown.filter(e=>e.pick.checked).length;
+        master.checked=n>0&&n===shown.length;master.indeterminate=n>0&&n<shown.length;
+        for(const b of bulk.querySelectorAll('button'))b.disabled=!n;
+        status.textContent=bulk.open?'已选 '+n+' / '+shown.length:'匹配 '+entries.filter(e=>!e.row.hidden).length+' / '+entries.length;
+    }
+    function refresh(){
+        const q=state.query.trim().toLowerCase(),f=state.filter,totals=new Map(),activeBodies=new Set();
+        let repeats=0;
+        for(const e of entries){
+            const on=e.item.enabled!==false;
+            if(on&&e.body){
+                if(activeBodies.has(e.body))repeats++;
+                activeBodies.add(e.body);
+            }
+            e.row.hidden=!e.text.includes(q)||(f==='on'&&!on)||(f==='off'&&on)||(f==='repeat'&&!(counts.get(e.body)>1));
+            if(!e.row.hidden)totals.set(e.key,(totals.get(e.key)||0)+1);
+        }
+        duplicates.hidden=!repeats;
+        duplicates.textContent='已启用条目中有 '+repeats+' 条正文重复 · 查看';
+        for(const [key,d] of groups){
+            d.hidden=!totals.has(key);
+            d.firstChild.textContent=(key||'未分组')+' · '+(totals.get(key)||0)+' 条';
+            d.open=!!state.query||f!=='all'||!state.collapsed.has(key);
+        }
+        sync();
+    }
+    duplicates.onclick=()=>{state.query=search.value='';state.filter=filter.value='repeat';refresh()};
+    search.oninput=()=>{state.query=search.value;refresh()};
+    filter.onchange=()=>{state.filter=filter.value;refresh()};
+    master.onchange=()=>{for(const e of entries)e.pick.checked=visible(e)&&master.checked;sync()};
+    bulk.ontoggle=sync;
+    for(const b of bulk.querySelectorAll('button'))b.onclick=()=>{
+        const action=b.dataset.action,name=target.value.trim();
+        if(action==='group'&&!name){target.focus();return}
+        for(const e of entries.filter(e=>visible(e)&&e.pick.checked)){
+            if(action==='group')e.item.gyGroup=name;
+            else if(action==='clear')delete e.item.gyGroup;
+            else e.item.enabled=action==='on';
+        }
+        if(action==='group'){state.grouped=true;state.collapsed.delete(name)}
+        gyWorkshopEdits.mark('presets',preset);saveAllData();renderPresetPromptList(preset);
+    };
+    container.gyRevealPrompt=index=>{
+        const e=entries[index];if(!e)return;
+        if(e.row.hidden){state.query=search.value='';state.filter=filter.value='all';refresh()}
+        if(e.section)e.section.open=true;
+    };
+    refresh();
+}
+
+// 只检查声明及文本，不渲染模板，不读写会话变量，也不按模块名称猜测互斥。
+function gyReadPromptLinks(p) {
+    const ids=v=>[...new Set([].concat(v??[]).filter(x=>typeof x==='string'||typeof x==='number').map(String).filter(Boolean))];
+    const requires=ids(p.requires??p.dependencies),conflicts=ids(p.conflicts);
+    const group=typeof p.exclusive_group==='string'?p.exclusive_group.trim():'';
+    return { ...(requires.length?{requires}:{}),...(conflicts.length?{conflicts}:{}),...(group?{exclusive_group:group}:{}) };
+}
+function gyPromptWarnings(items) {
+    const byKey=new Map(),groups=new Map(),writers=new Map(),reads=[],notes=new Set();
+    for(const item of items){
+        const key=String(item.gyLinkKey??item.id);
+        byKey.set(key,byKey.has(key)?null:item);
+        const on=item.enabled!==false;
+        const group=item.gyLinks?.exclusive_group;
+        if(on&&group){
+            if(!groups.has(group))groups.set(group,[]);
+            groups.get(group).push(item.name);
+        }
+        const text=String(item.content||'').replace(/\{\{\/\/[^}]*\}\}/g,'');
+        for(const [,macro,arg] of text.matchAll(/\{\{([a-z][\w-]*)(?:[:：]{1,2}([^{}]*))?\}\}/gi)){
+            const name=macro.toLowerCase();
+            if(arg&&/^(get|set)(global)?var$|^(add|inc|dec)var$/.test(name)){
+                const variable=arg.split(/[:：]{2}/,1)[0].trim();
+                const key=(name.includes('global')?'global:':'local:')+variable;
+                if(name.startsWith('get')){
+                    if(on)reads.push({item,key,variable});
+                }else writers.set(key,on||writers.get(key)===true);
+            }else if(on&&!/^(char|user|time|date|weekday|random|roll\d*)$/.test(name)){
+                notes.add(item.name+' · 未识别的宏 '+macro+'，请核对是否需要扩展');
+            }
+        }
+    }
+    for(const row of items){
+        if(row.enabled===false)continue;
+        for(const key of row.gyLinks?.requires||[]){
+            const other=byKey.get(key);
+            if(!other)notes.add(row.name+(other===null?' · 依赖标识重复 ':' · 找不到依赖 ')+key);
+            else if(other.enabled===false)notes.add(row.name+' · 依赖未开启的「'+other.name+'」');
+        }
+        for(const key of row.gyLinks?.conflicts||[]){
+            const other=byKey.get(key);
+            if(other&&other!==row&&other.enabled!==false)notes.add('互斥项同时开启 · '+[row.name,other.name].sort().join('、'));
+        }
+    }
+    for(const [group,names] of groups)if(names.length>1)notes.add('互斥组「'+group+'」同时开启 · '+names.join('、'));
+    for(const {item,key,variable} of reads)if(writers.get(key)===false)
+        notes.add(item.name+' · 变量「'+variable+'」的写入项均已关闭，可能沿用外部或旧值');
+    return [...notes];
+}
+function gyShowPromptWarnings(container,items){
+    if(!container)return;
+    let box=container.querySelector('[data-prompt-warnings]');
+    const notes=gyPromptWarnings(items);
+    if(!notes.length){box?.remove();return}
+    if(!box){
+        box=document.createElement('details');
+        box.dataset.promptWarnings='';
+        box.style.cssText='font-size:12px;line-height:1.65;overflow-wrap:anywhere;margin:8px 0';
+        container.prepend(box);
+    }
+    const summary=document.createElement('summary');
+    summary.textContent='兼容提醒 · '+notes.length+' 项（按当前开关检查，未自动调整）';
+    box.replaceChildren(summary);
+    for(const note of notes){
+        const line=document.createElement('div');
+        line.textContent=note;
+        box.append(line);
+    }
+}
 function renderPresetPromptList(preset) {
     const container = document.getElementById('presetPromptList');
     if (!container) return;
+    delete container.gyRevealPrompt;
     if (!preset.prompts || preset.prompts.length === 0) {
         container.innerHTML = '<div class="empty-state" style="padding:20px;">还没有提示词模块，用下面的表单添加一条，或从上方导入一份预设 JSON</div>' + renderPresetAddEntryFormHtml();
         return;
@@ -247,6 +453,8 @@ function renderPresetPromptList(preset) {
                 </select>（仅对"深度注入=0"的模块生效，同一位置内仍按上面的拖拽顺序排列）
             </label>
         </div>`).join('') + renderPresetAddEntryFormHtml();
+    gyPresetOrganizer(container,preset);
+    gyShowPromptWarnings(container,preset.prompts);
 }
 
 // 内容默认折叠成两行预览，点铅笔切换成可编辑的大文本框+深度注入设置（跟展开预览是两码事，编辑时始终能看到全文）
@@ -266,6 +474,7 @@ function updatePresetPromptDepth(promptId, value) {
     const preset = getCurrentEditingPreset(); if (!preset) return;
     const item = preset.prompts.find(x => x.id === promptId); if (!item) return;
     item.injectionDepth = Math.max(0, parseInt(value) || 0);
+    gyWorkshopEdits.mark('presets',preset,item);
     saveAllData();
 }
 
@@ -273,6 +482,7 @@ function updatePresetPromptPosition(promptId, value) {
     const preset = getCurrentEditingPreset(); if (!preset) return;
     const item = preset.prompts.find(x => x.id === promptId); if (!item) return;
     item.position = (value === 'before_persona' || value === 'end') ? value : 'after_persona';
+    gyWorkshopEdits.mark('presets',preset,item);
     saveAllData();
 }
 
@@ -282,6 +492,8 @@ function togglePresetPromptEnabled(promptId, checked) {
     const preset = getCurrentEditingPreset(); if (!preset) return;
     const item = preset.prompts.find(x => x.id === promptId); if (!item) return;
     item.enabled = checked;
+    gyShowPromptWarnings(document.getElementById('presetPromptList'),preset.prompts);
+    gyWorkshopEdits.mark('presets',preset,item);
     saveAllData();
 }
 
@@ -289,6 +501,7 @@ function updatePresetPromptContent(promptId, value) {
     const preset = getCurrentEditingPreset(); if (!preset) return;
     const item = preset.prompts.find(x => x.id === promptId); if (!item) return;
     item.content = value;
+    gyWorkshopEdits.mark('presets',preset,item);
     saveAllData();
     renderPresetPromptList(preset); // 刷新折叠预览文本
 }
@@ -296,6 +509,7 @@ function updatePresetPromptContent(promptId, value) {
 function deletePresetPromptEntry(promptId) {
     const preset = getCurrentEditingPreset(); if (!preset) return;
     preset.prompts = preset.prompts.filter(x => x.id !== promptId);
+    gyWorkshopEdits.mark('presets',preset);
     saveAllData();
     renderPresetPromptList(preset);
 }
@@ -319,6 +533,7 @@ function addPresetPromptEntryFromForm() {
         injectionDepth: Math.max(0, parseInt(depthEl?.value) || 0),
         position: (positionVal === 'before_persona' || positionVal === 'end') ? positionVal : 'after_persona'
     });
+    gyWorkshopEdits.mark('presets',preset,preset.prompts.at(-1));
     saveAllData();
     renderPresetPromptList(preset); // 重新渲染会把表单重新画一遍在最下面（自动清空），方便连续添加
 }
@@ -356,6 +571,7 @@ function presetPromptDrop(ev, idx) {
     const [moved] = preset.prompts.splice(from, 1);
     if (from < to) to -= 1; // 移除元素后，后面的下标会整体往前挪一位，插入目标要相应修正
     preset.prompts.splice(to, 0, moved);
+    gyWorkshopEdits.mark('presets',preset,moved);
     saveAllData();
     renderPresetPromptList(preset);
 }
@@ -374,6 +590,7 @@ async function createBlankPreset() {
     aiPresets.push(preset);
     currentEditingPresetId = preset.id;
     if (preset.enabled) applyPresetSamplerParams(preset);
+    gyWorkshopEdits.mark('presets',preset);
     saveAllData();
     renderPresetsPage();
 }
@@ -383,6 +600,7 @@ function renamePresetFromInput() {
     const input = document.getElementById('presetDetailName');
     const val = input ? input.value.trim() : '';
     preset.name = val || preset.name;
+    gyWorkshopEdits.mark('presets',preset);
     saveAllData();
     renderPresetTabs();
 }
@@ -394,8 +612,13 @@ function duplicatePreset(id) {
     copy.name = (src.name || '预设') + ' 副本';
     copy.enabled = false;
     copy.prompts = (copy.prompts || []).map(p => Object.assign({}, p, { id: uidGen('pp') }));
+    // 副本拥有独立的随预设规则。全局规则保持一份，避免同一替换执行两次。
+    for(const rule of gyPresetRules(src.id)){
+        if(rule.gyFollowPreset)regexScripts.push({...JSON.parse(JSON.stringify(rule)),id:uidGen('rx'),gyPresetSource:copy.id});
+    }
     aiPresets.push(copy);
     currentEditingPresetId = copy.id;
+    gyWorkshopEdits.mark('presets',copy);
     saveAllData();
     renderPresetsPage();
 }
@@ -410,13 +633,22 @@ async function deletePreset(id) {
 }
 
 // 切换"当前使用的预设"——跟同类软件一样是互斥单选，切换的同时把这份预设自带的采样参数同步应用到全局设置
+function gyDisableImportedPreset() {
+    for (const p of aiPresets) p.enabled=false;
+    saveAllData();
+    renderPresetsPage();
+}
+function gyTogglePreset(id) {
+    if (getActivePresetObj()?.id === id) gyDisableImportedPreset();
+    else setActivePreset(id);
+}
 function setActivePreset(id) {
     const preset = aiPresets.find(p => p.id === id); if (!preset) return;
     aiPresets.forEach(p => { p.enabled = (p.id === id); });
     applyPresetSamplerParams(preset);
     saveAllData();
-    renderPresetTabs();
-    renderPresetDetail();
+    renderPresetsPage();
+
     appToast('✅ 已切换为使用「' + (preset.name || '') + '」');
 }
 
@@ -429,18 +661,50 @@ function updatePresetSamplerField(key, value) {
         const num = parseFloat(value);
         preset.samplerParams[key] = isNaN(num) ? value : num;
     }
+    gyWorkshopEdits.mark('presets',preset);
     saveAllData();
     // 如果正在编辑的刚好是当前启用中的预设，实时同步到全局采样参数，体验上更接近同类软件"改了立刻生效"
     if (preset.enabled) applyPresetSamplerParams(preset);
 }
 
 // 导出成同类软件能直接识别的 Chat Completion 预设格式，方便反向导回同类软件或分享给用其他工具的朋友
-function exportPreset(id) {
+function gyPresetRules(id) {
+    return (regexScripts||[]).filter(s=>s.gyPresetSource!=null&&String(s.gyPresetSource)===String(id)
+        && !s.charScope?.length && typeof s.gyOriginal?.findRegex==='string');
+}
+function gyExportPresetSource(id) {
+    const preset=aiPresets.find(p=>p.id===id);
+    if(!preset?.gySourceJSON)return;
+    const name=String(preset.name||'preset').replace(/[\\/:*?"<>|]/g,'_');
+    saveTextFileForApp(name+'-导入原件.json',preset.gySourceJSON,'application/json');
+}
+// 只导出规则本身。原作者私有扩展、未收录项和本机角色绑定不进入分享文件。
+function gyExportPairedRule(s) {
+    const raw=s.gyOriginal;
+    const base=mapStRegexScriptItem(raw);
+    const placement=[].concat(raw.placement??[]).map(v=>typeof v==='string'?v.trim():v)
+        .filter(v=>Number.isInteger(v)||typeof v==='string'&&/^\d+$/.test(v));
+    const result={
+        ...gyRegexOptions(s,'guyu_'),
+        scriptName:s.name,findRegex:base?.find===s.find&&base.flags===s.flags?raw.findRegex:'/'+s.find+'/'+s.flags,replaceString:s.replace||'',
+        placement:base?.target===s.target&&placement.length?placement:
+            s.target==='user_input'?[1]:s.target==='ai_output'?[2]:s.target==='both'?[1,2]:[-1],
+        markdownOnly:s.displayOnly===true,promptOnly:s.promptOnly===true,
+        minDepth:s.minDepth??null,maxDepth:s.maxDepth??null,disabled:s.enabled===false||!!s.gyIssue
+    };
+    if(Array.isArray(raw.trimStrings))result.trimStrings=raw.trimStrings.filter(x=>typeof x==='string');
+    if(typeof raw.runOnEdit==='boolean')result.runOnEdit=raw.runOnEdit;
+    if(Number.isInteger(raw.substituteRegex))result.substituteRegex=raw.substituteRegex;
+    return result;
+}
+function exportPreset(id,withRules=false) {
     const preset = aiPresets.find(p => p.id === id); if (!preset) return;
     const sp = preset.samplerParams || {};
-    const order = (preset.prompts || []).map(p => ({ identifier: p.id, enabled: p.enabled !== false }));
+    const order = (preset.prompts || []).map(p => ({ identifier: p.gyLinkKey??p.id, enabled: p.enabled !== false }));
     const promptsOut = (preset.prompts || []).map(p => Object.assign(
-        { identifier: p.id, name: p.name || '未命名模块', role: p.role || 'system', content: p.content || '' },
+        { identifier: p.gyLinkKey??p.id, name: p.name || '未命名模块', role: p.role || 'system', content: p.content || '' },
+        gyReadPromptLinks(p.gyLinks||{}),
+        {guyu_position:p.position||'after_persona',...(p.gyEntryScope?{guyu_scope:p.gyEntryScope}:{}),...(p.gyGroup?{guyu_group:p.gyGroup}:{})},
         p.injectionDepth > 0 ? { injection_position: 1, injection_depth: p.injectionDepth } : { injection_position: 0 }
     ));
     const out = {
@@ -452,7 +716,8 @@ function exportPreset(id) {
         prompts: promptsOut,
         prompt_order: [{ character_id: 100001, order }]
     };
-    const safeFilename = (preset.name || 'preset').replace(/[\\/:*?"<>|]/g, '_') + '.json';
+    if(withRules===true)out.extensions={regex_scripts:gyPresetRules(id).map(gyExportPairedRule)};
+    const safeFilename = (preset.name || 'preset').replace(/[\\/:*?"<>|]/g, '_') + (withRules===true?'-含正则':'')+'.json';
     saveTextFileForApp(safeFilename, JSON.stringify(out, null, 2), 'application/json');
 }
 
@@ -460,6 +725,7 @@ function exportPreset(id) {
 
 let presetImportPendingList = []; // 待确认的模块清单：[{id, name, role, content, enabled}]
 let presetImportSourceName = '';
+let gyPresetSourcePending = '';
 let presetImportSamplerParams = null; // 预设里检测到的采样参数：{temperature, top_p, frequency_penalty, presence_penalty, top_k}，键存在即代表检测到了
 let presetImportPendingRegexList = []; // 预设自带的正则脚本：[{id, name, find, flags, replace, isRegex, target, enabled}]，导入预设时默认自动一并挂上
 let presetImportIncompatNote = ''; // 导入时发现的"跟本app不完全适配、但仍全部原样导入了"的模块说明（marker占位符/空内容），确认导入前弹窗告知
@@ -541,10 +807,39 @@ function relaxTrailingClosingTagInPattern(pattern) {
 
 // 同类软件单条正则脚本对象 -> 本app正则脚本格式，预设内嵌的regex_scripts和独立导出的正则脚本JSON文件用的是同一套单条字段结构，
 // 所以两个导入入口（预设导入 / Git链接导入独立正则脚本文件）共用这一份映射逻辑，不用各写一遍。
+// 分类用于预览，不从脚本名推断角色或功能范围。
+const gyRegexCategories=['历史回传','思考展示','状态栏','小剧场','HTML 美化','清理隐藏','字段提取','文本替换'];
+function gyRegexOptions(s,prefix='gy') {
+    const out={};
+    if(gyRegexCategories.includes(s.gyCategory))out[prefix==='gy'?'gyCategory':'guyu_category']=s.gyCategory;
+    if(Array.isArray(s.gyScenes))out[prefix==='gy'?'gyScenes':'guyu_scenes']=Object.keys(gyWorkshopSurface.scenes).filter(k=>s.gyScenes.includes(k));
+    return out;
+}
+// 旧档的来源 6 曾被标记为不支持。重新检查表达式，仅提供给听雨笺和静态预览，不改旧档。
+function gyNoteRule(s) {
+    if(s?.target!=='unsupported'||s.gyIssue!=='未支持的来源位置'||!s.gyOriginal)return s;
+    const raw=s.gyOriginal,places=[].concat(raw.placement??[]);
+    if(!places.length||!places.every(x=>String(x).trim()==='6'))return s;
+    const checked=mapStRegexScriptItem({...raw,findRegex:'/'+s.find+'/'+s.flags});
+    return checked?.target==='note'&&!checked.gyIssue?{...s,target:'note',gyIssue:''}:s;
+}
+function gyRegexCategory(s) {
+    if(gyRegexCategories.includes(s.gyCategory))return s.gyCategory;
+    const label=String(s.name||'')+' '+String(s.find||'').slice(0,2000);
+    if(s.promptOnly&&!s.displayOnly)return '历史回传';
+    if(s.target==='note'||/思维链|思考|心声|reasoning|mortal(?:think|plan)|(?:p|\[p\])laning\b|<think(?:ing)?>|\bcot\b/i.test(label))return '思考展示';
+    if(/状态栏|状态条|状态卡|status(?:bar)?\b/i.test(label))return '状态栏';
+    if(/小剧场|番外|theat(?:er|re)/i.test(label))return '小剧场';
+    if(/<[a-z][\w-]*(?:\s|>)/i.test(s.replace||''))return 'HTML 美化';
+    if(!s.replace)return '清理隐藏';
+    if(/\$(?:\d+|<[^>]+>)/.test(s.replace))return '字段提取';
+    return '文本替换';
+}
 function mapStRegexScriptItem(rs) {
-    if (!rs || !rs.findRegex) return null;
-    const placements = Array.isArray(rs.placement) ? rs.placement : [];
-    const target = placements.length === 0 ? 'both' : (placements.includes(1) && placements.includes(2) ? 'both' : (placements.includes(1) ? 'user_input' : 'ai_output'));
+    if (!rs || typeof rs.findRegex!=='string' || !rs.findRegex.trim()) return null;
+    const placements = rs.placement==null?[]:[].concat(rs.placement).map(x=>String(x).trim());
+    const user=placements.includes('1'),actor=placements.includes('2');
+    const target = !placements.length || (user&&actor) ? 'both' : user?'user_input':actor?'ai_output':placements.every(x=>x==='6')?'note':'unsupported';
     let { pattern, flags } = parseRegexLiteral(rs.findRegex);
     // 只对会处理"AI输出"的脚本（ai_output/both）做这两层容错，用户自己发的消息不存在这些"AI输出不稳定"的问题。
     if (target !== 'user_input' && looksLikeFieldExtractionPattern(pattern)) {
@@ -556,28 +851,40 @@ function mapStRegexScriptItem(rs) {
         // 一次性堵掉这整类"字段边界多了个回车就导致整体转换失败"的问题。
         if (!flags.includes('s')) flags += 's';
     }
-    // markdownOnly/promptOnly 对应本app"正则脚本作用位置"里的 displayOnly(仅影响界面显示)/promptOnly(仅影响发给AI的内容)，
-    // 两者都没标的走默认行为（跟target一起在生成/发送那一刻处理并存档），和手动新建的正则脚本完全同一套语义。
-    return {
+    const depth=v=>Number.isSafeInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v.trim())&&Number.isSafeInteger(+v)?+v:null;
+    const minDepth=depth(rs.minDepth),maxDepth=depth(rs.maxDepth);
+    const replace=typeof rs.replaceString==='string'?rs.replaceString:'';
+    const visual=/<[a-z][\w-]*(?:\s|>)/i.test(replace);
+    let issue='';
+    if(target==='unsupported')issue='未支持的来源位置';
+    else if(minDepth!=null&&maxDepth!=null&&minDepth>maxDepth)issue='深度范围颠倒';
+    else {
+        issue=gyRegexRisk(pattern);
+        if(gyRegexNested(issue))issue='';
+        if(!issue)try{new RegExp(pattern,flags)}catch{issue='正则格式错误'}
+    }
+    const mapped={
         id: 'rx_' + Date.now() + Math.floor(Math.random() * 1000000),
-        name: rs.scriptName || '导入的正则脚本',
+        name: String(rs.scriptName || '导入的正则脚本'),
+        gyOriginal:JSON.parse(JSON.stringify(rs)),gyImported:true,
+        ...gyRegexOptions({gyCategory:rs.guyu_category,gyScenes:rs.guyu_scenes}),
+        gyIssue:issue,
         find: pattern,
         flags,
-        replace: rs.replaceString || '',
+        replace,
         isRegex: true,
         target,
-        enabled: rs.disabled !== true, // 预设作者没主动关掉的，导入后就直接是启用状态，不用用户再手动开
-        displayOnly: !!rs.markdownOnly,
-        promptOnly: !rs.markdownOnly && !!rs.promptOnly,
-        // 同类软件原生的"深度范围"限定：只对发给AI的历史记录里、距离最新消息第几条以内/以外的消息生效
-        // （比如"远楼层消息"这种脚本专门用来隐藏很久以前的历史，避免占用token，但不影响最近几条）。
-        // 只有promptOnly的脚本才有意义用这个字段，但导入时不管三七二十一都原样带过来，免得以后改成promptOnly时又要重新导入一次。
-        minDepth: (typeof rs.minDepth === 'number') ? rs.minDepth : null,
-        maxDepth: (typeof rs.maxDepth === 'number') ? rs.maxDepth : null
+        enabled: !issue && rs.disabled!==true && rs.disabled!=='true' && rs.enabled!==false,
+        // 导入规则按用途临时处理。未指定用途时，HTML 只显示，普通文本两端分别处理。
+        displayOnly: rs.markdownOnly===true||rs.promptOnly!==true,
+        promptOnly: rs.promptOnly===true||(!visual&&rs.markdownOnly!==true),
+        minDepth,maxDepth
     };
+    return mapped;
 }
 function parsePresetRegexScripts(parsed) {
-    const raw = parsed && parsed.extensions && parsed.extensions.regex_scripts;
+    const raw = [parsed?.extensions?.regex_scripts,parsed?.regex_scripts,parsed?.extensions?.regexScripts,parsed?.regexScripts]
+        .find(rows=>Array.isArray(rows)&&rows.length);
     if (!Array.isArray(raw) || raw.length === 0) return [];
     return raw.map(mapStRegexScriptItem).filter(Boolean);
 }
@@ -603,6 +910,7 @@ async function handlePresetFileUpload(event) {
     let parsed;
     try { parsed = JSON.parse(rawText); } catch (e) { appAlert('导入失败：不是合法的 JSON 文件'); event.target.value = ''; return; }
 
+    if(!Array.isArray(parsed?.prompts)&&window.gyTavernExtras?.importFile(parsed,file.name)){event.target.value='';return}
     if (!parsed || !Array.isArray(parsed.prompts)) {
         appAlert('导入失败：这不是同类软件预设格式（没有找到 prompts 数组）。世界书/角色卡请用世界书页面或角色导入功能导入。');
         event.target.value = '';
@@ -626,7 +934,7 @@ async function handlePresetFileUpload(event) {
     const orderGroups = Array.isArray(parsed.prompt_order) ? parsed.prompt_order : [];
     let bestGroup = null;
     orderGroups.forEach(g => { if (g && Array.isArray(g.order) && (!bestGroup || g.order.length > bestGroup.order.length)) bestGroup = g; });
-    const orderInfoById = {};
+    const orderInfoById = Object.create(null);
     if (bestGroup) bestGroup.order.forEach(o => { if (o && o.identifier !== undefined && o.identifier !== null) orderInfoById[o.identifier] = o; });
 
     // 同类软件原生的 injection_position===1 代表"深度注入"（插入到聊天记录中间第injection_depth层），
@@ -639,7 +947,11 @@ async function handlePresetFileUpload(event) {
     // 自动处理这部分内容，同时启用容易变成重复注入），内容为空的也原样导入（可能是作者故意留白等你自己填），
     // 两类都会计数，在打开确认导入的预览框之前先弹窗说明各有多少条、为什么这样处理。
     let markerCount = 0, emptyCount = 0;
-    const list = parsed.prompts.filter(p => p && typeof p === 'object').map(p => {
+    const modules=parsed.prompts.filter(p=>p&&typeof p==='object');
+    const linked=modules.some(p=>Object.keys(gyReadPromptLinks(p)).length);
+    try{for(const p of modules)gyReadBookRange(p.guyu_scope)}
+    catch(err){appAlert(err.message);event.target.value='';return}
+    const list = modules.map(p => {
         const identifier = p.identifier;
         const orderInfo = (identifier !== undefined && identifier !== null) ? orderInfoById[identifier] : null;
         const content = (p.content || '').toString().trim();
@@ -648,11 +960,15 @@ async function handlePresetFileUpload(event) {
         else if (!content) emptyCount++;
         return {
             id: uidGen('pp'),
+            ...(linked?{gyLinks:gyReadPromptLinks(p),...(['string','number'].includes(typeof identifier)?{gyLinkKey:String(identifier)}:{})}:{}),
             name: (p.name || (identifier !== undefined && identifier !== null ? String(identifier) : '') || '未命名模块').toString().trim(),
             role: p.role || 'system',
             content,
-            enabled: isMarker ? false : (orderInfo ? !!orderInfo.enabled : false),
+            enabled: !isMarker && !!content && (orderInfo?.enabled ?? p.enabled)===true,
             injectionDepth: readInjectionDepth(p),
+            gyEntryScope:gyReadBookRange(p.guyu_scope),
+            position:['before_persona','end'].includes(p.guyu_position)?p.guyu_position:'after_persona',
+            gyGroup:typeof p.guyu_group==='string'?p.guyu_group.trim().slice(0,60):'',
             isMarker,
             isEmpty: !isMarker && !content
         };
@@ -661,7 +977,10 @@ async function handlePresetFileUpload(event) {
     if (list.length === 0) { appAlert('导入失败：预设文件里没有找到任何模块条目'); event.target.value = ''; return; }
 
     presetImportPendingList = list;
-    presetImportPendingRegexList = parsePresetRegexScripts(parsed); // 预设自带的配套正则脚本，默认自动一并导入并启用
+    gyPresetSourcePending=rawText;
+    const keep=document.getElementById('gyPresetKeepOriginal');
+    if(keep)keep.checked=true;
+    presetImportPendingRegexList = parsePresetRegexScripts(parsed);
     presetImportSourceName = file.name.replace(/\.json$/i, '');
     presetImportIncompatNote = (markerCount > 0 || emptyCount > 0)
         ? `⚠️ 这份预设里有 ${markerCount + emptyCount} 个模块跟本app不完全适配，但已经全部原样导入了，不会漏掉：\n`
@@ -688,18 +1007,24 @@ function renderPresetImportRegexBlock() {
     const box = document.getElementById('presetImportRegexBlock');
     if (!box) return;
     if (!presetImportPendingRegexList || presetImportPendingRegexList.length === 0) { box.style.display = 'none'; box.innerHTML = ''; return; }
-    const targetLabel = { ai_output: 'AI输出', user_input: '用户输入', both: '双向' };
-    const rows = presetImportPendingRegexList.map(rs => {
-        const scopeTag = rs.displayOnly ? '👁️仅显示' : (rs.promptOnly ? '🤖仅发AI' : (targetLabel[rs.target] || rs.target));
-        return `<span style="display:inline-block; margin:2px 6px 2px 0; padding:2px 8px; border-radius:9999px; background:rgba(29,155,240,0.1); color:#1d9bf0; font-size:12px;">${escapeHtml(rs.name)}${rs.enabled ? '' : '（默认关闭）'} · ${scopeTag}</span>`;
+    const targetLabel = { note:'仅听雨笺', ai_output: 'AI输出', user_input: '用户输入', both: '双向' };
+    const rows = presetImportPendingRegexList.map((rs,i) => {
+        const scopeTag = gyRegexCategory(rs)+' · '+(rs.gyIssue || ((targetLabel[rs.target]||'双向')+' · '+(rs.displayOnly&&rs.promptOnly?'显示和回传':rs.displayOnly?'仅显示':'仅发AI')));
+        const visual=rs.displayOnly && /<[a-z][\w-]*(?:\s|>)/i.test(rs.replace);
+        return `<label style="display:flex;align-items:flex-start;gap:6px;margin:6px 0;overflow-wrap:anywhere"><input type="checkbox" data-import-rule="${i}" ${rs.enabled&&!visual?'checked':''} ${rs.gyIssue?'disabled':''}><span>${escapeHtml(rs.name)} · ${scopeTag}</span></label>`;
     }).join('');
     box.style.display = 'block';
     box.innerHTML = `<div style="border:1px dashed #1d9bf0; border-radius:8px; padding:8px 10px; margin-bottom:10px; background:rgba(29,155,240,0.03);">
         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:13px; color:#1d9bf0; font-weight:bold; margin-bottom:4px;">
-            <input type="checkbox" id="presetImportApplyRegex" checked> 🧩 这份预设自带 ${presetImportPendingRegexList.length} 条配套正则脚本，确认导入时自动一并添加并按预设设定的开关状态启用（可在"设置 → AI增强功能"里查看/调整）
+            <input type="checkbox" id="presetImportApplyRegex" checked> 一并收录 ${presetImportPendingRegexList.length} 条配套正则
         </label>
-        <div>${rows}</div>
+        <small>勾选要启用的规则，未勾选的仅保存。HTML 美化默认关闭。</small>
+        <fieldset style="border:0;min-width:0;padding:0;margin:0">
+            <label><input type="checkbox" id="presetImportFollowSource" checked> 仅在使用这份预设时生效</label>
+            ${rows}
+        </fieldset>
     </div>`;
+    box.querySelector('#presetImportApplyRegex').onchange=e=>{box.querySelector('fieldset').disabled=!e.target.checked};
 }
 
 function renderPresetImportSamplerBlock() {
@@ -721,8 +1046,9 @@ function renderPresetImportPreviewList() {
     container.innerHTML = presetImportPendingList.map((item, i) => `
         <div style="border:1px solid #1d9bf0; border-radius:8px; padding:8px 10px; margin-bottom:8px; background:rgba(29,155,240,0.03);">
             <label style="display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px; flex-wrap:wrap;">
-                <input type="checkbox" ${item.enabled ? 'checked' : ''} onchange="presetImportPendingList[${i}].enabled = this.checked">
+                <input type="checkbox" ${item.enabled ? 'checked' : ''} onchange="presetImportPendingList[${i}].enabled = this.checked;gyShowPromptWarnings(document.getElementById('presetImportPreviewList'),presetImportPendingList)">
                 <span style="font-weight:bold; color:#1d9bf0; font-size:13px;">${escapeHtml(item.name)}</span>
+                ${window.gyWorkshopVoices?.candidate(item) ? '<small>创作人格候选 · 导入后可在工坊总览手动引用</small>' : ''}
                 <span style="font-size:11px; color:#8b98a5; border:1px solid #8b98a5; border-radius:4px; padding:0 4px;">${escapeHtml(presetRoleLabels[item.role] || item.role)}</span>
                 ${item.isMarker ? `<span style="font-size:11px; color:#f91880; border:1px solid #f91880; border-radius:4px; padding:0 4px;" title="同类软件内置占位符，本app通过其它机制自动处理，不需要靠这条">⚠️占位符</span>` : ''}
                 ${item.isEmpty ? `<span style="font-size:11px; color:#e0a800; border:1px solid #e0a800; border-radius:4px; padding:0 4px;">⚠️内容为空</span>` : ''}
@@ -732,6 +1058,7 @@ function renderPresetImportPreviewList() {
                 <span class="plugin-expand-hint" onclick="togglePluginClamp(this)">展开 ▾</span>
             </div>
         </div>`).join('');
+    gyShowPromptWarnings(container,presetImportPendingList);
 }
 
 function setAllPresetImportChecked(checked) {
@@ -740,6 +1067,7 @@ function setAllPresetImportChecked(checked) {
 }
 
 function cancelPresetImportPreview() {
+    gyPresetSourcePending='';
     presetImportPendingList = [];
     presetImportSamplerParams = null;
     presetImportPendingRegexList = [];
@@ -756,20 +1084,27 @@ function confirmPresetImportAll() {
         id: uidGen('preset'),
         name,
         enabled: false,
-        prompts: presetImportPendingList.map(item => ({ id: item.id, name: item.name, role: item.role, content: item.content, enabled: item.enabled, injectionDepth: item.injectionDepth || 0 })),
+        prompts: presetImportPendingList.map(({isMarker,isEmpty,...item})=>item),
         samplerParams: presetImportSamplerParams ? Object.assign({}, presetImportSamplerParams) : {}
     };
+    if(gyPresetSourcePending&&document.getElementById('gyPresetKeepOriginal')?.checked)
+        preset.gySourceJSON=gyPresetSourcePending;
+    gyPresetSourcePending='';
     aiPresets.push(preset);
     currentEditingPresetId = preset.id;
     const enabledCount = preset.prompts.filter(p => p.enabled).length;
 
-    // 预设自带的配套正则脚本：默认勾选自动导入，按各自脚本原本的开关状态直接挂到全局正则列表里生效，
-    // 不需要用户再手动去"AI增强功能"页面逐条添加/开启——跟同类软件里"导入预设=正则一起生效"的体验保持一致。
+    // 保留来源和作者原件。收录与启用分开，之后可以按来源查找。
     const applyRegexCheckbox = document.getElementById('presetImportApplyRegex');
     const shouldApplyRegex = !!(presetImportPendingRegexList.length > 0 && (!applyRegexCheckbox || applyRegexCheckbox.checked));
     let importedRegexCount = 0;
     if (shouldApplyRegex) {
-        presetImportPendingRegexList.forEach(rs => { regexScripts.push(rs); importedRegexCount++; });
+        const checks=document.querySelectorAll('#presetImportRegexBlock [data-import-rule]');
+        const follow=document.getElementById('presetImportFollowSource')?.checked!==false;
+        presetImportPendingRegexList.forEach((rs,i) => {
+            regexScripts.push({...rs,gyPresetSource:preset.id,gyFollowPreset:follow,enabled:!rs.gyIssue&&!!checks[i]?.checked});
+            importedRegexCount++;
+        });
     }
 
     presetImportPendingList = [];
@@ -784,7 +1119,7 @@ function confirmPresetImportAll() {
     if (importedRegexCount > 0) saveAllData();
 
     let msg = `✅ 已导入并启用预设「${preset.name}」，共 ${preset.prompts.length} 条模块（其中 ${enabledCount} 条按预设自带的启用状态默认勾选）。`;
-    if (importedRegexCount > 0) msg += `\n🧩 同时自动导入并挂上了 ${importedRegexCount} 条配套正则脚本（在"设置 → AI增强功能"里可查看/调整）。`;
+    if (importedRegexCount > 0) msg += `\n已收录 ${importedRegexCount} 条配套正则，启用 ${regexScripts.slice(-importedRegexCount).filter(s=>s.enabled).length} 条。可在 AI 增强功能里调整。`;
     msg += '\n可以到"预设"页面继续调整每条模块的开关/顺序/内容，或整体切换到其它预设。';
     appAlert(msg);
 }

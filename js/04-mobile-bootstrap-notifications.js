@@ -523,24 +523,42 @@ function sendBrowserNotification(title, body, opt) {
     if (!awayNow && !fgAlso) return; // 用户正盯着看呢、又没开那个开关：不弹
     const plainTitle = (title || '').replace(/<[^>]+>/g, '').trim() || '新消息';
     const plainBody = (body || '').replace(/<[^>]+>/g, '').trim().slice(0, 200);
-    if (typeof window.gyNotifIcon === 'function' && !(opt && opt.__icon)) {
-        const go = ic => sendBrowserNotification(title, body, Object.assign({}, opt || {}, { __icon: ic || { none: 1 } }));
-        Promise.race([window.gyNotifIcon(opt || {}, plainTitle), new Promise(r => setTimeout(() => r(null), 1500))]).then(go, () => go(null));
+    const android=!!window.plus?.android;
+    if (android && awayNow && !opt?.__icon) {
+        let cached=null;
+        try { cached=window.gyCachedNotifIcon?.(opt,plainTitle); } catch {}
+        opt={...opt,__icon:cached||{none:1}};
+    }
+    if (typeof window.gyNotifIcon === 'function' && !opt?.__icon) {
+        let sent=false, timer;
+        const flush=()=>go(null);
+        function go(ic){
+            if(sent)return;
+            sent=true;
+            clearTimeout(timer);
+            document.removeEventListener('pause',flush);
+            document.removeEventListener('visibilitychange',visibility);
+            sendBrowserNotification(title,body,{...opt,__icon:ic||{none:1}});
+        }
+        function visibility(){if(document.hidden)flush();}
+        if(android){
+            document.addEventListener('pause',flush);
+            document.addEventListener('visibilitychange',visibility);
+        }
+        timer=setTimeout(flush,1500);
+        try { Promise.resolve(window.gyNotifIcon(opt || {},plainTitle)).then(go,flush); } catch { flush(); }
         return;
     }
     const icon = (opt && opt.__icon && opt.__icon.dataUrl) || siteLogoImg || undefined;
     const appIcon = opt && opt.__icon && opt.__icon.appPath;
 
-    // HBuilderX 打包的 APK（5+ Runtime）环境：先试一次原生本地推送。
-    // 注意：这里不再 return——plus.push.createMessage 如果因为manifest里push渠道没配对（uni-push/个推没弄好）
-    // 而"静默不生效"（不报错，就是不显示），我们没法从JS里检测到，所以下面继续尝试 Service Worker 通知
-    // 作为并行兜底，两条路都试一遍，只要有一条成功就能收到提醒。
-    if (window.plus && plus.push) {
+    // Android NotificationManager 不依赖可选的 Push 模块。
+    if (android || window.plus?.push) {
         // 296：先用 js/98b 的「重要」级别通知（会从屏幕顶上弹横幅、锁屏显示、带头像、点了能跳）；弹成了就不用再走下面的老办法（免得一条变两条）
         let nativeDone = false;
         try { if (typeof window.gyNativeNotify === 'function') nativeDone = !!window.gyNativeNotify(plainTitle, plainBody, Object.assign({}, opt || {}, { appPath: appIcon })); } catch (e) {}
         if (nativeDone) return;
-        try { plus.push.createMessage(plainBody, {}, Object.assign({ title: plainTitle, cover: false }, appIcon ? { icon: appIcon } : {})); } catch (e) { /* 静默失败，继续往下试其它方式 */ }
+        try { if (plus.push) plus.push.createMessage(plainBody, {}, Object.assign({ title: plainTitle, cover: false }, appIcon ? { icon: appIcon } : {})); } catch (e) { /* 静默失败，继续往下试其它方式 */ }
     }
     // 普通浏览器环境 / APK内置WebView：走标准 Web Notification API
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
@@ -702,20 +720,21 @@ function closeModal(id) {
     if (modal) modal.style.display = 'none';
 }
 
+let gyTrialClips=[],gyTeaSeats=[];
 function getFullDataSnapshot() {
     return {
         myApiUrl, myApiKey, myModel, subApiUrl, subApiKey, subModel, vecApiUrl, vecApiKey, lastWorkingModel, lastWorkingSubModel, quietHoursEnabled, quietHoursStart, quietHoursEnd, samplerTemperature, samplerTopP, samplerFrequencyPenalty, samplerPresencePenalty, samplerTopK, samplerMaxTokens,
         myCharacters, globalPosts, anonPosts, characterGroups, factionColors, charRelationships, relationshipTypePresets, statusTypes, globalEmoticons, worldbooks, worldbookCategories, globalChats, groupChats, currentUser, tabloidAccount, trendingTags,
-        globalBgImage, globalBgOpacity, allowActionTags, gyChatReplyMode, chatBatchDelaySec, humanFeelEnabled, tpesEnabled, autoRenderStatusChips, showStatusInPosts, showStatusInComments, showStatusInDiary, showStatusInChat, enableScheduleAutoCheck, enableAffinitySystem, enableTypingIndicator, chatTimeSepEnabled, chatTimeSepMin, momentsHomeOn, enableMiniGameCharSpeech, enableAnniversary, memoryAlbum, chatWordLimit, postWordLimit, diaryWordLimit, letterWordLimit, commentWordLimit, chatMsgCountMin, chatMsgCountMax, chatReplyStyleMode, chatSummaryInterval, groupSummaryInterval, postMemoryInterval, chatListViewMode, pinnedSessionIds,
+        globalBgImage, globalBgOpacity, allowActionTags, gyChatReplyMode, chatBatchDelaySec, humanFeelEnabled, tpesEnabled, autoRenderStatusChips, showStatusInPosts, showStatusInComments, showStatusInDiary, showStatusInChat, enableScheduleAutoCheck, enableAffinitySystem, enableTypingIndicator, chatTimeSepEnabled, chatTimeSepMin, momentsHomeOn, enableMiniGameCharSpeech, enableAnniversary, memoryAlbum, chatWordLimit, postWordLimit, diaryWordLimit, letterWordLimit, commentWordLimit, chatMsgCountMin, chatMsgCountMax, gyFlexibleLength, chatReplyStyleMode, chatSummaryInterval, groupSummaryInterval, postMemoryInterval, chatListViewMode, pinnedSessionIds,
         letterReplyDelayMin, letterReplyDelayMax, globalUserDiaries,
-        globalNovels, storySessions, novelCustomCSS, globalCustomCSS, tabloidPosts, siteLogoImg,
+        globalNovels, storySessions, gyTrialClips, gyTeaSeats, novelCustomCSS, globalCustomCSS, tabloidPosts, siteLogoImg,
         forumThreads,
         npcReplyProb, npcReplyMaxCount,
         regexScripts, enableVectorMemory, enableChatScriptExecution, embeddingModel, dataBank, darkTheme, enableBrowserNotifications, enableCharMoveToChat, showNovelReasoning, showNovelFloorNumber, showNovelThinkingTime,
         worldbookCharBudget, semanticCharBudget, chatHistoryTurns, charInteractMaxCount, scheduleHistoryKeep,
-        gyTokenStats, autoFeatureSwitches, gySwitchPresets: (window.gySwitchPresets || []), gyPeerLog: (window.gyPeerLog || []), globalTheaterLogs, theaterLogKeep,
+        gyTokenStats, autoFeatureSwitches, gySwitchPresets: (window.gySwitchPresets || []), gyPeerLog: (window.gyPeerLog || []), globalTheaterLogs, gyTheaterIdeas, theaterLogKeep,
         aliveSettings, aliveHeld,
-        plugins, aiPresets, userPersonas, npcIdentities, charUserPersona, factionUserPersona,
+        plugins, aiPresets, gyWorkshopPlans, userPersonas, npcIdentities, charUserPersona, factionUserPersona,
         cloudSyncEnabled, cloudWorkerUrl, cloudAuthToken, ntfyTopic,
         clickEffectEnabled, clickEffectStyle, clickEffectCustomImage,
         toastMaxVisible, novelReviewMax, uiTheme, tweetTimeAbs, gyMainWidth, gyLeftWidth, gyFontSize,
@@ -1059,6 +1078,8 @@ async function loadAllData() {
                 if (parsed.globalUserDiaries !== undefined) globalUserDiaries = parsed.globalUserDiaries;
                 if (parsed.chatMsgCountMin !== undefined) chatMsgCountMin = parsed.chatMsgCountMin;
                 if (parsed.chatMsgCountMax !== undefined) chatMsgCountMax = parsed.chatMsgCountMax;
+                gyFlexibleLength=parsed.gyFlexibleLength===true;
+                document.getElementById('gyFlexibleLength').checked=gyFlexibleLength;
                 if (parsed.chatReplyStyleMode !== undefined) chatReplyStyleMode = parsed.chatReplyStyleMode;
                 if (parsed.chatSummaryInterval !== undefined) chatSummaryInterval = parsed.chatSummaryInterval;
                 if (parsed.groupSummaryInterval !== undefined) groupSummaryInterval = parsed.groupSummaryInterval;
@@ -1086,11 +1107,17 @@ async function loadAllData() {
                 if (Array.isArray(parsed.gyPeerLog)) window.gyPeerLog = parsed.gyPeerLog;   // 📨 角色之间的来往（js/56）   // 🎛️ 我存的开关配置（js/54）
                 if (parsed.plugins) plugins = parsed.plugins;
                 if (parsed.aiPresets) aiPresets = parsed.aiPresets;
+                gyWorkshopPlans = Array.isArray(parsed.gyWorkshopPlans?.items)
+                    ? parsed.gyWorkshopPlans : {items: [], active: null, undo: null};
                 if (parsed.userPersonas) userPersonas = parsed.userPersonas;
                 if (Array.isArray(parsed.globalTheaterLogs)) globalTheaterLogs = parsed.globalTheaterLogs;
+                gyTheaterIdeas = Array.isArray(parsed.gyTheaterIdeas) ? parsed.gyTheaterIdeas : [];
+                gyTrialClips = Array.isArray(parsed.gyTrialClips) ? parsed.gyTrialClips.filter(c=>typeof c?.text==='string'&&typeof c.title==='string') : [];
+                gyTeaSeats = Array.isArray(parsed.gyTeaSeats) ? parsed.gyTeaSeats.filter(c=>typeof c?.key==='string') : [];
                 if (typeof parsed.theaterLogKeep === 'number') theaterLogKeep = parsed.theaterLogKeep;
                 // 🫀 活人感：设置合并（老存档没有的字段保留默认值），挂起的消息原样恢复
                 if (parsed.aliveSettings && typeof parsed.aliveSettings === 'object') aliveSettings = Object.assign(aliveSettings, parsed.aliveSettings);
+                aliveSettings.allowFirstImpressions = parsed.aliveSettings?.allowFirstImpressions === true;
                 if (parsed.aliveHeld && typeof parsed.aliveHeld === 'object') aliveHeld = parsed.aliveHeld;
                 if (parsed.charUserPersona && typeof parsed.charUserPersona === 'object') charUserPersona = parsed.charUserPersona;
                 if (parsed.factionUserPersona && typeof parsed.factionUserPersona === 'object') factionUserPersona = parsed.factionUserPersona;

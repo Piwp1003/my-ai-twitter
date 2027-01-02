@@ -3429,3 +3429,10 @@ body.gy-blue-chat-active #chatContextMenu .context-btn:hover { background:#f2faf
 @media(min-width:901px){body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer{display:block;position:fixed;top:0;bottom:0;left:-340px;width:320px;max-width:85vw;background:#fff;z-index:2100;overflow:auto;transition:left .2s}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer.open{left:0}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-drawer-overlay.open{display:block;position:fixed;inset:0;z-index:2000;background:#18314233}}
 #view-mini-hub > .header-title{display:flex!important;top:0!important;background:#fff!important;border-bottom:1px solid #edf1f4;padding:18px 24px;box-shadow:none}
 @media(max-width:900px){body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .mobile-topbar{display:none!important}body:has(#view-mini-hub:not([style*="display: none"]):not([style*="display:none"])) .main-content{padding-top:0!important}}
+
+/* 主聊天的贴图与文字共用消息行，保持原始比例。 */
+#chatMessagesArea .chat-bubble-wrapper > img.gy-chat-sticker {
+    display:block; width:auto; height:auto; max-width:min(132px,38vw); max-height:148px;
+    object-fit:contain; background:transparent; border:0; padding:0; box-shadow:none;
+    -webkit-touch-callout:none; user-select:none;
+}

@@ -127,8 +127,9 @@ function gyParseRange(range, len) {
 const GY_SNAPSHOT_MAX_FLOORS = 40;
 const GY_SNAPSHOT_MAX_CHARS = 200000;
 
-function gyTavernContextFor(charId) {
+function gyTavernContextFor(charId,scene) {
     const ctx = {
+        scene,
         charId: (charId === null || charId === undefined || charId === '') ? null : String(charId),
         charName: '',
         userName: '',
@@ -328,7 +329,7 @@ function gyTavernPushSnapshot() {
         const frames = document.querySelectorAll('iframe.gy-frontend-frame');
         frames.forEach(f => {
             const src = f.__gyFrontendSrc || {};
-            try { f.contentWindow.postMessage({ __gyTavernSnapshot: gyTavernContextFor(src.charId) }, '*'); }
+            try { f.contentWindow.postMessage({ __gyTavernSnapshot: gyTavernContextFor(src.charId,src.scene) }, '*'); }
             catch (e) { /* ignore */ }
         });
     } catch (e) { /* ignore */ }
@@ -1014,19 +1015,25 @@ const gyTavernBridge = {
 
     // ==== 正则 ====
 
-    getTavernRegexes(option) {
+    getTavernRegexes(option,ctx) {
         const opt = option || {};
         try {
-            const list = (regexScripts || []).filter(r => opt.enable_state === 'all' ? true
-                : (opt.enable_state === 'disabled' ? r.enabled === false : r.enabled !== false));
+            const scene=ctx?.scene;
+            const display=r=>!!r.displayOnly&&gyWorkshopSurface.on(scene,'regex');
+            const prompt=r=>!!r.promptOnly&&gyWorkshopSurface.on(scene,'historyRegex');
+            const active=r=>r.enabled!==false&&!r.gyIssue&&gyRegexPresetOn(r)&&!gyRegexSkip(r,'')&&
+                gyRegexInScene(r,scene)&&(!ctx?.charId||regexScriptMatchesChar(r,ctx.charId))&&
+                ((!r.displayOnly&&!r.promptOnly)||display(r)||prompt(r));
+            const list = (regexScripts || []).filter(r => opt.enable_state === 'all' ||
+                (opt.enable_state === 'disabled' ? !active(r) : active(r)));
             // 不把 replace 原样吐出去——状态栏那种一条就十几万字符，
             // 卡片要的是"有哪些规则"，不是规则的完整内容
             return { ok: true, value: list.map(r => ({
-                id: r.id, script_name: r.name, enabled: r.enabled !== false,
+                id: r.id, script_name: r.name, enabled: active(r),
                 find_regex: r.find, replace_string_length: (r.replace || '').length,
                 source: { user_input: r.target === 'user_input' || r.target === 'both',
                           ai_output: r.target === 'ai_output' || r.target === 'both' },
-                destination: { display: !!r.displayOnly, prompt: !!r.promptOnly },
+                destination: { display: display(r), prompt: prompt(r) },
                 min_depth: r.minDepth, max_depth: r.maxDepth,
             })) };
         } catch (e) { return { ok: true, value: [] }; }
@@ -1038,11 +1045,14 @@ const gyTavernBridge = {
         let out = String(text == null ? '' : text);
         const charId = (opt.char_id != null) ? opt.char_id : (ctx && ctx.charId);
         try {
-            if (typeof applyRegexScripts === 'function') {
-                out = applyRegexScripts(out, opt.source === 'user_input' ? 'user_input' : 'ai_output', charId);
-            }
-            if (opt.destination !== 'prompt' && typeof applyDisplayOnlyRegex === 'function') {
-                out = applyDisplayOnlyRegex(out, charId, opt.depth);
+            const source=opt.source||'ai_output';
+            if (!['user_input','ai_output'].includes(source)) return {ok:true,value:out};
+            if(!gyWorkshopSurface.on(ctx?.scene,opt.destination==='prompt'?'historyRegex':'regex'))return {ok:true,value:out};
+            out = applyRegexScripts(out, source, charId);
+            if (opt.destination === 'prompt') {
+                out = applyPromptOnlyRegex(out,opt.depth,charId,source,ctx?.scene);
+            } else {
+                out = applyDisplayOnlyRegex(out, charId, opt.depth,source,ctx?.scene);
             }
         } catch (e) { /* 正则出错就返回尽量处理过的结果，不让卡片拿到 undefined */ }
         return { ok: true, value: out };
@@ -1072,7 +1082,7 @@ const gyTavernBridge = {
         try {
             if (typeof renderMarkdownLite === 'function') {
                 return { ok: true, value: renderMarkdownLite(String(text == null ? '' : text),
-                    opt.char_id != null ? opt.char_id : (ctx && ctx.charId), opt.depth) };
+                    opt.char_id != null ? opt.char_id : (ctx && ctx.charId), opt.depth,{regexSource:opt.source,statusContext:ctx?.scene}) };
             }
         } catch (e) { /* ignore */ }
         return { ok: true, value: String(text == null ? '' : text) };

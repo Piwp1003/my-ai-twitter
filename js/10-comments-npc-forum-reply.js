@@ -5,6 +5,7 @@
 // 直接 return，评论发不出去、角色/NPC自然也不会有任何回应。现在改成和 renderSinglePostDetail /
 // submitInlineReply 一致的写法：根据 postId 前缀（tb_）判断是不是营销号帖子，分别处理。
 // ==========================================
+const gyCommentLanguageNote = '\n仅在实际发表外语或粤语评论时，正文末尾紧接 <gy_translation>自然的简体中文译文</gy_translation>。中文评论和操作指令不要加。';
 async function postUserComment(postId) {
     const input = document.getElementById('myCommentInput'); if (!input) return;
     const text = input.value ? input.value.trim() : "";
@@ -138,19 +139,19 @@ async function runCharRepliesToComment(post, postId, newReply, text, opts) {
             const ownerLine = isPostAuthor
                 ? '这条推文是你自己发的。'
                 : `这条推文不是你发的，发布者是${postAuthorLabel}，你只是在评论区里看到了这些话。`;
-            prompt = `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}${ownerLine}${moveToChatOption}${pickRule}`
+            prompt = `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${emoPrompt}${ownerLine}${moveToChatOption}${pickRule}`
                 + `要回的话，紧扣你挑中的那句直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若用表情附[EMO:ID]。`
                 + `${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}`;
         } else if (isPostAuthor) {
-            prompt = `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}${moveToChatOption}用户刚刚在你的推文下评论了。你必须互动！如果只需点赞请输出"LIKE"；若文字回复，请紧扣原推文和评论内容直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。绝对不能输出"NO"。若用表情附[EMO:ID]。${actionStrictRule}${ownerReinforcement}${getFinalAnswerMarkerPromptNote()}`;
+            prompt = `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${emoPrompt}${moveToChatOption}用户刚刚在你的推文下评论了。你必须互动！如果只需点赞请输出"LIKE"；若文字回复，请紧扣原推文和评论内容直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。绝对不能输出"NO"。若用表情附[EMO:ID]。${actionStrictRule}${ownerReinforcement}${getFinalAnswerMarkerPromptNote()}`;
         } else {
             // 修复："所有角色都要围着用户转"：即使不是这条推文的博主，只要用户发了评论，也不允许完全无视，
             // 高冷人设最多是"倾向于只点赞"，而不是可以彻底装看不见。
             let ownerReminder = `这条推文不是你发的，发布者是${postAuthorLabel}，你只是在旁边看到了用户的评论。`;
-            prompt = isCoolTowardUser(char) ? `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${ownerReminder}${moveToChatOption}用户刚刚评论了。你性格高冷，通常只点赞，但也必须对用户的评论有所反应，不能完全无视。请输出"LIKE"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}` : `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}${ownerReminder}${moveToChatOption}针对上述推文和用户的评论，你必须插话反应一下，不能完全无视。如果想认真回复，请紧扣推文内容直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若用表情附[EMO:ID]；如果只是随手点赞，输出"LIKE"。只能二选一，不允许输出"NO"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}`;
+            prompt = isCoolTowardUser(char) ? `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${ownerReminder}${moveToChatOption}用户刚刚评论了。你性格高冷，通常只点赞，但也必须对用户的评论有所反应，不能完全无视。请输出"LIKE"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}` : `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${emoPrompt}${ownerReminder}${moveToChatOption}针对上述推文和用户的评论，你必须插话反应一下，不能完全无视。如果想认真回复，请紧扣推文内容直接输出话术（不超过${postWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}），若用表情附[EMO:ID]；如果只是随手点赞，输出"LIKE"。只能二选一，不允许输出"NO"。${actionStrictRule}${ownerReinforcement}${crossRelationshipHint}${getFinalAnswerMarkerPromptNote()}`;
         }
         try {
-            let data = await callChatCompletionAPI({ url: myApiUrl, key: myApiKey, model: myModel }, prompt, 2, commentImages.length > 0 ? commentImages : null);
+            let data = await callChatCompletionAPI({ url: myApiUrl, key: myApiKey, model: myModel }, prompt+gyCommentLanguageNote, 2, commentImages.length > 0 ? commentImages : null);
             if (data.error) { console.error(`角色"${char.name}"回复评论失败：`, data.error); continue; }
             // ⚠️ 修复"评论带思考过程"：这里之前直接把AI原始输出.trim()当成评论正文，没有像其它评论生成
             // 场景（NPC路人评论/论坛回帖等）那样过一遍"正式输出标记"截取+"超长自动扔掉前面思考草稿"这两层
@@ -211,6 +212,7 @@ async function runCharRepliesToComment(post, postId, newReply, text, opts) {
             }
             else if (!repText.toUpperCase().startsWith("NO") && repText !== "") {
                 post.replies.push({
+                    gyNoteKey:data.gyNoteKey,
                     id: 'r_' + Date.now() + Math.floor(Math.random()*100),
                     parentId: replyTarget.id,
                     char: char,
@@ -222,6 +224,7 @@ async function runCharRepliesToComment(post, postId, newReply, text, opts) {
                     replyTo: currentUser.name,
                     mediaUrl: repMediaUrl
                 });
+                gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
                 post.stats.comments++;
                 if(typeof addNotification === 'function') addNotification(`<b>${char.name}</b> 回复了您的评论`, postId, null, char, repText);
             }
@@ -472,7 +475,7 @@ window.submitAnonReplyBtn = async function(postId) {
                     const actionStrictRule = allowActionTags ? "" : "\n【严格禁止】：绝对不要包含任何动作、神态或心理描写（不要用括号()或【】），只输出你直接说的话。";
                     // 修复：这里之前只塞了人设，没带世界书/关系网/预设——容易在匿名论坛这种"卸下伪装"的场景里OOC。
                     // 换成buildBasePrompt统一走一遍完整上下文，跟其它地方保持一致。
-                    const p = `${buildBasePrompt(char, false, post.text + '\n' + text)}你现在处于匿名论坛（暗网、抽象、无底线氛围），你在这里发的帖子是："${post.text}"。刚刚有人评论道："${text}"。
+                    const p = `${gyPublicBasePrompt('forum',char,post.text + '\n' + text)}你现在处于匿名论坛（暗网、抽象、无底线氛围），你在这里发的帖子是："${post.text}"。刚刚有人评论道："${text}"。
 这是你自己发的帖子，有人评论了就必须回应，不能装作没看见。直接输出你的回复内容（不超过${chatWordLimit}字，语气符合匿名论坛的恶劣氛围和你的隐藏性格）。${WORD_LIMIT_PRIORITY_NOTE}绝对不能输出"NO"。${actionStrictRule}${getFinalAnswerMarkerPromptNote()}`;
                     const data = await sendChatRequest(api, p);
                     if (data.error) { console.error(`角色"${char.name}"回应匿名评论失败：`, data.error); }
@@ -491,6 +494,7 @@ window.submitAnonReplyBtn = async function(postId) {
                                 text: rep,
                                 timestamp: Date.now()
                             });
+                            gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
                             post.stats.comments++;
                             saveAllData();
                             window.renderAnonPosts();
@@ -567,7 +571,7 @@ async function runCharRepliesToAnonPost(post) {
     for (let char of anonChars) {
         let actionStrictRule = allowActionTags ? "" : "\n【严格禁止】：绝对不要包含任何动作、神态或心理描写（不要用括号()或【】），只输出你直接说的话。";
         // 修复：同上，补齐世界书/关系网/预设上下文，避免匿名论坛这种"卸下伪装"场景里OOC
-        let p = `${buildBasePrompt(char, false, text)}你正在逛一个匿名论坛，看到有人发帖："${text}"。
+        let p = `${gyPublicBasePrompt('forum',char,text)}你正在逛一个匿名论坛，看到有人发帖："${text}"。
 
 【最重要的一条】匿名 = **不署真名**，不等于换一个人格。
 你还是你——人设、说话习惯、在意的事、跟其他人的关系，全都不变。
@@ -592,6 +596,7 @@ ${actionStrictRule}
                     text: repText,
                     timestamp: Date.now()
                 });
+                gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
                 post.stats.comments++;
                 
                 let avatarHtml = `<div class="avatar" style="background:#555; border:1px solid #777; color:#fff;">?</div>`;
@@ -676,7 +681,7 @@ async function autoGenerateAnonPostForChar(char, topicHint) {
         // 补齐世界书/关系网/预设上下文，避免匿名论坛发帖OOC
         // ⚠️ 防御修复：buildBasePrompt 调用之前在try外面，一旦抛异常会变成未捕获的promise rejection，
         // 挪进来后跟其它类型的自动发帖统一走同一套"单个角色失败不影响其它角色"的错误处理。
-        let p = `${buildBasePrompt(char, false)}${typeof getRecentPostsAwarenessText === 'function' ? getRecentPostsAwarenessText(char) : ''}${typeof getTimeAwarenessPrompt === 'function' ? getTimeAwarenessPrompt(String(char.id), char) : ''}
+        let p = `${gyPublicBasePrompt('forum',char)}${typeof getRecentPostsAwarenessText === 'function' ? getRecentPostsAwarenessText(char) : ''}${typeof getTimeAwarenessPrompt === 'function' ? getTimeAwarenessPrompt(String(char.id), char) : ''}
 
 你要在一个匿名论坛上发一条帖子。${topicHint ? `\n【这次想写的方向】：${topicHint}（照这个方向写，但要用你自己的语气和视角，不要照抄这句话）` : ''}
 
@@ -760,6 +765,9 @@ function toggleInlineReply(replyIdx, postId) {
 // ==========================================
 // 修复：主页/推文的 NPC 跟帖系统 (增加弹窗提醒及楼中楼兼容)
 // ==========================================
+function gyNpcVisibleText(value,scene){
+    return gyWorkshopSurface.filter(stripReasoningBlocks(String(value||'')),scene);
+}
 async function spawnNpcComments(postId, postType, opts = {}) {
     const { triggerName, triggerText, isShura, triggerId } = opts;
     let post;
@@ -773,13 +781,13 @@ async function spawnNpcComments(postId, postType, opts = {}) {
     if (npcReplyMaxCount <= 0) return;
 const count = Math.floor(Math.random() * npcReplyMaxCount) + 1; 
     
-    let postCharContext = "当前被评论的推文博主是用户本人。";
-    if (post.char && post.char.id !== 'me' && post.char.id !== 'tabloid_admin') {
-        postCharContext = `当前被评论的推文博主是"${post.char.name}"，其人设为：${post.char.persona}。`;
-    }
+    const author=postType==='anon'?(post.anonName||'匿名楼主')
+        :postType===true||postType==='tabloid'||post.char?.id==='tabloid_admin'?'小报'
+        :post.char?.id==='me'?userDisplayName():(post.char?.name||'博主');
+    const postCharContext='当前发帖昵称为'+JSON.stringify(author)+'。';
     
     // 修复（v219）：有人评论时以前只给评论、不给原帖，路人不知道大家在聊什么，就容易跑去聊设定。现在两样都给，并要求接那条评论。
-    const postBody = String(post.text || '').slice(0, 600);
+    const postBody = gyNpcVisibleText(post.text,'post').slice(0, 600);
     const context = triggerText
         ? `${postBody ? `帖子内容："${postBody}"。\n` : ''}刚才"${triggerName}"评论说："${triggerText}"。\n这些路人评论要针对这条评论（以及帖子）里说的具体内容来回应，不要去聊世界观设定本身。`
         : `帖子内容："${postBody}"。\n这些路人评论要针对帖子里说的具体内容来回应，不要去聊世界观设定本身。`;
@@ -801,8 +809,7 @@ const count = Math.floor(Math.random() * npcReplyMaxCount) + 1;
     const prompt = `你现在要模拟${count}个路人NPC网友进行网络评论。
 【重要设定上下文】：
 ${postCharContext}${npcHint}
-${getUserContextPrompt(post.char && post.char.id !== 'me' ? myCharacters.find(c => c.id == post.char.id) : null)}
-生成NPC言论时，你必须严格记忆、区分并遵循上述博主和用户的性别与人设特征，绝不能搞错代词！
+路人只根据帖子、可见评论与公开称呼说话。熟人的已有经历仅限本人知晓。身份或性别不明时可直接用昵称。
 ${forumHint}
 ${context}
 请模拟${count}个路人NPC看到后的${toneHint}评论，各不相同，每条不超过${typeof commentWordLimit !== 'undefined' ? commentWordLimit : 30}字。
@@ -823,7 +830,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
 
     try {
         // 🆕 识图：帖子本身带图的话，让路人NPC的吃瓜评论也能看图说话，而不是只针对文字反应。
-        const resData = await callChatCompletionAPI(api, prompt, 2, post.mediaUrl ? [post.mediaUrl] : null);
+        const resData = await callChatCompletionAPI(api, prompt+'\n若评论是外语或粤语，保留原文 text，在同一对象增加 translation 字段写简体中文译文。', 2, post.mediaUrl ? [post.mediaUrl] : null);
         if (resData.error) { console.error("NPC 评论生成失败（API返回错误）：", resData.error); return; }
         const rawContent = resData.choices?.[0]?.message?.content || '';
         const arr = extractJsonArray(rawContent) || [];
@@ -840,6 +847,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     charId: 'npc', name: c.name || '路人网友', text: c.text, timestamp: Date.now(),
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id; // 记下这条NPC评论真实存下来的id，供下面"角色回应NPC评论"精确挂楼中楼用
                 // 【新增：小报推文收到NPC回复的弹窗】
@@ -853,6 +861,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     charId: 'npc', anonName: c.name || '路人网友', anonId: 'NPC', text: c.text, timestamp: Date.now(),
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id;
                 // 【新增：匿名推文收到NPC回复的弹窗】
@@ -875,6 +884,7 @@ ${getFinalAnswerMarkerPromptNote()}`;
                     likedBy: [],
                     replyTo: triggerId ? triggerName : undefined
                 };
+                if (typeof c.translation==='string') savedReply.translation=c.translation;
                 post.replies.push(savedReply);
                 c._replyId = savedReply.id;
 
@@ -1000,8 +1010,8 @@ async function npcArgueWithEachOther(post, npcComments, opts) {
     const trait = getNpcTrait(speakerName);
     const actionRule = allowActionTags ? '' : '不要有任何动作、神态或心理描写，不要用括号()或【】，只写你会打出来的话。';
     const prompt = `你是评论区里的路人网友"${speakerName}"，人设：${trait}。
-帖子内容："${post.text}"
-另一个网友"${targetName}"评论说："${target.text}"
+帖子内容："${gyNpcVisibleText(post.text,'post')}"
+另一个网友"${targetName}"评论说："${gyNpcVisibleText(target.text,'comment')}"
 请你以自己的人设接话——赞同、抬杠、补刀、玩梗都行，要符合你的人设调性，不超过${commentWordLimit}字。
 这是网上随口一说，不要客套、不要复述对方的话。直接输出内容，不要带引号。${actionRule}
 ${getFinalAnswerMarkerPromptNote()}`;
@@ -1145,8 +1155,8 @@ async function maybeCharsReactToNpcComments(npcComments, target) {
         try {
             const postDesc = target.postText ? `【被评论的内容】：\"${target.postText}\"\n` : '';
             const roleDesc = isAuthor ? '这是你自己发的内容，' : `这不是你发的，是"${target.authorName || '别人'}"发的，你只是刚好刷到这条下面的这些评论，`;
-            const prompt = `${buildBasePrompt(char, true, commentsText)}\n${postDesc}【刚刚有几个路人网友评论说】：\n${commentsText}\n这些只是路人NPC，不是重要的人。${roleDesc}请结合你的人设自行判断要不要搭理/插一嘴——高冷、懒得理人、只活在自己世界里的性格完全可以选择无视，不需要勉强互动。如果决定要回应，**第一行只写一个 [回复N] 标记**（N 是上面那些评论的编号，表示你在回哪一条；只能选一条，挑你最想回的那条），从第二行开始再写你要说的话。话术要紧扣你选中的那条评论（不超过${commentWordLimit}字。即使这只是一条评论回复而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为是评论场景就省略。${WORD_LIMIT_PRIORITY_NOTE}）；不想搭理就直接输出"NO"。\n${getFinalAnswerMarkerPromptNote()}`;
-            let repText = (await callChatCompletionAPI(api, prompt, 2, reactImages)).choices?.[0]?.message?.content?.trim() || "";
+            const prompt = `${gyPublicBasePrompt('comment',char,commentsText)}\n${postDesc}【刚刚有几个路人网友评论说】：\n${commentsText}\n这些只是路人NPC，不是重要的人。${roleDesc}请结合你的人设自行判断要不要搭理/插一嘴——高冷、懒得理人、只活在自己世界里的性格完全可以选择无视，不需要勉强互动。如果决定要回应，**第一行只写一个 [回复N] 标记**（N 是上面那些评论的编号，表示你在回哪一条；只能选一条，挑你最想回的那条），从第二行开始再写你要说的话。话术要紧扣你选中的那条评论（不超过${commentWordLimit}字。即使这只是一条评论回复而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为是评论场景就省略。${WORD_LIMIT_PRIORITY_NOTE}）；不想搭理就直接输出"NO"。\n${getFinalAnswerMarkerPromptNote()}`;
+            let repText = (await callChatCompletionAPI(api, prompt+gyCommentLanguageNote, 2, reactImages)).choices?.[0]?.message?.content?.trim() || "";
             // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
             repText = stripLeadingReasoningBlocks(repText).rest.trim();
             repText = stripUndelimitedReasoningIfOverLength(repText, commentWordLimit);
@@ -1278,7 +1288,7 @@ async function submitInlineReply(postId, replyIdx) {
         : { id: 'r_' + Date.now(), parentId: targetReply.id, char: { ...currentUser }, text: text, timestamp: Date.now(), likes: 0, liked: false, likedBy: [], replyTo: targetName, mediaUrl: pendingInlineAttachments[paramKey] };
 
     if (!post.replies) post.replies = [];
-    post.replies.push(newReply); post.stats.comments++; clearAttachment('inline', paramKey); 
+    post.replies.push(newReply); post.stats.comments++; clearAttachment('inline', paramKey);
     if (document.getElementById('view-post-detail').style.display !== 'none') renderSinglePostDetail(postId);
     saveAllData();
     
@@ -1300,6 +1310,7 @@ async function submitInlineReply(postId, replyIdx) {
                 post.replies.push(isTabloid
                     ? { id: 'r_' + Date.now(), parentId: newReply.id, charId: targetId, name: targetName, text: rep, timestamp: Date.now() } 
                     : { id: 'r_' + Date.now(), parentId: newReply.id, char: getNpcIdentity(targetName), text: rep, timestamp: Date.now(), likes: 0, liked: false, likedBy: [], replyTo: currentUser.name });
+                gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
                 post.stats.comments++;
                 if (document.getElementById('view-post-detail').style.display !== 'none') renderSinglePostDetail(postId);
                 saveAllData();
@@ -1331,13 +1342,13 @@ async function submitInlineReply(postId, replyIdx) {
     // 不应该再给"NO"这个选项——高冷人设最多是回得简短冷淡，而不是不回。
     const htmlTagNote = `即使这只是一条评论回复而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为是评论场景就省略。\n${getFinalAnswerMarkerPromptNote()}`;
     const prompt = isCool
-        ? `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}用户在上述对话中直接回复了你："${text}"。你性格高冷，但用户都直接找你说话了，你必须回应，哪怕只是简短冷淡的一两句（不超过${commentWordLimit}字）。请紧扣上下文直接输出内容，绝对不能输出"NO"或保持沉默。若用表情包附上 [EMO:对应ID]。${actionStrictRule}${inlineOwnerReinforcement}${htmlTagNote}`
-        : `${buildBasePrompt(char, true, contextInfo)}${contextInfo}${emoPrompt}用户在上述对话中@了你："${text}"。你必须回应，绝对不能输出"NO"或保持沉默。请紧扣前文对话直接输出回复内容（不超过${commentWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。若想使用表情，请附带 [EMO:对应ID]。${actionStrictRule}${inlineOwnerReinforcement}${htmlTagNote}`;
+        ? `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${emoPrompt}用户在上述对话中直接回复了你："${text}"。你性格高冷，但用户都直接找你说话了，你必须回应，哪怕只是简短冷淡的一两句（不超过${commentWordLimit}字）。请紧扣上下文直接输出内容，绝对不能输出"NO"或保持沉默。若用表情包附上 [EMO:对应ID]。${actionStrictRule}${inlineOwnerReinforcement}${htmlTagNote}`
+        : `${gyPublicBasePrompt('comment',char,contextInfo)}${contextInfo}${emoPrompt}用户在上述对话中@了你："${text}"。你必须回应，绝对不能输出"NO"或保持沉默。请紧扣前文对话直接输出回复内容（不超过${commentWordLimit}字。${WORD_LIMIT_PRIORITY_NOTE}）。若想使用表情，请附带 [EMO:对应ID]。${actionStrictRule}${inlineOwnerReinforcement}${htmlTagNote}`;
         
     try {
         // 🆕 识图：原帖的图、被回复那条评论的图、用户这条楼中楼回复顺手附的图，一起交给角色识别。
         const inlineReplyImages = [post.mediaUrl, targetReply && targetReply.mediaUrl, newReply.mediaUrl].filter(Boolean);
-        const data = await callChatCompletionAPI(api, prompt, 2, inlineReplyImages.length > 0 ? inlineReplyImages : null);
+        const data = await callChatCompletionAPI(api, prompt+gyCommentLanguageNote, 2, inlineReplyImages.length > 0 ? inlineReplyImages : null);
         let repText = data.choices?.[0]?.message?.content?.trim() || "";
         // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
         repText = stripLeadingReasoningBlocks(repText).rest.trim();
@@ -1355,11 +1366,12 @@ async function submitInlineReply(postId, replyIdx) {
         if (!repText.toUpperCase().startsWith("NO") && repText !== "") {
             const charReplyId = 'r_' + Date.now() + Math.floor(Math.random()*100);
             if(isTabloid) {
-                post.replies.push({ id: charReplyId, parentId: newReply.id, charId: char.id, name: char.name, text: repText, timestamp: Date.now() });
+                post.replies.push({ id: charReplyId, gyNoteKey:data.gyNoteKey, parentId: newReply.id, charId: char.id, name: char.name, text: repText, timestamp: Date.now() });
             } else {
-                post.replies.push({ id: charReplyId, parentId: newReply.id, char: char, text: repText, timestamp: Date.now(), likes: 0, liked: false, likedBy: [], mediaUrl: repMediaUrl, replyTo: currentUser.name }); 
+                post.replies.push({ id: charReplyId, gyNoteKey:data.gyNoteKey, parentId: newReply.id, char: char, text: repText, timestamp: Date.now(), likes: 0, liked: false, likedBy: [], mediaUrl: repMediaUrl, replyTo: currentUser.name });
             }
-            post.stats.comments++; 
+            gyWorkshopSurface.markClips(post.replies.at(-1),'comment');
+            post.stats.comments++;
             addNotification(`<b>${char.name}</b> 回复了您`, postId, null, char, repText); 
             if (document.getElementById('view-post-detail').style.display !== 'none') renderSinglePostDetail(postId);
             saveAllData();

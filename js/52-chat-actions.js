@@ -291,11 +291,6 @@
         const sents = String(text || '').split(/(?<=[。！!？?\n～~])/);
         sents.forEach(s => {
             const pre = (re) => { const m = s.match(re); return m ? s.slice(0, m.index) : null; };
-            // 打电话：我(现在/这就/等下)给你打(个)电话/视频
-            let p = pre(/打\s*(个|一个)?\s*(电话|视频|语音)/);
-            if (p !== null && /(我|这就|马上|现在|立刻|等下|等会|待会)/.test(p) && !NEG.test(p.slice(-6))
-                && !/((^|[^给])你|给我)\s*$/.test(p.trim()) && !/(昨天|刚才|刚刚|之前|上次|那天|已经|前天)/.test(p))
-                acts.push({ key: 'call', args: [], delay: delayOf(s) });
             // 转账 / 红包：给你转200、转你两百块、发你个520的红包
             const mm = s.match(/(转(给)?你|给你转|发(给)?你|给你发)[^。！？\n\d]{0,6}?(\d+(?:\.\d+)?)\s*(块|元|w|万)?/);
             if (mm && !NEG.test(s.slice(0, mm.index).slice(-5))) {
@@ -339,6 +334,15 @@
                 return '';
             }).replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
             if (!found && !isGroup && modeOf(char) !== 'auto') res.acts = sniff(res.text);
+            // 只为明确的本轮承诺补来电。自动模式下不推断其它动作。
+            if (!isGroup && !res.acts.some(a=>a.key==='call')) {
+                const sentence=res.text.split(/[。！!\n]/).map(s=>s.trim()).find(s=>
+                    /^(?:好[呀啊的]?[，, ]*)?(?:我|这就|马上|现在|立刻|等下|等会|待会|[一二两三四五六七八九十半\d]+分钟后)/.test(s) &&
+                    /(?:给你打(?:个|一个)?(?:电话|视频|语音)|打给你|给你回(?:个)?电话|拨给你|我打(?:个)?电话给你)/.test(s) &&
+                    !NEG.test(s) && !/假如|如果|要是|想|之前|过了|刚才|刚刚|明天|今晚|昨天|已经|可能|再说|等你|等我|[点时]:?钟?\d|[：:]\d|[「“"]/.test(s.replace(DELAY_RE,'')));
+                if(sentence && (!/[点时]|分钟|秒/.test(sentence)||delayOf(sentence)>0))
+                    res.acts.push({key:'call',args:[],delay:delayOf(sentence)||(/等下|等会|待会/.test(sentence)?3:0)});
+            }
             res.acts = res.acts.filter(a => { const d = defOf(a.key); return d && needOk(d, char); });
         } catch (e) { console.warn('[说到做到] 解析出错（不影响消息本身）：', e); }
         return res;
@@ -351,17 +355,18 @@
         if (!d || !needOk(d, c)) return null;
         const k = String(c.id) + ':' + a.key;
         if (d.once && recentRun[k] && Date.now() - recentRun[k] < 90000) return null;
-        recentRun[k] = Date.now();
+        const stamp=recentRun[k] = Date.now();
         // 方向：是对方开口让做的，还是 TA 自己要做的——做那件事的时候（写日记、匿名发帖…）会带上
         const by0 = window.__gyActBy;
         window.__gyActBy = { by: a.by || 'self', charId: String(c.id) };
         try {
             const r = await d.run(c, a.args || []);
+            if (!r && a.key==='call' && recentRun[k]===stamp) delete recentRun[k];
             if (r) console.info(`[说到做到] ${c.name}：${r}${a.by === 'user' ? '（对方让做的）' : ''}`);
             refresh(String(c.id));
             try { if (typeof window.gyAutonomyRefreshViews === 'function') window.gyAutonomyRefreshViews(c, String(a.key).replace(/^auto:/, '')); else if (typeof window.gyDataChanged === 'function') window.gyDataChanged('chatAct'); } catch (e) {}
             return r;
-        } catch (e) { console.warn('[说到做到] 执行出错：', a, e); return null; }
+        } catch (e) { if(a.key==='call' && recentRun[k]===stamp) delete recentRun[k]; console.warn('[说到做到] 执行出错：', a, e); return null; }
         finally { window.__gyActBy = by0; }
     }
     window.gyChatActsRunOne = runOne;
@@ -378,6 +383,8 @@
                 else if (m.sender !== 'system' && mine.length) break;   // 对方这几句之前 TA 已经回过了：更早的不算
             }
             if (!mine.length) return false;
+            if(a.key==='call') return !/别打|不要|不用|不想|不要打|不许|不方便|别给/.test(mine[0]) &&
+                /打给我|给我打(?:个|一个)?(?:电话|语音|视频)|来(?:个)?电话|你打过来|打电话给我/.test(mine[0]);
             const said = mine.join('\n').toLowerCase();
             const d = defOf(a.key); if (!d) return false;
             const words = [].concat(d.names || [], a.name ? [a.name] : [], d.short ? [String(d.short).replace(/^(给你|去|约你|自己|给自己)/, '')] : [])
@@ -389,7 +396,7 @@
     const QK = 'gy_chat_act_queue';
     let Q = [];
     try { Q = JSON.parse(localStorage.getItem(QK) || '[]') || []; } catch (e) { Q = []; }
-    const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch (e) {} };
+    const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(Q)); } catch (e) {return false} };
 
     window.gyChatActsRun = function (char, sessionId, acts) {
         if (!char || !acts || !acts.length) return;
@@ -397,6 +404,8 @@
             const d = defOf(a.key);
             if (!d) return;
             if (!a.by) a.by = askedByUser(sessionId, char, a) ? 'user' : 'self';
+            if (a.key==='call' && a.by!=='user' && !window.gyCallInviteOn?.()) return;
+            if (a.key==='call' && Q.some(x=>x.key==='call' && x.charId===String(char.id) && Math.abs(x.at-Date.now()-(a.delay||0)*60000)<15000)) return;
             if (a.delay && a.delay > 0.2) {
                 const at = Date.now() + Math.round(a.delay * 60000);
                 Q.push({ id: 'q' + Date.now().toString(36) + i, charId: String(char.id), key: a.key, args: a.args || [], at, by: a.by });
@@ -406,7 +415,8 @@
                 try { if (typeof window.gyDataChanged === 'function') window.gyDataChanged('chatActQueue'); } catch (e) {}
             } else {
                 // 稍等一下再做：让那句话先出现在屏幕上，像真人先说"我打给你"再拨号
-                setTimeout(() => runOne(char, a), 1200 + i * 800);
+                const sid=String(sessionId||char.id), log=globalChats[sid];
+                setTimeout(() => {if(featureOn() && charOf(char.id)===char && globalChats[sid]===log) runOne(char, a)}, a.delay>0?Math.round(a.delay*60000):1200+i*800);
             }
         });
     };
@@ -426,13 +436,17 @@
     }
     setInterval(tick, 15000);
     setTimeout(tick, 5000);
+    window.gyLineStore('actions',({rows,same,flush})=>{
+        rows('actions',Q,x=>same(x.charId));flush.add(saveQ);
+    });
     window.gyChatActsQueue = () => Q.slice();
 
     /* ---------- 写进聊天 prompt 的那一段 ---------- */
     window.gyChatActsPrompt = function (char, isGroup) {
         try {
             if (!featureOn() || !char) return '';
-            const avail = ACTS.filter(a => needOk(a, char));
+            const canCall=window.gyCallInviteOn?.()||askedByUser(char.id,char,{key:'call'});
+            const avail = ACTS.filter(a => needOk(a, char) && (a.key!=='call'||canCall));
             const cov = coveredKeys();
             const more = autoActs().filter(a => a && a.key && !BRIDGE_SKIP[a.key] && !cov[a.key] && !ACTS.some(x => x.key === a.key) && typeof a.run === 'function'
                 && (() => { try { return !a.need || a.need(char); } catch (e) { return false; } })());
@@ -449,7 +463,7 @@ ${who}开口要你做（让你打电话、给你转账、陪看电影……）�
 【💬 你在聊天里能真的去做的事】
 ${list}${moreList ? `\n其它你也做得到的（${who}让你做、或者你自己想做的时候用，写法一样）：\n${moreList}` : ''}
 分清楚：写日记是写进你自己的日记本（[ACT:写日记]），写信才是寄给${who}（[ACT:写信]）；匿名论坛、论坛、朋友圈、推文是四个不同的地方，${who}让你去哪儿发就用哪一个。
-${rule}
+${rule}\n${canCall?'确定要来电时附上打电话动作，约定延迟必须在动作名后标 @分钟数。':'当前不允许主动来电，不要承诺拨打。'}
 ${isGroup ? `你们现在在群里。这些事做起来都是冲着${who}一个人的（电话打给TA、钱转给TA、邀请私下发给TA），不是冲着群里别人。\n` : ''}写法：标记放在那条回复文字的末尾，对方看不到标记本身；一条可以带好几个。要过一会儿才做的，在名字后面加 @分钟数，比如 [ACT:约看电影@5|星际穿越] 就是五分钟后才发来邀请。金额只写数字。不要为了用而用，平常聊天大多数时候什么标记都不用带。
 `;
         } catch (e) { return ''; }

@@ -47,6 +47,11 @@ def verify(file):
             if name.endswith('.dex'):
                 classes.update(dex_classes(archive.read(name)))
         missing = REQUIRED - classes
+        # Keep archived APKs verifiable. New shells must include the classes
+        # looked up by name through Native.js, even in minified release builds.
+        navigation = 'assets/apps/H5C498173/www/js/73-back-nav.js'
+        if navigation in archive.namelist() and b'com.guyu.guard.BackGesture' in archive.read(navigation):
+            missing.update({'Lcom/guyu/guard/BackGesture;', 'Lcom/guyu/guard/BackGesture$Listener;'} - classes)
         if missing:
             raise ValueError('APK missing runtime classes: ' + ', '.join(sorted(missing)))
         manifest = json.loads(archive.read('assets/apps/H5C498173/www/manifest.json'))

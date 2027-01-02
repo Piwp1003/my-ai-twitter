@@ -28,11 +28,11 @@
     const DEF = () => ({
         v: 3,
         pages: [
-            [{ id: uid(), t: 'w', k: 'aclock', size: 's' }, { id: uid(), t: 'w', k: 'cal', size: 's' }, { id: uid(), t: 'w', k: 'music', size: 'm' },
-             ...['diary', 'theater', 'today', 'forum', 'gossip', 'music', 'film', 'beauty'].map(k => ({ id: uid(), t: 'app', k }))],
+            [{ id: uid(), t: 'w', k: 'clock', size: 's' }, { id: uid(), t: 'w', k: 'cal', size: 's', d:{v:'week'} }, { id: uid(), t: 'w', k: 'music', size: 'x', d:{v:'bar'} },
+             ...['diary', 'chars', 'today', 'calendar', 'music', 'photos', 'mini', 'beauty'].map(k => ({ id: uid(), t: 'app', k }))],
             [{ id: uid(), t: 'w', k: 'week', size: 'm' }, { id: uid(), t: 'w', k: 'todo', size: 's', d: { items: [{ t: '起床喝一杯热水', done: false }, { t: '回 TA 的消息', done: false }, { t: '午睡二十分钟', done: false }] } },
              { id: uid(), t: 'w', k: 'photo', size: 's', d: { cap: '今天' } },
-             ...['calendar', 'book', 'mall', 'map', 'anon', 'photos', 'wallet', 'kit', 'days', 'rel', 'now', 'emo', 'mini', 'chars', 'mem', 'lockscr'].map(k => ({ id: uid(), t: 'app', k }))]
+             ...['theater', 'book', 'mall', 'map', 'anon', 'gossip', 'wallet', 'kit', 'days', 'rel', 'now', 'emo', 'film', 'forum', 'mem', 'lockscr'].map(k => ({ id: uid(), t: 'app', k }))]
         ],
         dock: ['chat', 'notif', 'home', 'set'],
         names: {}, colors: {}, imgs: {},
@@ -40,7 +40,7 @@
         wall: null, wallColor: null
     });
     let C = DEF();
-    let cur = -1;                // -1 是角色卡；应用页仍使用原来的索引
+    let cur = 0;                // -1 是角色卡；应用页仍使用原来的索引
     let locked = false;
     let q = '';                  // 资源库搜索
     const store = () => G().store;
@@ -52,12 +52,50 @@
     window.gyPmMfEach = () => C.mfEach !== false;
     window.gyPmXTheme = () => C.xTheme === 'black' ? 'black' : 'blue';
     window.gyPmXThemeSet = v => { C.xTheme = v === 'black' ? 'black' : 'blue'; save(); };
+    function useCatLayout() {
+        const {pages,dock} = DEF();
+        C.previousDesktop = {pages:C.pages, dock:C.dock};
+        C.pages = pages;
+        C.dock = dock;
+        C.catLayoutApplied = true;
+    }
+    window.gyPmSwapLayout = function () {
+        if (C.previousDesktop) {
+            const current = {pages:C.pages, dock:C.dock};
+            Object.assign(C, C.previousDesktop);
+            C.previousDesktop = current;
+            C.catLayoutApplied = !C.catLayoutApplied;
+        } else useCatLayout();
+        cur = 0;
+        save();
+        G().closeSheet();
+        window.gyPmHome();
+        render();
+    };
+    function stockDesktop() {
+        const first = C.pages[0] || [];
+        return !C.previousDesktop && C.dock.join() === 'chat,notif,home,set'
+            && first.map(x=>x.k).join() === 'aclock,cal,music,diary,theater,today,forum,gossip,music,film,beauty'
+            && first.slice(0,3).every((w,i)=>w.size===(i===2?'m':'s') && !Object.keys(w.d||{}).length)
+            && first.slice(3).every((a,i)=>a.x===i%4 && a.y===4+Math.floor(i/4))
+            && C.pages.slice(1).flat().filter(w=>w.t==='w').map(w=>w.k).join()==='week,todo,photo';
+    }
     window.gyPmHomeLoad = async function () {
         try {
             const s = store(); if (!s) return;
             const c = await s.getItem('cfg');
             if (c && c.pages && c.v >= 2) {
                 C = Object.assign(DEF(), c);
+                if (stockDesktop()) {
+                    // 只替换旧版首屏，保留后续页的组件、照片和待办。
+                    const next = DEF().pages[0];
+                    const replacements = {chars:'theater', calendar:'forum', photos:'gossip', mini:'film'};
+                    const rest = C.pages.slice(1).map(pg=>pg.map(a=>a.t==='app' && replacements[a.k] ? {...a,k:replacements[a.k]} : a));
+                    C.previousDesktop = {pages:C.pages,dock:C.dock.slice()};
+                    C.pages = [next,...JSON.parse(JSON.stringify(rest))];
+                    C.catLayoutApplied = true;
+                    save();
+                }
                 if (c.v < 3) {   // v3：每个东西记自己的位置（挪走了不自动补位）+ 多一个「锁屏」图标
                     const has = C.dock.includes('lockscr') || C.pages.some(pg => pg.some(x => x.t === 'app' && x.k === 'lockscr'));
                     if (!has && C.pages[0]) { const f = firstFree(C.pages[0]) || { x: 0, y: 0 }; C.pages[0].push({ id: uid(), t: 'app', k: 'lockscr', x: f.x, y: f.y }); }
@@ -175,8 +213,21 @@
     };
 
     /* ---------------- App 的样子（可改名/换色/换图） ---------------- */
-    const appDef = k => (G().APPS || []).find(a => a[0] === k);
+    const appDef = k => G().appOf?.(k);
     const appName = k => C.names[k] || (appDef(k) || [])[1] || k;
+    const oldTitles = {diary:'信件日记',forum:'论坛',anon:'匿名区',photos:'图片与相册 图库'};
+    function appChoices(query = '') {
+        const {APPS, appKey} = G();
+        const matches = new Set();
+        if (query) {
+            for (const [key, name] of Object.entries(C.names)) {
+                if (typeof name === 'string' && name.includes(query)) matches.add(appKey(key));
+            }
+        }
+        return APPS.filter(([key, title]) => appKey(key) === key &&
+            (!query || title.includes(query) || matches.has(key) || oldTitles[key]?.includes?.(query)));
+    }
+    window.gyPmAppChoices = appChoices;
     function iconHtml(k, where, p, i) {
         const a = appDef(k); if (!a) return '';
         const svg = G().svg;
@@ -389,6 +440,7 @@
     }
 
     /* ---------------- 画桌面 ---------------- */
+    window.gyPmApplyPrefs = applyPrefs;
     function applyPrefs() {
         const b = document.body.classList;
         ['black', 'glass', 'hand'].forEach(x => b.toggle('pm-st-' + x, C.style === x));
@@ -398,10 +450,14 @@
     // 音乐小组件：歌在放的时候每几秒刷一下进度（只刷它自己，不整页重画）
     function tickMusic() {
         if (!document.body.classList.contains('gyphm') || document.body.classList.contains('gyphm-app')) return;
-        document.querySelectorAll('#gyPmHome .wk-music').forEach(el => {
+        if (document.hidden || locked || editing) return;
+        document.querySelectorAll(`#gyPmHome .pm-page[data-page="${cur}"] .wk-music`).forEach(el => {
             const w = findW(el.dataset.wid); if (!w) return;
+            const next=WD.music.r(w);
+            if (next===markup.get(el)) return;
             const del = el.querySelector('.pm-del'); el.innerHTML = ''; if (del) el.appendChild(del);
-            el.insertAdjacentHTML('beforeend', WD.music.r(w));
+            el.insertAdjacentHTML('beforeend', next);
+            markup.set(el,next);
         });
     }
     setInterval(() => { try { const m = window.gymNowInfo && window.gymNowInfo(); if (m && m.playing) tickMusic(); } catch (e) {} }, 3000);
@@ -410,7 +466,7 @@
         if (typeof G().miniApps !== 'function' && typeof window.gyPmMiniApps !== 'function') return false;
         const keys = window.gyPmMiniApps(); C.mfSeen = C.mfSeen || []; let ch = false;
         const placed = new Set(C.dock.concat(...C.pages.map(pg => pg.filter(x => x.t === 'app').map(x => x.k))));
-        keys.forEach(k => { if (C.mfSeen.includes(k)) return; C.mfSeen.push(k); ch = true; if (placed.has(k)) return;
+        keys.forEach(k => { if (G().appKey(k) !== k || C.mfSeen.includes(k)) return; C.mfSeen.push(k); ch = true; if (placed.has(k)) return;
             let pg = C.mfPg != null ? C.pages[C.mfPg] : null;
             if (!pg || pg.length >= 24) { pg = []; C.pages.push(pg); C.mfPg = C.pages.length - 1; }
             pg.push({ id: uid(), t: 'app', k }); });
@@ -418,14 +474,29 @@
     }
     window.gyPmSyncMinis = () => { if (syncMinis()) { save(); window.gyPmHomeRender(); } };
     setInterval(() => { try { if (document.body.classList.contains('gyphm') && !document.body.classList.contains('gyphm-app')) window.gyPmSyncMinis(); } catch (e) {} }, 4000);
+    let draftPage=null, refreshTimer=0;
+    function pruneEmptyPages() {
+        const old=C.pages, mini=old[C.mfPg], current=old[cur];
+        if(draftPage?.length || !editing) draftPage=null;
+        const kept=old.filter(pg=>pg.length || pg===draftPage);
+        if(!kept.length) kept.push(old[0] || []);
+        if(kept.length===old.length) return;
+        if(cur>=0) cur=kept.includes(current) ? kept.indexOf(current) :
+            Math.min(kept.length-1,old.slice(0,cur).filter(pg=>pg.length).length);
+        C.mfPg=kept.includes(mini)?kept.indexOf(mini):null;
+        C.pages=kept;
+        save();
+    }
     window.gyPmHomeRender = function () {
+        clearTimeout(refreshTimer);
         const home = document.getElementById('gyPmHome'); if (!home) return;
         try { if (syncMinis()) save(); } catch (e) {}
         applyPrefs();
         M = mt(); if (norm(C, M)) save();
         if (window.gyPmCatFit && window.gyPmCatFit(C, M, {layout, firstFree, spotFor, isW, rectOf, cellR})) save();
+        pruneEmptyPages();
         const flip = flipNext ? new Map([...home.querySelectorAll('.pm-page .pm-item[data-id]')].map(e => [e.dataset.id, e.getBoundingClientRect()])) : null; flipNext = false;
-        const keepX = (() => { const el = home.querySelector('.pm-pages'); return el ? el.scrollLeft : null; })();
+        cur = Math.max(-1,Math.min(cur,C.pages.length-1));
         const keepY = [...home.querySelectorAll('.pm-page')].map(e => e.scrollTop);
         home.classList.toggle('has-wall', !!C.wall);
         home.classList.toggle('cat-color-wall', !!C.wallColor);
@@ -442,9 +513,9 @@
             ${locked ? lockHtml() : ''}`;
         const box = home.querySelector('.pm-pages');
         if (box) {
-            box.scrollLeft = keepX != null ? keepX : (cur + 1) * box.clientWidth;
+            box.scrollTo({left:(cur+1)*box.clientWidth, behavior:'instant'});
             [...home.querySelectorAll('.pm-page')].forEach((e, i) => { if (keepY[i]) e.scrollTop = keepY[i]; });
-            box.onscroll = () => { const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) - 1; if (n !== cur) { cur = n; home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur + 1)); } };
+            box.onscroll = () => { if (!box.isConnected || !box.clientWidth) return; const n = Math.round(box.scrollLeft / Math.max(1, box.clientWidth)) - 1; if (n !== cur) { cur = n; clearTimeout(refreshTimer); refreshTimer=setTimeout(()=>{if(box.isConnected && !document.body.classList.contains("gyphm-app")) window.gyPmRefreshDesktop?.(false)},120); home.querySelectorAll('.pm-pg i:not(.newpg)').forEach((d, i) => d.classList.toggle('on', i === cur + 1)); } };
         }
         home.scrollTop = 0; home.scrollLeft = 0;   // 桌面本身不许被「滚」走（overflow:hidden 的元素也能被代码滚动）
         if (!home.__pmBound) { home.__pmBound = true; bind(home); home.addEventListener('scroll', () => { if (home.scrollTop || home.scrollLeft) { home.scrollTop = 0; home.scrollLeft = 0; } }); }
@@ -459,6 +530,43 @@
         if (window.gyPmCatDecorate) window.gyPmCatDecorate(home);
     };
     let flipNext = false;
+    // Keep the scroll container mounted across app switches. Hidden launchers
+    // report scrollLeft=0, which is the portrait page, not the last open page.
+    const markup = new WeakMap();
+    // Restore the selected page before the first exposed frame, without rendering widgets.
+    window.gyPmAlignDesktop = function (box = document.querySelector('#gyPmHome .pm-pages')) {
+        if (!box?.clientWidth) return;
+        const left = (cur+1)*box.clientWidth;
+        if (Math.abs(box.scrollLeft-left)>1) box.scrollTo({left,behavior:'instant'});
+    };
+    window.gyPmRefreshDesktop = function (align = true) {
+        const home = document.getElementById('gyPmHome');
+        const box = home?.querySelector('.pm-pages');
+        if (!home?.clientWidth || locked || editing) return;
+        if (!box || !M || M.W !== Math.max(220,home.clientWidth-40)) return window.gyPmHomeRender();
+        if (align) window.gyPmAlignDesktop(box);
+        const unread = G().unread?.() || 0;
+        home.querySelectorAll('[data-pmapp="chat"],[data-pmapp="home"],[data-pmapp="notif"]').forEach(el=>{
+            const k=el.dataset.pmapp;
+            const n=k==='notif' ? (typeof unreadNotifs==='undefined'?0:unreadNotifs) : k==='home' && C.xMerge===false ? 0 : unread;
+            let badge=el.querySelector('.pm-badge');
+            if (!n) return badge?.remove();
+            if (!badge) {badge=document.createElement('span');badge.className='pm-badge';el.append(badge);}
+            const count=n>99?'99+':String(n); if(badge.textContent!==count) badge.textContent=count;
+        });
+        home.querySelectorAll('.pm-page[data-page="'+cur+'"] .pm-w[data-wid]').forEach(el=>{
+            const w=findW(el.dataset.wid);
+            if (!w || !WD[w.k] || el.contains(document.activeElement)) return;
+            try {
+                const next=WD[w.k].r(w);
+                if (!next || markup.get(el)===next) return;
+                const del=el.querySelector('.pm-del');
+                el.innerHTML=next;
+                if (del) el.prepend(del);
+                markup.set(el,next);
+            } catch {}
+        });
+    };
     // 🖼 壁纸一层（单独一层才能做 3D 视差、景深模糊、实况/视频）
     function wallHtml(img, color, blur, fg, kind) {
         const bg = img ? `background-image:url('${img}')` : (color ? `background:${color}` : '');
@@ -484,12 +592,20 @@
         const box = document.querySelector('#gyPmHome .pm-pages'); if (!box) return;
         cur = n; box.scrollTo({ left: (n + 1) * box.clientWidth, behavior: 'smooth' });
     };
-    window.gyPmNewPage = function () { C.pages.push([]); save(); cur = C.pages.length - 1; render(); window.gyPmPage(cur); window.gyPmEdit(true); };
+    window.gyPmNewPage = function () {
+        window.gyPmEdit(true);
+        draftPage=C.pages.find(pg=>!pg.length) || [];
+        if(!C.pages.includes(draftPage)) C.pages.push(draftPage);
+        cur=C.pages.indexOf(draftPage); render();
+    };
 
     // 📚 App 资源库：不占桌面一页，做成从底下拉上来的一张（编辑时顶上「资源库」、美化里、页码旁边的小方格都能打开）
+    function desktopKeys() {
+        return [...C.dock, ...C.pages.flat().filter(x => x.t === 'app').map(x => x.k)];
+    }
     function libGrid() {
-        const all = (G().APPS || []).filter(a => !q || a[1].includes(q) || appName(a[0]).includes(q));
-        const onDesk = new Set([...C.dock, ...C.pages.flat().filter(x => x.t === 'app').map(x => x.k)]);
+        const all = appChoices(q);
+        const onDesk = new Set(desktopKeys().map(G().appKey));
         return all.map(a => iconHtml(a[0], 'lib').replace('class="pm-app pm-item"', `onclick="gyPmLibTap('${a[0]}')" class="pm-app pm-item${onDesk.has(a[0]) ? '' : ' off'}"`)).join('');
     }
     window.gyPmLibrary = function () {
@@ -513,23 +629,25 @@
         const fg = C.lockDepth !== false && C.lockFg ? C.lockFg : null;
         return `<div class="pm-lock${lw || /#1c1c1e|#000000|#2c2c2e/.test(lc || '') ? ' has-wall' : ''}${!lw && !lc ? ' cat-default-lock' : ''}${fg ? ' depth' : ''}">
             ${wallHtml(lw, lc, C.lockBlur, null, 'lock')}
-            ${!lw && !lc ? '<div class="lk-cat-art" aria-hidden="true"></div>' : ''}
+            ${!lw && !lc ? '<div class="lk-cat-art" aria-hidden="true"></div><i class="lk-padlock" aria-hidden="true">' + G().svg('lock',1.4) + '</i>' : ''}
             <div class="pm-sb">${G().sbHtml ? G().sbHtml() : ''}</div>
             <div class="lk-d pm-hf">${d.getMonth() + 1}月${d.getDate()}日 星期${wk}</div>
             <div class="lk-t pm-hf">${pad(d.getHours())}:${pad(d.getMinutes())}</div>${fg ? `<div class="pm-fg${C.p3d ? ' p3d' : ''}" style="background-image:url('${fg}')"></div>` : ''}
-            <div class="lk-ns">${ns.map(n => `<div class="lk-n"><b>${esc(String(n.text || '').replace(/<[^>]+>/g, '').slice(0, 60))}</b><span>${esc(ago(n.timestamp))}</span></div>`).join('')}</div>
-            <div class="lk-u">︿<br>上滑解锁</div></div>`;
+            <div class="lk-ns">${ns.map(n => `<div class="lk-n"><i>${window.gyPmNotificationIcon?.(n)||''}</i><b>${esc(String(n.text || '').replace(/<[^>]+>/g, '').slice(0, 60))}</b><span>${esc(ago(n.timestamp))}</span></div>`).join('')}</div>
+            ${!lw && !lc ? `<button class="lk-shortcut lk-theme" aria-label="解锁并打开美化" onclick="gyPmUnlock();gyPmBeauty()">${G().svg('brush',1.5)}</button>
+            <button class="lk-shortcut lk-album" aria-label="解锁并打开相册" onclick="gyPmUnlock();gyPmOpen('photos')">${G().svg('image',1.5)}</button>` : ''}
+            <button type="button" class="lk-u" onclick="gyPmUnlock()">上滑或轻点解锁</button></div>`;
     }
     // 上滑解锁：锁屏跟着手指往上走，过了一段（或者往上甩一下）就解开，不够就弹回去；点一下只会「跳」一下提示你往上滑
     function bindLock(el) {
         if (!el || el.__lk) return; el.__lk = 1;
         let sy = null, t0 = 0, dy = 0, id = null;
-        el.addEventListener('pointerdown', e => { if (e.button === 2) return; sy = e.clientY; t0 = Date.now(); dy = 0; id = e.pointerId; el.style.transition = 'none'; try { el.setPointerCapture(id); } catch (er) {} });
+        el.addEventListener('pointerdown', e => { if (e.button === 2 || e.target.closest('.lk-u,.lk-shortcut')) return; sy = e.clientY; t0 = Date.now(); dy = 0; id = e.pointerId; el.style.transition = 'none'; try { el.setPointerCapture(id); } catch (er) {} });
         el.addEventListener('pointermove', e => { if (sy == null || e.pointerId !== id) return; dy = Math.min(0, e.clientY - sy); el.style.transform = `translateY(${dy}px)`; el.style.opacity = String(1 - Math.min(.6, -dy / 600)); });
         const end = e => {
             if (sy == null) return; sy = null; el.style.transition = '';
             const fast = dy < -40 && dy / Math.max(1, Date.now() - t0) < -.6;
-            if (dy < -90 || fast) { window.gyPmUnlock(); return; }
+            if (e.type === 'pointerup' && (dy < -90 || fast)) { window.gyPmUnlock(); return; }
             el.style.transform = ''; el.style.opacity = '';
             if (dy > -6 && e.type === 'pointerup') { const u = el.querySelector('.lk-u'); if (u) { u.classList.remove('hop'); void u.offsetWidth; u.classList.add('hop'); } }
         };
@@ -539,15 +657,16 @@
     }
     document.addEventListener('keydown', e => {
         if (!locked || !document.body.classList.contains('gyphm') || !document.querySelector('#gyPmHome .pm-lock')) return;
-        if (/^(Enter| |ArrowUp)$/.test(e.key) && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); window.gyPmUnlock(); }
+        if (/^(Enter| |ArrowUp)$/.test(e.key) && !/INPUT|TEXTAREA|BUTTON/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); window.gyPmUnlock(); }
     });
-    window.gyPmLockNow = function () {
-        locked = C.lock !== false;
+    window.gyPmLockNow = function (force = false) {
+        locked = force === true || C.lock !== false;
         if (!locked) { render(); return; }
         if (window.gyPmEdit && editing) window.gyPmEdit(false);
         try { if (window.gyPmNC) window.gyPmNC(false); } catch (e) {}
         const b = document.body.classList;
-        if ((b.contains('gyphm-app') || b.contains('gyphm-native')) && typeof window.gyPmHome === 'function') window.gyPmHome(); else render();
+        if ((b.contains('gyphm-app') || b.contains('gyphm-native')) && typeof window.gyPmHome === 'function') window.gyPmHome();
+        render();
     };
     window.gyPmUnlock = function () {
         const el = document.querySelector('#gyPmHome .pm-lock');
@@ -635,6 +754,10 @@
     }
     function bind(home) {
         const clear = () => { clearTimeout(D.t); D.t = null; };
+        // 浏览器原生图片拖动会取消桌面正在处理的指针手势。
+        home.ondragstart = e => {
+            if (editing && e.target.closest('.pm-item')) e.preventDefault();
+        };
         home.onpointerdown = e => {
             if (locked || e.button === 2) return;
             if (e.target.closest('.pm-cat-role,.pm-editbar,.pm-pg,.pm-lib-s,input,textarea,[data-mc],[data-todo],[data-todoadd],.pm-sb,.pm-txe')) return;
@@ -871,7 +994,7 @@
         C.pages.forEach(pg => { const i = pg.findIndex(x => wid ? x.id === wid : (x.t === 'app' && x.k === k)); if (i >= 0 && !it) it = pg.splice(i, 1)[0]; });
         if (it && isW(it)) { const f = spotFor(C.pages[p], it.g.w, it.g.h); it.g = Object.assign({}, it.g, f); C.pages[p].push(it); layout(C.pages[p]); }
         else if (it) { const f = firstFree(C.pages[p]) || { x: 0, y: 0 }; it.x = f.x; it.y = f.y; C.pages[p].push(it); }
-        save(); G().closeSheet(); cur = p; render(); window.gyPmPage(p);
+        save(); G().closeSheet(); cur = p; render();
     };
     window.gyPmDock = function (k, into) {
         if (into) {
@@ -1080,12 +1203,14 @@
     /* ---------------- 美化 ---------------- */
     const WALLS = ['#f2f2f4', '#ffffff', '#e9e6e1', '#e6e9ee', '#1c1c1e', '#000000', 'linear-gradient(160deg,#f5f5f7,#d9d9de)', 'linear-gradient(160deg,#e8e8ea,#bfc0c6)', 'linear-gradient(160deg,#2c2c2e,#0b0b0c)'];
     const FXN = [['zoom', '从图标放大'], ['slide', '从下往上'], ['push', '从右推进'], ['card', '卡片浮起'], ['pop', '弹出来'], ['fade', '淡入'], ['flip', '翻转'], ['none', '不要动画']];
-    window.gyPmOpenFx = () => C.openFx || 'zoom';
+    window.gyPmOpenFx = () => C.openFx || 'fade';
     const ACC = 'image/*,video/*';
     window.gyPmBeauty = function () {
         const opt = (key, val, lab) => `<span class="chip${(C[key] === undefined ? DEF()[key] : C[key]) === val ? ' on' : ''}" onclick="gyPmPref('${key}',${JSON.stringify(val).replace(/"/g, '&quot;')})">${lab}</span>`;
         const lockImg = C.lockWall || (!C.lockColor && C.wall);
-        window.gyPmSheet(`<h4>美化</h4>
+        window.gyPmSheet(`<div class="cat-layout"><img alt="" src="./img/phone-cat/cat-wall-pair.png"><div><strong>小猫主题</strong>
+            <button type="button" onclick="gyPmSwapLayout()">${C.previousDesktop && C.catLayoutApplied ? "恢复之前的桌面布局" : "套用小猫预览布局（可还原）"}</button></div></div>
+            <h4>美化</h4>
             <div class="lbl">外观</div><div class="seg">${opt('dark', false, '浅色')}${opt('dark', true, '深色')}</div>
             <div class="lbl">桌面壁纸</div><div class="sw">${WALLS.map((c, i) => `<span style="background:${c}" onclick="gyPmWall('color',${i})"></span>`).join('')}</div>
             <label class="it">从相册选（照片 / 动图 / 视频 / 实况都行）<input type="file" accept="${ACC}" style="display:none" onchange="gyPmWallFile(this)"></label>
@@ -1096,7 +1221,7 @@
             ${lockImg && !/^gylive:/.test(lockImg) ? `<div class="chips"><span class="chip${C.lockFg ? ' on' : ''}" onclick="gyPmDepth()">${C.lockFg ? '重新选主体' : '选出主体'}</span>${C.lockFg ? `<span class="chip${C.lockDepth !== false ? ' on' : ''}" onclick="gyPmPref('lockDepth',${C.lockDepth === false})">${C.lockDepth === false ? '已关（点开）' : '开着'}</span><span class="chip" onclick="gyPmPref('lockFg',null)">去掉</span>` : ''}</div>` : '<div class="pm-wg-tip" style="text-align:left;margin:0 4px">锁屏用一张照片当壁纸以后就能做（纯色 / 视频不行）</div>'}
             <div class="lbl">锁屏背景虚化<em class="val" id="gyPmLbV">${C.lockBlur || 0}</em></div><input class="rg" type="range" min="0" max="24" step="1" value="${C.lockBlur || 0}" oninput="gyPmPrefQ('lockBlur',+this.value,'gyPmLbV')">
             <div class="lbl">3D 视差（壁纸跟着鼠标 / 手机倾斜微微移动）</div><div class="seg">${opt('p3d', false, '关')}${opt('p3d', true, '开')}</div>
-            <div class="lbl">打开 App 的方式（点一下先看看）</div><div class="chips">${FXN.map(([k, n]) => `<span class="chip${(C.openFx || 'zoom') === k ? ' on' : ''}" onclick="gyPmPref('openFx','${k}');gyPmPreviewFx('${k}')">${n}</span>`).join('')}</div>
+            <div class="lbl">打开 App 的方式（点一下先看看）</div><div class="chips">${FXN.map(([k, n]) => `<span class="chip${window.gyPmOpenFx() === k ? ' on' : ''}" onclick="gyPmPref('openFx','${k}');gyPmPreviewFx('${k}')">${n}</span>`).join('')}</div>
             <button class="it" onclick="gyPmIcons()">换图标（每个 App 都能换成自己的图片 / 动图）</button>
             <div class="lbl">图标</div><div class="seg">${opt('style', 'white', '白')}${opt('style', 'black', '黑')}${opt('style', 'glass', '玻璃')}${opt('style', 'hand', '手绘')}</div>
             <div class="lbl">一行几个图标</div><div class="seg">${opt('cols', 4, '4 个（大一点）')}${opt('cols', 5, '5 个（小一点）')}</div>
@@ -1134,8 +1259,12 @@
     };
     // 🎨 换图标：所有 App 一张表，每个都能换图片 / 还原
     window.gyPmIcons = function () {
+        // 已经摆放或定制过的旧快捷方式仍可单独换图。
+        const placed = new Set(desktopKeys());
+        const icons = G().APPS.filter(([k]) => G().appKey(k) === k ||
+            placed.has(k) || C.imgs[k] || C.names[k] || C.colors[k]);
         window.gyPmSheet(`<h4>换图标</h4><div class="pm-wg-tip">点「换图片」挑一张，会自动裁成方的；「还原」回到原来的样子。改名字、换底色在编辑桌面时点图标。</div>
-            <div class="pm-ic-list">${(G().APPS || []).map(a => `<div class="row">${iconHtml(a[0], 'lib')}<b>${esc(appName(a[0]))}</b>
+            <div class="pm-ic-list">${icons.map(a => `<div class="row">${iconHtml(a[0], 'lib')}<b>${esc(appName(a[0]))}</b>
                 <label class="mini">换图片<input type="file" accept="image/*,video/*" style="display:none" onchange="gyPmAppImg('${a[0]}',this,1)"></label>${C.imgs[a[0]] ? `<span class="mini" onclick="gyPmAppSet('${a[0]}','resetimg')">还原</span>` : ''}</div>`).join('')}</div>
             <button class="it muted" onclick="gyPmBeauty()">返回美化</button>`);
     };
@@ -1235,6 +1364,7 @@
 #gyPmHome{position:fixed;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #gyPmHome .pm-pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 #gyPmHome .pm-pages::-webkit-scrollbar{display:none}
+body:not(.gyphm-edit) #gyPmHome .pm-page[data-page]{contain:layout paint;content-visibility:auto;contain-intrinsic-size:auto 380px auto 620px}
 #gyPmHome .pm-page{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;overflow-x:hidden;padding:8px 20px 12px;box-sizing:border-box;scrollbar-width:none}
 #gyPmHome .pm-page::-webkit-scrollbar{display:none}
 #gyPmHome .pm-grid{grid-auto-rows:76px;gap:14px 10px;min-height:100%;align-content:start;padding-top:2px}

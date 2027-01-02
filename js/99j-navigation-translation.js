@@ -19,7 +19,7 @@
   const home=document.getElementById('view-home'),tabs=home?.querySelector('.top-tabs');if(!tabs)return;
   const header=document.createElement('div');header.id='gyHomeHeader';tabs.before(header);
   const avatar=document.createElement('button');avatar.type='button';avatar.id='gyHomeAvatar';avatar.setAttribute('aria-label','打开侧边栏');avatar.onclick=()=>toggleDrawer();
-  const image=document.createElement('img');image.alt='用户头像';avatar.append(image);header.append(avatar,tabs);
+  const image=document.createElement('img');image.alt='用户头像';image.width=36;image.height=36;avatar.append(image);header.append(avatar,tabs);
   let previous=0,travel=0,direction=0,active=false;
   function sync(){const on=home.style.display!=='none';document.body.classList.toggle('gy-home-active',on);if(on!==active){active=on;document.body.classList.remove('gy-home-nav-hidden');previous=window.scrollY;travel=0;direction=0;}
    const src=typeof currentUser!=='undefined'?currentUser.avatarImg:'';if(src){if(image.getAttribute('src')!==src)image.src=src;image.hidden=false;avatar.classList.remove('empty')}else{image.hidden=true;avatar.classList.add('empty');}

@@ -24,7 +24,7 @@
                     where: '私聊 / 群聊里 TA 的消息上方', cost: '每轮多写一百来字（同一次调用里，不多调）' });
             if (!AUTO_FEATURE_DEFS.some(f => f.key === 'chatThink'))
                 AUTO_FEATURE_DEFS.push({ key: 'chatThink', label: '聊天里显示 TA 的思考', group: '活人感',
-                    desc: '模型这一轮先想了一段的话，留着给你看：有「这一幕」的，展开以后最下面能再点开 TA 的思考；没有的，那一行就直接是思考。不用开思维链收纳盒。只是给你看，不会发回给模型。',
+                    desc: '模型这一轮先想了一段的话，留着给你看：有「这一幕」的，展开以后最下面能再点开 TA 的思考；没有的，那一行就直接是思考。开启听雨笺后改为点气泡下方的入口查看。只是给你看，不会发回给模型。',
                     where: '私聊 / 群聊里 TA 的消息上方', cost: '不花钱（模型本来就想了，只是不扔掉）' });
         }
     } catch (e) {}
@@ -86,6 +86,11 @@
         Object.keys(f).forEach(k => { try { w[k] = f[k]; } catch (e) {} }); w.__gyScene = true; window.aliveMoodFormatNote = w; try { aliveMoodFormatNote = w; } catch (e) {}
     }
     // 把还没挂上的场景挂到这一轮 TA 的第一条消息上
+    window.gyLineStore('think',({id,entries,keys,same,put,flush})=>{
+        entries('think',D,(x,k)=>same(x.cid)||keys.has(k));
+        put(pending,id,undefined);
+        flush.add(()=>store?.setItem('d',D));
+    });
     function attachPending() {
         let changed = false;
         Object.keys(pending).forEach(cid => {
@@ -128,7 +133,8 @@
         const area = document.getElementById('chatMessagesArea'); if (!area) return;
         area.querySelectorAll('.gyth').forEach(n => n.remove());
         area.querySelectorAll('.gyth-next').forEach(n => n.classList.remove('gyth-next'));
-        const showT = on(), showS = sceneOn();
+        // 听雨笺启用时由气泡按钮打开单轮弹窗，保留独立场景卡。
+        const showT = on() && !(typeof reasoningVaultOn !== 'undefined' && reasoningVaultOn), showS = sceneOn();
         document.body.classList.toggle('gyth-on', showT);
         if (!showT && !showS) return;
         const L = curList(); const done = new Set();
@@ -211,7 +217,7 @@
 .gyth-bd.think{font-size:12px;color:#9a9ea6;border-left:2px solid rgba(127,127,127,.18);padding-left:8px;margin-left:2px}
 .gyth-sub{font-size:12px;color:#9a9ea6;cursor:pointer;padding:2px 2px 6px;user-select:none}.gyth-sub i{font-style:normal;margin-left:3px}
 .chat-msg-row.gyth-next>:first-child:not(.chat-bubble-wrapper){visibility:hidden}
-body.gyth-on .chat-bubble-wrapper .gyrv-chip{display:none}
+
 body.dark-theme .gyth-hd,body.dark-theme .gyth-bd{color:#8b98a5}
 .gyth-w{height:100%;display:flex;flex-direction:column;justify-content:center;padding:10px;box-sizing:border-box}.gyth-w.s{align-items:center;gap:4px}.gyth-w.s b{font-size:24px}.gyth-w.s em{font-style:normal;font-size:12px}
 .gyth-w.m .h{display:flex;gap:6px;align-items:center;font-size:12px;opacity:.8}.gyth-w.m em{font-style:normal;font-size:13.5px;margin-top:6px}.gyth-w.m small{font-size:11px;opacity:.6;margin-top:2px}`;

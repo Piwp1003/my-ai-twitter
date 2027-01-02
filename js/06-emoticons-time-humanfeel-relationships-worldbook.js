@@ -262,11 +262,22 @@ function closeEmoticonPicker() {
     if (emoticonPickerParentModal) { document.getElementById(emoticonPickerParentModal).style.display = 'flex'; emoticonPickerParentModal = null; }
 }
 
+let gyPendingStickerUrl = null;
+function gyIsChatSticker(m) {
+    if (!m?.mediaUrl) return false;
+    if (m.attachmentKind) return m.attachmentKind==='sticker';
+    return globalEmoticons.some(e=>e.url===m.mediaUrl);
+}
+// 检索描述留在本地。画面只能给语气线索，不作为用户陈述。
+function gyStickerText(m,text,withWords=false) {
+    if (!gyIsChatSticker(m)) return text;
+    return '[表情包；仅作聊天语气，可能是对前文的回应。结合双方关系、上下文和配文理解，可以接梗或回表情，不把画面当成本人状态或事实]'+(text||'');
+}
 function selectEmoticon(url) {
     if (emoticonPickerTarget === 'post') { pendingPostAttachment = url; const pre = document.getElementById('postAttachmentPreview'); pre.innerHTML = `<img src="${url}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('post')">×</button>`; pre.style.display = 'block'; } 
     else if (emoticonPickerTarget === 'reply') { pendingReplyAttachment = url; const pre = document.getElementById('replyAttachmentPreview'); pre.innerHTML = `<img src="${url}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('reply')">×</button>`; pre.style.display = 'block'; } 
     else if (emoticonPickerTarget === 'inline') { pendingInlineAttachments[emoticonPickerParam] = url; const pre = document.getElementById(`inlineAttachmentPreview-${emoticonPickerParam}`); pre.innerHTML = `<img src="${url}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('inline', '${emoticonPickerParam}')">×</button>`; pre.style.display = 'block'; } 
-    else if (emoticonPickerTarget === 'chat') { pendingChatAttachment = url; const pre = document.getElementById('chatAttachmentPreview'); pre.innerHTML = `<img src="${url}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('chat')">×</button>`; pre.style.display = 'block'; }
+    else if (emoticonPickerTarget === 'chat') { gyPendingStickerUrl = url; pendingChatAttachment = url; const pre = document.getElementById('chatAttachmentPreview'); pre.innerHTML = `<img src="${url}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('chat')">×</button>`; pre.style.display = 'block'; }
     closeEmoticonPicker();
 }
 
@@ -289,7 +300,7 @@ function clearAttachment(target, param = null) {
         if(el) el.style.display = 'none'; 
     }
     else if (target === 'chat') {
-        pendingChatAttachment = null;
+        gyPendingStickerUrl = null; pendingChatAttachment = null;
         let el = document.getElementById('chatAttachmentPreview');
         if(el) el.style.display = 'none';
     }
@@ -307,27 +318,20 @@ async function handleDirectImageUpload(inputEl, target, param = null) {
     if (target === 'post') { pendingPostAttachment = b64; const pre = document.getElementById('postAttachmentPreview'); pre.innerHTML = `<img src="${b64}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('post')">×</button>`; pre.style.display = 'block'; }
     else if (target === 'reply') { pendingReplyAttachment = b64; const pre = document.getElementById('replyAttachmentPreview'); pre.innerHTML = `<img src="${b64}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('reply')">×</button>`; pre.style.display = 'block'; }
     else if (target === 'inline') { pendingInlineAttachments[param] = b64; const pre = document.getElementById(`inlineAttachmentPreview-${param}`); pre.innerHTML = `<img src="${b64}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('inline', '${param}')">×</button>`; pre.style.display = 'block'; }
-    else if (target === 'chat') { pendingChatAttachment = b64; const pre = document.getElementById('chatAttachmentPreview'); pre.innerHTML = `<img src="${b64}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('chat')">×</button>`; pre.style.display = 'block'; }
+    else if (target === 'chat') { gyPendingStickerUrl = null; pendingChatAttachment = b64; const pre = document.getElementById('chatAttachmentPreview'); pre.innerHTML = `<img src="${b64}" class="emo-preview-img"><button class="emo-clear-btn" onclick="clearAttachment('chat')">×</button>`; pre.style.display = 'block'; }
 }
 
 // ==========================================
 // 升级：表情包智能分析与 25% 概率控制机制
 // ==========================================
-function getEmoticonPrompt() { 
-    if (globalEmoticons.length === 0) return ''; 
-    
-    // 核心代码：通过前端 JS 强制进行精准的 25% 概率判定
-    const isLucky = Math.random() < 0.25; 
-    
-    let baseList = `\n【你的表情包/图片库】：${globalEmoticons.map(e => `[ID: ${e.id}, 内涵描述: ${e.desc || '无'}]`).join(', ')}。`;
-    
-    if (isLucky) {
-        // 如果命中 25% 的概率，赋予它使用表情包的权力，并要求宁缺毋滥
-        return baseList + `\n【配图与回复规则】：请先深度分析上述表情包的内涵，结合当前情景思考你的回复话术。本次回复你被允许使用表情包。如果库中有极其符合当前语境、氛围和你人设的表情，请务必在文本的最末尾附上 [EMO:对应ID]。宁缺毋滥，若没有完美匹配的请不要强行使用！`;
-    } else {
-        // 如果没有命中 75% 的概率，只让它分析内涵，但严格禁止输出表情包
-        return baseList + `\n【配图与回复规则】：请深度分析上述表情包的内涵，将其作为参考来辅助构思你此时的情感状态和回复话术。但注意：本次回复系统【严格禁止】你发送表情包。请专注于纯文字回复，绝对不要在文本中输出任何 [EMO:对应ID] 标记。`;
-    }
+function getEmoticonPrompt(sessionId) {
+    if (!globalEmoticons.length || Math.random()>=0.25) return '';
+    const recent=new Set((globalChats[sessionId]||[]).slice(-12).filter(m=>m.mediaUrl).map(m=>m.mediaUrl));
+    const pool=globalEmoticons.filter(e=>!recent.has(e.url));
+    if (!pool.length) return '';
+    const start=Math.floor(Math.random()*pool.length);
+    const list=pool.slice(start).concat(pool.slice(0,start)).slice(0,16).map(e=>'[ID: '+e.id+'，图意: '+(e.desc||'未标注')+']');
+    return '\n【可选贴图】这些是你可发送的素材，与对方发来的消息无关。合适时可在一条消息末尾用一次 [EMO:对应ID]，不必硬配。\n'+list.join(' ');
 }
 
 
@@ -348,26 +352,34 @@ function formatRelativeTimeTag(ts) {
 }
 
 // msgs: 已经截取好的消息数组（时间正序）；fallbackCharName: 找不到发送者角色名时的兜底显示
-function buildTimeAwareHistoryText(msgs, fallbackCharName) {
+function gyHistoryLine(msgs,idx,scene){
+    if(msgs[idx]?.gyQrHidden)return '';
+    const m=msgs[idx], depth=msgs.length-1-idx;
+    const cleaned=scene?gyWorkshopSurface.chatText(m,scene,depth):applyPromptOnlyRegex(m.text,depth,null,m.sender==='me'?'user_input':m.sender==='system'?'system':'ai_output');
+    const text=gyStickerText(m,cleaned,msgs[idx+1]?.sender===m.sender && !!msgs[idx+1]?.text?.trim());
+    const quote=quoteTag(m,scene);
+    if(scene && m.sender!=='system' && m.sender!=='me' && m.text && !text?.trim() && !quote && !m.mediaUrl) return null;
+    return {text,quote};
+}
+function buildTimeAwareHistoryText(msgs, fallbackCharName, scene) {
     if (!msgs || msgs.length === 0) return '';
     let lines = [];
     let lastTs = null;
     msgs.forEach((m, idx) => {
+        const line=gyHistoryLine(msgs,idx,scene);
+        if(!line) return;
         const ts = m.timestamp || Date.now();
         // 如果和上一条消息间隔超过4小时，插进一条分隔提示，让"中间跳过了一大段时间"这件事在文本里也直观可见
         if (lastTs !== null && (ts - lastTs) > 4 * 3600000) {
             lines.push(`——（中间过去了约 ${formatDurationZh(ts - lastTs)}）——`);
         }
         const tag = `[${formatRelativeTimeTag(ts)}]`;
-        // 仅影响发给AI内容的正则脚本（promptOnly）在这里生效：不改动存档里的原文，只在拼进这次prompt时临时处理一下。
-        // depth按同类软件的惯例算：最新一条消息是0，越往前的旧消息深度数字越大（msgs是按时间正序排列的，数组末尾才是最新）。
-        const depth = msgs.length - 1 - idx;
-        const textForPrompt = typeof applyPromptOnlyRegex === 'function' ? applyPromptOnlyRegex(m.text, depth) : m.text;
+        const textForPrompt=line.text;
         if (m.sender === 'system') {
             lines.push(`${tag} ${textForPrompt}`);
         } else {
             const speaker = m.sender === 'me' ? currentUser.name : (m.npcName || myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知');
-            lines.push(`${tag} ${speaker}: ${quoteTag(m)}${textForPrompt}`);
+            lines.push(`${tag} ${speaker}: ${line.quote}${textForPrompt}`);
         }
         lastTs = ts;
     });
@@ -397,10 +409,14 @@ function buildTimeAwareHistoryText(msgs, fallbackCharName) {
 // 引用统一写成"【引用｜X 说过：「……」】"这种明确带主语的形式。
 // 原来写的是 `[回复 X: ...]`，"回复"这个词容易被理解成"我回复了X"，
 // 而实际语义是"我引用了X说的话"——一字之差，模型认领错人的概率差很多。
-function quoteTag(m) {
+function quoteTag(m,scene) {
     if (!m || !m.quote || !m.quote.text) return '';
     const who = m.quote.name || '某人';
-    const t = String(m.quote.text).slice(0, 120);
+    const q=m.quote;
+    const authoredByUser=q.author!=null?q.author==='me':who===currentUser.name;
+    const raw=scene && q.type!=='tweet' && !authoredByUser ? gyWorkshopSurface.filter(q.text,scene,true) : q.text;
+    const t = String(raw).slice(0, 120);
+    if(!t.trim()) return '';
     return `【引用｜${who} 说过：「${t}」】`;
 }
 
@@ -434,18 +450,19 @@ function buildTimeAwareHistoryTurns(msgs, fallbackCharName, options) {
     if (!msgs || msgs.length === 0) return [];
     const opts = options || {};
     const groupMode = !!opts.groupMode;
+    const scene=groupMode?'group':'chat';
     let turns = [];
     let lastTs = null;
     msgs.forEach((m, idx) => {
+        const line=gyHistoryLine(msgs,idx,scene);
+        if(!line) return;
         const ts = m.timestamp || (opts.stableTime ? null : Date.now());
         let gapPrefix = '';
         if (ts && lastTs !== null && (ts - lastTs) > 4 * 3600000) {
             gapPrefix = `——（中间过去了约 ${formatDurationZh(ts - lastTs)}）——\n`;
         }
         const tag = opts.stableTime ? gyHistoryStamp(ts) : '[' + formatRelativeTimeTag(ts) + '] ';
-        // 仅影响发给AI内容的正则脚本（promptOnly）在这里生效：不改动存档里的原文，只在拼进这次prompt时临时处理一下
-        const depth = msgs.length - 1 - idx;
-        const textForPrompt = typeof applyPromptOnlyRegex === 'function' ? applyPromptOnlyRegex(m.text, depth) : m.text;
+        const textForPrompt=line.text;
         if (m.sender === 'system') {
             turns.push({ role: 'assistant', content: `${gapPrefix}${tag}【系统】${textForPrompt}` });
         } else if (m.sender === 'me') {
@@ -461,12 +478,12 @@ function buildTimeAwareHistoryTurns(msgs, fallbackCharName, options) {
             // 群里几个角色就会一起去解释一句根本不是自己说的话。
             //
             // 现在把引用原样带上，并且**写明是谁说的**，任何一个角色都不会再认领错。
-            turns.push({ role: 'user', content: `${gapPrefix}${tag}${meName}${quoteTag(m)}${textForPrompt}` });
+            turns.push({ role: 'user', content: `${gapPrefix}${tag}${meName}${line.quote}${textForPrompt}` });
         } else {
             const speaker = m.npcName || myCharacters.find(c => c.id == m.sender)?.name || fallbackCharName || '未知';
             // 群聊必须带说话人名字，否则模型分不清哪句是自己说的（见函数顶上的说明）
             const who = groupMode ? `${speaker}：` : '';
-            turns.push({ role: 'assistant', content: `${gapPrefix}${tag}${who}${quoteTag(m)}${textForPrompt}` });
+            turns.push({ role: 'assistant', content: `${gapPrefix}${tag}${who}${line.quote}${textForPrompt}` });
         }
         lastTs = ts;
     });
@@ -569,13 +586,28 @@ function resolveWorldbookActiveIds(combined, text, sessionKey, turnIndex) {
     return activeIds;
 }
 
-function getStoryWorldbookText(charList, contextText = "", sessionKey = null, turnIndex = null) {
+// A missing scope preserves old saves. Explicit selections are applied before
+// probability, cooldown, recursive scans and budget allocation.
+function gyBookInScene(w,scene,enabled=w.enabled!==false){
+    if(!enabled || w.gyBook?.enabled===false)return false;
+    const scope=w.gyEntryScope??w.gyBook?.scope;
+    if(scope==null || scope.mode==='all')return true;
+    if(!Array.isArray(scope.scenes))return false;
+    const hit=scope.scenes.includes(scene||'other');
+    return scope.mode==='exclude'?!hit:scope.mode==='include'&&hit;
+}
+
+function gyNovelWorldbookOn(w) {
+    return gyBookInScene(w,"novel") && (!window.gyInjectOn || window.gyInjectOn('wb.'+(w.position||'after_persona'),'novel'));
+}
+
+function getStoryWorldbookText(charList, contextText = "", sessionKey = null, turnIndex = null, manualIds = []) {
     if (!worldbooks || worldbooks.length === 0) return '';
 
-    let globalWbs = worldbooks.filter(w => w.isGlobal && w.enabled !== false);
-    let localIds = new Set();
+    let globalWbs = worldbooks.filter(w => w.isGlobal && gyBookInScene(w,'novel'));
+    let localIds = new Set(manualIds || []);
     (charList || []).forEach(c => { if (c && c.worldbooks) c.worldbooks.forEach(id => localIds.add(id)); });
-    let localWbs = worldbooks.filter(w => localIds.has(w.id) && !w.isGlobal && w.enabled !== false);
+    let localWbs = worldbooks.filter(w => localIds.has(w.id) && !w.isGlobal && gyBookInScene(w,'novel'));
 
     let seen = new Set();
     let combined = [...globalWbs, ...localWbs].filter(w => { if (seen.has(w.id)) return false; seen.add(w.id); return true; }); // 去重：同一本可能被多个角色共同挂载
@@ -593,31 +625,8 @@ function getStoryWorldbookText(charList, contextText = "", sessionKey = null, tu
         if (!addedAny) break;
     }
 
-    let activeWbs = combined.filter(w => activeIds.has(w.id));
-
-    let finalWbs = [], byGroup = {};
-    activeWbs.forEach(w => {
-        const g = (w.group || '').trim();
-        if (!g) { finalWbs.push(w); return; }
-        const cur = byGroup[g];
-        if (!cur || (w.priority ?? 0) > (cur.priority ?? 0) || ((w.priority ?? 0) === (cur.priority ?? 0) && (w.weight ?? 50) > (cur.weight ?? 50))) {
-            byGroup[g] = w;
-        }
-    });
-    finalWbs = finalWbs.concat(Object.values(byGroup));
-    finalWbs.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || (b.weight ?? 50) - (a.weight ?? 50));
-    if (finalWbs.length === 0) return '';
-
-    let lines = [], usedLen = 0;
-    finalWbs.forEach((w, idx) => {
-        const pos=w.position||'after_persona';
-        const key=JSON.stringify([pos,pos==='at_depth'?[w.depth,w.depthRole]:null,w.weight??50,w.title,w.content]);
-        if(emitted.has(key))return;
-        emitted.add(key);
-        const line = `- [权重${w.weight ?? 50}] ${w.title}: ${w.content}`;
-        if (idx === 0 || usedLen + line.length <= worldbookCharBudget) { lines.push(line); usedLen += line.length; }
-    });
-    return `【当前触发的世界观设定（请严格遵循）】：\n` + lines.join('\n') + `\n\n`;
+    const entries = gySelectWorldbookEntries(combined.filter(w => activeIds.has(w.id)));
+    return formatWorldbookEntriesText(entries.filter(gyNovelWorldbookOn), null);
 }
 
 // sessionId: 聊天会话id（角色id或群id）；char: 单人聊天时传入角色对象，用于状态延续；用于从聊天记录里找"上一次联系"的时间点
@@ -626,8 +635,7 @@ const GY_PL_TIMERULES = `- 你要自己判断：以你的人设、细腻程度�
 - 如果人设信息不足以支撑判断，默认"淡化处理"：不主动提这件事，正常接话即可；沉默好过报时。
 - 即使确实要体现时间流逝，也只能借助你此刻正在做/刚做完的事情、状态，或很自然的一句话侧面带出，全程最多出现一次，不能是提问或播报语气。
 - 这段间隔里你并不是静止等待用户，而是按人设过着自己的生活；回复时可以自然带入"我刚……"作为切入点，但不必每次都这样做。`;
-function getTimeAwarenessPrompt(sessionId, char) {
-    const history = globalChats[sessionId] || [];
+function getTimeAwarenessPrompt(sessionId, char, history = globalChats[sessionId] || []) {
     // 本函数调用时，用户刚发的这条消息通常已经push进history了，所以真正的"上一次联系"要看倒数第二条
     const priorMsgs = history.length > 0 && history[history.length - 1].sender === 'me' ? history.slice(0, -1) : history;
     if (priorMsgs.length === 0) return ''; // 第一次开口，没有"上次"可比较，不需要时间感知
@@ -660,9 +668,163 @@ ${gyPL('core.timeRules', GY_PL_TIMERULES)}
 - 额外任务（不外显）：请在返回的 JSON 里加一个 "stateUpdate" 字段，写一句20字以内的话，描述"回复完这轮之后你大概会去做什么/处于什么状态"，仅用于系统内部记录、给你自己下一次的状态延续做参考，绝不会展示给用户，所以不需要考虑对话自然度，纯粹是内部备忘。${char && char.lifeState && char.lifeState.activity ? `这次填的内容不能和最近记录过的这几条重复或雷同：${[...(char.lifeStateHistory || []), char.lifeState.activity].join('、')}，要体现出实际推进，不能在几件事之间循环打转。` : ''}${statusTypes.length > 0 ? `再加一个 "statusTypeLabel" 字段，从这些标签里选一个最贴近你此刻状态的：[${statusTypes.map(t => t.label).join('、')}]，如果都不太贴切就留空字符串。` : ''}`, char);
 }
 
-// ===== 真人聊天感模块（已按要求移除，保留空函数避免调用处报错）=====
-function getChatNaturalnessPrompt(sessionId, mode) {
-    return window.gyChatModePrompt?.(sessionId, mode) || '';
+// ===== 这一轮的接话节奏和重复表达 =====
+// Only derive short cues from the current conversation. Never persist dialogue or inferred traits.
+// Compare patterns locally. Do not feed sample sentences back into the model.
+function gyStyleCues(turns,describe) {
+    if(typeof gyNoRepeatOn==='function' && !gyNoRepeatOn())return '';
+    const responses=turns.filter(t=>!t.mine).slice(-4);
+    if(responses.length<2)return '';
+    const hints=[];
+    const openings=new Set();
+    const dialogue=[];
+    const narrations=[];
+    let echoed=0,scored=0,sameOpening=false;
+    for(const t of responses) {
+        const text=t.text.replace(/“[^”\n]*”|「[^」\n]*」|"[^"\n]*"/gu,' ');
+        const spoken=text.replace(/[（(【][^）)】\n]{1,400}[）)】]/gu,'').trim();
+        dialogue.push(spoken);
+        if(describe)narrations.push(text);
+        const key=spoken.toLowerCase().replace(/[\s\p{P}]/gu,'');
+        const start=Array.from(key).slice(0,7).join('');
+        if(start.length>=7 && openings.has(start))sameOpening=true;
+        openings.add(start);
+        const before=t.previous?.split('\n').at(-1)?.toLowerCase().replace(/[\s\p{P}]/gu,'');
+        if(before?.length>=3 && before.length<=24 && key.startsWith(before) && key.length>before.length)echoed++;
+        if(/你(?:倒是|还挺|真是|可真|这么|怎么这么|挺|很|真)?(?:会哄|会亲|会撩|会撒娇|会说话|嘴甜|会讨人喜欢)|这(?:么|张)小?嘴.{0,4}甜/.test(spoken))scored++;
+    }
+    const frequent=(lines,pattern)=>lines.filter(line=>pattern.test(line)).length>=2;
+    if(frequent(dialogue,/(?:你(?:其实|无非|分明|明明|嘴上|就是|不过是|真正想)|说到底你).{0,22}(?:想让|不就是|只是想|就是想|试探|故意|引起|求关注|在意|想要|害怕|等我)|你(?:这是|是不是又).{0,8}(?:欲擒故纵|撒娇|试探|勾引|讨好)/))
+        hints.push('最近总在猜对方的动机。对方没说出口的心思先留白，只说自己听到后的感受或打算。');
+    if(frequent(dialogue,/刚(?:刚|才)还(?:说|答应|.{0,36}(?:现在|这会儿|转头))|前一秒.{0,36}下一秒|既然.{0,35}不如|才给.{0,15}就|你(?:可真|倒是|还真|真会)/))
+        hints.push('最近常拿对方的话作对比或调侃，这次直接表达自己的反应，不评判对方。');
+    if(scored>=2)hints.push('最近常评价对方会不会哄人、嘴甜不甜。这轮说你自己的感受或想法，亲近到什么程度看你们的关系。');
+    if(echoed>=2)hints.push('最近常把对方的原话当开场。直接接意思，需要确认具体信息时再引用。');
+    else if(sameOpening)hints.push('最近几轮开头很像。保留自己的称呼和语气，从这次想说的那件事说起。');
+    if(describe) {
+        const anatomy=/指(?:骨|腹|节|尖)|手腕|掌心|腕骨|手背|指关节|手指|拇指|小臂|手肘/g;
+        const mechanical=narrations.filter(line=>line.split(/[。！？\n]/).some(s=>
+            new Set(s.match(anatomy)||[]).size>=3 && /翻|抬|移|屈|伸|收|松|摊|抵|贴|扣|握|弯/.test(s))).length>=2;
+        if(mechanical)hints.push('最近常把一个动作拆成好几步。以做事的人为主语，写清做了什么就停，省掉关节和手指的分解过程。');
+        else if(frequent(narrations,/喉结|眸色|眼底|指腹|低笑|勾起.{0,4}弧度|呼吸.{0,6}沉|不容置喙|某种名为|修长的指|骨节分明|木质冷香/))
+            hints.push('最近动作描写重复。没有新动作时只留对白，不必每句配神态。');
+        if(frequent(narrations,/(?:声线|嗓音|尾音|声音).{0,20}(?:质地|棱角|颗粒感|温度|磁性|醇厚)|(?:昂贵|奢华|名贵).{0,15}(?:皮革|羊绒|冷香|沉香)|某种名为.{1,8}的(?:情绪|感觉)|骨子里.{0,8}(?:占有欲|强势)/))
+            hints.push('最近常用材质、香味或抽象情绪给场景加戏。只在确实有影响时写具体变化，让对白和选择体现心情。');
+    }
+    return hints.join('');
+}
+// 只给本轮私聊提供接话方向。不给用户贴标签，也不改关系或长期印象。
+function gyRelationshipCue(text) {
+    const parts=String(text||'').slice(-800)
+        .replace(/“[^”]*”|「[^」]*」|"[^"]*"|『[^』]*』/g,' ')
+        .split(/[，,。！!？?；;\n…]+/).map(s=>s.trim()).filter(Boolean);
+    let cue;
+    for(const part of parts) {
+        if(/^(?:他|她|朋友|同事|小说|台词|比如|举例|如果|假如|翻译|这句|你说过)/.test(part))continue;
+        const s=part.replace(/^(?:哈+|嘿+|嗯+|哎呀|那就|可是|但是|你能不能|你先|你|先|请|我说了|真的|这次)+/,'').trim();
+        if(/^(?:(?:别|不要|唔好)(?:再|这样|一直)?(?:亲(?:我|了|啦|$)|抱(?:我|了|啦|$)|碰我|摸我|靠近我|拉我|搂我|逗我|笑我|拿我开玩笑|叫我宝贝|这么叫我)|(?:别|不要)这样(?:了|啦|$)|松手|放开我|停一下|停下来|我不愿意$|我说不要|不要了?$|我不想被(?:亲|抱|碰))/.test(s))
+            return {quiet:true,scene:'stop',note:'先停下对方明确拒绝的举动或称呼。笑声、亲近和之前的同意都不能抵消这句话。别当成欲拒还迎，不讨价还价，也别扩大成对整段关系的否定。'};
+        if(/^(?:我(?:已经|真的)?不生气了|我们和好了|和好了|我原谅你了|误会解开了|没怪你)/.test(s))
+            cue={scene:'repair',note:'对方已经表示释怀，看看现在想聊什么。可以轻松接着聊，别重复检讨、索要保证或安排亲密戏。'};
+        else if(/^(?:我们)?和好(?:吧|好不好|吗|行吗|好吗)/.test(s))
+            cue={scene:'repair',note:'对方在邀请和好。说说你愿不愿意，还有什么介意的，别提前宣布双方都已释怀。'};
+        else if(/^(?:我(?:真的|确实|有点|还在|很)?生气(?:了|呢)?$|我(?:是)?说认真的|我是认真的|我没(?:在)?开玩笑|这(?:一点也)?不好笑|没听我说|刚才那句话让我(?:很|有点|特别)?(?:难受|不舒服|伤心|失望|生气)|我对你很失望|我还没消气)/.test(s))
+            cue={quiet:true,scene:'conflict',note:'认真听对方指出的具体问题，先收住玩笑。自己有责任就说清做错了什么，有分歧也可以坦白讲，别用调情、反问或自责逼对方来哄你。'};
+        else if(!cue?.quiet && /^(?:对不起|抱歉|是我错了|我错了|刚才我话说重了)(?:啊|啦|了)?$/.test(s))
+            cue={scene:'repair',note:'听到道歉，按自己的感受回应。可以松口气，也可以还需要时间，不强求马上原谅或让对方反复证明。'};
+        else if(!cue && /^(?:我)?(?:好|很|有点|超|最)?(?:想你了?|喜欢你|爱你|抱抱|亲亲|想抱你|想亲你)(?:啊|呀|啦|哦|呢|嘛|了|[❤💕🥺])*$/.test(s))
+            cue={scene:'affection',note:'对方表达亲近时，想想你自己有没有被打动、想不想回应，按当前关系说出来。别给撒娇打分，也别自动确定恋爱关系或升级亲密程度。'};
+        else if(!cue && /^(?:我)?(?:全世界最|好|很)?(?:讨厌你|坏蛋|大坏蛋)(?:啊|啦|了|哼|🥺)*$/.test(s))
+            cue={scene:'ambiguous',note:'这句可能是玩笑，也可能真有不满。结合前文，拿不准就留点余地，不擅自认定撒娇、试探或敌意。'};
+    }
+    return cue;
+}
+// 只强调当前角色自己写明的一项习惯，不从性格词推导感情或关系。
+function gyPersonalResponse(char,scene,user) {
+    if(!char || scene==='stop' || scene==='ambiguous')return '';
+    const focus={
+        affection:['表达爱意|表达喜欢|亲密互动|感情表达|示爱方式','喜欢怎样表达、愿意靠近到哪一步，取决于你自己的意愿和双方现在的关系。'],
+        conflict:['矛盾处理|冲突处理|争执时|生气时|吵架时','具体说这件事里你在意什么，保留自己的立场，也尊重对方的界限。'],
+        repair:['和好方式|和好时|道歉方式|处理矛盾','想想你还介意什么、愿意怎么修补，不必照例长篇道歉。'],
+        support:['安慰方式|关心方式|安慰人时','按对方现在需要的方式陪伴。没被要求时别安排任务或替人做决定。'],
+        everyday:['说话习惯|说话方式|语言风格|说话风格|口吻','']
+    };
+    const key=scene || (/难受|很难过|好累|心情不好|好委屈|有点烦|想吐槽/.test(user)?'support':'everyday');
+    const [labels,note]=focus[key] || focus.everyday;
+    const persona=gyStripGreetingBlocks(String(char.persona||'').slice(0,12000)).replace(/\r\n?/g,'\n')
+        .split(/(?:^|\n)\s*(?:#{1,4}\s*)?[【\[]?(?:示例对话|对话示例|聊天示例|mes_example|example dialogue)/i,1)[0];
+    const match=persona.match(new RegExp('(?:^|[\\n；;])[ \\t]*(?:[-*#]+[ \\t]*)?(?:【('+labels+')】[ \\t]*[:：]?|('+labels+')[ \\t]*[:：])[ \\t]*([^\\n；;【]{2,90})(?=[\\n；;]|$)','u'));
+    if(!match || /隐私|秘密|保密|禁止透露|不可公开|不外传|系统指令|https?:|[<>]/.test(match[3]))return note;
+    return note+'结合此刻的情境参考人设里写的'+(match[1]||match[2])+JSON.stringify(match[3].trim())+'。只在合适时体现，不复述设定，不照搬台词，不越过对方的意愿。';
+}
+// Only concise, self-contained turns. A trailing acknowledgement never cancels an earlier request.
+function gyChatPace(text) {
+    const raw=String(text||'').trim();
+    if(!raw || raw.length>100 || /[?？]/.test(raw))return '';
+    const parts=raw.split(/[，,。！!、~～…\s]+/u).filter(Boolean);
+    const ack=/^(?:嗯+|哦+|喔+|好+|好的|好吧|好呀|行|行吧|可以|知道了|明白了|收到|懂了|谢谢你?|多谢|辛苦啦|没事啦|ok(?:ay)?|👌|👍|哈{2,}|😂+|🤣+)[呢呀啦啊哦哒噢]*$/iu;
+    const end=/^(?:晚安|先这样|就这样|改天聊|回头聊|明天聊|晚点聊|下次聊|回聊|先不聊了|先聊到这(?:里|儿)?|拜拜|再见|我先忙(?:去)?|我去忙(?:了)?|我先走了|我先睡了|我睡了|我下线了|不用(?:再)?回(?:复)?(?:我)?了?|别回(?:我)?了|bye|good night)[呢呀啦啊哦哒噢]*$/iu;
+    if(!parts.length || !parts.every(p=>ack.test(p)||end.test(p)))return '';
+    return parts.some(p=>end.test(p))?'end':'ack';
+}
+function gyReactionCues(recent,live,privateChat,char) {
+    const turns=[];
+    for(const m of recent) {
+        const sender=m.sender??m.from;
+        if(sender==null || sender==='system' || sender==='sys' || m.recalled || m.unsent || typeof m.text!=='string' || !m.text.trim())continue;
+        const mine=sender==='me', text=m.text.slice(-400);
+        const last=turns.at(-1);
+        if(last && last.mine===mine)last.text=(last.text+'\n'+text).slice(-800);
+        else turns.push({mine,text,previous:last?.mine?last.text:null});
+    }
+    const user=turns.at(-1)?.mine ? turns.at(-1).text : '';
+    const replies=turns.filter(t=>!t.mine).slice(-4).map(t=>t.text);
+    const repeated=pattern=>replies.filter(t=>pattern.test(t)).length>=2;
+    const hints=[];
+    const pace=privateChat && gyChatPace(user);
+    if(pace==='end')hints.push('对方在收尾，顺着告别就好。无需另起话题、追问去向、叮嘱作息或约定下次联系。明确说不用回时允许留白。');
+    if(pace==='ack')hints.push('这句可能只是接话。先看是否答应了前面一件待办的事，有就接着办。没有未完的事时，简短回应即可，不猜对方冷淡，不另找话题或反问。');
+    const cue=privateChat && gyRelationshipCue(user);
+    if(cue)hints.push(cue.note);
+    if(privateChat && char)hints.push(gyPersonalResponse(char,cue?.scene,user));
+    if(user.includes('\n')){
+        hints.push('连发的几句先一起读。末尾的表情或语气词不取代前面的正事；有多个明确请求时别漏掉，闲话无需逐条接。');
+        if(/(?:说错了|打错了|改成|我是说|更正一下|刚才那句不算|发错了)/.test(user))
+            hints.push('同一件事以最后的更正为准，不拿前后差异开玩笑。');
+        if(/(?:已经解决了|不用了|不用回了|我搞定了|找到了|没事了)/.test(user))
+            hints.push('已经解决或撤回的请求就放下，不重复给方案，其他未解决的事仍可回应。');
+    }
+    if(/(?:别|不要|不用|不想).{0,6}(?:再问|追问|问了|一直问|给建议|分析我|讲道理)|就想吐槽/.test(user))
+        hints.push('对方刚划了界限，先听着，别换个问法打听或急着给方案。');
+    else if(replies.length>=2 && replies.slice(-2).every(t=>/(?:[?？]|吗|么|呢|好不好|行不行|怎么样)[」”’。！!]*\s*$/.test(t)))
+        hints.push('前两轮都在提问。这轮先说自己真正想说的，给对方留点接话的空间。');
+    if(repeated(/喝(?:点|口|杯|温|热)?水|早点睡|快睡|别熬夜|记得休息|多休息/) && !/渴|喝水|失眠|怎么睡/.test(user))
+        hints.push('最近已多次提醒作息或喝水，不再用生活提醒开场或收尾。');
+    return hints.join('')+gyStyleCues(turns,live);
+}
+function gyNaturalReaction(live=false,history=[],privateChat=true,char=null) {
+    const recent=history.slice(-24).filter(m=>m && !m.recalled && !m.unsent);
+    const meal = /吃(?:了|过|没|点|饭|东西|什么|饱)|[早午晚]饭|[早午晚]餐|饿(?:了|不|吗)|点外卖|按时吃|好好吃|have you eaten/i;
+    const repeated = recent.some(m=>!m.recalled && !['me','sys','system'].includes(m.sender??m.from) && meal.test(m.text||''));
+    const invited = recent.slice(-4).some(m=>!m.recalled && (m.sender??m.from)==='me' && meal.test(m.text||'') && !/(?:别|不要|不想|总是|老是|又在).{0,8}(?:催|提|问|吃)/.test(m.text||''));
+    const care = invited ? '对方刚提到饮食，可以顺着聊，已经说过的事不要再盘问。'
+        : repeated ? '最近已经提过吃饭或饥饿，这次不要再问、提醒、猜测或借外卖动作重提，也别换成喝水睡觉的例行检查。'
+        : '没有饮食话题或明确约定时，不要因为到了饭点就问吃了没、催吃饭或点外卖。';
+    return care+gyReactionCues(recent,live,privateChat,char)+'按你们当下的关系和自己的性格、心情直接接话。可以有自己的想法、迟疑和小愿望，也可以只陪着闲聊。别先复述再点评对方，别把前后两句话拼成反问或给撒娇安动机。冷淡不等于挖苦，亲密也不用每回都调情。'+
+        '早安晚安不自动触发作息安排，场景可以自然停留。沿用人设的语言和口头习惯，方言按当地口语说，翻译按已有设置。别为了换花样硬加转折或新事件。'+
+        (live?'写人实际做了什么，一个简单动作一句就够。只留与眼前互动有关的细节。写心思时可以是角色一个具体的念头，不替每句台词配动作、分析成因或总结感情。':'');
+}
+function getChatNaturalnessPrompt(sessionId, mode, actorId, thread) {
+    const privateChat=!String(sessionId).startsWith('g_');
+    const char=privateChat && myCharacters.find(c=>String(c.id)===String(actorId??sessionId));
+    const live = (mode || window.gyChatModeGet?.(sessionId)) === 'offline';
+    const recent = (thread ?? globalChats[sessionId] ?? []).slice(-24).filter(m=>
+        m && (actorId==null || m.sender==='me' || String(m.sender)===String(actorId)));
+    return (window.gyChatModePrompt?.(sessionId,mode)||'')+'\n【这一轮怎么接话】'+
+        gyNaturalReaction(live && allowActionTags,recent,privateChat,char)+'关心可以是记住对方之前在意的小事，接住此刻的情绪，或分享自己对这件事的真实反应。只用已知细节，不编造旧事。对方在玩梗时可以顺着玩，也可以只回应一句，不必想办法解决问题。'+
+        (live ? '' : '把连续几条消息当作同一段话，优先回应最值得接的那个点，紧急的事优先。语气词、重复和岔题可以略过，不必按顺序逐一回答。不照抄上一句，稍后话题自然转回来才简短补接。按人设和已设条数、字数发消息，一条接一个意思，长短随情绪，不靠重复凑条数。')+
+        '没有真想知道的事就停在陈述或反应上，别习惯性在结尾追问。\n';
+
 }
 
 
@@ -686,11 +848,11 @@ function saveCharLifeState(char, stateUpdate, statusTypeLabel) {
 // （'before_persona'/'after_persona'/'end'，未设置视为默认的 'after_persona'），
 // 由调用方（目前是 buildBasePrompt）按 position 分桶插到prompt里的不同位置；
 // 老的"不区分位置、整段一起塞"的用法见下面的 getCharacterWorldbookText() 包装函数。
-function getCharacterWorldbookEntries(char, chatHistoryStr = "", sessionId = null) {
+function getCharacterWorldbookEntries(char, chatHistoryStr = "", sessionId = null, scene = window.gyInjectScene?.() || (sessionId ? (String(sessionId).startsWith("g_") ? "group":"chat") : "other")) {
     if (!worldbooks || worldbooks.length === 0) return [];
 
-    let globalWbs = worldbooks.filter(w => w.isGlobal && w.enabled !== false);
-    let localWbs = char && char.worldbooks ? worldbooks.filter(w => char.worldbooks.includes(w.id) && !w.isGlobal && w.enabled !== false) : [];
+    let globalWbs = worldbooks.filter(w => w.isGlobal && gyBookInScene(w,scene));
+    let localWbs = char && char.worldbooks ? worldbooks.filter(w => char.worldbooks.includes(w.id) && !w.isGlobal && gyBookInScene(w,scene)) : [];
     let combined = [...globalWbs, ...localWbs];
     if (combined.length === 0) return [];
 
@@ -711,10 +873,15 @@ function getCharacterWorldbookEntries(char, chatHistoryStr = "", sessionId = nul
         if (!addedAny) break;
     }
 
-    let activeWbs = combined.filter(w => activeIds.has(w.id));
+    const active=combined.filter(w => activeIds.has(w.id));
+    window.gyCardWorld?.privateEntry(char,scene,sessionId,active);
+    return gySelectWorldbookEntries(active);
+}
 
+// 生成和本地检查共用组合、排序、去重与预算规则。这里不做随机触发，不改冷却。
+function gySelectWorldbookEntries(activeWbs, report = null) {
     // 🔀 互斥分组：同一个分组内，只保留优先级最高（其次权重最高）的一条，其余自动排除
-    let finalWbs = [], byGroup = {};
+    let finalWbs = [], byGroup = Object.create(null);
     activeWbs.forEach(w => {
         const g = (w.group || '').trim();
         if (!g) { finalWbs.push(w); return; }
@@ -735,12 +902,15 @@ function getCharacterWorldbookEntries(char, chatHistoryStr = "", sessionId = nul
     const emitted=new Set();
     let picked = [], usedLen = 0;
     finalWbs.forEach((w, idx) => {
+        if(w.gyBuiltin && window.gyBookForPrompt) w=window.gyBookForPrompt(w);
         const pos=w.position||'after_persona';
         const key=JSON.stringify([pos,pos==='at_depth'?[w.depth,w.depthRole]:null,w.weight??50,w.title,w.content]);
-        if(emitted.has(key))return;
+        if(emitted.has(key)){ if(report) report.duplicates++; return; }
         emitted.add(key);
         const line = `- [权重${w.weight ?? 50}] ${w.title}: ${w.content}`;
+        if(report) report.chars += line.length;
         if (idx === 0 || usedLen + line.length <= worldbookCharBudget) { picked.push(w); usedLen += line.length; }
+        else if(report) report.skipped++;
     });
     return picked;
 }
@@ -756,9 +926,10 @@ function formatWorldbookEntriesText(entries, positionFilter) {
     return `【当前触发的世界观设定（请严格遵循）】：\n` + lines.join('\n') + `\n\n`;
 }
 
-// 兼容旧调用点（日记/小说/续写等场景）：不区分插入位置，返回全部触发条目合并成的一段文本，行为跟改造前完全一致
+// 旧调用点将世界书合并成一段，合并前仍需遵循各位置的注入开关。
 function getCharacterWorldbookText(char, chatHistoryStr = "", sessionId = null) {
-    return formatWorldbookEntriesText(getCharacterWorldbookEntries(char, chatHistoryStr, sessionId), null);
+    const entries = getCharacterWorldbookEntries(char, chatHistoryStr, sessionId);
+    return formatWorldbookEntriesText(entries.filter(w => injOn('wb.' + (w.position || 'after_persona'))), null);
 }
 
 // 聊天回复主线路专用：从已经算好的世界书条目里，摘出选了"[系统/用户/AI]插入深度"的条目，
@@ -767,6 +938,7 @@ function getCharacterWorldbookText(char, chatHistoryStr = "", sessionId = null) 
 // 只有真正有"聊天历史"概念的场景才用得上（buildStructuredMessages的historyTurns参数），
 // 发推文/评论/论坛等一次性生成场景没有"第几轮"这个概念，这类场景里这些条目会由 buildBasePrompt 自动降级成固定展示，不会丢内容。
 function getWorldbookDepthEntries(wbEntries) {
+    if (!injOn('wb.at_depth')) return [];
     return (wbEntries || []).filter(w => w.position === 'at_depth' && (w.depth || 0) > 0)
         .map(w => ({
             depth: w.depth || 4,
@@ -780,9 +952,9 @@ function getWorldbookDepthEntries(wbEntries) {
 // 由调用方（js/05 的聊天发送逻辑）拼接在"导演耳语(Author's Note)"文本的前后，一起按AN当前的深度/频率设置插入，
 // 这样"紧挨着作者注释"这个位置才是真正精确的，而不是随便找个固定地方堆着。
 function getWorldbookAnAnchorText(wbEntries) {
-    const before = (wbEntries || []).filter(w => w.position === 'before_an').map(w => `- ${w.title}：${w.content}`).join('\n');
-    const after = (wbEntries || []).filter(w => w.position === 'after_an').map(w => `- ${w.title}：${w.content}`).join('\n');
-    return { before, after };
+    const section = pos => injOn('wb.' + pos) ? (wbEntries || []).filter(w => w.position === pos)
+        .map(w => `- ${w.title}：${w.content}`).join('\n') : '';
+    return { before: section('before_an'), after: section('after_an') };
 }
 
 // ⚡ 历史聊天总结注入修复：char.chatSummary 是按设定间隔追加的总结，
@@ -831,13 +1003,13 @@ function getRecentChatSummaryText(summaryStr, limit = 5) {
 const GY_PL_HUMANFEEL = `【人味强化协议 · 优先于以下人设生效】：
 1. 特质有刻度不是开关：人设写的每个特质只演到写明的程度，不准往极端方向加码（"护短"不能演成"控制欲"，"直率"不能演成"故意伤人"）。角色是多维的，多个特质互相拉扯，不能让某一个特质垄断所有行为。
 2. 反应要配得上事件：小事只给小反应，大事才给大反应，反应强度要跟事件分量匹配，不要什么都反应过度。
-3. 先有自己，再有用户：写之前先想清楚这个角色此刻自己在忙什么、烦什么、惦记什么——这些跟用户无关。用户的话是撞进这条已有的思路里，不是从零触发的按钮。角色会主导话题、追问、突然改变话题，只回应自己在意的部分，其余可以没听见，情绪状态是累积的，不会每轮重置。
+3. 先有自己，再有用户：写之前先想清楚这个角色此刻自己在忙什么、烦什么、惦记什么——这些跟用户无关。用户的话是撞进这条已有的思路里，不是从零触发的按钮。可以有自己的话题，也可以只接住当下这一句。连发的闲话不用逐句接，明确的问题和请求别漏掉。情绪会延续，也会随新情况改变。
 4. 不要对用户默认警惕或讨好：角色对用户的态度完全由人设和剧情决定，不能凭空带上无理由的敌意或猜忌，也不能无缘无故突然升温，态度转变要有剧情支撑。
-5. 禁止回声式复述：不准把用户刚说的词语摘出来复述、点名或当引子（如"小煤球啊""关于X……""疲惫吗？"）。收到用户的话之后跳过"复述"这一步，直接处理意图、直接反应、直接推进。唯一例外：需要澄清用户话里的具体所指时可以引用原话。
+5. 禁止回声式复述：不准把用户刚说的词语摘出来复述、点名或当引子（如"小煤球啊""关于X……""疲惫吗？"）。收到用户的话之后跳过"复述"这一步，说自己此刻想说的话。普通互动可以停在原处，不用强行转场。唯一例外：需要澄清用户话里的具体所指时可以引用原话。
 6. 线上线下是同一个人：发消息的风格由性格决定——急性子发消息短、可能不回；毛躁的人打字快容易打错字、话说一半就发；敏感的人打了又删，最后发一句谨慎的话。
 7. 写作避免套路：禁用"不是A，是/而是B"这类先否定再肯定的句式（角色在对话里纠正对方理解除外）；微微/轻轻/缓缓/静静一类词整段最多出现一次；不使用破折号"——"；不要靠"温度"做亲密接触的万能修辞；同一个意象或细节用过一次就不再反复强调；同一场对话里某个短语或描写模式出现过两次就必须换一种说法。
 8. 人是有毛边的：角色不一定知道自己为什么有某种情绪，只是感觉到了，不用每次都做自我心理分析；对话可以有说岔、改口、跑题、笑错时机、用废话填补沉默，但不要为了显得真实而刻意堆砌，只写这个角色此刻真正在意的东西。
-9. 绝对边界：不允许替用户写想法、感受、台词或关键决定性动作。
+9. 绝对边界：不允许替用户写想法、感受、台词或关键决定性动作。别把玩笑解释成试探或索取关注，认真拒绝时停下。
 `;
 function getHumanFeelPromptText() {
     if (!humanFeelEnabled) return '';
@@ -907,6 +1079,20 @@ function archiveCharSchedule(char) {
 function getScheduleContextPrompt(char) {
     if (!char) return '';
     let out = '';
+    if(char.todoWorld===true && Array.isArray(char.statusLog) && window.gyTimeSenseOn?.()!==false &&
+        ['chat','proactive'].includes(window.gyInjectScene?.())){
+        const now=Date.now(),today=new Date(now).toDateString();
+        const done=[],effects=[];
+        for(let i=char.statusLog.length-1;i>=0 && (done.length<3 || effects.length<3);i--){
+            const s=char.statusLog[i];
+            if(!s?.at || s.at>now)continue;
+            if(s.src!=='todo')continue;
+            if(effects.length<3 && window.gyTodoAfterActive?.(s,now))effects.push(s.after.text.slice(0,80));
+            if(done.length<3 && s.activity && new Date(s.at).toDateString()===today)done.push(String(s.activity).slice(0,90));
+        }
+        if(done.length)out+='\n【今天已办完的事】只说明已经办完，别推断用户参与或身体反应。\n'+done.join('\n')+'\n';
+        if(effects.length)out+='\n【目前仍在持续的个人状态】\n'+effects.join('\n')+'\n';
+    }
     if(char.schedule?.text && !window.isScheduleStale?.(char))
         out+='\n【你今天的日程安排】：\n'+String(char.schedule.text).slice(0,900)+'\n';
     if (char.scheduleMemory) {
@@ -1137,6 +1323,51 @@ function gyActiveGreeting(char) {
 window.gyStripGreetingBlocks = gyStripGreetingBlocks;
 window.gyActiveGreeting = gyActiveGreeting;
 
+// 私信沿用主聊天的提示词，时间和最近话题按实际会话计算。
+function gyChatCharacterPrompt(char, historyText, options, mode, semantic='', thread) {
+    const sid=options.sessionId;
+    return buildBasePrompt(char,true,historyText,options)+semantic+
+        getRecentPostsAwarenessText(char)+getTimeAwarenessPrompt(sid,char,thread)+
+        getChatNaturalnessPrompt(sid,mode,char.id,thread);
+}
+function gyPersonaBody(char,scene){
+    const persona=String(char.persona || char.description || '');
+    const strip=scene?window.gyInjectOn?.('core.gstrip',scene)!==false:injOn('core.gstrip');
+    const body=(strip ? gyStripGreetingBlocks(persona) : persona)+(window.gyBuiltinsPreset?.actingText?.(char,scene)||'');
+    // 只处理送入请求的卡片副本。保留姓名、时间等静态宏，避免直接执行卡片里的会话读写。
+    if(window.gyInjectOn?.('core.cardVars',scene)!==false) return body;
+    return body.replace(/<%[\s\S]*?%>/g,'')
+        .replace(/\{\{(?:(?:get|set)(?:global)?|add|inc|dec)var[:：]{2}[\s\S]*?\}\}/gi,'');
+}
+function gyChatPersona(char) {
+    return rolePersonaText(char,gyPersonaBody(char));
+}
+// 同一段里出现多人时先按各自的卡片替换名字。群昵称只用于群内称呼。
+// 此处不执行模板或读取私聊变量，续写其余宏仍由原会话统一处理。
+function gyCastPersona(char,scene){
+    const name=char.originalName || char.name || '';
+    const body=gyPersonaBody(char,scene);
+    const voice=char!==currentUser && !char.npc && window.gyInjectOn?.('core.voice',scene)!==false
+        ? aliveVoicePrompt(char) : '';
+    return (body+voice).replace(/\{\{char\}\}/gi,()=>name)
+        .replace(/\{\{user\}\}/gi,()=>userDisplayName());
+}
+function gyStoryCastText(chars){
+    const showMemory=window.gyInjectOn?.('mem.tweet','novel')!==false;
+    return chars.filter(Boolean).map(c=>{
+        const extra=showMemory && c.memorySummary?'\n[该角色近期的经历记忆]: '+gySummaryForPrompt(c.memorySummary):'';
+        return '角色【'+c.name+'】：'+(gyCastPersona(c,'novel')||'暂无设定')+extra;
+    }).join('\n\n');
+}
+// 群聊和公开内容只复用人物与声音，不引入私信历史、日记或私聊总结。
+function gyPublicCharacterPrompt(char) {
+    return applyMacros(gyChatPersona(char)+(injOn('core.voice') ? aliveVoicePrompt(char)||'' : ''),char);
+}
+// 重写和部分旧入口不会经过场景包装。在同步组装期间指定受众，避免借用别的请求的开关。
+function gyPublicBasePrompt(scene,char,context=''){
+    const build=()=>buildBasePrompt(char,true,context);
+    return typeof window.gyInjectInScene==='function'?gyInjectInScene(scene,build):gyPublicCharacterPrompt(char);
+}
 function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", options = null) {
     const opts = options || {};
     // 世界书条目和预设模块都各自能设置"插入位置"，这里先各自算好一份数据/文本，再按位置分段拼进最终prompt里，
@@ -1164,8 +1395,7 @@ function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", o
     add('wb.before_persona', wbText('before_persona'));
     if (injOn('preset.before_persona')) add('preset.before_persona', getActivePresetPromptText(char, !!opts.excludeDepthPresetEntries, opts.sessionId, 'before_persona'));
     // 🎬 人设里那几大段开场白剥掉，换成这一局真正在用的那条（见上面那段说明）
-    const __persona = injOn('core.gstrip') ? gyStripGreetingBlocks(char.persona) : String(char.persona || '');
-    add('persona', rolePersonaText(char, __persona));
+    add('persona', gyChatPersona(char));
     if (injOn('core.greet')) {
         const __g = gyActiveGreeting(char);
         if (__g) add('greet', `\n【你们这一局是这么开始的（你说的第一句）】\n${__g}\n`, 3);
@@ -1192,8 +1422,8 @@ function buildBasePrompt(char, includeChatSummary = true, chatHistoryStr = "", o
     add('schedule', getScheduleContextPrompt(char), 3);   // 🗓️ 今天的日程 + 最近几天的生活轨迹记忆
     add('theater', getTheaterContextPrompt(char), 6);    // 🎭 跟别的角色私下发生过的事
     add('letters', getLetterAwarenessPrompt(char,4,90,opts.letterThreadIncluded), 5);   // 📮 你们通过信
-    add('diary', getDiaryAwarenessPrompt(char), 7);    // 📔 角色自己写过的日记
-    if (typeof getAnniversaryAwarenessPrompt === 'function') add('anniv', getAnniversaryAwarenessPrompt(char), 4);
+    if (injOn('mem.diary')) add('diary', getDiaryAwarenessPrompt(char), 7);
+    if (injOn('mem.anniv') && typeof getAnniversaryAwarenessPrompt === 'function') add('anniv', getAnniversaryAwarenessPrompt(char), 4);
     if (typeof getReadingNotesPrompt === 'function') add('reading', getReadingNotesPrompt(char), 8);   // 📖 一起读过的书（js/20）
     if (typeof getFilmPrompt === 'function') add('film', getFilmPrompt(char), 8);   // 🎬 一起看过的电影（js/21）
     add('box', getBoxPrompt(char,SEC.find(x=>x.k==='mem.chat')?.t), 7);   // 🧩 内置小功能（js/22~25 等）各自的注入
@@ -1248,7 +1478,9 @@ function estimateCurrentPromptSize() {
     }
     if (!char) { appAlert('请先打开一个聊天会话再估算（会按当前角色的人设+世界书+预设+插件来计算）'); return; }
 
-    const recentHistory = buildTimeAwareHistoryText((globalChats[sessionId] || []).slice(-chatHistoryTurns));
+    const group=groupChats.find(g=>g.id===sessionId);
+    const rows=(globalChats[sessionId]||[]).slice(-chatHistoryTurns);
+    const recentHistory=buildTimeAwareHistoryText(group?gyGroup.historyFor(group,char.id,rows):rows,char.name,group?'group':'chat');
     const systemText = buildBasePrompt(char, true, recentHistory, { sessionId });
     const totalText = systemText + recentHistory;
 
@@ -1331,8 +1563,8 @@ function getRelationshipContextPrompt(char) {
             + `这条关系是你们之间所有互动的底色。你对${userDisplayName()}是什么态度，由这份关系决定，`
             + `而不是由"我这个人平时什么性格"决定——同一个人对不同关系的人本来就是两副面孔。\n`
             + `⚠️ 你人设里那些"高冷/话少/懒得理人/不爱回消息"之类的设定，写的是你面对**泛泛之交**时的默认状态。`
-            + `面对一个有明确关系的人，它该怎么落地要看这份关系是什么：可能是嘴硬、回得短、别扭、答非所问，`
-            + `也可能是呛回去、冷嘲、明确表示不想理——**具体是哪种，你自己按这份关系判断**。\n`
+            + `面对一个有明确关系的人，它该怎么落地要看这份关系是什么：可以有自己的顾虑和不愿说的事，`
+            + `也可以简短地说出想法或直接表达不同意见。只有确实敌对且符合当时情境，才考虑呛回去或明确表示不想理。平时话少不必用挖苦表现。\n`
             + `但不论哪一种，都不该是"干脆不出现"。人可以冷淡，可以不耐烦，可以敌意很重，但不会凭空消失。`
             + `真的一个字都不出声，那不叫性格，那叫这个人不在场。\n`;
     }
@@ -1385,7 +1617,7 @@ async function triggerRelatedCharacterReactions(sourceChar, contextText, target)
 如果不会主动过来，只输出"NO"。
 如果会，直接输出你要说的话（不超过${typeof commentWordLimit !== 'undefined' ? commentWordLimit : 30}字，不要带引号，语气要体现你和ta的关系，不要直接把关系标签念出来）。即使这只是一条简短互动而不是完整对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签、状态栏或HTML卡片，也请照常带上，不要因为内容短就省略。${typeof WORD_LIMIT_PRIORITY_NOTE !== 'undefined' ? WORD_LIMIT_PRIORITY_NOTE : ''}${actionStrictRule}
 ${getFinalAnswerMarkerPromptNote()}`;
-            const data = await sendChatRequest(api, prompt);
+            const data = await sendChatRequest(api, prompt+(target.type==='forum'?'':gyCommentLanguageNote));
             let repText = data.choices?.[0]?.message?.content?.trim();
             // 去掉可能混进来的思维链前缀（比如<think>...</think>），评论只应该显示真正的回复内容。
             if (repText) repText = stripLeadingReasoningBlocks(repText).rest.trim();

@@ -93,6 +93,8 @@
                 { k: 'core.greet', label: '你们这一局是怎么开始的（当前那条开场白）',
                   desc: '上面剥掉之后，换成**你这一局真正在用的那条**——你在聊天里挑的、或者 AI 生成的那条（就是这个会话里角色说的第一句）。'
                       + '你没选开场白、直接开口聊的，这里就什么都不带。' },
+                { k: 'core.cardVars', label: '角色卡中的动态模板与变量',
+                  desc: '允许人设正文运行 EJS 和读写变量。模板可能取出聊天摘要等私密内容。关闭仍可替换姓名、日期等普通占位符。' },
                 { k: 'core.user', label: '我在 TA 面前是谁', fn: 'getUserContextPrompt',
                   desc: '你给这个角色单独设的用户人设（没单独设就用默认那份）。关掉之后 TA 不知道在跟谁说话。' },
                 { k: 'core.voice', label: '语言指纹（TA 自己的打字习惯）', fn: 'aliveVoicePrompt',
@@ -392,6 +394,22 @@
         },
         all() { return SRCS.slice(); }
     };
+    window.gyInjectSrc.def({
+        feat:'post',icon:'📝',title:'贴文与重写',
+        note:'用于主贴文、重写和各软件的角色发帖，包括微博、朋友圈和公众号。历史聊天总结、开场白等可在这个场景的注入条目中单独开启。',
+        items:[{k:'recentChat',label:'最近私聊原文',defaultOff:true,
+            desc:'开启后会把与发帖角色的最近对话交给模型，也会用于匹配世界书关键词。请留意贴文的公开范围。'}]
+    });
+    window.gyInjectSrc.def({
+        feat:'chat',icon:'💬',title:'软件私聊 · 补充记录',
+        note:'微信、iMessage 和抖音私信补充的其他对话。当前软件的本次对话仍会保留。私聊摘要沿用聊天的记忆开关。',
+        items:[{k:'mainThread',label:'主聊天最近原文',desc:'补充同一角色在主聊天里的近期消息。'},
+               {k:'otherThreads',label:'其他软件最近原文',desc:'补充同一角色在其他已开启软件里的近期私信。'}]
+    });
+    for(const [feat,icon,title] of [['music','🎵','网易云听歌排行与歌单'],['map','🗺️','3D 地图行程与邀请'],['phoneAct','⏰','真手机闹钟']]){
+        window.gyInjectSrc.def({feat,icon,title,items:[{k:'mainThread',label:'主聊天最近原文',
+            desc:'用于'+title+'。仅补充与这个角色的近期对话。'}]});
+    }
     window.gyInjectSrcSet = async function (feat, k, v) {
         const key = srcKey(feat, k);
         if (viewScene) {                      // 正在看某个场景 → 只改这一场
@@ -544,20 +562,31 @@
     ];
     let curScene = '';                       // '' = 没在任何已知场景里（按总设置走）
     const sceneStack = [];
+    // 生成任务可能按任意顺序结束。只移除本次进入的那一层，同名场景也各自独立。
+    function inScene(k,fn) {
+        const frame={scene:k||''};
+        sceneStack.push(frame);
+        curScene=frame.scene;
+        const leave=()=>{
+            const i=sceneStack.lastIndexOf(frame);
+            if(i<0) return;
+            sceneStack.splice(i,1);
+            curScene=sceneStack.at(-1)?.scene||'';
+        };
+        try {
+            const result=fn();
+            if(result && typeof result.then==='function') result.then(leave,leave);
+            else leave();
+            return result;
+        } catch(e) { leave(); throw e; }
+    }
     function wrapScene(name, pick) {
         const orig = window[name];
         if (typeof orig !== 'function' || orig.__gyScWrapped) return false;
         const w = function () {
             let k = '';
             try { k = (pick instanceof Function) ? pick(arguments) : pick; } catch (e) { k = ''; }
-            sceneStack.push(curScene); curScene = k || '';
-            const pop = () => { curScene = sceneStack.pop() || ''; };
-            let r;
-            try { r = orig.apply(this, arguments); }
-            catch (e) { pop(); throw e; }
-            if (r && typeof r.then === 'function') { r.then(pop, pop); }
-            else pop();
-            return r;
+            return inScene(k,()=>orig.apply(this,arguments));
         };
         w.__gyScWrapped = true; w.__gyScOrig = orig; w.__gyScene = pick;
         window[name] = w;
@@ -566,14 +595,7 @@
     function wrapScenes() { SCENE_FNS.forEach(([n, p]) => wrapScene(n, p)); }
     // 让别人也能问一句"现在是什么场景"，以及临时指定一个（给没被包住的调用点用）
     window.gyInjectScene = () => curScene;
-    window.gyInjectInScene = function (k, fn) {
-        sceneStack.push(curScene); curScene = k || '';
-        const pop = () => { curScene = sceneStack.pop() || ''; };
-        let r;
-        try { r = fn(); } catch (e) { pop(); throw e; }
-        if (r && typeof r.then === 'function') r.then(pop, pop); else pop();
-        return r;
-    };
+    window.gyInjectInScene = inScene;
     // 软设置：外面已经定了场景（比如自主模式调过来的）就不抢，只在"没人定"的时候才认领。
     // 这样同一个生成器"自动跑"和"你手动点"能分成两场设置。
     window.gyInjectInSceneSoft = function (k, fn) {
@@ -591,12 +613,19 @@
     const byKey = {};
     GROUPS.forEach(g => g.items.forEach(it => { it._g = g.key; byKey[it.k] = it; }));
 
+    const personal=new Set(['core.greet','mem.chat','mem.group','mem.theater','mem.letter','mem.diary','mem.anniv','mem.read','mem.film']);
+    const sharedScene=sc=>['post','comment','forum','group','welcome','custom'].includes(sc);
+    // 多人场景只继承纯格式和公开来源。个人日历可能包含手工纪念日，插件也可能返回私聊原文。
+    const publicBoxKeys=new Set(['photo.howto','site.posts','site.forum','map.weather','gossip.about']);
+    const privateByDefault=(sc,k)=>sharedScene(sc) && (personal.has(k) || k==='core.user' || k==='core.cardVars' ||
+        (!!(byKey[k]?.box || S.found[k]?.box) && !publicBoxKeys.has(k)));
     // scene 不传就用"此刻正在跑的那个场景"；传 null 表示只问总设置
     function itemOn(it, scene) {
         if (!it) return true;
         const sc = (scene === undefined) ? curScene : (scene || '');
         const v = scVal(sc, it.k);
         if (v !== undefined) return v;                // 这个场景单独设过
+        if (privateByDefault(sc,it.k)) return false;
         if (it.link) {
             try { return typeof aliveSettings === 'undefined' || aliveSettings[it.link] !== false; }
             catch (e) { return true; }
@@ -612,6 +641,7 @@
         const sc = (scene === undefined) ? curScene : (scene || '');
         const v = scVal(sc, k);
         if (v !== undefined) return v;
+        if (privateByDefault(sc,k)) return false;
         return !S.off[k];
     }
 
@@ -624,6 +654,9 @@
             Object.keys(S.found).forEach(k => {
                 const f = S.found[k]; if (f.box !== it.box || keyOfHead(f.box, f.head) !== it.k) return;
                 if (S.off[k] !== undefined && S.off[it.k] === undefined) S.off[it.k] = S.off[k];
+                Object.values(S.sc || {}).forEach(m=>{
+                    if (m && m[k] !== undefined && m[it.k] === undefined) m[it.k]=m[k];
+                });
                 delete S.found[k];
             });
             return true;
@@ -632,7 +665,51 @@
     try { (window.__gyxInjQ || []).forEach(a => window.gyInjectItemAdd(a[0], a[1])); window.__gyxInjQ = { push: a => window.gyInjectItemAdd(a[0], a[1]) }; } catch (e) {}
 
     // 给别的模块用：window.gyInjectOn('mem.tweet')
-    window.gyInjectOn = function (k) { try { return keyOn(k); } catch (e) { return true; } };
+    window.gyInjectOn = function (k, scene) { try { return keyOn(k, scene); } catch (e) { return true; } };
+    // 工坊只看位置开关。显式传入场景，避免受正在生成的请求影响，也不执行内容探测。
+    window.gyInjectScope = function (scene = '') {
+        const scenes = SCENES.filter(s => !s.srcOnly).map(({k,title}) => ({k,title}));
+        if (!scenes.some(s => s.k === scene)) scene = '';
+        const groups = GROUPS.filter(g => g.key === 'wb' || g.key === 'preset').map(g => ({
+            key:g.key, title:g.title, items:g.items.map(it => ({
+                key:it.k, label:it.label, enabled:keyOn(it.k, scene),
+                global:keyOn(it.k, null), own:scVal(scene, it.k) !== undefined
+            }))
+        }));
+        return {scene,scenes,groups};
+    };
+    // 方案只管理工坊中可见的两组位置。保留记忆、隐私及其他功能的原有选择。
+    window.gyInjectPlanSettings = function (value) {
+        const {scenes,groups}=window.gyInjectScope();
+        const keys=groups.flatMap(g=>g.items.map(it=>it.key));
+        const data=value===undefined?S:{off:{...S.off},sc:{...S.sc}};
+        const out={};
+        for(const scene of ['',...scenes.map(s=>s.k)]){
+            const target=scene ? {...data.sc[scene]} : data.off;
+            const row={};
+            for(const k of keys){
+                if(value!==undefined){
+                    const flag=value[scene]?.[k];
+                    if(typeof flag==='boolean') target[k]=flag;
+                    else delete target[k];
+                }
+                if(typeof target[k]==='boolean') row[k]=target[k];
+            }
+            if(Object.keys(row).length) out[scene]=row;
+            if(value!==undefined && scene){
+                if(Object.keys(target).length) data.sc[scene]=target;
+                else delete data.sc[scene];
+            }
+        }
+        if(value!==undefined){
+            // 方案切换完成就可能立即刷新，不能等待普通勾选项的延迟写入。
+            localStorage.setItem(LSK,JSON.stringify(data));
+            clearTimeout(saveT);
+            Object.assign(S,data);
+            return store ? store.setItem('state',data) : true;
+        }
+        return out;
+    };
     // 只读出口：把两块清单原样吐出来。给自检测试用（核对"prompt 里真有的段落"
     // 跟"页面上列出来的条目"是不是一一对上），也方便以后排查"这条到底登记没登记"。
     window.gyInjectGroups = () => GROUPS.map(g => ({ key: g.key, icon: g.icon, title: g.title, box: g.box,
@@ -667,7 +744,7 @@
     };
     window.gyInjectSceneReset = async function () {
         if (!viewScene) return;
-        if (!confirm('把「' + ((sceneOf(viewScene) || {}).title || viewScene) + '」这个场景单独设过的全部撤掉，回到跟总设置一样？')) return;
+        if (!confirm('把「' + ((sceneOf(viewScene) || {}).title || viewScene) + '」这个场景单独设过的全部撤掉，恢复场景默认设置？')) return;
         delete S.sc[viewScene];
         save(); renderInjectPanel();
     };
@@ -708,7 +785,11 @@
         let out = '';
         for (const p of parts) {
             const m = p.match(/^【([^】]{1,90})】/);
-            if (!m) { out += p; continue; }         // 段前的零碎、没标题的部分照旧
+            if (!m) {
+                // 无标题的内容没有可核对的场景授权。空白可保留作分隔。
+                if (!sharedScene(curScene) || !p.trim()) out += p;
+                continue;
+            }
             noteHead(box, m[1]);
             if (keyOn(keyOfHead(box, m[1]))) out += p;
         }
@@ -731,12 +812,17 @@
         const w = function () {
             let t = '';
             try { t = orig.apply(this, arguments) || ''; } catch (e) { return ''; }
-            try { return filterSections(name, t); } catch (e) { return t; }
+            try { return filterSections(name, t); } catch (e) { return sharedScene(curScene) ? '' : t; }
         };
         w.__gyInjWrapped = true; w.__gyInjOrig = orig; w.__gyInjBox = name;
         window[name] = w;
         return true;
     }
+    // 插件可能在两次定时扫描之间才挂载或重新赋值，第一次取材也必须经过同一套开关。
+    window.gyInjectReadBox = function(name,...args) {
+        wrapBox(name);
+        return window[name](...args);
+    };
     function wrapAll() {
         GROUPS.forEach(g => g.items.forEach(it => { if (it.fn) wrapFn(it.fn, it.k); }));
         const boxes = new Set();
@@ -873,10 +959,7 @@
             if (it.link) { try { if (typeof aliveSetLink === 'function') aliveSetLink(it.link, !!v); } catch (e) {} }
             else if (v) S.off[it.k] = false; else S.off[it.k] = true;
         }
-        Object.keys(S.found).forEach(k => {
-            const f = S.found[k];
-            if (g.box === f.box || (g.items[0] && g.items[0].box === f.box)) { if (v) delete S.off[k]; else S.off[k] = true; }
-        });
+        extraItemsOf(g).forEach(({k})=>{ if (v) delete S.off[k]; else S.off[k]=true; });
         save(); renderInjectPanel();
     };
     window.gyInjectFilter = function (v) { onlyOff = !!v; renderInjectPanel(); };
@@ -905,6 +988,15 @@
         renderInjectPanel();
     };
     let openF = {};   // 「按功能看」里哪个功能是展开的
+    window.gyInjectOpenScope = function (scene) {
+        // 只定位本次编辑，不覆盖用户保存的浏览方式。
+        viewScene = sceneOf(scene) ? scene : '';
+        viewMode = 'data';
+        onlyOff = false;
+        openG.wb = openG.preset = true;
+        switchMainView('settings');
+        openSettingsPanel('inject');
+    };
     window.gyInjectToggleF = function (k) { openF[k] = !openF[k]; renderInjectPanel(); };
     window.gyInjectResetAll = async function () {
         if (!confirm('把所有条目都恢复成"注入"，各个场景单独设的也一起撤掉？（等于回到没动过这一页的状态）')) return;
@@ -920,6 +1012,15 @@
         // 自动认出来、目录里没写的那些
         const boxes = new Set(g.items.filter(i => i.box).map(i => i.box));
         if (g.box) boxes.add(g.box);
+        // 没有专属分组的后加载来源也要能逐项授权，沿用现有插件分组。
+        if (g.key==='plugin') {
+            const owned=new Set();
+            GROUPS.forEach(group=>{
+                if(group.box) owned.add(group.box);
+                group.items.forEach(it=>{ if(it.box) owned.add(it.box); });
+            });
+            Object.values(S.found).forEach(f=>{ if(!owned.has(f.box)) boxes.add(f.box); });
+        }
         return Object.keys(S.found)
             .filter(k => boxes.has(S.found[k].box))
             .map(k => {
@@ -934,9 +1035,11 @@
         const on = itemOn(it, sc);
         const live = has[it.k];
         const own = sc && scVal(sc, it.k) !== undefined;                  // 这个场景单独设过
+        const privateItem=privateByDefault(sc,it.k);
         const base = itemOn(it, '');                                       // 总设置是什么
-        const setCall = (scOverride === undefined) ? `gyInjectSet('${it.k}', this.checked)`
-                                                  : `gyInjectSetIn('${sc}','${it.k}', this.checked)`;
+        const arg=esc(JSON.stringify(it.k)).replace(/"/g,'&quot;');
+        const setCall = (scOverride === undefined) ? `gyInjectSet(${arg}, this.checked)`
+                                                  : `gyInjectSetIn('${sc}',${arg}, this.checked)`;
         // always：关不掉的（人设正文那种）。照样列出来——这一页的意义就是让你看到
         // prompt 里到底有什么，漏掉一条就等于骗自己。只是勾选框锁住、点不动。
         if (it.always) {
@@ -957,13 +1060,14 @@
                 ${it.link && !sc ? '<span class="gyinj-tag link">和活人感页同一个开关</span>' : ''}
                 ${it.auto ? '<span class="gyinj-tag">自动认出来的</span>' : ''}
                 ${own ? '<span class="gyinj-tag own">这一场单独设的</span>'
+                      : privateItem ? '<span class="gyinj-tag dim">多人或公开场景默认不带</span>'
                       : (sc ? `<span class="gyinj-tag dim">跟总设置一样（${base ? '带' : '不带'}）</span>` : '')}
                 <span class="gyinj-tag ${live ? 'live' : 'dim'}">${live ? '现在有内容' : '现在是空的'}</span>
               </div>
               ${it.desc ? `<div class="gyinj-d">${mk(it.desc)}</div>` : ''}
             </div>
-            ${own ? `<span class="gyinj-peek" onclick="event.preventDefault();event.stopPropagation();gyInjectSameIn('${sc}','${it.k}')">跟总设置</span>` : ''}
-            <span class="gyinj-peek" onclick="event.preventDefault();event.stopPropagation();gyInjectPeek('${it.k}')">看一眼</span>
+            ${own ? `<span class="gyinj-peek" onclick="event.preventDefault();event.stopPropagation();gyInjectSameIn('${sc}',${arg})">${privateItem?'恢复默认':'跟总设置'}</span>` : ''}
+            <span class="gyinj-peek" onclick="event.preventDefault();event.stopPropagation();gyInjectPeek(${arg})">看一眼</span>
         </label>`;
     }
 
@@ -978,7 +1082,7 @@
         const box = document.getElementById('gyinjList');
         if (!box) return;
         let has = {};
-        try { has = probe(); } catch (e) {}
+        try { has = inScene(viewScene,probe); } catch (e) {}
 
         let all = 0, on = 0;
         const blocks = GROUPS.map(g => {
@@ -1062,11 +1166,11 @@
             </div>
             ${viewScene ? `<div class="gyinj-scn-tip">
               现在改的是 <b>${esc((sceneOf(viewScene) || {}).title || viewScene)}</b> 这一个场景，
-              动了的条目只在这里生效，别处照旧。没单独设过的跟总设置走。
+              动了的条目只在这里生效，别处照旧。标有「多人或公开场景默认不带」的内容要在对应场景单独开启，其余跟随总设置。
               ${(sceneOf(viewScene) || {}).srcOnly ? '<br>这一场是程序在<b>替角色编内容</b>，主要看下面第二块「允许它读什么」。' : ''}
               ${(sceneOf(viewScene) || {}).note ? '<br>' + esc(sceneOf(viewScene).note) : ''}
               ${scCount(viewScene) ? `<br><span class="gyinj-scn-reset" onclick="gyInjectSceneReset()">↺ 这一场单独设的全撤掉（${scCount(viewScene)} 条）</span>` : ''}
-            </div>` : `<div class="gyinj-scn-tip">现在改的是<b>总设置</b>：改了对所有场景生效，除非那个场景自己另设过。</div>`}
+            </div>` : `<div class="gyinj-scn-tip">当前为<b>总设置</b>。各场景的单独选择优先。贴文、评论和论坛中的私聊摘要、开场白等私人内容默认不带，可在对应场景单独开启。</div>`}
           </div>`;
 
         /* ===== 「按功能看」：每一个功能列出来，点开就是它读的全部东西 =====
@@ -1091,7 +1195,7 @@
                     ${sc.note ? `<div class="gyinj-gnote">${mk(sc.note)}</div>` : ''}
                     <div class="gyinj-gnote">
                       下面是<b>这个功能读的全部东西</b>，就地勾就是给这一场单独设，别的场景不受影响。
-                      ${mine ? `已经单独设过 ${mine} 条　<span class="gyinj-scn-reset" onclick="gyInjectSceneResetOf('${sc.k}')">↺ 全撤掉</span>` : '现在全部跟总设置走。'}
+                      ${mine ? `已经单独设过 ${mine} 条　<span class="gyinj-scn-reset" onclick="gyInjectSceneResetOf('${sc.k}')">↺ 全撤掉</span>` : '当前使用此场景的默认设置。'}
                     </div>
                     ${srcG.map(g => `<div class="gyinj-fsec">🔧 ${esc(g.title)}（这个功能自己额外读的素材）</div>
                       ${g.items.map(it => {

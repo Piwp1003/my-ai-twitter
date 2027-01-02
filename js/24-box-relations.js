@@ -133,6 +133,10 @@
         book: id => book(id).slice()
     };
     // Unified relationship page edits this store; no second copy of the ledger.
+    window.gyLineStore('relationship',({id,slot,flush})=>{
+        for(const k of ['led','base','seenMood'])slot('rel:'+k,S[k],id);
+        flush.add(save);
+    });
     window.gyRelHubStore = {
         read: id => ({score:score(id),stage:stageOf(score(id)),base:baseOf(id),entries:book(id).map(x=>({...x})),settings:{...S,led:undefined,seen:undefined,seenMood:undefined,base:undefined},stages:stages().map(x=>({...x}))}),
         async entry(cid, id, delta, why, src) {
@@ -950,6 +954,10 @@ ${S.distort ? '注意对方拿到的版本跟实际有出入——你心里清�
     };
 
     // ---------- 注进 prompt ----------
+    window.gyLineStore('gossip',({same,rows,flush})=>{
+        rows('rumors',S.rumors,r=>r.subjects?.some(same)||same(r.told?.by)||r.asks?.some(a=>same(a.who)));
+        flush.add(save);
+    });
     window.__gyGossipCtxFor = function (charId) {
         try {
             const id = String(charId);
@@ -957,6 +965,12 @@ ${S.distort ? '注意对方拿到的版本跟实际有出入——你心里清�
             if (!n) return '';
             let out = '';
             const mine = S.rumors.filter(r => r.told).slice(-20).reverse();
+            if(['chat','proactive'].includes(window.gyInjectScene?.())){
+                const notes=(charOf(id)?.statusLog||[]).filter(s=>s?.src==='account'&&s.gossip===true&&
+                    (s.kind==='seen'||(s.kind==='heard'&&s.by!=null))&&s.activity).slice(-n);
+                if(notes.length)out+='\n【你个人的见闻】听来的内容未经核实，不能补全经过或假定别人也知道。\n'+
+                    notes.map(s=>String(s.label)+' · '+String(s.activity).slice(0,120)).join('\n')+'\n';
+            }
 
             // ① 我是当事人：外面在传我的事
             const about = mine.filter(r => (r.subjects || []).map(String).includes(id)).slice(0, n);

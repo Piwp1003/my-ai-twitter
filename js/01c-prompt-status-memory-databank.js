@@ -108,7 +108,9 @@ function gyStatusLogAdd(char, entry) {
         const e = Object.assign({ at: Date.now() }, entry);
         const last = char.statusLog[char.statusLog.length - 1];
         // 同一段内容连着来两次（重生成、流式补发）只记一次
-        if (last && (last.seg || '') === (e.seg || '') && (last.activity || '') === (e.activity || '') && e.at - last.at < 10 * 60000) return;
+        if((e.src==='todo'||e.src==='account') && e.id) {
+            if(char.statusLog.some(s=>s?.src===e.src && s.id===e.id))return;
+        } else if (last && last.src!=='todo' && (last.seg || '') === (e.seg || '') && (last.activity || '') === (e.activity || '') && e.at - last.at < 10 * 60000) return;
         char.statusLog.push(e);
         gyStatusLogTrim(char);
     } catch (e) {}
@@ -183,7 +185,7 @@ function gySplitUntaggedThinking(text) {
 
 // 渲染侧兜底（推文/评论/营销号）：存档里已经带着思考的**旧内容**（修好之前生成的）打开就干净。
 // 只认成对的思考标签（<think> 一类、不含 <details>）和上面那种开场白式的无标签思考。
-// 收纳盒开着时，摘下来的不扔，在正文上方给一个很小的可折叠 💭。
+// 只清理正文。听雨笺入口由专用记录标识生成，旧标签内容不作为预设栏目。
 function gyPeelReasoningForDisplay(text) {
     const out = { rest: text, html: '' };
     try {
@@ -194,14 +196,11 @@ function gyPeelReasoningForDisplay(text) {
         tags.forEach(tag => {
             t = t.replace(new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi'), (m0, inner) => { if (inner.trim()) parts.push(inner.trim()); return ''; });
         });
-        if (parts.length && !t.trim()) return out;   // 全删光了说明判断错了，原样显示
+        if (parts.length && !t.trim()) return {rest:'',html:''};
         const u = gySplitUntaggedThinking(t);
         if (u) { parts.push(u.thinking); t = u.rest; }
         if (!parts.length) return out;
         out.rest = t.replace(/^\s+/, '');
-        if (typeof reasoningVaultOn !== 'undefined' && reasoningVaultOn) {
-            out.html = `<details class="gyrv-inline" onclick="event.stopPropagation()"><summary>💭</summary><div class="gyrv-inline-body">${escapeHtml(parts.join('\n\n―――――\n\n'))}</div></details>`;
-        }
     } catch (e) { return { rest: text, html: '' }; }
     return out;
 }
@@ -219,20 +218,26 @@ const GY_CHAT_STATUS_LABELS = {
 // 每张卡的格式都不一样（<baixinghe_status> 时间:"…"、<jsy_status>[DateTime|…]、<闻述状态>地点：…），
 // 靠写死几种通用格式是认不全的，但卡片作者自己写的那条正则一定认得出自己的格式。
 // 认不出再退回通用写法：<xxx_status>…</xxx_status>、<xxx状态>…</xxx状态>、[XXX_START]…[XXX_END]。
-function gyFindStatusSegment(text, charId) {
+function gyFindStatusSegment(text, charId, allowRegex=true, scene='chat', depth=0) {
     if (!text || typeof text !== 'string') return null;
     const hits = [];
     try {
-        for (const sc of (regexScripts || [])) {
-            if (!sc || sc.enabled === false || !sc.isRegex || !sc.find || sc.promptOnly) continue;
+        for (const sc of (allowRegex ? window.gyDressVisual?.withOriginals(regexScripts)||regexScripts||[] : [])) {
+            if (!sc || (sc.enabled === false&&!window.gyDressVisual?.selected(sc,scene)) || !sc.isRegex || !sc.find || (sc.promptOnly&&!sc.displayOnly)) continue;
+            if(!gyRegexInScene(sc,scene)||!gyRegexMatchesSource(sc,'ai_output')||sc.minDepth>depth||sc.maxDepth!=null&&sc.maxDepth<depth)continue;
             if (!regexScriptMatchesChar(sc, charId)) continue;
             const named = /状态|status/i.test(sc.name || '');
             const scoped = Array.isArray(sc.charScope) && sc.charScope.length > 0;
-            if (!named || (!scoped && !sc.displayOnly)) continue;
+            if (!named || (!scoped && !sc.displayOnly)||gyRegexSkip(sc,text)) continue;
             const lit = parseRegexLiteral(sc.find);
             let re;
             try { re = new RegExp(lit.pattern, String(sc.flags || lit.flags || '').replace(/g/g, '')); } catch (e) { continue; }
+            const started=performance.now();
             const m = re.exec(text);
+            if(performance.now()-started>60){
+                Object.assign(gyRegexNotices.get(sc),{block:true,reason:'状态识别过慢，本次会话暂停此规则'});
+                continue;
+            }
             if (m && m[0].length >= 12 && !hits.some(h => m.index < h.end && m.index + m[0].length > h.start)) hits.push({ start: m.index, end: m.index + m[0].length, seg: m[0] });
         }
         // 一张卡可能有好几块状态栏（上面一块、下面一块），都收进来
@@ -249,11 +254,11 @@ function gyFindStatusSegment(text, charId) {
     if (m) return { start: m.index, end: m.index + m[0].length, seg: m[0], viaCard: false };
     return null;
 }
-function gyExtractChatStatus(text, charId) {
+function gyExtractChatStatus(text, charId, allowRegex=true, scene='chat', depth=0) {
     const res = { rest: text, rows: [], raw: '', seg: '', viaCard: false };
     try {
         if (!text || typeof text !== 'string') return res;
-        const f = gyFindStatusSegment(text, charId);
+        const f = gyFindStatusSegment(text, charId, allowRegex,scene,depth);
         if (!f) return res;
         res.seg = f.seg; res.viaCard = f.viaCard;
         if (f.all && f.all.length > 1) {
@@ -282,16 +287,16 @@ function gyExtractChatStatus(text, charId) {
 }
 // 状态栏卡片：角色卡自己带了状态栏正则的，就用**卡片作者设计的那张**（跟推文/日记里同一套渲染，
 // 完整 HTML 页面会进 iframe）；没有的用谷雨自己的通用小卡。都收在一个可折叠框里，最新一条默认展开。
-function gyChatStatusBlockHtml(st, charId, depth, openIt, keyForIds) {
+function gyChatStatusBlockHtml(st, charId, depth, openIt, keyForIds, scene) {
     if (!st || !st.seg) return '';
     let inner = '';
     // 跟推文里同一套渲染：卡片自带的显示正则 + 项目自己的状态卡（蓝框那种）。渲染出东西了就用它
     if (typeof renderMarkdownLite === 'function') {
         try {
-            let h = renderMarkdownLite(st.seg, charId, depth, { statusContext: 'chat' });
+            let h = renderMarkdownLite(st.seg, charId, depth, { statusContext: scene });
             if (typeof namespaceInjectedIds === 'function') h = namespaceInjectedIds(h, keyForIds || ('cs' + depth));
             const made = h && (/class="ai-status-(block|chip)/.test(h) || (st.viaCard && h.indexOf(st.seg.slice(0, 20)) === -1)
-                || /<(div|table|section|details|ul|img|svg)\b/i.test(h.replace(/<br\s*\/?>/gi, '')));
+                || /<(div|table|section|details|ul|img|svg|iframe)\b/i.test(h.replace(/<br\s*\/?>/gi, '')));
             if (made) inner = `<div class="gy-chat-status-card">${h}</div>`;
         } catch (e) { inner = ''; }
     }
@@ -390,17 +395,14 @@ function gyCollectReasoning(text) {
 function gyReasonCaptureOn() { try { return !!reasoningVaultOn || (typeof window.gyChatThinkOn === 'function' && window.gyChatThinkOn()); } catch (e) { return false; } }
 function gyVaultCapture(parts, feature, reqKey, model, via) {
     try {
-        if (!gyReasonCaptureOn() || !parts || !parts.length) return;
+        if (reasoningVaultOn || !gyReasonCaptureOn() || !parts || !parts.length) return;
         const rec = { t: Date.now(), feature: feature || '其它', key: reqKey || '', model: model || '', via: via || '', text: parts.join('\n\n―――――\n\n') };
         try { if (typeof window.gyChatThinkSink === 'function') window.gyChatThinkSink(rec); } catch (e) {}
-        if (!reasoningVaultOn) return;
-        if (typeof window.gyReasoningVaultSink === 'function') window.gyReasoningVaultSink(rec);
-        else (window.__gyVaultPending = window.__gyVaultPending || []).push(rec);
     } catch (e) { /* 收纳失败绝不能影响生成 */ }
 }
 function gyVaultCaptureFromData(data, feature, api, via) {
     try {
-        if (!gyReasonCaptureOn() || !data || data.error) return;
+        if (reasoningVaultOn || !gyReasonCaptureOn() || !data || data.error) return;
         const c = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
         if (typeof c !== 'string' || !c) return;
         const parts = gyCollectReasoning(c);
@@ -422,7 +424,7 @@ function gyVaultDiag(feature, raw, parts, api, via) {
 // 给某一次请求打个"取件码"：聊天气泡上的 💭 靠它找到自己那一轮的思考
 function gyVaultTagApi(api) {
     if (!gyReasonCaptureOn() || !api) return api;
-    return Object.assign({}, api, { __gyReqKey: 'rq' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
+    return Object.assign({}, api, { __gyReqKey: (reasoningVaultOn ? 'note_' : 'rq') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
 }
 
 // 🐛 修复"评论/回帖里混入一整段思考过程"：部分模型（尤其没有走标准reasoning_content通道、只是被prompt
@@ -513,39 +515,46 @@ function stripUndelimitedReasoningIfOverLength(text, expectedMaxLen) {
     return paragraphs[paragraphs.length - 1];
 }
 
-// 小说/续写场景专用的思维链展示：受 showNovelReasoning 开关控制——开着就沿用全局思维链设置
-// （reasoningDisplayMode，默认'collapse'折叠展示），关掉则不管全局设置是什么，这里一律强制把思维链正文剥掉、
-// 完全不显示（哪怕全局设成了'off'原样保留，小说这边开关关了也不展示，两个开关互不影响对方场景）。
-// 拆成两步返回而不是直接拼好一个字符串：调用方要对"剥离后的正文"跑 applyRegexScripts（角色状态栏这类HTML
-// 卡片全靠这一步正则脚本转换出来，很多正则是从文本开头^锚定匹配的，思维链如果已经堵在最前面会导致锚点
-// 永远匹配不上）——而且不管是烘焙阶段的正则、还是渲染阶段的displayOnly正则，只要 reasoningHtml 曾经跟正文
-// 拼在一起存过档，锚点问题就还会在渲染那一刻复发。所以调用方存档时也不要把两者拼死，reasoningHtml应该
-// 单独存一个字段（参考 novel.storyTurns / novel.chapters 里的 reasoningHtml 字段），渲染时在
-// renderMarkdownLite(text,...) 外面单独拼接，正文本身永远保持"从AI原始正文本该开始的地方开始"。
+// 旧版折叠框不再渲染。正文只保留正式结果，雨前由听雨笺按请求保存。
+function gyStoryChip(item) {
+    return showNovelReasoning && item?.gyNoteKey ? window.gyVaultChipHtml?.(item.gyNoteKey,true) || '' : '';
+}
 function extractReasoningForNovel(text) {
     if (!text || typeof text !== 'string') return { rest: text, reasoningHtml: '' };
     // 优先用"正式输出标记"精确切割——模型没有走<think>标签、只是把思考过程原样堆在正文前面时，
     // 靠这个标记能干净利落地拿到标记之后的正式内容，思考过程整个丢弃（小说场景不需要展示思考过程本身）。
     const marked = extractAfterFinalMarker(text);
     if (marked !== text) return { rest: marked.trim(), reasoningHtml: '' };
-    const reasoningOff = typeof showNovelReasoning !== 'undefined' && !showNovelReasoning;
-    if (reasoningOff || reasoningDisplayMode === 'off') {
-        // 关闭展示：仍然要把思维链剥掉不让它进入正文，只是不生成展示用的折叠框HTML
-        return { rest: stripLeadingReasoningBlocks(text).rest, reasoningHtml: '' };
-    }
-    const { collapsedBlocks, rest } = stripLeadingReasoningBlocks(text);
-    if (collapsedBlocks.length === 0) return { rest: text, reasoningHtml: '' };
-    if (reasoningDisplayMode === 'strip') return { rest, reasoningHtml: '' };
-    return { rest, reasoningHtml: buildReasoningCollapseHtml(collapsedBlocks) };
+    return { rest: stripLeadingReasoningBlocks(text).rest, reasoningHtml: '' };
 }
 
+// Keep imported cards with hundreds of long scripts out of the initial layout.
+function renderEnhancementRows(container,items,row) {
+    let limit=Math.max(24,Number(container.dataset.visibleRows)||0);
+    const page=items.slice(0,limit);
+    container.innerHTML=page.map(row).join('');
+    if(items.length<=limit)return;
+    const more=document.createElement('button');
+    more.type='button';
+    more.className='gy-ai-more';
+    more.textContent='再显示 '+Math.min(24,items.length-limit)+' 项（共 '+items.length+' 项）';
+    more.onclick=()=>{
+        const start=limit;
+        limit+=24;
+        container.dataset.visibleRows=String(limit);
+        more.insertAdjacentHTML('beforebegin',items.slice(start,limit).map((item,i)=>row(item,start+i)).join(''));
+        if(limit>=items.length)more.remove();
+        else more.textContent='再显示 '+Math.min(24,items.length-limit)+' 项（共 '+items.length+' 项）';
+    };
+    container.append(more);
+}
 function renderReasoningFormatsList() {
     const container = document.getElementById('reasoningFormatsList');
     if (!container) return;
     const modeSelect = document.getElementById('reasoningDisplayModeSelect');
     if (modeSelect) modeSelect.value = reasoningDisplayMode;
     if (!reasoningFormats || reasoningFormats.length === 0) { container.innerHTML = '<div style="color:#8b98a5; font-size:13px;">暂无思维链格式</div>'; return; }
-    container.innerHTML = reasoningFormats.map(fmt => `
+    renderEnhancementRows(container,reasoningFormats,fmt => `
         <div style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
             <input type="checkbox" ${fmt.enabled !== false ? 'checked' : ''} onchange="toggleReasoningFormat('${fmt.id}')" title="启用/禁用">
             <div style="flex:1; min-width:0;">
@@ -553,7 +562,7 @@ function renderReasoningFormatsList() {
                 <div style="font-size:12px; color:#536471; word-break:break-all;"><code class="md-inlinecode">${escapeHtml(fmt.prefix)}</code> ... <code class="md-inlinecode">${escapeHtml(fmt.suffix)}</code></div>
             </div>
             <span style="color:#f91880; cursor:pointer; flex-shrink:0;" onclick="deleteReasoningFormat('${fmt.id}')">删除</span>
-        </div>`).join('');
+        </div>`);
 }
 function toggleReasoningFormat(id) {
     const fmt = reasoningFormats.find(f => f.id === id);
@@ -917,7 +926,7 @@ function populateRegexCharScopeOptions() {
     const prevValue = sel.value;
     const chars = (typeof myCharacters !== 'undefined' ? myCharacters : []) || [];
     sel.innerHTML = '<option value="">🌐 全局（不限定角色，默认）</option>' + chars.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-    if (chars.some(c => c.id === prevValue)) sel.value = prevValue; // 保留用户已经选中的角色，避免每次刷新列表都被重置回"全局"
+    if (chars.some(c => String(c.id) === prevValue)) sel.value = prevValue; // 旧存档也可能使用数字 ID
 }
 
 function renderNewRegexCharScopeHint() {
@@ -927,16 +936,65 @@ function renderNewRegexCharScopeHint() {
     hint.innerText = sel.value ? '💡 已绑定角色：这条脚本只会在渲染该角色自己发的帖子/评论/回信/日记/续写/小说/论坛内容时生效，不会影响其它角色。' : '';
 }
 
+function gyRegexSettings(box){
+    if(!box.open||box.querySelector('select'))return;
+    const row=box.closest('[data-script-index]');
+    const s=regexScripts[row.dataset.scriptIndex];
+    if(!s)return;
+    const scenes=gyWorkshopSurface.scenes;
+    const custom=Array.isArray(s.gyScenes);
+    box.insertAdjacentHTML('beforeend',`
+        <label>分类 <select><option value="">自动识别</option>${gyRegexCategories.map(c=>`<option ${s.gyCategory===c?'selected':''}>${c}</option>`).join('')}</select></label>
+        <label style="display:block">用途 <select data-destination>
+            <option value="display">只改显示</option><option value="prompt">只改历史回传</option>
+            <option value="both">显示和历史回传</option>
+        </select></label>
+        <p>分类只用于整理。用途不改原文。关闭此规则可同时停用两项。范围还需符合场景总开关和角色限制。</p>
+        <label><input type="checkbox" data-all ${custom?'':'checked'}> 全部场景（含其他入口）</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">${Object.entries(scenes).map(([k,title])=>`<label><input type="checkbox" data-scene="${k}" ${gyRegexInScene(s,k)?'checked':''}> ${title}</label>`).join('')}</div>
+        <small>取消全部勾选后暂停在各场景使用。</small>`);
+    const all=box.querySelector('[data-all]'),choices=[...box.querySelectorAll('[data-scene]')];
+    const destination=box.querySelector('[data-destination]');
+    destination.value=s.displayOnly?(s.promptOnly?'both':'display'):'prompt';
+    box.onchange=e=>{
+        if(!regexScripts.includes(s))return;
+        if(e.target===destination){
+            s.displayOnly=destination.value!=='prompt';
+            s.promptOnly=destination.value!=='display';
+            row.querySelector('[data-use]').textContent=gyRegexUseLabel(s);
+        }else if(e.target.tagName==='SELECT'){
+            if(e.target.value)s.gyCategory=e.target.value;
+            else delete s.gyCategory;
+        }else{
+            if(e.target===all)choices.forEach(x=>x.checked=all.checked);
+            else all.checked=false;
+            if(all.checked)delete s.gyScenes;
+            else s.gyScenes=choices.filter(x=>x.checked).map(x=>x.dataset.scene);
+        }
+        row.querySelector('[data-kind]').textContent=gyRegexCategory(s);
+        box.querySelector('summary').textContent=gyRegexRangeTitle(s);
+        gyWorkshopEdits.mark('workshopRegex',s);
+        saveAllData();
+    };
+}
+function gyRegexUseLabel(s){
+    if(gyRegexInWorker(s)&&(!s.gyIssue||gyRegexNested(s.gyIssue)))return gyRegexNotices.get(s)?.reason?.startsWith('本段')?gyRegexNotices.get(s).reason:'后台匹配 · 超时保留原文';
+    return s.gyIssue || gyRegexSkip(s,'') || gyRegexNotices.get(s)?.reason ||
+        (s.displayOnly&&s.promptOnly?'显示和回传':s.displayOnly?'仅显示':s.promptOnly?'仅发AI':'处理并存档');
+}
+function gyRegexRangeTitle(s){
+    return '分类与范围 · '+(!Array.isArray(s.gyScenes)?'全部场景':s.gyScenes.length?s.gyScenes.map(k=>gyWorkshopSurface.scenes[k]).filter(Boolean).join('、'):'未选场景');
+}
 function renderRegexScriptsList() {
     populateRegexCharScopeOptions();
     const container = document.getElementById('regexScriptsList');
     if (!container) return;
     if (!regexScripts || regexScripts.length === 0) { container.innerHTML = '<div style="color:#8b98a5; font-size:13px;">暂无正则脚本</div>'; return; }
-    const targetLabel = { ai_output: 'AI回复', user_input: '我的消息', both: '双向' };
+    const targetLabel = { note:'仅听雨笺', ai_output: 'AI回复', user_input: '我的消息', both: '双向' };
     const charNameById = {};
     (typeof myCharacters !== 'undefined' ? myCharacters : []).forEach(c => { charNameById[c.id] = c.name; });
-    container.innerHTML = regexScripts.map(s => {
-        const scopeTag = s.displayOnly ? ' 👁️仅显示' : (s.promptOnly ? ' 🤖仅发AI' : ` [${targetLabel[s.target] || s.target}]`);
+    renderEnhancementRows(container,regexScripts,(s,index) => {
+        const scopeTag = '<span data-kind>'+gyRegexCategory(s)+'</span> · '+escapeHtml([...(s.gyFollowPreset?['随预设 · '+(aiPresets.find(x=>String(x.id)===String(s.gyPresetSource))?.name||'来源已删除')]:[]),targetLabel[s.target]||'未支持来源'].join(' · '))+' · <span data-use>'+escapeHtml(gyRegexUseLabel(s))+'</span>';
         const hasDepthLimit = typeof s.minDepth === 'number' || typeof s.maxDepth === 'number';
         const depthTag = hasDepthLimit ? ` 📏深度${typeof s.minDepth === 'number' ? s.minDepth : '0'}~${typeof s.maxDepth === 'number' ? s.maxDepth : '∞'}` : '';
         // 绑定了专属角色的脚本，标签上直接把角色名标出来，一眼能看出这条只对谁生效
@@ -944,19 +1002,26 @@ function renderRegexScriptsList() {
             ? ` 🎭${s.charScope.map(id => escapeHtml(charNameById[id] || '未知角色')).join('/')}专属`
             : '';
         return `
-        <div style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
-            <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} onchange="toggleRegexScriptEnabled('${s.id}')" title="启用/禁用">
+        <div class="gy-regex-row" data-script-index="${index}" style="display:flex; align-items:center; gap:8px; background:white; padding:8px; border-radius:6px; border:1px solid #eff3f4;">
+            <input type="checkbox" ${s.gyIssue&&!gyRegexNested(s.gyIssue)?'disabled':s.enabled !== false ? 'checked' : ''} onchange="toggleRegexScriptEnabled('${s.id}')" title="启用/禁用">
             <div style="flex:1; min-width:0;">
                 <div style="font-size:13px; font-weight:bold;">${escapeHtml(s.name) || '未命名脚本'} <span style="font-weight:normal; font-size:11px; color:#8b98a5;">${scopeTag}${s.isRegex ? ' 🔤正则' : ''}${depthTag}${charTag}</span></div>
-                <div style="font-size:12px; color:#536471; word-break:break-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer;" title="点击展开/收起完整内容" onclick="toggleRegexPreviewExpand(this)">${escapeHtml(s.find)} → ${s.replace ? escapeHtml(s.replace) : '(删除)'}</div>
+                <div style="font-size:12px; color:#536471; word-break:break-all; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; cursor:pointer;" title="点击展开/收起完整内容" data-regex-index="${index}" onclick="toggleRegexPreviewExpand(this)">${escapeHtml(regexPreviewText(s))}</div>
+                ${s.displayOnly||s.promptOnly?`<details style="font-size:12px;line-height:1.8;overflow-wrap:anywhere" ontoggle="gyRegexSettings(this)"><summary>${escapeHtml(gyRegexRangeTitle(s))}</summary></details>`:''}
             </div>
             <span style="color:#f91880; cursor:pointer; flex-shrink:0;" onclick="deleteRegexScript('${s.id}')">删除</span>
         </div>`;
-    }).join('');
+    });
 }
 
 // 正则列表的查找/替换预览默认只显示两行（超长的正则/替换HTML不会把卡片撑得巨高），点一下展开/收起完整内容
+function regexPreviewText(s,full=false) {
+    const part=value=>{const text=String(value||'');return full || text.length<=160 ? text : text.slice(0,160)+'…'};
+    return part(s.find)+' → '+part(s.replace||'(删除)');
+}
 function toggleRegexPreviewExpand(el) {
+    const script=regexScripts[el.dataset.regexIndex];
+    if(script)el.textContent=regexPreviewText(script,el.dataset.expanded!=='1');
     const isExpanded = el.dataset.expanded === '1';
     if (isExpanded) {
         el.style.webkitLineClamp = '2';
@@ -996,6 +1061,7 @@ function addRegexScript() {
     if (document.getElementById('newRegexCharScopeHint')) document.getElementById('newRegexCharScopeHint').innerText = '';
     if (document.getElementById('newRegexMinDepth')) document.getElementById('newRegexMinDepth').value = '';
     if (document.getElementById('newRegexMaxDepth')) document.getElementById('newRegexMaxDepth').value = '';
+    gyWorkshopEdits.mark('workshopRegex',regexScripts.at(-1));
     saveAllData();
     renderRegexScriptsList();
 }
@@ -1008,7 +1074,7 @@ function deleteRegexScript(id) {
 
 function toggleRegexScriptEnabled(id) {
     const s = regexScripts.find(s => s.id === id);
-    if (s) { s.enabled = !(s.enabled !== false); saveAllData(); }
+    if (s) { if(gyRegexNested(s.gyIssue))s.gyIssue=''; s.enabled = !(s.enabled !== false); if(s.gyPresetSource!=null)s.gyNoteStyleOff=!s.enabled; gyWorkshopEdits.mark('workshopRegex',s); saveAllData(); }
 }
 
 
@@ -1301,7 +1367,8 @@ async function collectCharVectorCandidates(char) {
         (p.replies || []).forEach(r => { if (r.charId == char.id && r.text) items.push({ kind: 'anon', label: '匿名论坛回复', text: r.text, ref: r }); });
     });
     // 太短的内容检索价值低（跟聊天消息的过滤标准保持一致），不值得为它调一次embedding
-    return items.filter(it => it.text && it.text.trim().length >= 10);
+    return items.filter(it => it.text && it.text.trim().length >= 10 &&
+        (['diary','letter'].includes(it.kind) || gyLineVisible(char,it.ref.timestamp||it.ref.at)));
 }
 
 // 找出候选里还没算过embedding的条目，补算（限制并发数，避免内容一多就同时炸出几十个embedding请求）

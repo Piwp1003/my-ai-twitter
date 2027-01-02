@@ -131,7 +131,7 @@ async function genRank(w, force) {
     const c = G.charOf(w); if (!c || BUSY['r' + w]) return; if (!force && D.rank[w] && Date.now() - D.rank[w].at < 3 * 86400e3) return;
     BUSY['r' + w] = 1; G.repaint(APP);
     try {
-        const o = X.json(await X.ask(P('mu.rank', DEF_RANK, { 我是谁: X.who(c), 条数: 10, 最近: X.recent(c, 8) || '（最近没怎么聊）' })));
+        const o = X.json(await X.ask(P('mu.rank', DEF_RANK, { 我是谁: G.actorPrompt(c), 条数: 10, 最近: G.mainRecent(c, 8, 'music') || '（最近没怎么聊）' })));
         if (o && Array.isArray(o.week)) {
             const week = o.week.map(x => { const s = mkSong(x); return s ? { id: s.id, n: Math.max(1, parseInt(x.n, 10) || G.rnd(3, 40)) } : null; }).filter(Boolean);
             const all = (o.all || []).map(x => { const s = mkSong(x); return s && s.id; }).filter(Boolean);
@@ -150,14 +150,14 @@ async function genFm() {
     try { const o = X.json(await X.ask(P('mu.fm', DEF_FM, { 我: G.meName(), 听过: myTaste(), 模式: FMMODE === 'heart' ? '现在是「心动模式」：跟她最近红心的歌风格接近。' : '普通模式：可以跳出她的舒适区。', 条数: 8 }))); if (Array.isArray(o)) { o.forEach(x => { const s = x && mkSong(x); if (s && !D.fm.includes(s.id)) D.fm.push(s.id); }); saveD(); } } catch (e) {} finally { BUSY.fm = 0; G.repaint(APP); }
 }
 async function taList(c, req) {
-    const o = X.json(await X.ask(P('mu.list', DEF_LIST, { 我是谁: X.who(c), 要求: req || '按你自己想给她听的来', 条数: 8, 最近: X.recent(c, 8) || '（最近没怎么聊）' })));
+    const o = X.json(await X.ask(P('mu.list', DEF_LIST, { 我是谁: G.actorPrompt(c), 要求: req || '按你自己想给她听的来', 条数: 8, 最近: G.mainRecent(c, 8, 'music') || '（最近没怎么聊）' })));
     if (!o || !Array.isArray(o.songs)) return null;
     const why = {}; const ids = o.songs.map(x => { const s = x && mkSong(x); if (s && x.why) why[s.id] = X.plain(x.why).slice(0, 60); return s && s.id; }).filter(Boolean); if (!ids.length) return null;
     const l = { id: G.uid('ml'), by: charW(c), name: X.plain(o.name || '给你的歌').slice(0, 30), desc: X.plain(o.desc || '').slice(0, 200), ids, why, at: Date.now(), plays: G.rnd(0, 30), forMe: 1 };
     D.lists.unshift(l); saveD(); return l;
 }
 async function taPost(c) {
-    const o = X.json(await X.ask(P('mu.post', DEF_POST, { 我是谁: X.who(c), 最近: X.recent(c, 8) || '（最近没怎么聊）' }))); if (!o || !o.t) return null;
+    const o = X.json(await X.ask(P('mu.post', DEF_POST, { 我是谁: G.actorPrompt(c), 最近: G.publicRecent(c, 8) || '（最近没怎么聊）' }))); if (!o || !o.t) return null;
     const s = mkSong(o); if (!s) return null;
     const p = { id: G.uid('mp'), by: charW(c), sid: s.id, text: X.plain(o.text || '').slice(0, 300), at: Date.now(), likes: [], likeN: G.rnd(0, 60), cmts: [] };
     D.posts.unshift(p); if (D.posts.length > 300) D.posts.length = 300; D.now[charW(c)] = { id: s.id, at: Date.now() }; saveD(); return p;
@@ -320,7 +320,7 @@ M.send = async id => {
     const rp = REPLY; REPLY = null; s.cmtN = (s.cmtN || 0) + 1; saveD(); G.repaint(APP);
     // 被回复的是角色 / 或者认识你的角色刷到了
     const target = rp && G.charOf(rp.by) ? G.charOf(rp.by) : (Math.random() < 0.5 ? G.pick(G.chars()) : null);
-    if (target) setTimeout(async () => { const r = X.plain(await X.ask(`${X.who(target)}\n在网易云音乐《${s.t}》- ${s.a} 的评论区，她${rp && rp.by === charW(target) ? '回复了你的评论「' + rp.text + '」' : '写了一条评论'}：「${t}」。你看到了，回她一句（评论区里的口吻，短）。只写那一句。`) || '').slice(0, 200); if (!r) return; (top || c).kids = (top || c).kids || []; (top || c).kids.push({ id: G.uid('mc'), by: charW(target), text: r, to: 'me', at: Date.now(), likeN: 0, likes: [], kids: [] }); saveD(); G.repaint(APP); G.notify(APP, target, `🎵 <b>${X.esc(target.name)}</b> 回复了你的评论`, r, X.go('gysMusicOpenCmt', s.id)); }, G.rnd(3, 12) * 1000);
+    if (target) setTimeout(async () => { const r = X.plain(await X.ask(`${G.actorPrompt(target)}\n在网易云音乐《${s.t}》- ${s.a} 的评论区，她${rp && rp.by === charW(target) ? '回复了你的评论「' + rp.text + '」' : '写了一条评论'}：「${t}」。你看到了，回她一句（评论区里的口吻，短）。只写那一句。`) || '').slice(0, 200); if (!r) return; (top || c).kids = (top || c).kids || []; (top || c).kids.push({ id: G.uid('mc'), by: charW(target), text: r, to: 'me', at: Date.now(), likeN: 0, likes: [], kids: [] }); saveD(); G.repaint(APP); G.notify(APP, target, `🎵 <b>${X.esc(target.name)}</b> 回复了你的评论`, r, X.go('gysMusicOpenCmt', s.id)); }, G.rnd(3, 12) * 1000);
 };
 
 /* ---------------- 搜索 ---------------- */
@@ -387,7 +387,7 @@ function postTabOld() { return `<div class="mu-pbar"><span class="gys-btn sm" on
 M.pLike = id => { const p = D.posts.find(x => x.id === id); if (!p) return; const i = p.likes.indexOf('me'); if (i >= 0) p.likes.splice(i, 1); else p.likes.push('me'); saveD(); G.repaint(APP); };
 M.pCmt = async id => {
     const p = D.posts.find(x => x.id === id); if (!p) return; const t = await G.input('评论', ''); if (!t) return; p.cmts.push({ by: 'me', text: X.plain(t).slice(0, 200), at: Date.now(), to: p.by === 'me' ? '' : p.by }); saveD(); G.repaint(APP);
-    const c = G.charOf(p.by); if (c) { const s = songOf(p.sid); const r = X.plain(await X.ask(`${X.who(c)}\n你在网易云笔记里分享了《${s ? s.t : ''}》，配的话是「${p.text}」。她评论：「${t}」。回她一句（短）。只写那一句。`) || '').slice(0, 200); if (r) { p.cmts.push({ by: charW(c), text: r, at: Date.now(), to: 'me' }); saveD(); G.repaint(APP); } }
+    const c = G.charOf(p.by); if (c) { const s = songOf(p.sid); const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n你在网易云笔记里分享了《${s ? s.t : ''}》，配的话是「${p.text}」。她评论：「${t}」。回她一句（短）。只写那一句。`) || '').slice(0, 200); if (r) { p.cmts.push({ by: charW(c), text: r, at: Date.now(), to: 'me' }); saveD(); G.repaint(APP); } }
 };
 M.newPost = async () => {
     const L = Array.from(new Set((D.likes[meW] || []).concat(D.hist.map(h => h.id)))).map(songOf).filter(Boolean).slice(0, 20);
@@ -397,7 +397,7 @@ M.newPost = async () => {
     const img = await new Promise(res => { G.sheet(['🖼️ 配一张图（能裁剪）', '不配图'], '').then(k => { if (k === 0) G.pickImg(3 / 4, url => res(url)); else res(''); }); });
     const p = { id: G.uid('mp'), by: 'me', sid: s.id, img: img || '', text: X.plain(text).slice(0, 300), at: Date.now(), likes: [], likeN: 0, cmts: [] }; D.posts.unshift(p); saveD(); G.repaint(APP);
     X.toast(X.v('📝 笔记发布了', '分享出去了'), '');
-    for (const c of G.chars()) { if (Math.random() < 0.6) setTimeout(async () => { const r = X.plain(await X.ask(`${X.who(c)}\n她在网易云写了篇笔记，分享了《${s.t}》- ${s.a}，配的话是「${p.text || '（没写）'}」。你刷到了，在下面评论一句（短，按你们的关系）。只写那一句。`) || '').slice(0, 200); if (!r) return; p.cmts.push({ by: charW(c), text: r, at: Date.now(), to: '' }); saveD(); G.repaint(APP); G.notify(APP, c, `🎵 <b>${X.esc(c.name)}</b> 评论了你的笔记`, r, X.go('gysMusicOpen', 'post')); }, G.rnd(5, 40) * 1000); }
+    for (const c of G.chars()) { if (Math.random() < 0.6) setTimeout(async () => { const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n她在网易云写了篇笔记，分享了《${s.t}》- ${s.a}，配的话是「${p.text || '（没写）'}」。你刷到了，在下面评论一句（短，按你们的关系）。只写那一句。`) || '').slice(0, 200); if (!r) return; p.cmts.push({ by: charW(c), text: r, at: Date.now(), to: '' }); saveD(); G.repaint(APP); G.notify(APP, c, `🎵 <b>${X.esc(c.name)}</b> 评论了你的笔记`, r, X.go('gysMusicOpen', 'post')); }, G.rnd(5, 40) * 1000); }
 };
 
 /* ---------------- 音乐匹配度（258）：TA 主页上那个「你们的音乐匹配度」，点进去是共同喜欢的歌 ---------------- */
@@ -418,7 +418,7 @@ M.match = w => { const m = matchOf(w); if (!m) return X.toast(X.v('还算不出�
   <div class="mu-sec">你们都听过的歌（${m.common.length}）${m.common.length ? `<a onclick="gysMu.playIn(${esc(JSON.stringify(m.common))},0)">▶ 播放全部</a>` : ''}</div>${rows(m.common) || '<div class="mu-tip">还没有重合的歌，去 TA 的听歌排行里听几首</div>'}`; } }); };
 async function taMatchSay(c) {
     const w = charW(c), m = matchOf(w); if (!m) return null;
-    const say = X.plain(await X.ask(`${X.who(c)}\n你在网易云上看到你和她的音乐匹配度是 ${m.pct}%。${m.common.length ? '你们都听过：' + m.common.slice(0, 6).map(id => '《' + songOf(id).t + '》').join('') : '你们几乎没听过一样的歌'}${m.artists.length ? '，都喜欢的歌手：' + m.artists.slice(0, 4).join('、') : ''}。对这个数字说一句（像你平时说话）。只写那一句。`) || '').slice(0, 80); if (!say) return null;
+    const say = X.plain(await X.ask(`${G.actorPrompt(c)}\n你在网易云上看到你和她的音乐匹配度是 ${m.pct}%。${m.common.length ? '你们都听过：' + m.common.slice(0, 6).map(id => '《' + songOf(id).t + '》').join('') : '你们几乎没听过一样的歌'}${m.artists.length ? '，都喜欢的歌手：' + m.artists.slice(0, 4).join('、') : ''}。对这个数字说一句（像你平时说话）。只写那一句。`) || '').slice(0, 80); if (!say) return null;
     D.match = D.match || {}; (D.match[w] = D.match[w] || []).unshift({ at: Date.now(), pct: m.pct, say }); D.match[w] = D.match[w].slice(0, 30); saveD(); return { m, say };
 }
 
@@ -535,7 +535,7 @@ function nowLine() { const n = nowInfo(); if (!n) return ''; const L = lyricsOf(
 async function tgSay(c, mine) {
     const n = nowInfo(), s = n && n.s; const T = tgOf(String(c.id)); const hist = T.msgs.slice(-8).map(m => (m.by === 'me' ? G.meName() : c.name) + '：' + m.text).join('\n');
     const ln = nowLine();
-    const r = X.plain(await X.ask(`${X.who(c)}\n你们正在网易云「一起听」${s ? `《${s.t}》- ${s.a || ''}` : ''}${ln ? `，这会儿唱到「${ln}」` : ''}。${T.dist ? `你们现在相距 ${T.dist} 米。` : ''}一起听聊天记录：\n${hist || '（还没说话）'}\n${mine ? '她刚说：「' + mine + '」。回她一句。' : '你想跟着这首歌随口说一句（可以说这首歌让你想到的、问她听没听过、或者跟刚才的话接上）。'}像在一起听歌时发的消息：短、口语，一句话。只写那一句。`) || '').slice(0, 80);
+    const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n你们正在网易云「一起听」${s ? `《${s.t}》- ${s.a || ''}` : ''}${ln ? `，这会儿唱到「${ln}」` : ''}。${T.dist ? `你们现在相距 ${T.dist} 米。` : ''}一起听聊天记录：\n${hist || '（还没说话）'}\n${mine ? '她刚说：「' + mine + '」。回她一句。' : '你想跟着这首歌随口说一句（可以说这首歌让你想到的、问她听没听过、或者跟刚才的话接上）。'}像在一起听歌时发的消息：短、口语，一句话。只写那一句。`) || '').slice(0, 80);
     if (!r) return null; T.msgs.push({ by: 'c:' + c.id, text: r, at: Date.now(), sid: s ? s.id : '' }); if (T.msgs.length > 300) T.msgs.splice(0, T.msgs.length - 300); saveD(); G.repaint(APP); return r;
 }
 M.tgSend = async () => {
@@ -548,7 +548,7 @@ M.tgSend = async () => {
 // TA 点歌：挑一首插到下一首
 async function taPick(c, req) {
     const n = nowInfo(), s = n && n.s;
-    const o = X.json(await X.ask(`${X.who(c)}\n你们在网易云一起听${s ? `，现在放的是《${s.t}》- ${s.a || ''}` : ''}。${req ? '她说：「' + req + '」。' : ''}挑一首你想让她接着听的歌（真实存在的歌，或者她音乐盒里的：${(syncBox().slice(0, 12).map(x => '《' + x.t + '》').join('') || '没有')}），再说一句为什么。只输出 JSON：{"t":"歌名","a":"歌手","say":"一句话"}`));
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你们在网易云一起听${s ? `，现在放的是《${s.t}》- ${s.a || ''}` : ''}。${req ? '她说：「' + req + '」。' : ''}挑一首你想让她接着听的歌（真实存在的歌，或者她音乐盒里的：${(syncBox().slice(0, 12).map(x => '《' + x.t + '》').join('') || '没有')}），再说一句为什么。只输出 JSON：{"t":"歌名","a":"歌手","say":"一句话"}`));
     if (!o || !o.t) return null; const ns = mkSong(o); if (!ns) return null;
     if (!QUEUE.length) QUEUE = s ? [s.id] : []; const i = s ? QUEUE.indexOf(s.id) : -1; const q = QUEUE.filter(x => x !== ns.id); q.splice(i < 0 ? 0 : Math.min(q.length, i + 1), 0, ns.id); QUEUE = q;
     const T = tgOf(String(c.id)); T.msgs.push({ by: 'c:' + c.id, text: `🎵 把《${ns.t}》插到了下一首`, at: Date.now() - 1, sys: 1 }); const say = X.plain(o.say || '').slice(0, 80); if (say) T.msgs.push({ by: 'c:' + c.id, text: say, at: Date.now() });
@@ -735,7 +735,7 @@ X.action({ key: 'gys_mu_post', label: '在网易云写一篇笔记分享一首�
 X.action({ key: 'gys_mu_list', label: '在网易云给她做一个歌单', hint: '挑一堆想让她听的歌', need: c => rare(c, 'l', 120), run: async c => { mark(c, 'l'); const l = await taList(c); if (!l) return null; G.notify(APP, c, `🎵 <b>${X.esc(c.name)}</b> 给你做了一个歌单`, `「${l.name}」${l.ids.length} 首`, X.go('gysMusicOpenList', l.id)); return { text: `在网易云给她做了个歌单「${l.name}」`, selfNotified: true, jump: X.go('gysMusicOpenList', l.id) }; } }, 'gysMusic');
 X.action({ key: 'gys_mu_cmt', label: '去她最近在听的歌下面写一条评论', hint: '网易云评论区，她看得到', need: c => D.hist.length > 0 && rare(c, 'c', 30), run: async c => {
     mark(c, 'c'); const s = songOf(D.hist[0].id); if (!s) return null;
-    const t = X.plain(await X.ask(`${X.who(c)}\n她最近在网易云听《${s.t}》- ${s.a}。你去这首歌的评论区写一条评论（网易云评论区的口吻，可以是写给她的、也可以暗戳戳，不要引用歌词）。只写那一条。`) || '').slice(0, 300); if (!t) return null;
+    const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n她最近在网易云听《${s.t}》- ${s.a}。你去这首歌的评论区写一条评论（网易云评论区的口吻，可以是写给她的、也可以暗戳戳，不要引用歌词）。只写那一条。`) || '').slice(0, 300); if (!t) return null;
     s.cmts.unshift({ id: G.uid('mc'), by: charW(c), text: t, at: Date.now(), likeN: G.rnd(0, 20), likes: [], kids: [] }); s.cmtN = (s.cmtN || 0) + 1; saveD();
     G.notify(APP, c, `🎵 <b>${X.esc(c.name)}</b> 在《${X.esc(s.t)}》下面评论了`, t, X.go('gysMusicOpenCmt', s.id)); return { text: `在网易云《${s.t}》下面评论：${t}`, selfNotified: true, jump: X.go('gysMusicOpenCmt', s.id) };
 } }, 'gysMusic');
@@ -817,7 +817,7 @@ X.css('gys-music-css', `
 window.gysMuState = () => D;
 // 💞 匹配度 / ⏰ 定时关闭（258）
 X.action({ key: 'gys_mu_match', label: '看到你们网易云的音乐匹配度，跟她说一句', hint: '「我们居然有 87%」', need: c => matchOn() && !!matchOf(charW(c)) && rare(c, 'mt', 72), run: async c => { mark(c, 'mt'); const r = await taMatchSay(c); if (!r) return null; G.notify(APP, c, `💞 <b>${X.esc(c.name)}</b> 看了你们的音乐匹配度`, `${r.m.pct}% ·「${r.say}」`, X.go('gysMusicOpenMatch', charW(c))); return { text: `看到你们网易云音乐匹配度 ${r.m.pct}%，说：${r.say}`, selfNotified: true, jump: X.go('gysMusicOpenMatch', charW(c)) }; } }, 'gysMuMatch');
-X.action({ key: 'gys_mu_timer', label: '看她深夜还在听歌，帮她定个定时关闭', hint: '让她早点睡', need: c => { if (!timerOn() || TMR || !NOW) return false; const h = new Date().getHours(); const n = nowInfo(); return (h >= 23 || h < 4) && n && n.playing && rare(c, 'tm', 20); }, run: async c => { mark(c, 'tm'); const v = G.pick([15, 20, 30]); TMR = { end: Date.now() + v * 60e3, by: charW(c) }; const note = X.plain(await X.ask(`${X.who(c)}\n已经很晚了，她还在网易云听歌。你帮她把定时关闭设成了 ${v} 分钟。跟她说一句（哄她睡 / 叮嘱 / 撒娇都行）。只写那一句。`) || '').slice(0, 60) || '早点睡'; D.timers = (D.timers || []).concat([{ at: Date.now(), by: charW(c), min: v, note }]).slice(-50); saveD(); G.repaint(APP); G.notify(APP, c, `⏰ <b>${X.esc(c.name)}</b> 帮你定了 ${v} 分钟后关闭`, note, X.go('gysMusicOpenPlayer')); return { text: `她深夜还在听歌，你帮她把网易云定时关闭设成 ${v} 分钟，说：${note}`, selfNotified: true }; } }, 'gysMuTimer');
+X.action({ key: 'gys_mu_timer', label: '看她深夜还在听歌，帮她定个定时关闭', hint: '让她早点睡', need: c => { if (!timerOn() || TMR || !NOW) return false; const h = new Date().getHours(); const n = nowInfo(); return (h >= 23 || h < 4) && n && n.playing && rare(c, 'tm', 20); }, run: async c => { mark(c, 'tm'); const v = G.pick([15, 20, 30]); TMR = { end: Date.now() + v * 60e3, by: charW(c) }; const note = X.plain(await X.ask(`${G.actorPrompt(c)}\n已经很晚了，她还在网易云听歌。你帮她把定时关闭设成了 ${v} 分钟。跟她说一句（哄她睡 / 叮嘱 / 撒娇都行）。只写那一句。`) || '').slice(0, 60) || '早点睡'; D.timers = (D.timers || []).concat([{ at: Date.now(), by: charW(c), min: v, note }]).slice(-50); saveD(); G.repaint(APP); G.notify(APP, c, `⏰ <b>${X.esc(c.name)}</b> 帮你定了 ${v} 分钟后关闭`, note, X.go('gysMusicOpenPlayer')); return { text: `她深夜还在听歌，你帮她把网易云定时关闭设成 ${v} 分钟，说：${note}`, selfNotified: true }; } }, 'gysMuTimer');
 window.gysMusicOpenMatch = w => { G.open(APP); M.prof(w); M.match(w); };
 window.gysMusicOpenPlayer = () => { G.open(APP); if (NOW) M.openPlayer(); };
 X.today(() => { if (!matchOn()) return null; const L = cast().map(w => ({ w, m: matchOf(w) })).filter(x => x.m); if (!L.length) return null; return { title: '💞 音乐匹配度', rows: L.slice(0, 3).map(x => { const s = ((D.match || {})[x.w] || [])[0]; return { t: nameOf(x.w), x: `${x.m.pct}% · 一起听过 ${x.m.common.length} 首${s && X.day(new Date(s.at)) === X.day() ? ' ·「' + s.say + '」' : ''}`, go: X.go('gysMusicOpenMatch', x.w) }; }) }; }, 'gysMuMatch');

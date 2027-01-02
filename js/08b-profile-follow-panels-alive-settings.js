@@ -301,10 +301,70 @@ function renderSuggestedChars(forceNew) {
 
 // ===== 🎭 「Ta们在做什么」页面 =====
 // 数据是 js/14 的小剧场引擎存下来的 globalTheaterLogs，这里只负责显示。
-function renderTheaterPage(resetFilter) {
+function gyIdeaShelf(anchor,refresh,open=false){
+    const shelf=document.createElement('details');
+    shelf.dataset.ideas='';
+    shelf.style.cssText='margin:10px 0;padding:10px;border:1px solid #8883;border-radius:12px;overflow-wrap:anywhere';
+    anchor.before(shelf);
+    shelf.open=open;
+    const heading=document.createElement('summary');
+    heading.textContent='脑洞小剧场 · '+gyTheaterIdeas.length+'　手动演出先保存在这里';
+    heading.style.cursor='pointer';
+    shelf.append(heading);
+    let limit=10;
+    function draw(){
+        if(!shelf.open)return;
+        shelf.ontoggle=null;
+        shelf.replaceChildren(heading);
+        for(const x of gyTheaterIdeas.slice(-limit).reverse()){
+            const item=document.createElement('details'),title=document.createElement('summary');
+            item.style.cssText='margin-top:12px;cursor:pointer';
+            title.textContent=(x.inStory?'已入主线 · ':'')+x.charAName+'、'+x.charBName+' · '+x.summary;
+            const content=document.createElement('p');
+            content.style.whiteSpace='pre-wrap';
+            content.textContent=x.scene||x.summary;
+            item.append(title,content);
+            function action(text,message,run){
+                const b=document.createElement('button');
+                b.textContent=text;b.className='btn-secondary';b.type='button';
+                b.onclick=async()=>{
+                    b.disabled=true;
+                    try{
+                        if(!await appConfirm(message)||!gyTheaterIdeas.includes(x)||!run())return;
+                        await saveAllData({immediate:true});refresh();
+                    }finally{b.disabled=false}
+                };
+                item.append(b);
+            }
+            if(!x.inStory)action('选入主线','让这段经历进入谷雨世界和两人的记忆？之后也可能被八卦网收录。保留脑洞原文，不覆盖两人此刻的状态。',()=>{
+                const pair=[x.charAId,x.charBId].map(id=>myCharacters.find(c=>String(c.id)===String(id)));
+                if(x.inStory||globalTheaterLogs.some(s=>s.id===x.id))return false;
+                if(pair.includes(undefined)){appAlert('找不到原来的两位角色，已保留脑洞。');return false}
+                x.inStory=Date.now();
+                addTheaterLog({...x,at:x.inStory});
+                for(const c of pair)updateTheaterMemoryAsync(c);
+                return true;
+            });
+            action('删除脑洞','删除这份脑洞原文？已经选入主线的记录会保留。',()=>{
+                gyTheaterIdeas.splice(gyTheaterIdeas.indexOf(x),1);return true;
+            });
+            shelf.append(item);
+        }
+        if(limit<gyTheaterIdeas.length){
+            const more=document.createElement('button');
+            more.className='btn-secondary';more.textContent='更早的脑洞';
+            more.onclick=()=>{limit+=10;draw()};
+            shelf.append(more);
+        }
+    }
+    shelf.ontoggle=draw;draw();
+}
+function renderTheaterPage(resetFilter,openIdeas=false) {
     const list = document.getElementById('theaterLogList');
     const sel = document.getElementById('theaterFilterChar');
     if (!list) return;
+    if(list.previousElementSibling?.hasAttribute('data-ideas'))list.previousElementSibling.remove();
+    gyIdeaShelf(list,()=>renderTheaterPage(false,true),openIdeas);
     const logs = (typeof globalTheaterLogs !== 'undefined' && Array.isArray(globalTheaterLogs)) ? globalTheaterLogs : [];
 
     // 筛选下拉：只列出真的在记录里出现过的角色，避免一长串跟这里无关的名字
@@ -382,7 +442,7 @@ async function manualRunTheater() {
     } finally {
         if (btn) { btn.innerText = old; btn.disabled = false; }
     }
-    renderTheaterPage();
+    renderTheaterPage(false,true);
 }
 // 🎲 行为模式切换时的界面反馈：选了「自己决定」才露出间隔设置，
 // 并且把"这会影响哪些原来的设置"直说，避免用户以为下面那堆频率还照旧生效。
@@ -1164,8 +1224,8 @@ async function generateNovelFromSources() {
         sel.continuation.forEach(sessionId => {
             const s = (typeof storySessions !== 'undefined' ? storySessions : []).find(x => x.id === sessionId);
             if (!s) return;
-            let body = (s.chapters || []).map((c, i) => `第 ${i + 1} 章：\n${c.content}`).join('\n\n');
-            const live = (s.turns || []).map(t => `${t.role === 'user' ? '用户' : '角色'}：${t.text}`).join('\n');
+            let body = (s.chapters || []).map((c, i) => `第 ${i + 1} 章：\n${gyWorkshopSurface.history(c.content)}`).join('\n\n');
+            const live = (s.turns || []).filter(t=>!t.hidden).map(t => `${t.role === 'user' ? '用户' : '角色'}：${ssHistoryText(t)}`).join('\n');
             if (live) body += (body ? '\n\n' : '') + live;
             if (body.trim()) block += `《${s.title || '未命名续写'}》：\n${body.trim()}\n\n`;
         });
@@ -1255,19 +1315,20 @@ ${sections.join('\n\n')}
     const genStartTime = Date.now();
 
     try {
-        // 同上：小说这条路保留思维链，交给 extractReasoningForNovel 折叠展示
+
         let data = await sendChatRequest(api, prompt, { __keepReasoning: true });
         if (data.error) throw new Error(data.error.message || "请求报错");
         let text = data.choices?.[0]?.message?.content?.trim();
         if (!text) throw new Error("生成返回为空，可能是模型拒绝了这段内容，换个说法试试");
         text = text.replace(/^```[a-zA-Z]*\n?/, '').replace(/```\s*$/, '').trim();
-        // 思维链折叠框单独存字段、不拼进content——跟另外两种生成模式保持一致的原因见 generateNovelChapter 里的详细注释
-        const { rest: textNoReasoning, reasoningHtml } = extractReasoningForNovel(text);
+
+        const { rest: textNoReasoning } = extractReasoningForNovel(text);
         text = textNoReasoning;
 
-        tempNovelChapter = { id: 'c_' + Date.now(), index: currentChapterNum, content: text, timestamp: Date.now(), genTimeMs: Date.now() - genStartTime, reasoningHtml: reasoningHtml };
+        tempNovelChapter = { id: 'c_' + Date.now(), index: currentChapterNum, content: text, timestamp: Date.now(), genTimeMs: Date.now() - genStartTime, gyNoteKey: data.gyNoteKey };
         closeModal('novelSourceSummaryModal');
         const tempArea = document.getElementById('novelTempArea'), tempContentEl = document.getElementById('novelTempContent');
+        document.getElementById('novelTempNote').innerHTML = gyStoryChip(tempNovelChapter);
         if (tempContentEl) tempContentEl.value = text;
         if (tempArea) { tempArea.style.display = 'block'; tempArea.scrollIntoView({ behavior: 'smooth' }); }
     } catch (e) {
@@ -1309,7 +1370,7 @@ function openSettingsPanel(key) {
     const title = document.getElementById('settingsTitle');
     if (title) title.innerText = GY_SETTINGS_PANELS[key];
     // 开关列表是空壳，进这一页才画（画一次不贵，但没必要在打开设置页时就画）
-    if (key === 'auto' && typeof renderAutoFeatureList === 'function') renderAutoFeatureList();
+    if (key === 'auto' && (!panel?.dataset.controlTab || panel.dataset.controlTab==='auto') && typeof renderAutoFeatureList === 'function') renderAutoFeatureList();
     if (key === 'alive' && typeof renderAlivePanel === 'function') renderAlivePanel();
     // 🔎 美化页里的选择器速查表也是进来才扫（要遍历整棵 DOM，不进这一页就不做）
     if (key === 'appearance') {
@@ -1479,8 +1540,40 @@ function renderAlivePanel() {
 
     box.innerHTML = `
       <div style="font-size:13px; color:#536471; line-height:1.7; padding:4px 2px 0;">
-        下面这五项是让角色<b>更像个有自己生活的人</b>，不是加内容量。<b>默认全关</b>——一个都不开的话，行为跟以前完全一样。<br>
-        再往下的「🔗 补齐没接上的数据」是另一回事：那几项<b>一次 API 都不调</b>，只是把你早就填好的东西接进去，所以默认是开的。
+        按需要开启角色的生活习惯。下方「补齐没接上的数据」默认开启，只使用已有设置，不额外调用 API。
+      </div>
+      <section class="gy-alive-style">
+        <b>自然接话 · 减少八股</b>
+        <p>聊天时默认引导 TA 直接回应，少复述、点评和猜动机。线下互动也会减少堆砌修饰和拆解动作。</p>
+        <label>识别重复句式与内容<input type="checkbox" id="gyAliveRepeat" ${isAutoOn('gyNoRepeat')?'checked':''} onchange="setAutoFeature('gyNoRepeat',this.checked,true)"></label>
+        <small>与「聊天：别重复说同一件事」共用开关。关闭后仍保留基础接话规则。</small>
+      </section>
+      <section class="gy-alive-style">
+        <b>保持好奇心 · TA 想了解你</b>
+        <p>按角色设置好奇心、主动跟进和相处偏好。与记忆之书同步。</p>
+        ${myCharacters.length ? '<div><select aria-label="选择角色" id="gyAliveCharacter">'+myCharacters.map(c=>'<option value="'+escapeHtml(String(c.id))+'">'+escapeHtml(c.name)+'</option>').join('')+'</select><button type="button" id="gyAliveCuriosity" onclick="gyMemoryBookService.openCuriosity(this.previousElementSibling.value)">好奇心设置</button></div>':'<small>添加角色后可在这里设置。</small>'}
+      </section>
+      <style>
+        #alivePanelBody .gy-alive-style{border:1px solid var(--pm-hair,#dbe7ef);margin-top:14px;border-radius:14px;padding:14px;font-size:14px;line-height:1.6}
+        #alivePanelBody .gy-alive-style p,#alivePanelBody .gy-alive-style small{display:block;font-size:13px;margin:6px 0;opacity:.82}
+        #alivePanelBody .gy-alive-style :is(label,div){display:flex;align-items:center;gap:10px;justify-content:space-between;min-height:38px}
+        #alivePanelBody .gy-alive-style select{flex:1;min-width:0;margin:0;height:40px}
+        #alivePanelBody .gy-alive-style button{flex:none;width:auto;margin:0;border:0;background:var(--ms-blue,#178bcc);color:white;padding:10px 14px;border-radius:12px}
+        #alivePanelBody #gyAliveRepeat{width:19px;height:19px;accent-color:var(--ms-blue,#178bcc)}
+        #alivePanelBody #aliveFirstImpressions{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border:0;border-radius:14px;margin:0;padding:3px;background:#bbc9d5;cursor:pointer}
+        #alivePanelBody #aliveFirstImpressions:checked{background:#1d9bf0}
+        #alivePanelBody #aliveFirstImpressions::after{content:"";display:block;background:white;width:18px;height:18px;border-radius:50%}
+        #alivePanelBody #aliveFirstImpressions:checked::after{transform:translateX(18px)}
+      </style>
+      <div style="margin-top:16px;padding:14px;border:1px solid var(--pm-hair,#dbe7ef);border-radius:10px">
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;font-size:14px;cursor:pointer">
+          <b>允许 TA 对我的第一印象有偏差</b>
+          <input type="checkbox" role="switch" id="aliveFirstImpressions" aria-describedby="aliveImpressionHint" ${aliveSettings.allowFirstImpressions===true?'checked':''} onchange="aliveSettings.allowFirstImpressions=this.checked;saveAllData({immediate:true})">
+        </label>
+        <div id="aliveImpressionHint" style="font-size:13px;line-height:1.65;opacity:.8">默认关闭。开启后，TA 可以从聊天中形成暂时的印象，在相处中慢慢修正。你明确说过的话优先。</div>
+        <details style="margin-top:8px;font-size:13px;line-height:1.65"><summary style="color:#187fb6;cursor:pointer">哪些角色会生效？</summary>
+          需开启「TA 眼中的你」，并在角色的好奇心设置中开启「开启好奇心」「深入了解我」和「积累观察与相处偏好」。关闭此开关后，TA 不再使用或新增猜测，已有记录仍可管理。
+        </details>
       </div>
 
       ${sec('💤 TA 不总是在线', aliveSwitchRow('aliveOffline') + (offOn ? `

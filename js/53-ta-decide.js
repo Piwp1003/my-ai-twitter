@@ -687,11 +687,13 @@ ${list}
                 let s = t;
                 if (auto) {
                     s = s.split(MARK).join('');
+                    s = s.replace(/本轮回复\d+条(?=，合计不超过)/g,'回复几条你自己决定');
                     s = s.replace(/回复条数在\s*\d+\s*到\s*\d+\s*条之间自己决定/g, '回复几条你自己决定');
                     realNums.forEach(n => { s = s.replace(wordRe(n), SAYS); });
                 }
                 if (s.indexOf('910') === -1) return s;
                 if (auto || gOn('limitChatMsgCountMin') || gOn('limitChatMsgCountMax') || s.indexOf('91006') !== -1) {
+                    s = s.replace(/本轮回复\d+条(?=，合计不超过)/g,'回复几条你自己决定');
                     s = s.replace(/回复条数在\s*\d+\s*到\s*\d+\s*条之间自己决定/g, '回复几条你自己决定')
                          .replace(/在\s*(91006|\d+)\s*到\s*(91007|\d+)\s*条之间/g, (m, a, b) => (a === '91006' || b === '91007') ? '几条' : m);
                 }
@@ -803,15 +805,17 @@ ${list}
         chip.classList.toggle('on', on);
         const ct = on ? (autoOn ? '🎲 TA 定（自主模式）' : '🎲 TA 定中') : '🎲 TA 定';
         if (chip.textContent !== ct) chip.textContent = ct;
-        chip.title = autoOn ? '这个角色是「由 TA 自己决定」模式，这一项自动交给 TA；想自己填数，把行为模式改回「按固定频率」'
+        const chipHint = autoOn ? '这个角色是「由 TA 自己决定」模式，这一项自动交给 TA；想自己填数，把行为模式改回「按固定频率」'
             : on ? '再点一下改回你自己填的数' : '交给角色自己决定（点了马上问 TA）';
+        if(chip.title!==chipHint) chip.title=chipHint;
         const val = el.__gytaVal;
         if (val) {
             const t = on ? valText(f) : '';
             const dp = t ? '' : 'none'; if (val.style.display !== dp) val.style.display = dp;
             if (val.textContent !== t) val.textContent = t;
             val.classList.toggle('click', !!FIELD_GAP[f.key] && !busy[f.key]);
-            val.title = FIELD_GAP[f.key] ? valTitle(f) : '';
+            const hint = FIELD_GAP[f.key] ? valTitle(f) : '';
+            if(val.title!==hint) val.title=hint;
         }
         // 自主模式：框锁住但还点得到——点了告诉你"TA 有自己的节奏"；你自己按的 TA 定：照旧变灰
         el.classList.toggle('gyta-off', on && !autoOn);

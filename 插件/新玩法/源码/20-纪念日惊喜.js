@@ -53,23 +53,47 @@ async function tick() {
 }
 window.gyxAnnivTick = tick;
 window.gyxAnnivUnbox = function (id) {
-    const g = D.gifts.find(x => x.id === id); if (!g) return;
+    const g = D.gifts.find(x => x.id === id); if (!g || document.getElementById('gyxGiftOv')) return;
     const ov = document.createElement('div'); ov.id = 'gyxGiftOv';
     ov.innerHTML = `<div class="gb-stage"><div class="gb-box"><div class="gb-lid"></div><div class="gb-body"></div><div class="gb-rib"></div></div><div class="gb-hint">点一下礼物盒</div>
-        <div class="gb-in"><div class="gb-g">🎁 ${X.esc(g.gift)}</div><div class="gb-l gyx-hand">${X.esc(g.letter).replace(/\n/g, '<br>')}<div class="gb-s">—— ${X.esc(X.name(X.char(g.cid)))} · ${X.esc(g.name)}</div></div><button class="gyx-btn lite" onclick="document.getElementById('gyxGiftOv').remove()">收下</button></div></div>`;
+        <div class="gb-in"><div class="gb-g">🎁 ${X.esc(g.gift)}</div><div class="gb-l gyx-hand">${X.esc(g.letter).replace(/\n/g, '<br>')}<div class="gb-s">—— ${X.esc(X.name(X.char(g.cid)))} · ${X.esc(g.name)}</div></div><button class="gyx-btn lite" onclick="document.getElementById('gyxGiftOv').remove();gyxAnnivRefresh?.()">收下</button></div></div>`;
     document.body.appendChild(ov);
-    ov.querySelector('.gb-box').onclick = () => { ov.classList.add('open'); let s = ''; for (let i = 0; i < 40; i++) s += `<i style="left:${50 + X.rnd(-8, 8)}%;--dx:${X.rnd(-45, 45)}vw;--dy:${X.rnd(-70, -20)}vh;background:${X.pick(['#ff5c8a', '#ffd166', '#5ab0ff', '#7cc38a', '#b9a6ff'])};animation-delay:${X.rnd(0, .3)}s"></i>`; ov.insertAdjacentHTML('beforeend', `<div class="gb-conf">${s}</div>`); g.opened = true; S.set('d', D); };
+    ov.querySelector('.gb-box').onclick = () => { if(ov.classList.contains('open'))return;ov.classList.add('open'); let s = ''; for (let i = 0; i < 40; i++) s += `<i style="left:${50 + X.rnd(-8, 8)}%;--dx:${X.rnd(-45, 45)}vw;--dy:${X.rnd(-70, -20)}vh;background:${X.pick(['#ff5c8a', '#ffd166', '#5ab0ff', '#7cc38a', '#b9a6ff'])};animation-delay:${X.rnd(0, .3)}s"></i>`; ov.insertAdjacentHTML('beforeend', `<div class="gb-conf">${s}</div>`); g.opened = true; S.set('d', D); };
 };
+// 独立翻页，不重新创建角色选择框或扫描日历。
+let giftPages;
+function giftList(opened,page=0){
+    const list=giftPages[opened],size=20,offset=page*size;
+    const rows=list.slice(offset,offset+size).map((g,i)=>{
+        const action='gyxAnnivPick('+opened+','+(offset+i)+')';
+        return opened?`<div class="gyx-tip" style="cursor:pointer" onclick="${action}">${X.esc(g.name)}：${X.esc(g.gift)}（${X.esc(g.day)}）</div>`:
+            `<div class="an-gift" onclick="${action}">🎁 <b>${X.esc(g.name)}</b> 的礼物还没拆 <span>点这里拆开</span></div>`;
+    }).join('');
+    const pageBtn=(idx,label)=>`<button type="button" class="gyx-btn lite" onclick="gyxAnnivPage(this,${opened},${idx})">${label}</button>`;
+    return (list.length>size?`<div class="gyx-row">${page?pageBtn(page-1,'上一页'):''}<span>${page+1} / ${Math.ceil(list.length/size)} · 共 ${list.length} 份</span>${offset+size<list.length?pageBtn(page+1,'下一页'):''}</div>`:'')+rows;
+}
+window.gyxAnnivPage=(button,opened,page)=>{button.parentElement.parentElement.innerHTML=giftList(opened,page)};
+window.gyxAnnivPick=(opened,index)=>{const g=giftPages[opened][index];if(g)window.gyxAnnivUnbox(g.id)};
 window.gyxAnnivOpen = function (who) {
     const c = X.char(who) || X.cur(); if (!c) return; const cid = String(c.id), p = startOf(cid) || {}, n = p.start ? daysSince(p.start) : 0, up = upcoming(cid, 400).slice(0, 12);
-    const gs = D.gifts.filter(g => g.cid === cid).reverse();
+    giftPages=[[],[]];
+    for(let i=D.gifts.length-1;i>=0;i--){const g=D.gifts[i];if(g&&String(g.cid)===cid)giftPages[g.opened?1:0].push(g)}
+    window.gyxAnnivRefresh=()=>{
+        const box=document.getElementById('gyxAnOv');if(!box)return;
+        if(!giftPages[0].some(g=>g.opened))return;
+        giftPages[1]=giftPages[0].filter(g=>g.opened).concat(giftPages[1]);
+        giftPages[0]=giftPages[0].filter(g=>!g.opened);
+        box.querySelector('.an-new').innerHTML=giftList(0);
+        box.querySelector('.an-received').hidden=false;
+        box.querySelector('.an-old').innerHTML=giftList(1);
+    };
     X.panel('gyxAnOv', '🎉 纪念日惊喜', `<div class="gyx-row">${X.whoSel(cid, X.go('gyxAnnivOpen', c.id))}</div>
         <div class="an-days">${p.start ? `<span>和 ${X.esc(X.name(c))} 在一起</span><b>${n}</b><span>天</span>` : '<span>还没记你们在一起的日子</span>'}</div>
         <div class="gyx-row gyx-tip">日子都跟着原来的「纪念日 / 日历」走：${p.start ? `从 ${p.start}（${X.esc(p.label)}）算起` : '还没找到你们开始的日子'}，在日历里改就行。<button class="gyx-btn lite" onclick="typeof openCharCalendarModal==='function'&&openCharCalendarModal('${cid}')">打开日历</button><label><input type="checkbox" ${D.cfg.monthly ? 'checked' : ''} onchange="gyxAnnivCfg(this.checked)"> 每个月的纪念日也准备</label></div>
-        ${gs.filter(g => !g.opened).map(g => `<div class="an-gift" onclick="gyxAnnivUnbox('${g.id}')">🎁 <b>${X.esc(g.name)}</b> 的礼物还没拆 <span>点这里拆开</span></div>`).join('')}
+        <section class="an-new">${giftList(0)}</section>
         <div class="gyx-tip">接下来的日子</div>${up.map(a => `<div class="an-up"><b>${a.left === 0 ? '就是今天' : a.left + ' 天后'}</b><span>${X.esc(a.name)}</span><em>${a.date}</em></div>`).join('') || '<div class="gyx-tip">日历里还没有日子</div>'}
         
-        ${gs.filter(g => g.opened).length ? '<div class="gyx-tip">收到过的礼物</div>' + gs.filter(g => g.opened).map(g => `<div class="gyx-tip" style="cursor:pointer" onclick="gyxAnnivUnbox('${g.id}')">🎁 ${X.esc(g.name)}：${X.esc(g.gift)}（${g.day}）</div>`).join('') : ''}`);
+        <div class="gyx-tip an-received" ${giftPages[1].length?'':'hidden'}>收到过的礼物</div><section class="an-old">${giftList(1)}</section>`);
 };
 window.gyxAnnivSet = async (cid, v) => { D.pairs[cid] = { start: v }; await S.set('d', D); window.gyxAnnivOpen(cid); X.repaint(); };
 window.gyxAnnivCfg = v => { D.cfg.monthly = v; S.set('d', D); };
@@ -80,14 +104,14 @@ X.today(() => { const rows = []; X.chars().forEach(c => { const cid = String(c.i
 X.widget('gyxAnniv', { n: '纪念日礼物', sizes: ['s', 'm'], tap: () => { const g = D.gifts.filter(x => !x.opened).pop(); g ? window.gyxAnnivUnbox(g.id) : window.gyxAnnivOpen(); }, r: w => { const g = D.gifts.filter(x => !x.opened).pop(); if (g) return `<div class="gw-an ${w.size}"><b>🎁</b><em>${X.esc(g.name)} 的礼物</em><em>点一下拆开</em></div>`; const c = X.cur(), up = c && upcoming(String(c.id), 400)[0]; if (!up) return '<div class="gw-an s"><b>🎉</b><em>还没有纪念日</em></div>'; return `<div class="gw-an ${w.size}"><em>${X.esc(up.name)}</em><b>${up.left}<small>天后</small></b>${w.size === 'm' ? `<em>${X.esc(X.name(c))} ${up.left <= 3 ? '在偷偷准备' : '记着呢'}</em>` : ''}</div>`; } }, 'gyxAnniv');
 X.css('gyxAnCss', `.an-days{text-align:center;padding:18px 0;border-radius:20px;background:linear-gradient(135deg,#ffe3ec,#ffeedd);margin:8px 0}.an-days b{display:block;font-size:56px;color:#ff5c8a;line-height:1.1;font-weight:600}.an-days span{font-size:13px;color:#a0707e}
 .an-up{display:flex;gap:10px;align-items:baseline;padding:7px 4px;border-bottom:1px solid #f4f4f4;font-size:14px}.an-up b{width:80px;color:#ff5c8a;font-size:13px}.an-up span{flex:1}.an-up em{font-style:normal;font-size:11.5px;color:#aaa}
-.an-gift{padding:12px 14px;border-radius:16px;background:#fff4e0;margin:8px 0;cursor:pointer;animation:gbWig 1.6s infinite}.an-gift span{float:right;color:#e07a00;font-size:13px}
-#gyxGiftOv{position:fixed;inset:0;z-index:100005;background:radial-gradient(circle,#4a2b3d,#1a1016);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.an-gift{padding:12px 14px;border-radius:16px;background:#fff4e0;margin:8px 0;cursor:pointer;}.an-gift span{float:right;color:#e07a00;font-size:13px}
+#gyxGiftOv{position:fixed;inset:0;z-index:2147483646!important;background:radial-gradient(circle,#4a2b3d,#1a1016);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .gb-stage{position:relative;width:min(380px,90vw);display:flex;flex-direction:column;align-items:center}.gb-box{position:relative;width:160px;height:150px;cursor:pointer;animation:gbWig 1.4s infinite}
 .gb-body{position:absolute;bottom:0;left:10px;right:10px;height:100px;background:linear-gradient(135deg,#ff6b9a,#e04378);border-radius:6px}.gb-lid{position:absolute;top:20px;left:0;right:0;height:34px;background:linear-gradient(135deg,#ff85ad,#f0548a);border-radius:6px;z-index:2;transition:transform .7s cubic-bezier(.3,1.6,.5,1)}.gb-rib{position:absolute;left:50%;top:20px;bottom:0;width:22px;margin-left:-11px;background:#ffd166;z-index:3;transition:opacity .4s}
 #gyxGiftOv.open .gb-lid{transform:translateY(-120px) rotate(-25deg)}#gyxGiftOv.open .gb-rib{opacity:0}#gyxGiftOv.open .gb-box{animation:none;transform:scale(.8);opacity:.5;transition:all .8s}
 .gb-hint{color:#f6d9e4;margin-top:16px;font-size:13px;letter-spacing:.2em}#gyxGiftOv.open .gb-hint{display:none}
 .gb-in{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:-40px;animation:giUp .8s .3s both}#gyxGiftOv.open .gb-in{display:flex}.gb-g{font-size:22px;color:#ffd166}.gb-l{background:#fffdf6;color:#3b3024;padding:20px 22px;border-radius:6px;font-size:19px;line-height:1.8;max-height:50vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.4)}.gb-s{text-align:right;font-size:16px;margin-top:8px}
-.gb-conf i{position:absolute;top:45%;width:8px;height:14px;border-radius:2px;animation:gbC 1.6s cubic-bezier(.2,.8,.4,1) forwards}
+.gb-conf{pointer-events:none}.gb-conf i{position:absolute;top:45%;width:8px;height:14px;border-radius:2px;animation:gbC 1.6s cubic-bezier(.2,.8,.4,1) forwards}
 @keyframes gbC{to{transform:translate(var(--dx),var(--dy)) rotate(540deg);opacity:0}}@keyframes gbWig{0%,100%{transform:rotate(0)}5%{transform:rotate(-4deg)}10%{transform:rotate(4deg)}15%{transform:rotate(0)}}@keyframes giUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 .gw-an{height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px}.gw-an.s{align-items:center}.gw-an b{font-size:30px;font-weight:600;color:#ff5c8a}.gw-an small{font-size:12px;margin-left:2px}.gw-an em{font-style:normal;font-size:12px;color:var(--pm-sub)}`);
 X.mini({ id: 'gyxAnniv', icon: '🎉', title: '纪念日惊喜', desc: '在一起第几天、纪念日倒数；当天 TA 准备礼物给你拆', onOpen: () => window.gyxAnnivOpen() });

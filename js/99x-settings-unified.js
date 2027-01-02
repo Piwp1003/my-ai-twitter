@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),clean=s=>String(s||'').replace(/[\p{Exte
 const moved=['gyxSide','gyxOnTime','gyxScoop','gyxListen','gyxPing'],removed=['folder','gyxSwipe','gyxGood'],aliases=['gyxRecapCfg','gyGuide','gyHelp','@play','gyxSwitch'];
 window.gySettingsManaged=id=>moved.includes(id)||removed.includes(id)||aliases.includes(id);
 const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>';
-function tidy(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!n.parentElement?.closest('textarea,pre,code,script,style,[contenteditable]'))n.textContent=n.textContent.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'');root.querySelectorAll('input[placeholder]').forEach(e=>e.placeholder=clean(e.placeholder));}
+function tidy(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!n.parentElement?.closest('textarea,pre,code,script,style,[contenteditable]')){const next=n.textContent.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'');if(next!==n.textContent)n.textContent=next;}root.querySelectorAll('input[placeholder]').forEach(e=>e.placeholder=clean(e.placeholder));}
 function intro(root,title,desc){const e=document.createElement('div');e.className='gsu-intro';e.innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>';root.prepend(e)}
 function tabs(root,items,id){const nav=document.createElement('nav');nav.className='gsu-tabs';nav.id=id;nav.innerHTML=items.map(([key,n])=>'<button type="button" data-gsu-tab="'+key+'">'+n+'</button>').join('');root.prepend(nav);return nav}
 function choose(root,key){root.querySelectorAll(':scope > [data-gsu-pane]').forEach(p=>p.hidden=p.dataset.gsuPane!==key);root.querySelectorAll(':scope > .gsu-tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.gsuTab===key?'true':'false'));}
@@ -37,11 +37,32 @@ function mountControl(){const root=$('setPanel-auto');if(!root||controlMounted)r
  const recap=pane(root,'recap');recap.innerHTML='<h3>聊天与动态总结</h3><div id="gsuCoreRecap"></div><h3>各功能总结节奏</h3><div id="gsuRecapRows"></div>';const core=$('memHubChatSummaryInterval');const memory=$('view-memory-hub');if(memory){const freq=[...memory.querySelectorAll('input')].find(e=>/memHubChatSummaryInterval/.test(e.id));const box=freq?.closest('.input-group')?.parentElement;if(box)$('gsuCoreRecap').append(box)}
  const ai=pane(root,'ai');const view=$('view-ai-enhance');if(view){[...view.children].filter(e=>!e.classList.contains('header-title')).forEach(e=>ai.append(e))}
  const nav=tabs(root,[['features','功能与玩法'],['auto','自动行为'],['alive','活人感'],['recap','总结节奏'],['ai','AI 增强']],'gsuControlTabs');nav.onclick=e=>{const b=e.target.closest('button');if(b)selectControl(b.dataset.gsuTab)};intro(root,'让每项功能，都按你的习惯运行。','使用哪些功能、TA 的生活习惯、自动行为和总结节奏，在这里一起安排。');
- $('gsuFeatureSearch').oninput=e=>{controlQuery=e.target.value;featurePage=0;renderFeatures()};for(const [id,on]of [['gsuAllOn',true],['gsuAllOff',false]])$(id).onclick=()=>{GYX.FEATS.filter(f=>!removed.includes(f.id)&&!['gyxSwitch','gyxRecapCfg'].includes(f.id)).forEach(f=>GYX.set(f.id,on));renderFeatures()};renderFeatures();renderRecap();selectControl(controlTab);tidy(root);
+ $('gsuFeatureSearch').oninput=e=>{controlQuery=e.target.value;featurePage=0;renderFeatures()};for(const [id,on]of [['gsuAllOn',true],['gsuAllOff',false]])$(id).onclick=()=>{GYX.FEATS.filter(f=>!removed.includes(f.id)&&!['gyxSwitch','gyxRecapCfg'].includes(f.id)).forEach(f=>GYX.set(f.id,on));renderFeatures()};tidy(nav);
  GY_SETTINGS_PANELS.auto='功能控制';const ent=document.querySelector('#setIndex [onclick="openSettingsPanel(\'auto\')"]');if(ent){ent.querySelector('.set-entry-title').textContent='功能控制';ent.querySelector('.set-entry-desc').textContent='功能与玩法、自动行为、活人感、总结节奏、AI 增强'}document.querySelector('#setIndex [onclick="openSettingsPanel(\'alive\')"]')?.remove();document.querySelector('#setIndex [onclick="switchMainView(\'ai-enhance\')"]')?.remove();}
 function syncCoreRecap(){for(const [id,value]of [['memHubChatSummaryInterval',chatSummaryInterval],['memHubGroupSummaryInterval',groupSummaryInterval],['memHubPostMemoryInterval',postMemoryInterval],['memHubScheduleKeep',scheduleHistoryKeep],['memHubStatusKeep',statusLogKeepDays],['memHubTheaterKeep',theaterLogKeep]]){if($(id))$(id).value=value}if($('gsuCoreRecap')&&!$('gsuSaveCoreRecap')){const b=document.createElement('button');b.type='button';b.id='gsuSaveCoreRecap';b.className='btn-primary gsu-save';b.textContent='保存总结频率';b.onclick=()=>saveMemoryHubIntervals(false);$('gsuCoreRecap').append(b)}}
-function selectControl(tab){controlTab=tab;const root=$('setPanel-auto');choose(root,tab);if(tab==='features'){renderFeatures();if(actionsOriginal&&$('gsuCoreFeatures')){embedOpen(()=>actionsOriginal('feat'),$('gsuCoreFeatures'));const body=$('gsuCoreFeatures').querySelector('.gyx-bd');if(body){let core=false;for(const el of [...body.children]){if(el.textContent.includes('本体里的新功能'))core=true;if(!core)el.remove()}}}}if(tab==='recap'){renderRecap();syncCoreRecap()}if(tab==='alive')window.renderAlivePanel?.();if(tab==='auto'&&actionsOriginal){let host=$('gsuActionPermissions');if(!host){host=document.createElement('div');host.id='gsuActionPermissions';originalAuto.append(host)}embedOpen(()=>actionsOriginal('act'),host)}if(tab==='ai'){window.renderRegexScriptsList?.();window.renderReasoningFormatsList?.()}tidy(root)}
-let nativeOpen;window.gyOpenControlCenter=function(tab='features',query=''){switchMainView('settings');controlTab=tab;nativeOpen('auto');mountControl();selectControl(tab);if(query&&tab==='features'){controlQuery=query;featurePage=0;$('gsuFeatureSearch').value=query;renderFeatures()}if(query&&tab==='auto'){const q=$('gyswQ');if(q){q.value=query;window.gyswSearch?.(query)}}};
+let aiFrame=0;
+function selectControl(tab,opening=false){
+if(aiFrame)cancelAnimationFrame(aiFrame);
+controlTab=tab;const root=$('setPanel-auto');
+root.dataset.controlTab=tab;
+choose(root,tab);
+if(opening||tab==='auto')nativeOpen('auto');
+if(tab==='features'){renderFeatures();if(actionsOriginal&&$('gsuCoreFeatures')){embedOpen(()=>actionsOriginal('feat'),$('gsuCoreFeatures'));const body=$('gsuCoreFeatures').querySelector('.gyx-bd');if(body){let core=false;for(const el of [...body.children]){if(el.textContent.includes('本体里的新功能'))core=true;if(!core)el.remove()}}}}if(tab==='recap'){renderRecap();syncCoreRecap()}if(tab==='alive')window.renderAlivePanel?.();if(tab==='auto'&&actionsOriginal){let host=$('gsuActionPermissions');if(!host){host=document.createElement('div');host.id='gsuActionPermissions';originalAuto.append(host)}embedOpen(()=>actionsOriginal('act'),host)}if(tab==='ai'){
+ const current=()=>controlTab==='ai' && currentSettingsPanel==='auto' && $('view-settings').style.display!=='none';
+ aiFrame=requestAnimationFrame(()=>{
+    if(!current())return;
+    for(const id of ['reasoningFormatsList','regexScriptsList']){
+        const list=$(id);
+        if(list)delete list.dataset.visibleRows;
+    }
+    window.renderReasoningFormatsList?.();
+    aiFrame=requestAnimationFrame(()=>{aiFrame=0;if(current())window.renderRegexScriptsList?.()});
+ });
+ return;
+}
+tidy(root.querySelector(':scope > [data-gsu-pane]:not([hidden])'))}
+let nativeOpen;window.gyOpenControlCenter=function(tab='features',query=''){if(currentSettingsPanel!=='auto'||$('view-settings').style.display==='none')switchMainView('settings');
+mountControl();selectControl(tab,true);if(query&&tab==='features'){controlQuery=query;featurePage=0;$('gsuFeatureSearch').value=query;renderFeatures()}if(query&&tab==='auto'){const q=$('gyswQ');if(q){q.value=query;window.gyswSearch?.(query)}}};
 let guideOriginal,helpOriginal,supportTab='guide';
 function collapseGuide(){const root=$('gygBody');if(!root||$('gygQ')?.value.trim())return;root.querySelectorAll(':scope > .gyg-sec').forEach(sec=>{const title=sec.querySelector('h3,h2');const d=document.createElement('details');d.className='gsu-guide-section';const sum=document.createElement('summary');sum.textContent=clean(title?.textContent||sec.id);sec.before(d);d.append(sum,sec)})}
 function supportOpen(tab='guide',arg){const existing=$('gySupportHub');if(!existing){const root=document.createElement('div');root.id='gySupportHub';root.className='gy-blue-panel gsu-support';root.innerHTML='<header class="gsu-header"><button type="button" class="gy-unified-back" id="gsuHelpBack" aria-label="返回">'+arrow+'</button><h1>帮助与客服</h1></header><nav class="gsu-tabs"><button data-support="guide">使用指南</button><button data-support="chat">问客服</button><button data-support="issues">发现的问题</button><button data-support="dict">报错词典</button></nav><section id="gsuGuideHost"></section><section id="gsuHelpHost"></section>';document.body.append(root);$('gsuHelpBack').onclick=()=>window.gyReturnFeatureFrom?.(root)||root.remove();root.querySelectorAll('[data-support]').forEach(b=>b.onclick=()=>supportOpen(b.dataset.support))}supportTab=tab;$('gySupportHub').dataset.supportTab=tab;if(tab==='guide'){guideOriginal(arg);$('gsuGuideHost').append($('gyGuideOv'));collapseGuide();}else{helpOriginal(tab);$('gsuHelpHost').append($('gyHelpOv'))}for(const id of ['gyGuideOv','gyHelpOv']){const el=$(id);if(el){el.className='gsu-help-embedded';el.style.cssText='';el.setAttribute('data-gy-nopage','1');el.dataset.gyMerged='1'}}$('gsuGuideHost').hidden=tab!=='guide';$('gsuHelpHost').hidden=tab==='guide';$('gySupportHub').querySelectorAll('[data-support]').forEach(b=>b.setAttribute('aria-selected',b.dataset.support===tab?'true':'false'));tidy($('gySupportHub'));position($('gySupportHub'));if(tab==='chat')requestAnimationFrame(()=>{const b=$('gyhBody');if(b&&supportTab==='chat')b.scrollTop=b.scrollHeight})}
@@ -56,7 +77,173 @@ function install(){mountDetails();if(!nativeOpen&&window.openSettingsPanel){nati
  document.querySelectorAll('#setIndex .set-entry').forEach(e=>{const oc=e.getAttribute('onclick')||'';if(/gyGuideOpen|gyHelpOpen/.test(oc)){if(!document.getElementById('gsuHelpEntry')){e.id='gsuHelpEntry';e.setAttribute('onclick','gyGuideOpen()');e.querySelector('.set-entry-title').textContent='帮助与客服';e.querySelector('.set-entry-desc').textContent='使用指南、问题排查与客服咨询'}else if(e.id!=='gsuHelpEntry')e.remove()}});
  }
 window.gySkinReviewImport=function(css,name){const d=document.createElement('dialog');d.className='gsu-import-confirm';d.innerHTML='<header class="gsu-header"><button type="button" class="gy-unified-back" aria-label="返回">'+arrow+'</button><h1>导入皮肤</h1></header><form><label>名称<input id="gsuSkinName" value="'+esc(name)+'" required></label><label>CSS 内容<textarea id="gsuSkinCss" required>'+esc(css)+'</textarea></label><p>核对后保存并应用，取消不会修改当前外观。</p><div class="gsu-import-actions"><button type="button" data-cancel>取消</button><button type="submit">保存并应用</button></div></form>';document.body.append(d);d.querySelector('header button').onclick=d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!d.querySelector('form').reportValidity())return;await gySkinSaveNew(d.querySelector('#gsuSkinCss').value,d.querySelector('#gsuSkinName').value);d.close()};d.showModal()};
-install();setTimeout(install,1800);addEventListener('gy-play-ready',install);addEventListener('resize',()=>document.querySelectorAll('#gySupportHub,#gyModOv').forEach(position));
+// Keep the original entry buttons and controls. Only shortcuts and local pins belong to the directory.
+function mountDirectory(){
+ const menu=document.querySelector('#setIndex .set-menu');
+ if(!menu || $('gsuDirectory'))return;
+ const groups=[
+  ['智能与演绎',['api','gen','worldbook','inject']],
+  ['生活与世界',['auto','memoryHub']],
+  ['体验与外观',['appearance','gyPmSetEntry','notify']],
+  ['数据与系统',['data','gyDlEntry','gsuHelpEntry','settingsRefreshEntry']]
+ ];
+ const shortcuts=[
+  ['gyChatReplyModeSel','回复时机','什么时候让 TA 回 手动回复 自动回复'],
+  ['chatReplyStyleModeSelect','聊天回复长度与条数','字数 经典模式 可控字数 随机分配 自然分配 完全自由'],
+  ['chatTimeSepEnabled','聊天时间分隔','时间间隔 分钟 时间戳'],
+  ['showStatusInChat','聊天状态栏','私聊 对话'],
+  ['showStatusInPosts','贴文状态栏','推文 帖子 动态'],
+  ['showStatusInComments','评论状态栏','跟帖'],
+  ['showStatusInDiary','日记与信件状态栏','信件'],
+  ['showNovelReasoning','小说与续写显示「雨前」','小说思考 推理 思维链 cot'],
+  ['enableTypingIndicator','正在输入提示','打字'],
+  ['quietHoursEnabled','免打扰时段','静音 安静时间'],
+  ['aliveFirstImpressions','允许 TA 对我的第一印象有偏差','猜测 误解 误会 活人感'],
+  ['globalCSSInput','全局 CSS','自定义样式 主题 美化'],
+  ['clickEffectEnabledInput','点击特效','触摸效果'],
+  ['worldbookCharBudgetInput','世界书预算','上下文 字符 上限'],
+  ['gyPromptBudgetInput','提示词预算','上下文 prompt 上限']
+ ];
+ const storage='gySettingsPins.v1';
+ // Reuse the existing switch reader. Read labels once per visit, never the values of form fields.
+ let index;
+ function controls(){
+  if(index)return index;
+  const items=new Map(shortcuts.map(row=>[row[0],row.slice()]));
+  for(const {id,el,title,desc} of window.gyswSettingsBoxes?.()||[]){
+   if(!el.closest('#setPanel-gen,#setPanel-appearance,#setPanel-notify'))continue;
+   const item=items.get(id);
+   if(item)item[2]+=' '+title;
+   else if(title)items.set(id,[id,clean(title),desc]);
+  }
+  index=[...items.values()];
+  return index;
+ }
+ let pins=new Set(),favorites=false,entries=[];
+ try{const saved=JSON.parse(localStorage.getItem(storage));if(Array.isArray(saved))pins=new Set(saved)}catch{}
+ const bar=document.createElement('div');
+ bar.id='gsuDirectory';
+ bar.innerHTML=`<div class="gsd-filter"><label><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="gsdQuery" aria-label="搜索全部设置" placeholder="搜索设置或开关" autocomplete="off"></label>
+ <div class="gsd-modes"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">常用</button></div></div>
+ <div id="gsdMatches"></div><div id="gsdEmpty" role="status" hidden></div>`;
+ menu.before(bar);
+ const input=$('gsdQuery'),results=$('gsdMatches'),modes=[...bar.querySelectorAll('button')];
+ const normalize=s=>s.toLowerCase().replace(/\s+/g,'');
+ function pinButton(key,title){
+  const button=document.createElement('button');
+  button.type='button';button.className='gsd-pin';
+  button.setAttribute('aria-label','收藏'+title);
+  button.setAttribute('aria-pressed',String(pins.has(key)));
+  button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 15 9 22 10 17 15 18 22 12 18.5 6 22 7 15 2 10 9 9Z"/></svg>';
+  button.onclick=()=>{
+   if(pins.has(key))pins.delete(key);else pins.add(key);
+   try{localStorage.setItem(storage,JSON.stringify([...pins]))}catch{window.appToast?.('常用设置仅在本次打开期间保留')}
+   button.setAttribute('aria-pressed',String(pins.has(key)));
+   if(favorites)filter();
+  };
+  return button;
+ }
+ let highlight,clearHighlight;
+ function jump(id){
+  clearTimeout(clearHighlight);
+  highlight?.classList.remove('gsd-highlight');
+  if(id==='aliveFirstImpressions')gyOpenControlCenter('alive');
+  else {
+   const panel=$(id)?.closest('.set-panel');
+   if(!panel)return;
+   openSettingsPanel(panel.id.slice('setPanel-'.length));
+   const paneKey=$(id).closest('[data-gsu-pane]')?.dataset.gsuPane;
+   if(paneKey)choose(panel,paneKey);
+  }
+  const target=$(id);
+  if(!target)return;
+  for(let el=target.parentElement;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+  requestAnimationFrame(()=>{
+   const row=target.closest('.input-group,label')||target;
+   const anchor=target.getClientRects().length?target:row;
+   anchor.scrollIntoView({block:'center'});
+   highlight=row;
+   row.classList.add('gsd-highlight');
+   clearHighlight=setTimeout(()=>row.classList.remove('gsd-highlight'),1800);
+   if(target.tagName!=='TEXTAREA')target.focus({preventScroll:true});
+  });
+ }
+ function filter(){
+  const q=normalize(input.value);
+  const visible=(key,s)=>q?normalize(s).includes(q):!favorites||pins.has(key);
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',String(!q&&!!i===favorites)));
+  results.replaceChildren();
+  if(q||favorites)for(const [id,title,keywords] of controls()){
+   if(!visible(id,title+keywords))continue;
+   const control=$(id);
+   const alive=id==='aliveFirstImpressions';
+   if(!control&&!alive)continue;
+   const panel=control?.closest('.set-panel');
+   const key=control?.closest('[data-gsu-pane]')?.dataset.gsuPane;
+   const tab=key?panel?.querySelector('[data-gsu-tab="'+key+'"]')?.textContent:'';
+   const path=alive?'功能控制 · 活人感':[GY_SETTINGS_PANELS[panel?.id.replace(/^setPanel-/,'')],tab].filter(Boolean).join(' · ');
+   const row=document.createElement('div'),go=document.createElement('button');
+   go.type='button';go.dataset.jump=id;go.innerHTML='<span>'+esc(title)+'</span><small>'+esc(path)+'</small>';
+   go.onclick=()=>jump(id);
+   row.append(go,pinButton(id,title));results.append(row);
+  }
+  let count=results.childElementCount;
+  for(const group of entries){
+   let shown=false;
+   for(const {button,pin,key} of group.rows){
+    const show=visible(key,group.title+button.textContent+' '+(button.dataset.settingsAliases||''));
+    button.classList.toggle('gsd-hide',!show);
+    pin.hidden=!show;
+    if(show){shown=true;count++}
+   }
+   group.heading.hidden=!shown;
+  }
+  const footer=menu.querySelector('.set-version-row');
+  if(footer){
+   const show=q?normalize(footer.textContent).includes(q):!favorites;
+   footer.classList.toggle('gsd-hide',!show);
+   if(show)count++;
+  }
+  $('gsdEmpty').hidden=!!count;
+  if(!count)$('gsdEmpty').textContent=q?'没有找到相关设置，换个关键词试试。':'点设置右侧的星标，收藏到这里。也可以搜索后收藏单个开关。';
+ }
+ modes.forEach((b,i)=>b.onclick=()=>{favorites=!!i;input.value='';filter()});
+ input.oninput=filter;
+ input.onfocus=()=>{index=null};
+ function gather(){
+  const buttons=[...menu.querySelectorAll(':scope > .set-entry')];
+  const buckets=groups.map(([title])=>({title,rows:[]}));
+  for(const button of buttons){
+   const title=button.querySelector('.set-entry-title')?.textContent.trim()||button.textContent.trim();
+   const key=button.dataset.settingsKey||button.getAttribute('onclick')?.match(/(?:openSettingsPanel|switchMainView)\('([^']+)'\)/)?.[1]||button.id||title;
+   const i=groups.findIndex(([,keys])=>keys.includes(key));
+   buckets[i<0?3:i].rows.push({button,pin:pinButton(key,title),key});
+  }
+  const fragment=document.createDocumentFragment();
+  for(const [i,group] of buckets.entries()){
+   group.heading=document.createElement('h2');group.heading.className='gsd-heading';group.heading.textContent=group.title;
+   fragment.append(group.heading);
+   const rank=row=>{const n=groups[i][1].indexOf(row.key);return n<0?Infinity:n};
+   group.rows.sort((a,b)=>rank(a)-rank(b));
+   for(const row of group.rows)fragment.append(row.button,row.pin);
+  }
+  menu.querySelectorAll(':scope > .gsd-heading,:scope > .gsd-pin').forEach(e=>e.remove());
+  menu.insertBefore(fragment,menu.querySelector(':scope > .set-version-row'));
+  entries=buckets;index=null;filter();
+ }
+ // The feature hub can register additional entries after boot. Ignore changes inside entries.
+ const observer=new MutationObserver(changes=>{
+  if(!changes.some(m=>[...m.addedNodes,...m.removedNodes].some(e=>e.matches?.('.set-entry'))))return;
+  observer.disconnect();gather();observer.observe(menu,{childList:true});
+ });
+ gather();observer.observe(menu,{childList:true});
+ new MutationObserver(()=>{
+  if($('setIndex').style.display==='none')return;
+  index=null;
+  if(favorites||input.value)filter();
+ }).observe($('setIndex'),{attributes:true,attributeFilter:['style']});
+}
+install();mountDirectory();setTimeout(install,1800);addEventListener('gy-play-ready',install);addEventListener('resize',()=>document.querySelectorAll('#gySupportHub,#gyModOv').forEach(position));
 const oldSwitch=window.switchMainView;window.switchMainView=function(view){if(view==='ai-enhance')return gyOpenControlCenter('ai');if($('gySupportHub'))$('gySupportHub').remove();return oldSwitch.apply(this,arguments)};
 const reg=window.registerMiniFeature;if(reg)window.registerMiniFeature=function(f){if(gySettingsManaged(f?.id))return;return reg.apply(this,arguments)};
 const observer=new MutationObserver(()=>{if($('gyModOv'))position($('gyModOv'));});observer.observe(document.body,{childList:true});

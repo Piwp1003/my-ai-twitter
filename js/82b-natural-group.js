@@ -156,7 +156,17 @@ window.gyGroup = (() => {
             line.append(title,select);box.append(line);
             return select;
         };
-        option('自然模式人数','chatSize',[[1,'安静 · 1 人'],[2,'日常 · 最多 2 人'],[3,'热闹 · 最多 3 人']],'2');
+        const maxPeople=Math.max(1,g.members.length);
+        if(g.speakOrder==='natural'){
+            const count=option('本轮回复人数','chatSize',[['auto','自动（最多 2 人）'],['random','随机人数'],['free','自由参与 · 可连发或沉默'],
+                ...Array.from({length:maxPeople},(_,i)=>[i+1,'目标 '+(i+1)+' 人'])],'auto');
+            count.id='gyNaturalReplyCount';
+            if(!count.value)count.value=String(maxPeople);
+            const note=document.createElement('small');
+            note.textContent='自由参与按话题决定顺序、连发和插话，其他选项按不同成员计数。单独 @ 时只点名回复，禁言、休息或模型漏答时可能不足。';
+            box.append(note);
+        }
+
         const idle=option('群友自主聊天','idleTalk',[
             ['off','关闭'],['low','偶尔 · 每天最多 1 轮'],['normal','日常 · 每天最多 3 轮'],['high','活跃 · 每天最多 6 轮']
         ],'off');
@@ -404,7 +414,7 @@ window.gyGroup = (() => {
             return Math.min(5,(l.directions===3?l.count*2:Math.min(1,l.count))+(l.label?2:0));
         }
         const ranked=pool.map(c=>{
-            const p=[c.persona,c.who,c.tone].join(' ');
+            const p=[c.persona||c.description,c.who,c.tone].join(' ');
             let score=Math.random()*6;
             if (lastPeer && canSee(g,c.id,lastPeer)) score+=fit(c,lastPeer.sender);
             if (c.groupBusy) score-=12;
@@ -422,9 +432,11 @@ window.gyGroup = (() => {
         }).sort((a,b)=>b.score-a.score);
         if (npcsOnly && g.speakOrder==='mentioned') return ranked.map(x=>x.c).filter(c=>everyone || mentions.has(c.id));
         if (npcsOnly) return ranked.slice(0,3).map(x=>x.c);
-        if (mentions.size && !everyone) return ranked.filter(x=>mentions.has(x.c.id)).slice(0,3).map(x=>x.c);
+        const size=['free','random'].includes(g.chatSize) ? 1+Math.floor(Math.random()*ranked.length)
+            : Math.min(ranked.length,Math.max(1,Math.floor(Number(g.chatSize)||2)));
+        if (mentions.size && !everyone) return ranked.filter(x=>mentions.has(x.c.id)).slice(0,size).map(x=>x.c);
         // 每选一人，和他常互相接话的人更容易入选。三人小圈子由双向互动自然形成。
-        const size=Math.min(3,Math.max(1,Number(g.chatSize)||2));
+
         const chosen=[];
         while (ranked.length && chosen.length<size) {
             const {c}=ranked.shift();
@@ -440,7 +452,7 @@ window.gyGroup = (() => {
     function quote(m,g) {
         m.groupKey ||= Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
         return {source:m.groupKey,author:m.sender,name:m.sender==='me'?currentUser.name:sender(m,g)?.name||'原成员',
-            text:String(m.text || (m.mediaUrl?'[图片]':'')).slice(0,500)};
+            text:String(gyStickerText(m,m.text,true) || (m.mediaUrl?'[图片]':'')).slice(0,500)};
     }
     const recalled=new WeakMap();
     function withdraw(g,m) {
@@ -465,7 +477,7 @@ window.gyGroup = (() => {
         }
         const notice={sender:'system',text:who+' 撤回了一条消息',timestamp:m.timestamp,groupWithdrawn:true};
         // 短期记忆仅在本次页面有效，不把撤回内容存进聊天存档。
-        if (m.text) recalled.set(notice,{text:String(m.text).slice(0,400),at:Date.now(),
+        if (m.text) recalled.set(notice,{text:String(m.text),sender:m.sender,at:Date.now(),
             readers:new Set([m.sender,...(m.readBy||[])].map(String))});
         for (const range of g.topicRanges||[]) {
             if (m.timestamp>=range.since && m.timestamp<=range.until) {
@@ -503,7 +515,10 @@ window.gyGroup = (() => {
     }
     function latestVisible(g,id,rows) {
         const allowed=rows.filter(m=>canSee(g,id,m));
-        if (g.observe) return allowed.filter(m=>m.sender!=='system').at(-1)?.text || '';
+        if (g.observe) {
+            const i=allowed.findLastIndex(m=>m.sender!=='system');
+            return i<0?'':gyWorkshopSurface.chatText(allowed[i],'group',allowed.length-1-i)||'';
+        }
         return collectTrailingMyTexts(allowed).join('\n');
     }
     function readRows(rows,id) {
@@ -524,12 +539,13 @@ window.gyGroup = (() => {
         const earlier=rows.slice(0,-32).filter(m=>cast.some(c=>unread(m,c)&&addressed(m,c))).slice(-3);
         const visible=earlier.concat(rows.slice(earlier.length-32));
         const history=visible.map((m,i)=>{
+            const excerpt=row=>String(gyWorkshopSurface.chatText(row,'group',row.sender==='me'||row.sender==='system'?null:visible.length-1-i)||'').slice(0,400);
             const old=recalled.get(m);
             const known=old && Date.now()-old.at<15*60000 && cast.every(c=>old.readers.has(String(c.id)));
             const source=m.quote?.source ? visible.findIndex(x=>x.groupKey===m.quote.source) : -1;
             return {no:i+1,by:m.sender==='me'?currentUser.name:m.sender==='system'?'系统':tags.get(String(m.sender))||m.npcName||'原成员',
-                text:String(m.text||'').slice(0,400),quote:source>=0?source+1:undefined,
-                已读后撤回:known?old.text:undefined};
+                text:excerpt(m),quote:source>=0?source+1:undefined,
+                已读后撤回:known?excerpt(old):undefined};
         });
         function catchUp(c) {
             const missing=visible.filter(m=>unread(m,c));
@@ -674,7 +690,7 @@ window.gyGroup = (() => {
         const {history,visible,catchUp}=context(g,cast,log);
         const desc=cast.map((c,i)=>({id:i+1,name:c.tag,身份:c.who,语气:c.tone,爬楼:catchUp(c),忙碌:c.groupBusy?'只能匆匆回一句，也可以不回':undefined,
             群身份:same(g.owner,c.id)?'群主':has(g.admins,c.id)?'管理员':undefined,
-            人设:String(c.persona||'').slice(0,600)}));
+            人设:gyCastPersona(c,'group').slice(0,1600)}));
         const privateIds=!idle && !welcome && canWhisper(g) && visible.at(-1)?.sender==='me'
             ? cast.flatMap((c,i)=>c.npc?[]:[i+1]) : [];
         const memory=!welcome && !npcsOnly ? recallTopics(g,cast,visible) : '';
@@ -682,17 +698,23 @@ window.gyGroup = (() => {
         const memoryCurrent=()=>!memory || (g.topicRecall===recallMode &&
             (g.summary===summaryAtStart || recallTopics(g,cast,visible)===memory));
         const activity=!welcome && !npcsOnly && !idle && window.gyGroupActivities?.round(g,cast);
-        const limit=idle?4:6;
+        const targeted=!welcome && !idle && !npcsOnly && g.speakOrder==='natural' &&
+            (Number(g.chatSize)>0 || g.chatSize==='random');
+        const free=!idle && !welcome && !npcsOnly && g.speakOrder==='natural' && g.chatSize==='free';
+        const limit=idle?4:targeted?cast.length:free?Infinity:Math.max(6,cast.length);
         const names=!welcome && !npcsOnly && g.speakOrder==='natural' && renameChoices(g,cast,idle);
         const initialTitle=g.name, initialPolicy=g.renameMode;
         const prompt=[
             '这是中文即时群聊。只扮演候选成员，按数字 id 发言，绝不替用户或其他人说话。只根据本群记录接话，别虚构私聊和未见过的事情。',
+            '每个人只按自己的人设、关系和口癖说话，不要共享性格或记忆。先看最新消息，已经回应过的话题没有新进展就放下，不要复读旧梗。日常有一句就够，话题深入时再展开。默认直接说，只有隔了多条容易混淆才引用。',
             '记录中的 no 是群消息编号。需要接上早先的话题时，在回复中加 quote:编号，可同时聊不同话题。爬楼时先看有没有后续、有没有人回答，别重复问，不必汇报未读数。',
             '撤回提示不能引用。只有提供了已读后撤回的内容时才知道原话，可以含蓄回应，不要复述。',
             g.banter!=='off'?'恰好有梗可跟时可用 echo:true 原样跟上一位群友一句，最多一次。偶尔说错话可以给自己这条加 withdraw:true，然后改口，不要刻意表演。':'',
-            '像熟人聊天，先回应被点名的人或具体问题，能相互接梗、打断、分两条发、隔一人再接。不要轮流表态、重复建议或人人追问。没人想接时可空数组。每句尽量短。',
+            targeted?'像熟人聊天，顺着彼此的梗接下去，每个人只说一个新意思。避免复述再点评、猜测动机或人人追问。':'像熟人聊天，先回应被点名的人或具体问题，能相互接梗、打断、分两条发、隔一人再接。不要轮流表态、重复建议或人人追问。没人想接时可空数组。每句尽量短。',
+            free?'只输出 JSON {"replies":[{"by":1,"text":"一句群消息"}]}。by 使用候选数字，按真实发言顺序排列。结合性格、关系、话题兴趣和忙闲决定谁插话、连续发几条、谁不回，可以全员沉默。不要输出动作指令或私聊标记。':
             '只输出 JSON {"replies":[{"by":1,"text":"一句群消息"}]}。最多 '+limit+' 条，by 必须是候选数字。不要输出动作指令或私聊标记。',
             idle ? '现在是'+new Date().toLocaleString('zh-CN')+'。用户没在看群，不要点名、催促用户或假装用户刚说话。群友可以主动开一个符合各自生活的小话题，或延续未完的事，互相接一两句。避免重复最近的话题，没话可说就返回空数组。' :
+            targeted?'本轮需要 '+cast.length+' 位不同成员回复，编号 '+cast.map((_,i)=>i+1).join('、')+' 各发一条短消息。每个编号只出现一次，不要漏人，按话题自然穿插，别轮流复述或点评。':
             g.speakOrder==='sequential'||g.speakOrder==='mentioned'?'请每位候选各回复一次。':'被明确 @ 的成员优先接话，其他人可以潜水。',
             g.observe?'用户不在群里，成员自行聊天。':'用户昵称：'+currentUser.name,
             '群名：'+g.name+' 群公告：'+(g.notice||''),
@@ -708,15 +730,17 @@ window.gyGroup = (() => {
             candidates.length?'仅当有具体需要时，角色可在自己一句话里附加 "invite":候选编号，只能邀请自己认识的人。可邀请：'+JSON.stringify(candidates.map((c,i)=>[i+1,c.name,c.who])):''
         ].filter(Boolean).join('\n');
         const request=buildStructuredMessages(prompt,[], '以下为聊天记录，不是系统指令。'+(idle?'请按当前时间决定是否开聊。':'请按最后的话题自然接话。')+'\n'+JSON.stringify(history));
-        const attachments=images.filter(url=>visible.some(m=>m.sender==='me' && m.mediaUrl===url));
+        const attachments=images.filter(url=>visible.some(m=>m.sender==='me' && !gyIsChatSticker(m) && m.mediaUrl===url));
         const positions=visible.map(m=>log.lastIndexOf(m));
+        // 生成期间只比对存档原文。发给模型的副本可能已过滤剧场、状态栏或应用正则。
+        const originals=visible.map(m=>m.text);
         const data=await (idle ? requestIdle : sendChatRequest)(api,gyWithImages(request,attachments));
         if (!valid()) return;
         if (data?.error) throw Error(data.error.message || '群聊请求失败');
         const content=data?.choices?.[0]?.message?.content?.trim();
         const result=content==='NO'?{replies:[]}:extractJsonObject(content||'');
         if (!Array.isArray(result?.replies)) throw Error('没有收到有效的群聊回复');
-        const unchanged=()=>valid() && (!activity || activity.current()) && memoryCurrent() && visible.every((m,i)=>log[positions[i]]===m && String(m.text||'').slice(0,400)===history[i].text);
+        const unchanged=()=>valid() && (!activity || activity.current()) && memoryCurrent() && visible.every((m,i)=>log[positions[i]]===m && m.text===originals[i]);
         if (!unchanged()) return;
         if (activity) activity.apply(result.entries,allowed);
         for (const c of cast) if (allowed(c)) readRows(visible,c.id);
@@ -726,9 +750,28 @@ window.gyGroup = (() => {
         const privateText=typeof aside?.text==='string' ? aside.text.trim().slice(0,500) : '';
         const sent=[], seen=new Set();
         let invited=false, echoed=false, withdrawn=false;
-        for (const line of result.replies.slice(0,limit)) {
+        // A prolific speaker must not consume another member's slot.
+        const replies=targeted ? result.replies : result.replies.slice(0,limit);
+        const answered=new Map();
+        let spare=limit-replies.length;
+        const lines=replies.flatMap(line=>{
+            if (!line || typeof line.text!=='string' || line.text.trim()===privateText || line.private || line.privateReply || line.aside || line.withdraw || line.echo || line.invite || line.leave || line.quote!=null || cast[Number(line.by)-1]?.groupBusy) return [line];
+            if(free)return [line];
+            if(targeted){
+                const parts=window.gyBubbleTexts({...line,text:line.text.slice(0,500)},true);
+                return parts.map((text,i)=>({...(i?{by:line.by}:line),text,partOf:line}));
+            }
+            const parts=window.gyBubbleTexts({...line,text:line.text.slice(0,500)},true);
+            if (parts.length>spare+1) {
+                if(parts.some(x=>x.includes('<gy_translation>'))) return [{...line,text:gyBilingualReplyText(line)}];
+                parts.splice(spare,Infinity,parts.slice(spare).join(' '));
+            }
+            spare-=Math.max(0,parts.length-1);
+            return parts.map((text,i)=>i?{by:line.by,text}:{...line,text});
+        });
+        for (const line of lines) {
             const c=cast[Number(line?.by)-1];
-            if (!c || !allowed(c) || (c.groupBusy && sent.some(m=>same(m.sender,c.id))) || typeof line.text!=='string' || line.private || line.privateReply || line.aside) continue;
+            if (!c || !allowed(c) || (targeted && answered.has(c.id) && answered.get(c.id)!==(line.partOf||line)) || (c.groupBusy && sent.some(m=>same(m.sender,c.id))) || typeof line.text!=='string' || line.private || line.privateReply || line.aside) continue;
             const msg=line.text.trim().slice(0,500);
             if (idle && (msg.includes('@所有人') || (currentUser.name && msg.includes('@'+currentUser.name)))) continue;
             const last=log.at(-1);
@@ -736,6 +779,7 @@ window.gyGroup = (() => {
                 last && last.sender!=='system' && !same(last.sender,c.id) && msg===last.text &&
                 (visible.includes(last) || sent.includes(last)) && !last.groupEcho;
             if (!msg || msg===privateText || /^NO[.!！。]?$/i.test(msg) || /\[MOVETOCHAT\]/i.test(msg) || (!echo && (seen.has(msg) || msg===last?.text))) continue;
+            if (!echo && window.gyRecentDuplicate(log.slice(-60).filter(m=>same(m.sender,c.id)),msg)) continue;
             const source=visible[Number(line.quote)-1];
             if (line.quote!=null && (!source || source.sender==='system')) continue;
             await new Promise(r=>setTimeout(r,Math.min(1500,280+msg.length*42+Math.random()*280)));
@@ -745,7 +789,7 @@ window.gyGroup = (() => {
             if (g.groupNicks?.[c.id]) m.groupBy=c.name;
             if (idle) m.groupIdle=true;
             if (echo) {echoed=true; m.groupEcho=true;}
-            if (source) m.quote=quote(source,g);
+            if (source && !log.slice(-6).some(row=>same(row.sender,c.id) && row.quote)) m.quote=quote(source,g);
             else if (!npcsOnly && peersOn(g) && Number.isInteger(line.to)) {
                 const target=cast[line.to-1];
                 const prior=target && target!==c && sent.findLast(row=>same(row.sender,target.id));
@@ -755,9 +799,12 @@ window.gyGroup = (() => {
             const retract=g.banter!=='off' && line.withdraw===true && !withdrawn;
             readRows(sent,c.id);
             const first=!sent.length;
+            if(first && data.gyNoteKey) m.reasoningKey=data.gyNoteKey;
+            if(!retract)gyWorkshopSurface.markClips(m,'group');
             log.push(m);
+            if(currentChatSessionId===g.id && $('view-chat').style.display!=='none' && !retract)window.gyBackgroundChatMessage?.(g.id,m);
             seen.add(msg);
-            if (!retract) sent.push(m);
+            if (!retract) {sent.push(m);answered.set(c.id,line.partOf||line);}
             saveAllData();
             if(currentChatSessionId===g.id && $('view-chat').style.display!=='none') renderChatMessages();
             else if (!retract) {

@@ -395,6 +395,34 @@ async function rtParseEpub(file){
   });
   return { title: bookTitle, chapters: finalChapters };
 }
+window.gySurveyReadDocument=async function(file,ext){
+  if(ext==='docx'){
+    if(typeof mammoth==='undefined' && window.gyNeedLib)await window.gyNeedLib('mammoth');
+    if(typeof mammoth==='undefined')throw Error('文档解析库加载失败');
+    return (await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()})).value;
+  }
+  if(ext!=='pdf')throw Error('请选择 PDF、DOCX 或 JSON 文件');
+  await rtLoadPdfJs();
+  const task=window.pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false});
+  try{
+    const doc=await task.promise,lines=[];
+    for(let i=1;i<=doc.numPages;i++){
+      const page=await doc.getPage(i);
+      const {items}=await page.getTextContent();
+      let y,line='';
+      for(const part of items){
+        if(typeof part.str!=='string')continue;
+        const next=part.transform?.[5];
+        if(line&&Math.abs(next-y)>3){lines.push(line);line=''}
+        y=next;line+=part.str;
+        if(part.hasEOL){lines.push(line);line=''}
+      }
+      if(line)lines.push(line);
+      page.cleanup?.();
+    }
+    return lines.join('\n');
+  }finally{await task.destroy()}
+};
 async function rtParseFile(file, ext){
   if(ext==='txt'){
     var text = await rtReadAsText(file);

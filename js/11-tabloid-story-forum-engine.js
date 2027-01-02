@@ -726,7 +726,7 @@ async function triggerForumCharReply(thread, char, userText) {
     let recentReplies = thread.replies.slice(-5).map(r => `${r.floor}楼 [${r.author}]: ${r.content}`).join('\n');
     // 修复：之前这里是手写的极简prompt（只有人设一句话），完全没走 buildBasePrompt，漏了世界书/关系网/预设/记忆这些上下文，
     // 角色在论坛里@回复容易OOC、也感知不到"这个人我到底认不认识"（关系网里的陌生人规则）。换成buildBasePrompt统一走一遍完整上下文。
-    let prompt = buildStructuredMessages(buildBasePrompt(char, false, recentReplies) + '你正在逛中文论坛。', [],
+    let prompt = buildStructuredMessages(gyPublicBasePrompt('forum',char,recentReplies) + '你正在逛中文论坛。', [],
         `【主帖标题】：《${thread.title}》
     【最近讨论】：\n${recentReplies}
 
@@ -776,7 +776,7 @@ async function generateNpcForumReplies(thread, targetFloor, userText, opt) {
     // ③用户刚发的那一楼只是一句「刚刚前排回复了」，没说是谁、也没要求回它。结果路人跟帖全在复述世界书，
     // 不接用户的话。现在：主帖正文和「这一次要接的那一楼」放在最显眼的位置、明确要求围绕它回；
     // 世界书只当世界观参考（截短），并且明说不许复述设定。
-    let wbContext = (typeof worldbooks !== 'undefined' ? worldbooks.filter(w => w.isGlobal && w.enabled !== false).map(w => `${w.title}：${w.content}`).join('\n') : '');
+    let wbContext = (typeof worldbooks !== 'undefined' ? worldbooks.filter(w => w.isGlobal && gyBookInScene(w,'forum')).map(w => `${w.title}：${(window.gyBookForPrompt?.(w)||w).content}`).join('\n') : '');
     wbContext = cut(wbContext, 1200);
     let txtContext = thread.txtContext ? cut(thread.txtContext, 1500) : '';
 
@@ -957,7 +957,7 @@ async function autoGenerateForumThreadForChar(char, topicHint) {
 
     try {
         const actionStrictRule = (typeof allowActionTags !== 'undefined' && allowActionTags) ? "" : "\n【严格禁止】：绝对不要包含任何动作、神态或心理描写（不要用括号()或【】），只输出你直接想说的文字内容。";
-        const prompt = `${buildBasePrompt(char, false)}${typeof getRecentPostsAwarenessText === 'function' ? getRecentPostsAwarenessText(char) : ''}${typeof getTimeAwarenessPrompt === 'function' ? getTimeAwarenessPrompt(String(char.id), char) : ''}${topicHint ? `\n【这次想聊的方向】：${topicHint}（照这个方向写，但要用你自己的语气和视角，不要照抄这句话）\n` : ''}你现在想去论坛发一个新帖子（用你自己真实的身份/网名发，不是匿名），聊聊最近想聊的话题、吐槽、分享、求助、安利都行，具体聊什么、语气怎么样完全由你的人设决定。
+        const prompt = `${gyPublicBasePrompt('forum',char)}${typeof getRecentPostsAwarenessText === 'function' ? getRecentPostsAwarenessText(char) : ''}${typeof getTimeAwarenessPrompt === 'function' ? getTimeAwarenessPrompt(String(char.id), char) : ''}${topicHint ? `\n【这次想聊的方向】：${topicHint}（照这个方向写，但要用你自己的语气和视角，不要照抄这句话）\n` : ''}你现在想去论坛发一个新帖子（用你自己真实的身份/网名发，不是匿名），聊聊最近想聊的话题、吐槽、分享、求助、安利都行，具体聊什么、语气怎么样完全由你的人设决定。
 请直接输出一个JSON对象：{"title":"帖子标题（不超过20字，符合论坛标题的风格）","content":"帖子正文（不超过${typeof postWordLimit !== 'undefined' ? postWordLimit : 150}字）"}${typeof WORD_LIMIT_PRIORITY_NOTE !== 'undefined' ? WORD_LIMIT_PRIORITY_NOTE : ''}
 即使这次发的是论坛帖子而不是对话，如果你的世界观设定/正则脚本里要求每次输出固定附带某种格式标签或HTML（比如状态栏、卡片等），也请照常写进content字段里（换行用\\n转义），不要因为是论坛帖子就省略，这也不违反"只返回JSON"的要求。
 ${getFinalAnswerMarkerPromptNote()}

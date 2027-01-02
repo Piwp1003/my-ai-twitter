@@ -2,6 +2,44 @@
 (() => {
     'use strict';
     const asset = name => `./img/phone-cat/${name}.png`;
+    // Preserve the host's previous status bar setting when leaving phone mode.
+    let previousFullscreen;
+    function fitCamera(enabled) {
+        const a=window.plus?.android;
+        if(!a?.importClass) return;
+        try {a.importClass('com.guyu.guard.BackGesture')?.phoneScreen?.(a.runtimeMainActivity(),enabled);}
+        catch(e){console.warn('[小手机摄像头区域]',e);}
+    }
+    function syncFullscreen() {
+        const nav=window.plus?.navigator;
+        const active=document.body.classList.contains('gyphm-mob');
+        if(!nav?.setFullscreen || !nav.isFullscreen) return;
+        try {
+            if(active && previousFullscreen===undefined) {
+                previousFullscreen=nav.isFullscreen();
+                const height=Number(nav.getStatusbarHeight?.());
+                if(height>0) document.body.style.setProperty('--pm-hardware-inset',height+'px');
+                fitCamera(true);
+                if(!previousFullscreen) nav.setFullscreen(true);
+            } else if(!active && previousFullscreen!==undefined) {
+                fitCamera(false);
+                if(!previousFullscreen) nav.setFullscreen(false);
+                previousFullscreen=undefined;
+                document.body.style.removeProperty('--pm-hardware-inset');
+            }
+        } catch(e) {console.warn('[小手机全屏]',e);}
+    }
+    document.addEventListener('plusready',syncFullscreen);
+    document.addEventListener('resume',()=>{
+        syncFullscreen();
+        if(document.body.classList.contains('gyphm-mob')){
+            const nav=window.plus?.navigator;
+            if(nav?.isFullscreen && !nav.isFullscreen())nav.setFullscreen(true);
+            fitCamera(true);
+        }
+    });
+    new MutationObserver(syncFullscreen).observe(document.body,{attributes:true,attributeFilter:['class']});
+    syncFullscreen();
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const aliases = {home:'feed',chars:'characters',book:'reading',mem:'memory',rel:'relations',emo:'emoji',notif:'notifications',set:'settings',lockscr:'lock',theater:'characters',imessage:'imsg'};
     const icons = new Set('chat feed diary characters today calendar music beauty wechat imsg bubble red douban douyin community photos film reading map mall wallet mini memory forum anon gossip kit days relations now emoji notifications settings lock'.split(' '));
@@ -15,6 +53,42 @@
         return asset('cat-app-' + k);
     };
     const cfg = () => window.gyPmDesktopConfig?.() || {};
+    function phoneSettings() {
+        const host=document.getElementById('setIndex');
+        if(!host || document.getElementById('pmCatSettings')) return;
+        const el=document.createElement('section');
+        el.id='pmCatSettings';
+        el.innerHTML='<header><img alt="" src="'+asset('cat-wall-pair')+'"><div><strong>我的小手机</strong><small>小猫主题</small></div></header>';
+        const groups=[
+            ['桌面与外观',[
+                ['beauty','壁纸与美化','图标样式、字体、各项细节',()=>window.gyPmBeauty()],
+                ['calendar','编辑桌面','位置、Dock 与小组件',()=>{window.gyPmHome();window.gyPmEdit(true);}]
+            ]],
+            ['通知与显示',[
+                ['notifications','通知中心','查看最近的消息',()=>window.gyPmNC(true)],
+                ['settings','控制中心','锁屏、外观与音乐盒',()=>window.gyPmCatControls()]
+            ]],
+            ['应用与浏览',[
+                ['mini','所有应用','查看完整应用库',()=>window.gyPmLibrary()],
+                ['feed','切回谷雨','退出小手机模式',()=>window.gyPmSet(false)]
+            ]]
+        ];
+        for(const [name,items] of groups) {
+            const group=document.createElement('div');
+            group.innerHTML='<h3>'+name+'</h3>';
+            for(const [key,title,note,action] of items){
+                const b=document.createElement('button');
+                b.type='button';
+                b.innerHTML='<img alt="" src="'+asset('cat-app-'+key)+'"><span>'+title+'<small>'+note+'</small></span><i>›</i>';
+                b.onclick=action;
+                group.append(b);
+            }
+            el.append(group);
+        }
+        el.insertAdjacentHTML('beforeend','<h3>谷雨设置</h3>');
+        host.prepend(el);
+    }
+    phoneSettings();
     const save = () => window.gyPmDesktopSave?.();
     const chars = () => window.__gyPm?.chars?.() || [];
     const role = () => chars().find(c => String(c.id) === String(cfg().catRoleId)) || chars()[0];
@@ -81,6 +155,7 @@
     };
     const widgetAliases = {aclock:'clock',cal:'calendar',week:'calendar',recent:'contact',say:'quote',year:'year',unread:'unread',photo:'photo',battery:'battery',todo:'todo',note:'note',days:'days',music:'music',weather:'weather',mood:'mood',fortune:'fortune',food:'food',progress:'progress',contact:'contact',clock:'clock'};
     window.gyPmCatDecorate = home => {
+        if (home.id==='gyPmHome') window.gyPmCatBrightness?.(cfg().catBrightness);
         home.classList.toggle('cat-decor-off', cfg().catDecor === false);
         home.querySelectorAll('.pm-w').forEach(el => {
             const key = [...el.classList].find(x => x.startsWith('wk-'))?.slice(3);
@@ -91,12 +166,179 @@
     window.gyPmCatToggle = key => {
         if (!['dark','lock','labels','p3d'].includes(key)) return;
         const C=cfg(); C[key]=key==='labels'||key==='lock' ? C[key]===false : !C[key];
-        save(); window.gyPmHomeRender(); window.gyPmCatControls();
+        save();
+        if (key==='p3d') window.gyPmHomeRender();
+        else window.gyPmApplyPrefs();
+        window.gyPmCatControls();
+
     };
-    window.gyPmCatMusicBox = () => { window.gyPmCloseSheet(); window.__gyPm?.enterApp(); window.__gyPm?.setTitle('音乐盒'); gyOpenFeaturePage('music'); };
+    window.gyPmCatMusicBox = () => { window.gyPmCloseSheet(); window.gyPmOpen('music'); };
+    // Only dim this app. Do not touch the device's system brightness.
+    const dim=document.createElement('div');
+    dim.id='pmCatDim';
+    dim.setAttribute('aria-hidden','true');
+    document.body.append(dim);
+    window.gyPmCatBrightness = value => {
+        const level=Math.max(40,Math.min(100,Number(value)||100));
+        dim.classList.toggle('dimmed',level<100);
+        dim.style.opacity=String(1-level/100);
+        cfg().catBrightness=level;
+    };
+    window.gyPmCatRecent = () => {
+        const apps=window.gyPmRecentApps();
+        const sheet=window.gyPmSheet(`<h4>最近打开的应用</h4>${apps.length?'':'<p>还没有打开过应用</p>'}<div class="cat-recent"></div><button class="it muted" onclick="gyPmCatControls()">返回控制中心</button>`);
+        for (const [key,title] of apps) {
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='it';
+            button.textContent=title;
+            button.onclick=()=>{window.gyPmCloseSheet();window.gyPmHome();window.gyPmOpen(key);};
+            sheet.querySelector('.cat-recent').append(button);
+        }
+    };
+    window.gyPmCatTodo = () => {
+        const todo=cfg().pages.flat().find(w=>w.t==='w' && w.k==='todo');
+        if (!todo) {window.gyPmHome();window.gyPmAddWidget();return;}
+        window.gyPmHome();
+        window.gyPmPage(cfg().pages.findIndex(pg=>pg.includes(todo)));
+        window.gyPmTodoAdd(todo.id);
+    };
+    // 同一套谷雨入口供大卡片和分页快捷键使用。
+    const glyphs={
+        sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+        speaker:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/>',
+        prev:'<path d="M5 5v14M19 5 8 12l11 7z" fill="currentColor"/>',
+        next:'<path d="M19 5v14M5 5l11 7-11 7z" fill="currentColor"/>',
+        play:'<path d="M6 4v16l13-8z" fill="currentColor"/>',
+        pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
+        dark:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+        recent:'<path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>',
+        saver:'<path d="M20 4C8 3 2 8 5 17c9 5 15-1 15-13ZM3 21l11-11"/>',
+        edit:'<path d="M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4"/>',
+        todo:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="m8 11 3 3 5-5"/>',
+        more:'<path d="M12 5v.1M12 12v.1M12 19v.1" stroke-width="3.4"/>',
+        close:'<path d="m6 6 12 12M6 18 18 6"/>'
+    };
+    const glyph=k=>glyphs[k]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${glyphs[k]}</svg>`:window.__gyPm.svg(k,1.7);
+    const quickPages=[
+        ['beauty','todo','saver','lock','calendar','dark','lockscr','kit','wallet','map','mem','library'],
+        ['home','theater','book','film','forum','anon','gossip','mall','days','rel','now','emo'],
+        ['labels','p3d','edit','music','set','notif','recent','mini','today','diary','photos','chat']
+    ];
+    let musicTimer;
     window.gyPmCatControls = () => {
-        const C=cfg();
-        window.gyPmSheet(`<h4>控制中心</h4><div class="cat-controls">${[['dark','深色外观',!!C.dark],['lock','锁屏',C.lock!==false],['labels','图标名称',C.labels!==false],['p3d','壁纸视差',!!C.p3d]].map(([k,n,on])=>`<button aria-pressed="${on}" onclick="gyPmCatToggle('${k}')"><b>${n}</b><small>${on?'已开启':'已关闭'}</small></button>`).join('')}<button onclick="gyPmCloseSheet();gyPmNC(true)"><b>通知中心</b><small>查看真实消息</small></button><button onclick="gyPmCatMusicBox()"><b>音乐盒</b><small>播放与收藏</small></button><button onclick="gyPmSaver();gyPmCatControls()"><b>自动功能省电</b><small>${window.gyPmSaverOn?.()?'已暂停':'正常运行'}</small></button><button onclick="gyPmBeauty()"><b>桌面与锁屏</b><small>壁纸 / 字体 / 图标</small></button></div><button class="it muted" onclick="gyPmCloseSheet()">完成</button>`);
+        const C=cfg(), apps=window.__gyPm.APPS;
+        const actions={
+            recent:['recent','最近打开的应用',window.gyPmCatRecent],
+            nc:['bell','通知中心',()=>{window.gyPmCloseSheet();window.gyPmNC(true);}],
+            todo:['todo','便签与待办',window.gyPmCatTodo],
+            edit:['edit','编辑桌面',()=>{window.gyPmHome();window.gyPmEdit(true);}],
+            library:['apps','应用库',()=>{window.gyPmHome();window.gyPmLibrary();}],
+            lock:['lock','进入时锁屏',()=>window.gyPmCatToggle('lock'),C.lock!==false],
+            lockscr:['lock','锁定手机',()=>{window.gyPmCloseSheet();window.gyPmLockNow(true);}],
+            dark:['dark','深色桌面',()=>window.gyPmCatToggle('dark'),!!C.dark],
+            saver:['saver','自动功能省电',()=>{window.gyPmSaver();window.gyPmCatControls();},!!window.gyPmSaverOn?.()],
+            labels:['home','图标名称',()=>window.gyPmCatToggle('labels'),C.labels!==false],
+            p3d:['image','壁纸视差',()=>window.gyPmCatToggle('p3d'),!!C.p3d],
+            more:['more','更多快捷键',()=>turn(2)],
+            close:['close','关闭控制中心',window.gyPmCloseSheet]
+        };
+        const previous=document.querySelector('#gyPmSheet.on .cat-pages');
+        const page=previous?.clientWidth?Math.round(previous.scrollLeft/previous.clientWidth):0;
+        function keyButton(key,showName=true,sub='') {
+            const app=apps.find(a=>a[0]===key);
+            const [icon,name,,on]=actions[key]||[app[2],app[1]];
+            const short={saver:'自动功能省电',recent:'最近应用',todo:'便签待办',lock:'进入时锁屏'}[key]||name;
+            return `<button type="button" data-quick="${key}" aria-label="${esc(name)}" title="${esc(name)}" ${on==null?'':'aria-pressed="'+on+'"'}><i>${glyph(icon)}</i>${showName?`<span>${esc(short)}${sub?`<small>${esc(sub)}</small>`:''}</span>`:''}</button>`;
+        }
+        const slider=(icon,name,value,min)=>`<label class="cat-meter" style="--level:${(value-min)*100/(100-min)}%"><input type="range" aria-label="${name}" min="${min}" max="100" value="${value}">${glyph(icon)}</label>`;
+        const unread=(typeof globalNotifications!=='undefined'?globalNotifications:[]).filter(n=>n&&!n.read).length;
+        const recent=window.gyPmRecentApps();
+        const sheet=window.gyPmSheet(`<section class="cat-panel" aria-label="控制中心">
+          <header><div><time></time><span>控制中心</span></div>
+            <div><strong></strong>${['edit','set','more'].map(k=>keyButton(k,false)).join('')}</div></header>
+          <div class="cat-wide">${keyButton('nc',true,unread?unread+' 条未读':'暂无未读')}${keyButton('recent',true,recent[0]?.[1]||'暂无记录')}</div>
+          <div class="cat-media">
+            <div class="cat-player">
+              <button type="button" data-quick="music" aria-label="音乐盒"><img alt=""><span>音乐盒</span></button>
+              <b></b>
+              <div>${['prev','play','next'].map((k,i)=>`<button type="button" data-player="${k}" aria-label="${['上一首','播放','下一首'][i]}">${glyph(k)}</button>`).join('')}</div>
+            </div>
+            ${slider('sun','小手机亮度',Number(C.catBrightness)||100,40)}
+            ${slider('speaker','音乐盒音量',Math.round((window.gymState?.()?.volume??.8)*100),0)}
+          </div>
+          <div class="cat-squares">${['chat','chars','photos','diary'].map(k=>keyButton(k,false)).join('')}</div>
+          <div class="cat-pages">${quickPages.map(keys=>`<div>${keys.map(k=>keyButton(k)).join('')}</div>`).join('')}</div>
+          <footer>${quickPages.map((_,i)=>`<button aria-label="第${i+1}页" data-page="${i}"></button>`).join('')}</footer>
+          <button class="cat-pull-handle" aria-label="收起控制中心" onclick="gyPmCloseSheet()"><i></i></button></section>`);
+        const panel=sheet.querySelector('.cat-panel'), pages=panel.querySelector('.cat-pages');
+        const dots=panel.querySelectorAll('footer button');
+        function updateDots(){
+            const index=Math.round(pages.scrollLeft/pages.clientWidth);
+            dots.forEach((dot,i)=>dot.setAttribute('aria-current',String(i===index)));
+        }
+        function turn(i){pages.scrollLeft=pages.clientWidth*i;updateDots();}
+        pages.onscroll=updateDots;
+        turn(page);
+        panel.querySelectorAll('[data-quick]').forEach(btn=>btn.onclick=()=>{
+            const k=btn.dataset.quick;
+            if (actions[k]) return actions[k][2]();
+            window.gyPmCloseSheet();
+            if (k!=='beauty') window.gyPmHome();
+            window.gyPmOpen(k);
+        });
+        dots.forEach((dot,i)=>dot.onclick=()=>turn(i));
+        const [light,volume]=panel.querySelectorAll('input');
+        for(const input of [light,volume])input.oninput=()=>{
+            const value=Number(input.value),min=Number(input.min);
+            input.parentElement.style.setProperty('--level',(value-min)*100/(100-min)+'%');
+            if(input===light) window.gyPmCatBrightness(value);
+            else window.gymSetVolume(value/100);
+        };
+        light.onchange=save;
+        // Older WebViews render range controls horizontally even in vertical writing mode.
+        for (const input of [light,volume]) {
+            let bounds;
+            const drag=e=>{
+                if (!bounds || !input.hasPointerCapture(e.pointerId)) return;
+                input.value=Math.round(+input.min+(100-input.min)*(bounds.bottom-e.clientY)/bounds.height);
+                input.oninput();
+            };
+            input.onpointerdown=e=>{
+                if (!e.isPrimary || e.button!==0) return;
+                e.preventDefault();
+                bounds=input.getBoundingClientRect();
+                input.setPointerCapture(e.pointerId);
+                drag(e);
+            };
+            input.onpointermove=drag;
+            input.onlostpointercapture=()=>{bounds=null;if(input===light)save();};
+        }
+        const player=panel.querySelector('.cat-player'), cover=player.querySelector('img'), play=player.querySelector('[data-player=play]');
+        let lastTrack;
+        function refresh(){
+            if (!panel.isConnected || !sheet.classList.contains('on')) {clearInterval(musicTimer);return;}
+            const now=window.gymNowInfo?.(), d=new Date();
+            panel.querySelector('time').textContent=d.toTimeString().slice(0,5);
+            panel.querySelector('strong').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日  周'+'日一二三四五六'[d.getDay()];
+            const state=[now?.id,now?.title,now?.playing].join('|');
+            if(lastTrack===state)return;
+            lastTrack=state;
+            cover.src=now?.cover||asset('cat-widget-music');
+            player.querySelector('b').textContent=now?.title||'未在播放';
+            play.innerHTML=glyph(now?.playing?'pause':'play');
+            play.setAttribute('aria-label',now?.playing?'暂停':'播放');
+            player.querySelectorAll('[data-player]:not([data-player=play])').forEach(b=>b.disabled=!now);
+        }
+        player.querySelectorAll('[data-player]').forEach(btn=>btn.onclick=()=>{
+            if(!window.gymNowInfo?.())return window.gyPmCatMusicBox();
+            ({prev:window.gymPrev,next:window.gymNext,play:window.gymToggle})[btn.dataset.player]();
+            refresh();
+        });
+        clearInterval(musicTimer);
+        musicTimer=setInterval(refresh,1000);
+        refresh();
+        return sheet;
     };
     // 组件选择器沿用原注册表、尺寸和编辑器，仅补主题素材。
     const nativeSheet=window.gyPmSheet;
@@ -118,7 +360,7 @@
             document.querySelectorAll('.gys-root.on[id^="gys_"]').forEach(el=>window.GYS?.close?.(el.id.slice(4)));
             window.GYConfirmed?.close?.();
             window.gyImageHubClose?.();
-            if(document.getElementById('gyLifeSpaces')) window.switchMainView('home');
+
             document.querySelector('#gyRelationshipHub #grh-back')?.click();
             // 新版功能页在独立根容器里。回桌面时走原来的退出逻辑，
             // 不能只关闭手机标记，留下地图、社区等页面挡住下一应用。
@@ -143,7 +385,6 @@
         timer=setTimeout(()=>{ if(active===el && el.isConnected) el.classList.add('pm-cat-scroll'); },1400);
     },{passive:true});
     document.addEventListener('pointerout',e=>{ if(active && !active.contains(e.relatedTarget)) { active.classList.remove('pm-cat-scroll'); active=null; clearTimeout(timer); } },{passive:true});
-    window.addEventListener('resize',()=>{ clearTimeout(window.__pmCatResize); window.__pmCatResize=setTimeout(()=>{ if(document.body.classList.contains('gyphm')) window.gyPmHomeRender?.(); },180); });
     window.__gyPmCatLoaded = true;
     if (document.body.classList.contains('gyphm')) window.gyPmHomeRender?.();
 })();

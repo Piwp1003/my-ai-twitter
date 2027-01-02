@@ -9,6 +9,19 @@ if (window.__gysBubble) return; window.__gysBubble = 1;
 const G = window.GYS, APP = 'bubble', esc = G.esc;
 X.feat('gysBubble', { n: '🫧 泡泡', desc: '订阅 TA 的泡泡当粉丝，或者自己开频道当艺人，TA 们来当粉丝' });
 const ST = X.store('bubble');
+window.gyLineStore?.('app:'+APP,({id,who,slot,entries,rows,flush})=>{
+    const belongs=(t,k)=>k===who || t?.who===who || t?.with===who || t?.members?.includes(who);
+    if(APP==='wechat' && CALL && belongs(CALL,CALL.id))throw Error('请先结束微信通话');
+    for(const k of ['th','dms','rooms','trash'])entries(APP+':'+k,D[k],(t,key)=>belongs(k==='trash'?t.t:t,key));
+    for(const k of ['status','wall'])slot(APP+':'+k,D[k],who);
+    if(APP==='wechat'){
+        for(const m of D.my||[]){
+            rows('wxlikes:'+m.id,m.likes,w=>w===who);
+            rows('wxcm:'+m.id,m.cm,x=>x.by===who || x.to===who);
+        }
+    }
+    flush.add(()=>{if(G.isOpen(APP))G.close(APP);return ST.set('d',D)});
+});
 let D = { stars: {}, subs: {}, rooms: {}, wall: {}, fav: [], my: { on: 0, at: 0, subsN: 0, fans: {}, msgs: [], letters: [] }, last: {}, cfg: { freq: 8, flood: 12, keep: 300 } };
 const saveD = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => ST.set('d', D), 300); }; })();
 const BUSY = {};
@@ -103,14 +116,14 @@ X.plGroup('🫧 泡泡', 'gysBubble', [
 ], { 'bb.msg': DEF_MSG, 'bb.wall': DEF_WALL, 'bb.fans': DEF_FANS, 'bb.letter': DEF_LETTER, 'bb.fanletter': DEF_FANLETTER });
 
 function whoAmI(w) {
-    const c = charOfW(w); if (c) return X.who(c);
+    const c = charOfW(w); if (c) return G.actorPrompt(c);
     const b = G.base(w) || {}; return `你是${nameOf(w)}${b.name && b.name !== nameOf(w) ? '（本名' + b.name + '）' : ''}。${b.persona || ''}`;
 }
 function herLine(w) {
     const c = charOfW(w); if (!c || !subOf(w)) return '';
     return `${X.me(c)}也订阅了你（她用的昵称是「${subOf(w).nick}」，已经订阅 ${daysOf(subOf(w).at)} 天）。你知道她在看，可以偷偷埋一点只有她看得懂的东西，但别在泡泡上暴露你们的关系。`;
 }
-function recentOf(w) { const c = charOfW(w); return c ? (X.recent(c, 12) || '（最近没怎么聊）') : '（日常）'; }
+function recentOf(w) { const c = charOfW(w); return c ? (G.publicRecent(c, 12) || '（最近没怎么聊）') : '（日常）'; }
 function specialOf(w) {
     const p = G.prof(APP, w), n = new Date(), L = [];
     if (p.bday && p.bday.replace(/^0/, '').replace(/-0/, '-') === (n.getMonth() + 1) + '-' + n.getDate()) L.push('今天是你的生日');
@@ -466,7 +479,7 @@ B.fanTog = w => { const f = D.my.fans[w]; if (!f) return; f.on = f.on === false;
 B.fanLetters = () => G.push(APP, { title: '粉丝来信', html: () => `${D.my.letters.slice().reverse().map((l, i) => `<div class="bb-paper p${i % 4}"><b>${l.alt ? '一位匿名粉丝' : esc((G.base(l.who) || {}).name || l.nick || '粉丝')}</b><pre>${esc(l.text)}</pre><small>${new Date(l.at).toLocaleString()}</small></div>`).join('') || '<div class="gys-empty">还没有来信</div>'}<div class="gys-acts"><span class="gys-btn sm ghost" onclick="gysBb.askLetter()">📮 看看信箱</span></div>` });
 async function fanLetter(c) {
     const last = D.my.msgs.slice(-3).map(myMsgText).join('\n') || '（还没发过）';
-    const t = X.plain(await X.ask(P('bb.fanletter', DEF_FANLETTER, { 我是谁: X.who(c), 她: X.me(c), 内容: last })) || ''); if (!t) return null;
+    const t = X.plain(await X.ask(P('bb.fanletter', DEF_FANLETTER, { 我是谁: G.actorPrompt(c), 她: X.me(c), 内容: last })) || ''); if (!t) return null;
     const l = { who: 'c:' + c.id, text: t.slice(0, 800), at: Date.now() }; D.my.letters.push(l); if (D.my.letters.length > 100) D.my.letters.shift(); D.my.unread = (D.my.unread || 0) + 1; saveD(); G.repaint(APP);
     G.notify(APP, c, `💌 有一封粉丝来信`, t.slice(0, 50), X.go('gysBubbleOpen', 'studio'));
     return l;
@@ -563,7 +576,7 @@ const lastStarMsg = c => { const R = roomOf('c:' + c.id).filter(m => m.by !== 's
 X.action({ key: 'gys_bb_msg', label: '在泡泡上给粉丝发消息', hint: '营业：日常、自拍、语音，她也订阅了', need: c => !!subOf('c:' + c.id) && rare(c, 'm', D.cfg.freq || 8), run: async c => { mark(c, 'm'); const L = await genMsgs('c:' + c.id, G.rnd(1, 3)); return L && L.length ? { text: '在泡泡上发了：' + nickFill(L[0].text || L[0].desc, 'c:' + c.id).slice(0, 40), selfNotified: true, jump: X.go('gysBubbleOpenRoom', 'c:' + c.id) } : null; } }, 'gysBubble');
 X.action({ key: 'gys_bb_letter', label: '给粉丝写一封泡泡信', hint: '手写信，所有粉丝都收到', need: c => !!subOf('c:' + c.id) && rare(c, 'l', 96), run: async c => { mark(c, 'l'); const m = await genLetter('c:' + c.id); return m ? { text: '写了一封泡泡信', selfNotified: true } : null; } }, 'gysBubble');
 X.action({ key: 'gys_bb_real', label: '泡泡营业完，私下找她', hint: '刚才那是给所有人的，这句只给她', need: c => { const m = lastStarMsg(c); return !!subOf('c:' + c.id) && m && !m.real && Date.now() - m.at < 3 * 3600e3 && rare(c, 'r', 12); }, run: async c => { mark(c, 'r'); const m = lastStarMsg(c); m.real = 1; saveD(); const ok = await X.reach(c, `你刚在泡泡上（对所有粉丝营业）发了「${nickFill(m.text || m.desc, 'c:' + c.id).slice(0, 80)}」，现在私下跟她说点只给她的、更真实的话`); return ok ? { text: '泡泡营业完，私下找她说了真心话', selfNotified: true } : null; } }, 'gysBubble');
-X.action({ key: 'gys_bb_fan', label: '去她的泡泡频道回她', hint: '她开了频道，TA 也订阅了', need: c => { if (!D.my.on) return false; const f = D.my.fans['c:' + c.id]; if (f && f.on === false) return false; const m = D.my.msgs[D.my.msgs.length - 1]; return m && Date.now() - m.at < 2 * 86400e3 && !(m.fan || []).some(r => r.who === 'c:' + c.id); }, run: async c => { const m = D.my.msgs[D.my.msgs.length - 1]; const alt = Math.random() < 0.3; const t = X.plain(await X.ask(`${X.who(c)}\n${X.me(c)}在泡泡上开了艺人频道，你订阅了。她刚给所有粉丝发了：「${myMsgText(m).slice(0, 200)}」\n你回她一句（她看得到所有粉丝的回复${alt ? '；你这次用的是小号，不想被她认出来' : ''}）。只写回复，不超过 60 字。`) || ''); if (!t) return null; const r = { id: G.uid('f'), who: 'c:' + c.id, nick: alt ? (D.my.fans['c:' + c.id] || {}).alt || G.pick(FANNICK) : nameOf('c:' + c.id), alt, days: daysOf((D.my.fans['c:' + c.id] || {}).at), text: t.slice(0, 77), at: Date.now() }; if (alt && D.my.fans['c:' + c.id]) D.my.fans['c:' + c.id].alt = r.nick; (m.fan = m.fan || []).push(r); D.my.unread = (D.my.unread || 0) + 1; saveD(); if (!alt) G.notify(APP, c, `🫧 <b>${X.esc(c.name)}</b> 回复了你的泡泡`, t, X.go('gysBubbleOpenMine', m.id)); return alt ? { text: '用小号回了她的泡泡（没告诉她）', selfNotified: true, secret: true } : { text: '回了她的泡泡', selfNotified: true }; } }, 'gysBubble');
+X.action({ key: 'gys_bb_fan', label: '去她的泡泡频道回她', hint: '她开了频道，TA 也订阅了', need: c => { if (!D.my.on) return false; const f = D.my.fans['c:' + c.id]; if (f && f.on === false) return false; const m = D.my.msgs[D.my.msgs.length - 1]; return m && Date.now() - m.at < 2 * 86400e3 && !(m.fan || []).some(r => r.who === 'c:' + c.id); }, run: async c => { const m = D.my.msgs[D.my.msgs.length - 1]; const alt = Math.random() < 0.3; const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n${X.me(c)}在泡泡上开了艺人频道，你订阅了。她刚给所有粉丝发了：「${myMsgText(m).slice(0, 200)}」\n你回她一句（她看得到所有粉丝的回复${alt ? '；你这次用的是小号，不想被她认出来' : ''}）。只写回复，不超过 60 字。`) || ''); if (!t) return null; const r = { id: G.uid('f'), who: 'c:' + c.id, nick: alt ? (D.my.fans['c:' + c.id] || {}).alt || G.pick(FANNICK) : nameOf('c:' + c.id), alt, days: daysOf((D.my.fans['c:' + c.id] || {}).at), text: t.slice(0, 77), at: Date.now() }; if (alt && D.my.fans['c:' + c.id]) D.my.fans['c:' + c.id].alt = r.nick; (m.fan = m.fan || []).push(r); D.my.unread = (D.my.unread || 0) + 1; saveD(); if (!alt) G.notify(APP, c, `🫧 <b>${X.esc(c.name)}</b> 回复了你的泡泡`, t, X.go('gysBubbleOpenMine', m.id)); return alt ? { text: '用小号回了她的泡泡（没告诉她）', selfNotified: true, secret: true } : { text: '回了她的泡泡', selfNotified: true }; } }, 'gysBubble');
 X.action({ key: 'gys_bb_fanletter', label: '给她的泡泡频道寄粉丝信', hint: '当她的粉丝写一封信', need: c => D.my.on && D.my.msgs.length > 0 && (!D.my.fans['c:' + c.id] || D.my.fans['c:' + c.id].on !== false) && rare(c, 'fl', 120), run: async c => { mark(c, 'fl'); const l = await fanLetter(c); return l ? { text: '给她寄了一封粉丝信', selfNotified: true } : null; } }, 'gysBubble');
 X.today(() => {
     const d = X.day(), rows = [];

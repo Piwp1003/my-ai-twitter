@@ -63,12 +63,12 @@
         toast(`🔄 ${char.name} 在重新写这条…`, '写好了会直接换上，原来那版还能换回来');
         try {
             const limit = (typeof postWordLimit !== 'undefined' && postWordLimit) || 50;
-            const chatPart = typeof getRecentChatContext === 'function' ? `\n【最近对话上下文】：\n${getRecentChatContext(char.id)}` : '';
+            const chatPart = gyPostChatContext(char.id);
             let old = String(post.text || '');
             try { if (typeof gyExtractChatStatus === 'function') old = gyExtractChatStatus(old, char.id).rest || old; } catch (e) {}
             old = old.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim();
             const tag = (String(post.text || '').match(/(^|\s)(#[^\s#]{1,20})\s*$/) || [])[2] || '';
-            const base = typeof buildBasePrompt === 'function' ? buildBasePrompt(char, true, chatPart) : `你是${char.name}。${char.persona || ''}`;
+            const base = gyPublicBasePrompt('post',char,chatPart);
             const p = `${base}${chatPart}
 你刚才发过这样一条推文：
 「${old.slice(0, 600)}」
@@ -86,7 +86,11 @@ ${typeof getFinalAnswerMarkerPromptNote === 'function' ? getFinalAnswerMarkerPro
             if (typeof applyRegexScripts === 'function') text = applyRegexScripts(text, 'ai_output', char.id);
             if (tag && !text.includes(tag)) text += '\n' + tag;
             post.prevTexts = (post.prevTexts || []).concat([post.text]);
+            post.prevNoteKeys=(post.prevNoteKeys||[]).concat([post.gyNoteKey||null]);
+            post.gyNoteKey=data.gyNoteKey;
+            (post.prevClips??=[]).push(post.gyClips||null);
             post.text = text;
+            gyWorkshopSurface.markClips(post,'post');
             post.rewrittenAt = Date.now();
             if (typeof saveAllData === 'function') saveAllData();
             refresh(postId);
@@ -99,6 +103,8 @@ ${typeof getFinalAnswerMarkerPromptNote === 'function' ? getFinalAnswerMarkerPro
         closeMenu();
         const post = findPost(postId); if (!post || !post.prevTexts || !post.prevTexts.length) return;
         post.text = post.prevTexts.pop();
+        post.gyClips=post.prevClips?.pop()||undefined;
+        post.gyNoteKey=post.prevNoteKeys?.pop()||undefined;
         if (typeof saveAllData === 'function') saveAllData();
         refresh(postId);
         toast('↩ 换回上一版了');

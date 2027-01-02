@@ -12,6 +12,7 @@ const GY_APP_VERSION = 'v' + (typeof GY_VERSION !== 'undefined' ? GY_VERSION : '
 //       不然它会落到 ③，细项只能显示英文函数名。
 const GY_CALL_MAP = {
     // 💬 聊天
+    '99i-bilingual-chat|translate': ['翻译', '消息与评论翻译'],
     triggerAIBatchReply: ['聊天', '私聊 / 群聊回复'], retriggerLastReply: ['聊天', '重新回复'],
     contextActionRegenerateChat: ['聊天', '重新生成 / 侧滑抽卡'], contextActionEditCharMsg: ['聊天', '改了 TA 的话后接着回'],
     triggerNudge: ['聊天', '戳一戳'], submitCustomCharReply: ['聊天', '自定义回复'],
@@ -178,7 +179,7 @@ const AUTO_FEATURE_DEFS = [
     // 所以跟小剧场一样做成"主动打开才有"。
     // 🫀 活人感三件套：都默认关，打开之前 app 行为跟以前一模一样。
     //    ⚠️ 第一项是**唯一一个会让调用变少的开关**——忙碌期里的好几条消息合成一次回复。
-    { key: 'aliveOffline',    label: 'TA 不总是在线',       desc: '角色在睡觉或者在忙（按 TA 的日程和状态判断）的时候，你发的消息**不会立刻触发回复**，先挂在那儿；等 TA 那段忙完，再一次性看完、一起回你，并且会自己交代这段时间差（"刚下台"/"刚醒"）。急事豁免词、作息时间、忙完等多久，在「🫀 活人感」里调。', cost: '省钱：忙碌期里连发的好几条合成一次调用，而不是每条一次', defaultOff: true, group: '活人感', where: '设置 → 🫀 活人感（作息 / 急事豁免词 / 等多久 都在那儿调）' },
+    { key: 'aliveOffline',    label: 'TA 不总是在线',       desc: '角色在睡觉或者在忙（按 TA 的日程和状态判断）的时候，你发的消息**不会立刻触发回复**，先挂在那儿；等 TA 忙完再一起看，优先回还需要回应的事。是否解释刚才去了哪里，由角色和当时的对话决定。急事豁免词、作息时间、忙完等多久，在「🫀 活人感」里调。', cost: '省钱：忙碌期里连发的好几条合成一次调用，而不是每条一次', defaultOff: true, group: '活人感', where: '设置 → 🫀 活人感（作息 / 急事豁免词 / 等多久 都在那儿调）' },
     { key: 'aliveGlance',     label: '忙的时候也会看一眼手机', desc: '要先开上面的「TA 不总是在线」。TA 在忙或在睡、你的消息被挂起时，TA 会按**你们现在的关系、TA 的性格、手头在干什么、你说的是什么**，自己判断要不要抽空先回一两句——越亲近越可能先回你，关系一般的可能就放着，睡熟了多半根本没看见。回不回、回什么全由 TA 自己决定，不是固定话术。忙完之后照样会正式回你，而且记得自己刚才顺手回过什么。关掉＝原来的样子（挂起期间一声不吭，或者只发资料页里那句自动回复）。', cost: '每次挂起最多两次调用（第一条一次；隔了一阵你又追着发，可能再看一次）', defaultOff: true, group: '活人感', where: '设置 → 自动化 → 活人感' },
     { key: 'aliveMood',       label: '情绪会留到下一轮',     desc: '角色回复时顺带给出这一轮结束时对你的情绪和原因，本地按小时慢慢衰减，下一轮再注入回去——吵完架半小时内语气还是硬的，不会下一句就若无其事。', cost: '不额外调用，只在回复的 JSON 里多两个字段', defaultOff: true, group: '活人感', where: '设置 → 🫀 活人感（衰减半衰期在那儿调）' },
     { key: 'aliveVoice',      label: '按 TA 自己的打字习惯说话', desc: '从角色已经写过的推文/聊天/日记里提炼一份"打字指纹"（句子长短、标点习惯、口头禅、用不用表情），之后每次生成都照着来，不同角色不再是同一个模型腔。提取是手动点的，提完永久复用。', cost: '提取时一次调用，之后完全免费', defaultOff: true, group: '活人感', where: '设置 → 🫀 活人感（在那儿手动点「提取指纹」）' },
@@ -499,19 +500,25 @@ function gyChatLayoutForTarget(api, content) {
     return gyJoinChatSystem(content);
 }
 
-async function sendChatRequestRaw(api, content, extraBody) {
-    const call = gyDetectCall();
-    return gyTimedCompletion(signal => gyRequestBody(api, content, extraBody, signal, call));
+async function sendChatRequestRaw(api, content, extraBody, context) {
+    const call = context?.call || gyDetectCall();
+    return gyTimedCompletion(signal => gyRequestBody(api, content, extraBody, signal, call),context?.signal);
 }
 async function gyRequestBody(api, content, extraBody, signal, call) {
     // 🎲 字数/条数设成「TA 定」的：把"不超过 占位数 字"换成"长短你自己定"（js/53）
-    content = gyChatLayoutForTarget(api, content);
+    if(!api.__gyTrial) content = gyChatLayoutForTarget(api, content);
     const splitChat = gySplitChatRequests.has(content);
-    if (typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
+    if (!api.__gyTrial && typeof window.gyTaRewrite === 'function') content = window.gyTaRewrite(content);
     extraBody = extraBody || {};
     // 📊 功能归类必须在这里同步取——下面一 await，调用栈就断了（见 recordTokenUsage 的说明）
     const __gyCall = call || gyDetectCall(), __gyFeature = __gyCall.f, __gyT0 = Date.now();
-    const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    // 原生通道可能在取消后仍返回结果。仅保留服务端已报告的用量。
+    const cancelledResult = data => {
+        if (data?.usage && !data.error) recordTokenUsage(data,null,__gyCall,{api,t0:__gyT0,kind:'chat'});
+        return {aborted:true};
+    };
+    const sourceMessages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const messages = api.__gyTrial || api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
     if (isAnthropicApiUrl(api.url)) {
         try {
             const systemText = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
@@ -525,6 +532,7 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
                 body: JSON.stringify(anthropicBody)
             });
             const data = await res.json();
+            if (signal.aborted) return cancelledResult(data);
             if (data.error) return { error: { message: (data.error && data.error.message) || (typeof data.error === 'string' ? data.error : JSON.stringify(data.error)) } };
             // 扩展思考(extended thinking)模式下，data.content 是多个内容块的数组，思考正文在 type:'thinking' 的块里，
             // 真正的回复文字在 type:'text' 的块里，两者是分开的——不像"文本里自带<think>标签"那样天然混在一起。
@@ -534,9 +542,10 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
             const textBlock = blocks.find(b => b && b.type === 'text') || blocks[0] || {};
             const thinkingText = blocks.filter(b => b && b.type === 'thinking' && b.thinking).map(b => b.thinking).join('\n\n');
             let text = textBlock.text || '';
-            if (thinkingText) text = `<think>${thinkingText}</think>${text}`;
+            if (api.__gyNote) text = gySplitPresetBlock(api,text);
+            else if (thinkingText && !api.__gyTrial) text = `<think>${thinkingText}</think>${text}`;
             recordTokenUsage(data, { inChars: gyContentChars(content), outChars: text.length }, __gyCall, { api, t0: __gyT0, kind: 'chat' });
-            return { choices: [{ message: { content: text } }] };
+            return { choices: [{ message: { content: text } }], ...(api.__gyTrial?{usage:data.usage}:{}) };
         } catch (e) {
             return { error: { message: enhanceNetworkErrorMessage(e.message) } };
         }
@@ -554,9 +563,10 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
             res = await doFetch(retry);
             raw = await res.json();
         }
-        if (retry && !signal.aborted && res.ok && !raw?.error && raw?.choices?.[0]?.message)
+        if (signal.aborted) return cancelledResult(raw);
+        if (retry && res.ok && !raw?.error && raw?.choices?.[0]?.message)
             gySingleSystemModels.add(JSON.stringify([api.url,api.model]));
-        try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(m0.content); } catch (e) {}
+        try { const m0 = raw && raw.choices && raw.choices[0] && raw.choices[0].message; if (m0 && typeof m0.content === 'string') m0.content = gyNormThought(gySplitPresetBlock(api,m0.content)); } catch (e) {}
         // 不少支持"推理模型"的服务商（DeepSeek-R1、Qwen-QwQ等）不是把思维链直接写在content里，而是单独
         // 放在 message.reasoning_content（少数用 message.reasoning）字段里返回——之前完全没读这个字段，
         // 导致这些模型的思维链在这个app里从来没有出现过（不是"渲染坏了"，是压根没被读到）。
@@ -564,7 +574,7 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
         try {
             const msg = raw && raw.choices && raw.choices[0] && raw.choices[0].message;
             const reasoningText = msg && (msg.reasoning_content || msg.reasoning);
-            if (msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
+            if (!api.__gyTrial && !api.__gyNote && msg && reasoningText) msg.content = `<think>${reasoningText}</think>${msg.content || ''}`;
         } catch (e) { /* 拼接失败就算了，不影响正文本身的返回 */ }
         try {
             const outText = (raw && raw.choices && raw.choices[0] && raw.choices[0].message && raw.choices[0].message.content) || '';
@@ -587,6 +597,71 @@ async function gyRequestBody(api, content, extraBody, signal, call) {
 // 放在响应层，所有调用点自动干净，以后新加功能也不用再操心这件事。
 // 唯一要保留思维链的是【小说】和【续写】——那两个会把思考过程折叠成一个框给用户看，
 // 它们在调用时传 __keepReasoning: true 明确opt out。
+// Strip the explicitly labelled preset envelope before JSON, markdown or chat handling.
+function gySplitPresetBlock(api, rawText, partial=false) {
+    const ticket=api?.__gyNote;
+    if (!ticket || typeof rawText !== 'string') return rawText;
+    let text=rawText.trimStart();
+    const sub=/^(?:<thinking>\s*)?<!--\s*begin_of_Subtext_think\s*-->([\s\S]*?)<!--\s*end_of_Subtext_think\s*-->(?:\s*<\/thinking>)?/i;
+    const legacy=/^<!--\s*Start the ECoT\s*-->\s*<thinking>([\s\S]*?)<\/thinking>(?:\s*<!--\s*End (?:of the )?ECoT\s*-->)?/i;
+    if(ticket.importId!=null){
+        // 仅读取预设在正文中明确分隔的展示内容，原生推理字段不参与。
+        let note='',tag='';
+        const old=text.match(sub)||text.match(legacy);
+        if(old){
+            note=old[1];tag=old[0].includes('Subtext_think')?'subtext':'legacy';
+            text=text.slice(old[0].length).trimStart();
+        }else{
+            const names='think|thinking|reasoning|thought|custom_think|雨前|ecot|cot|思考过程|思考|chain_of_thought|MortalThink|MortalPlan|planing|thinking_output';
+            const pair=new RegExp('<('+names+')(?:\\s+[^>]{0,256})?>([\\s\\S]*?)<\\/\\1\\s*>|\\[('+names+')\\]([\\s\\S]*?)\\[\\/\\3\\]','i');
+            const start=new RegExp('<(?:'+names+')(?:\\s+[^>]{0,256})?>|\\[(?:'+names+')\\]','i');
+            const m=pair.exec(text);
+            if(m&&(!m.index||!text.slice(m.index+m[0].length).trim())){
+                note=m[2]??m[4];tag=m[1]||'['+m[3]+']';
+                text=(text.slice(0,m.index)+text.slice(m.index+m[0].length)).trim();
+            }else if(partial){
+                if(/^<[^>]*$|^\[[\w一-龥]*$|^<!--\s*(?:begin_of_Subtext_think|Start the ECoT)/i.test(text))return '';
+                text=text.split(start,1)[0];
+            }else if(text.search(start)===0)return '';
+        }
+        // 增量 JSON 仅交给聊天渲染已开始的回复列表，避免展示前置的收纳字段。
+        if(partial&&/^\{\s*"(?:gyPresetCot|雨前|E?CoT|think(?:ing)?|思考过程)"\s*:/i.test(text)){
+            const rows=/"replies"\s*:\s*\[/.exec(text);
+            return rows?'{'+text.slice(rows.index):'';
+        }
+        if(!partial){
+            if(text.startsWith('{'))try{
+                const obj=JSON.parse(text);
+                let changed=false;
+                for(const row of [obj,...(Array.isArray(obj.replies)?obj.replies:[])]){
+                    if(!row||typeof row!=='object')continue;
+                    for(const k of ['gyPresetCot','雨前','ECoT','ecot','cot','CoT','COT','think','thinking','思考过程']){
+                        if(typeof row[k]!=='string')continue;
+                        if(!note){note=row[k];tag=k}
+                        delete row[k];changed=true;
+                    }
+                }
+                if(changed)text=JSON.stringify(obj);
+            }catch{}
+            ticket.block=note.trim();ticket.tag=tag;
+        }
+        return text;
+    }
+    if (!sub.test(text)) text=text.replace(/^(?:<(think|thinking|reasoning)>[\s\S]*?<\/\1>\s*)+/i,'');
+    const labelled=/<(雨前|ecot)>([\s\S]*?)<\/\1>/i.exec(text);
+    if (labelled && (labelled.index===0 || !text.slice(labelled.index+labelled[0].length).trim() ||
+        /^<!--[\s\S]*?-->$/.test(text.slice(0,labelled.index).trim()))) {
+        if(!partial) ticket.block=labelled[2].trim();
+        return (text.slice(0,labelled.index)+text.slice(labelled.index+labelled[0].length)).trim();
+    }
+    if(partial && /<(?:雨前|ecot)>/i.test(text)) return text.split(/<(?:雨前|ecot)>/i)[0];
+    const block=text.match(sub)||text.match(legacy);
+    if (!partial) ticket.block=block?.[1]?.trim() || '';
+    if (block) return text.slice(block[0].length).trimStart();
+    if (/^(?:<雨前>|<ecot>|(?:<thinking>\s*)?<!--\s*(?:begin_of_Subtext_think|Start the ECoT)|<(think|thinking|reasoning)>)/i.test(text)) return '';
+    if (partial && /^<[^>]*$/.test(text)) return '';
+    return text;
+}
 function gyStripReasoningFromResponse(data) {
     try {
         if (!data || !Array.isArray(data.choices)) return data;
@@ -611,9 +686,11 @@ function gyStripReasoningFromResponse(data) {
     return data;
 }
 
-async function sendChatRequest(api, content, extraBody) {
+async function sendChatRequest(api, content, extraBody, context) {
     // 💭 收纳盒：功能名必须在第一个 await 之前取（原因见 recordTokenUsage 上面的说明）
-    const __vaultFeat = gyReasonCaptureOn() ? gyDetectFeature() : null;
+    context ??= {call:gyDetectCall()};
+    if (!extraBody?.response_format || api.__gyNote || (reasoningVaultOn && typeof getActivePresetObj==='function' && getActivePresetObj())) api=window.gyBuiltinsPreset?.prepare(api,context.call) ?? api;
+    const __vaultFeat = gyReasonCaptureOn() ? context.call.f : null;
     // __keepReasoning 是给小说/续写用的内部标记，不能真的发给 API，取出来就删掉
     let keepReasoning = false;
     if (extraBody && extraBody.__keepReasoning) {
@@ -621,14 +698,16 @@ async function sendChatRequest(api, content, extraBody) {
         extraBody = Object.assign({}, extraBody);
         delete extraBody.__keepReasoning;
     }
-    let data = await sendChatRequestRaw(api, content, extraBody);
+    let data = await sendChatRequestRaw(api, content, extraBody,context);
+    if (data?.aborted || context.signal?.aborted) return {aborted:true};
 
     if (data && data.error && isModelUnavailableError(data.error.message)) {
         const fallbackModel = api.isSub ? lastWorkingSubModel : lastWorkingModel;
         if (fallbackModel && fallbackModel !== api.model) {
             console.warn(`[模型兜底] "${api.model}" 当前不可用，自动切回上次可用模型 "${fallbackModel}" 重试一次。原始报错：`, data.error.message);
             const fallbackApi = Object.assign({}, api, { model: fallbackModel });
-            const retryData = await sendChatRequestRaw(fallbackApi, content, extraBody);
+            const retryData = await sendChatRequestRaw(fallbackApi, content, extraBody,context);
+            if (retryData?.aborted || context.signal?.aborted) return {aborted:true};
             if (retryData && !retryData.error) {
                 if (api.isSub) {
                     subModel = fallbackModel;
@@ -641,7 +720,7 @@ async function sendChatRequest(api, content, extraBody) {
                 if (typeof showToast === 'function') showToast('', '⚠️ 模型自动切换', `"${api.model}" 当前不可用，已自动切回"${fallbackModel}"继续使用`, null, null, false);
             }
             if (__vaultFeat) gyVaultCaptureFromData(retryData, __vaultFeat, fallbackApi);
-            return retryData;
+            return window.gyBuiltinsPreset?.finish(fallbackApi,retryData) ?? retryData;
         }
     }
 
@@ -655,7 +734,8 @@ async function sendChatRequest(api, content, extraBody) {
 
     gyNoticeIfTruncated(data);
     if (__vaultFeat) gyVaultCaptureFromData(data, __vaultFeat, api);
-    return keepReasoning ? data : gyStripReasoningFromResponse(data);
+    if (!keepReasoning) data=gyStripReasoningFromResponse(data);
+    return window.gyBuiltinsPreset?.finish(api,data) ?? data;
 }
 
 // 聊天请求的共用封装：遇到"并发数超限/请稍后重试"这类临时性报错时自动重试几次，
@@ -669,21 +749,35 @@ async function callChatCompletionAPI(api, promptContent, maxRetries = 2, images 
     // opts.keepReasoning：小说/续写专用，保留思维链交给它们自己折叠展示
     const extraBody = (opts && opts.keepReasoning) ? { __keepReasoning: true } : undefined;
     const content = gyWithImages(promptContent, images);
+    const context={call:opts?.call || gyDetectCall(),signal:opts?.signal};
+    function pause(ms){
+        return new Promise(resolve=>{
+            const timer=setTimeout(done,ms);
+            function done(){
+                clearTimeout(timer);
+                context.signal?.removeEventListener('abort',done);
+                resolve();
+            }
+            if(context.signal?.aborted)done();
+            else context.signal?.addEventListener('abort',done,{once:true});
+        });
+    }
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        if(context.signal?.aborted)return {aborted:true};
         try {
-            const data = await sendChatRequest(api, content, extraBody);
+            const data = await sendChatRequest(api, content, extraBody,context);
             if (data.error && attempt < maxRetries) {
                 const msg = data.error.message || '';
                 if (/concurrency|rate.?limit|too many requests|429/i.test(msg)) {
                     const waitMatch = msg.match(/after (\d+(\.\d+)?)\s*seconds?/i);
                     const waitMs = waitMatch ? Math.max(500, parseFloat(waitMatch[1]) * 1000) : 1500;
-                    await new Promise(r => setTimeout(r, waitMs));
+                    await pause(waitMs);
                     continue; // 重试
                 }
             }
             return data;
         } catch (e) {
-            if (attempt < maxRetries) { await new Promise(r => setTimeout(r, 1500)); continue; }
+            if (attempt < maxRetries) { await pause(1500); continue; }
             return { error: { message: enhanceNetworkErrorMessage(e.message) } };
         }
     }
@@ -712,15 +806,18 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
     // 都不用改，界面上的区别只是"没有逐字效果"，功能一样。
     const streamOff = (typeof enableStreaming !== 'undefined') && !enableStreaming;
     if (isNativeApp || streamOff) {
-        const data = await callChatCompletionAPI(api, promptContent, 2, images);
+        const data = await callChatCompletionAPI(api, promptContent, 2, images,{signal,call:__gyCall});
+        if(signal?.aborted || data.aborted)return {aborted:true};
         const text = (!data.error && data.choices?.[0]?.message?.content) || '';
         if (text) onDelta(text, true);
         return data;
     }
 
+    api=window.gyBuiltinsPreset?.prepare(api,__gyCall) ?? api;
     return gyTimedCompletion(async (signal, renew) => {
     const content = gyWithImages(promptContent, images);
-    const messages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const sourceMessages = isStructuredMessages(content) ? content : [{ role: "user", content: content }];
+    const messages = api.__gyRecovery ? sourceMessages : window.gyBuiltinsPreset?.apply(sourceMessages, api.__gyNote?.call || __gyCall, api.model, api.__gyNote) ?? sourceMessages;
 
     try {
         const isAnthropic = isAnthropicApiUrl(api.url);
@@ -760,7 +857,8 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
             // 避免"这家服务商流式支持不完整"直接导致功能整个用不了
             if (signal.aborted) return { aborted: true };
             renew();
-            const data = await callChatCompletionAPI(api, mergedRetry || promptContent, 2, images);
+            const data = await callChatCompletionAPI(api, mergedRetry || promptContent, 2, images,{signal,call:__gyCall});
+            if(signal.aborted || data.aborted)return {aborted:true};
             if (mergedRetry && !signal.aborted && !data.error && data.choices?.[0]?.message)
                 gySingleSystemModels.add(JSON.stringify([api.url,api.model]));
             const text = (!data.error && data.choices?.[0]?.message?.content) || '';
@@ -774,13 +872,16 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         let streamUsage = null;   // 流式的真实用量：OpenAI 在最后一个分片给，Anthropic 分两次给（message_start / message_delta）
         readStream: while (true) {
             const { done, value } = await reader.read();
-            if (done) break;
-            const chunk = decoder.decode(value, { stream: true });
+            if(signal.aborted){reader.cancel().catch(()=>{});return {aborted:true}}
+            // 部分接口最后一个数据帧没有换行，关闭时也要处理剩余的文字及用量。
+            if (done && !buffer) break;
+            const chunk = done ? decoder.decode()+'\n' : decoder.decode(value, { stream: true });
             rawAll += chunk;   // 原样留一份：有些服务商收到 stream:true 也照样返回整段普通JSON，见下面
             buffer += chunk;
             let lines = buffer.split('\n');
             buffer = lines.pop(); // 最后一行可能被截断在中间，留到下一轮再和新数据拼在一起
             for (let line of lines) {
+                if(signal.aborted){reader.cancel().catch(()=>{});return {aborted:true}}
                 line = line.trim();
                 if (!line.startsWith('data:')) continue;
                 const dataStr = line.slice(5).trim();
@@ -809,28 +910,33 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
                     if (d && (d.reasoning_content || d.reasoning)) fullReasoning += (d.reasoning_content || d.reasoning);
                 }
                 if (deltaText || evt.delta?.thinking || evt.choices?.[0]?.delta?.reasoning_content || evt.choices?.[0]?.delta?.reasoning) renew();
-                if (deltaText) { fullText += deltaText; const __ft = gyNormThought(fullText); onDelta(fullReasoning ? `<think>${fullReasoning}</think>${__ft}` : __ft, false); }
+                if (deltaText) { fullText += deltaText; const __ft = gyNormThought(fullText); onDelta(api.__gyNote ? gySplitPresetBlock(api,__ft,true) : fullReasoning ? `<think>${fullReasoning}</think>${__ft}` : __ft, false); }
             }
         }
         if (!fullText.trim()) {
             // 一个字都没从 SSE 里解析出来。先别急着重发——很多中转服务商压根不支持 stream，
             // 收到 stream:true 也照样返回一整段普通的 JSON 响应。这种情况下内容其实**已经拿到手了**，
             // 再请求一次纯属白花一次钱、还多等一轮。先试着按普通响应解析，解析得出来就直接用。
-            try {
-                const asPlain = JSON.parse(rawAll);
+            let asPlain;
+            try { asPlain = JSON.parse(rawAll); } catch { /* 非 JSON 响应走下方兜底 */ }
+            if (asPlain) {
                 const plainText = asPlain && asPlain.choices && asPlain.choices[0] &&
                     ((asPlain.choices[0].message && asPlain.choices[0].message.content) || asPlain.choices[0].text);
                 if (plainText && String(plainText).trim()) {
-                    if (gyReasonCaptureOn()) { const __p = gyCollectReasoning(String(plainText)); gyVaultDiag(__gyFeature, String(plainText), __p, api, '流式·整段'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
-                    onDelta(String(plainText), true);
-                    return { choices: [{ message: { content: String(plainText) } }] };
+                    recordTokenUsage(asPlain,{inChars:gyContentChars(messages),outChars:String(plainText).length},__gyCall,{api,t0:__gyT0,kind:'stream'});
+                    if (!reasoningVaultOn && gyReasonCaptureOn()) { const __p = gyCollectReasoning(String(plainText)); gyVaultDiag(__gyFeature, String(plainText), __p, api, '流式·整段'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
+                    const clean=gySplitPresetBlock(api,String(plainText));
+                    onDelta(clean,true);
+                    const result={choices:[{message:{content:clean}}]};
+                    return window.gyBuiltinsPreset?.finish(api,result) ?? result;
                 }
                 if (asPlain && asPlain.error) return asPlain; // 人家已经明确报错了，重发也是一样的结果
-            } catch (e) { /* 不是完整JSON，继续走下面的重发兜底 */ }
+            }
             // 真的什么都没拿到（返回格式和预期完全对不上）——兜底重新用非流式请求一次，避免直接"生成了个寂寞"
             if (signal.aborted) return { aborted: true };
             renew();
-            const data = await callChatCompletionAPI(api, promptContent, 2, images);
+            const data = await callChatCompletionAPI(api, promptContent, 2, images,{signal,call:__gyCall});
+            if(signal.aborted || data.aborted)return {aborted:true};
             const text = (!data.error && data.choices?.[0]?.message?.content) || '';
             if (text) onDelta(text, true);
             return data;
@@ -839,10 +945,12 @@ async function streamCompletionText(api, promptContent, onDelta, images = null, 
         // extractLeadingReasoning/processReasoningInText 处理，折叠展示/直接删除都按当前设置来。
         fullText = gyNormThought(fullText);
         const finalText = fullReasoning ? `<think>${fullReasoning}</think>${fullText}` : fullText;
-        if (gyReasonCaptureOn()) { const __p = gyCollectReasoning(finalText); gyVaultDiag(__gyFeature, finalText, __p, api, fullReasoning ? '流式·推理通道' : '流式'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
+        if (!reasoningVaultOn && gyReasonCaptureOn()) { const __p = gyCollectReasoning(finalText); gyVaultDiag(__gyFeature, finalText, __p, api, fullReasoning ? '流式·推理通道' : '流式'); gyVaultCapture(__p, __gyFeature, api.__gyReqKey, api.model, 'stream'); }
         recordTokenUsage(streamUsage ? { usage: streamUsage } : null, { inChars: gyContentChars(messages), outChars: finalText.length }, __gyCall, { api, t0: __gyT0, kind: 'stream' });
-        onDelta(finalText, true);
-        return { choices: [{ message: { content: finalText } }] };
+        const clean=api.__gyNote ? gySplitPresetBlock(api,fullText) : finalText;
+        onDelta(clean,true);
+        const result={choices:[{message:{content:clean}}]};
+        return window.gyBuiltinsPreset?.finish(api,result) ?? result;
     } catch (e) {
         if (e.name === 'AbortError') return { aborted: true }; // 用户主动点了"取消"，不是真的报错，调用方要区分对待
         return { error: { message: enhanceNetworkErrorMessage(e.message) } };
@@ -969,13 +1077,14 @@ function macroSetGlobalVar(name, value) { globalVariables[name] = value; return 
 // 生成prompt时会自动替换成实际内容，方便写设定的时候不用每次手打角色名/用户名。
 // scopeId：变量宏({{getvar}}/{{setvar}}等)的作用域key，一般传当前聊天会话id（角色id或群聊id"g_xxx"），
 // 不传就退化到char.id、再不行退化到一个固定桶——保证怎么调用都有地方读写，不会报错。
-function applyMacros(text, char, scopeId) {
+function applyMacros(text, char, scopeId, scene) {
     if (!text || typeof text !== 'string') return text;
     const now = new Date();
     const scope = scopeId || (char && char.id) || '__default__';
     // 先过一遍EJS模板引擎（只有文本里真的有 <% 才会实际执行），这样EJS里用getvar/setvar操作的
     // 变量和下面 {{getvar::x}} 这种原生宏用的是同一份存储、同一个作用域，两套语法可以混用不冲突。
-    text = renderEjsTemplate(text, char, scope);
+    text = renderEjsTemplate(text, char, scope, scene || window.gyInjectScene?.() ||
+        (scopeId ? (String(scopeId).startsWith('g_') ? 'group' : 'chat') : 'other'));
     return text
         .replace(/\{\{char\}\}/gi, (char && char.name) || '')
         // ⚠️ 这里以前是 currentUser.name || ''：名字被清空时，{{user}} 会被替换成**空字符串**，
@@ -985,11 +1094,11 @@ function applyMacros(text, char, scopeId) {
         .replace(/\{\{time\}\}/gi, now.toLocaleTimeString('zh-CN', { hour12: false }))
         .replace(/\{\{date\}\}/gi, now.toLocaleDateString('zh-CN'))
         .replace(/\{\{weekday\}\}/gi, now.toLocaleDateString('zh-CN', { weekday: 'long' }))
-        .replace(/\{\{random[:：]([^}]+)\}\}/gi, (m, list) => {
-            const options = list.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+        .replace(/\{\{random([:：]{1,2})([^}]+)\}\}/gi, (m, sep, list) => {
+            const options = list.split(sep.length===2? /[:：]{2}/ : /[,，]/).map(s => s.trim()).filter(Boolean);
             return options.length ? options[Math.floor(Math.random() * options.length)] : '';
         })
-        .replace(/\{\{roll[:：]?(\d+)?\}\}/gi, (m, sides) => {
+        .replace(/\{\{roll[:：]{0,2}(\d+)?\}\}/gi, (m, sides) => {
             const n = parseInt(sides) || 100;
             return String(Math.floor(Math.random() * n) + 1);
         })
@@ -1011,13 +1120,14 @@ function applyMacros(text, char, scopeId) {
 // 没必要每次生成prompt都额外过一遍模板引擎，这样对没用到这个功能的人完全零开销、零风险。
 // 世界书查找辅助：按"条目标题"在这个角色能用到的世界书里查（全局的 + 挂在这个角色身上的），
 // 找不到就返回空字符串——跟同类软件的getwi()语义一致（查不到不报错，静默返回空）。
-function findWorldbookEntryByTitle(char, nameOrTitle) {
+function findWorldbookEntryByTitle(char, nameOrTitle, scene=window.gyInjectScene?.()||'other') {
     if (!worldbooks || worldbooks.length === 0 || !nameOrTitle) return null;
     const localIds = new Set((char && char.worldbooks) || []);
-    const candidates = worldbooks.filter(w => w.isGlobal || localIds.has(w.id));
+    const candidates = worldbooks.filter(w => (w.isGlobal || localIds.has(w.id)) && gyBookInScene(w,scene) &&
+        (!window.gyInjectOn || gyInjectOn('wb.'+(w.position||'after_persona'),scene)));
     return candidates.find(w => (w.title || '').trim().toLowerCase() === String(nameOrTitle).trim().toLowerCase()) || null;
 }
-function renderEjsTemplate(text, char, scopeId) {
+function renderEjsTemplate(text, char, scopeId, scene) {
     if (!text || typeof text !== 'string' || text.indexOf('<%') === -1) return text;
     if (typeof ejs === 'undefined' || !ejs.render) return text; // 模板引擎脚本没加载成功（比如极端情况下vendor文件丢失）时直接降级返回原文，不让整条prompt生成中断
     const scope = scopeId || (char && char.id) || '__default__';
@@ -1034,7 +1144,7 @@ function renderEjsTemplate(text, char, scopeId) {
         getGlobalVar: (name, opts) => (name in globalVariables) ? globalVariables[name] : ((opts && opts.defaults !== undefined) ? opts.defaults : ''),
         setGlobalVar: (name, value) => { globalVariables[name] = value; return ''; },
         getchar: (field) => (char && char[field] !== undefined && char[field] !== null) ? char[field] : '',
-        getwi: (nameOrTitle) => { const wb = findWorldbookEntryByTitle(char, nameOrTitle); return wb ? (wb.content || '') : ''; },
+        getwi: (nameOrTitle) => { const wb = findWorldbookEntryByTitle(char, nameOrTitle, scene); return wb ? (wb.content || '') : ''; },
         char: (char && char.name) || '',
         user: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '',
     };
@@ -1148,22 +1258,210 @@ function parseRegexLiteral(str) {
     return { pattern: str, flags: 'g' };
 }
 
+// 同步渲染无法中断一次原生 exec。常见嵌套重复和重叠分支转入 Worker，再限制每次展开。
+// 这些函数也会复制进试演 Worker，勿依赖 DOM 或全局存档。
+const gyRegexNotices=new WeakMap();
+function gyRegexRisk(pattern){
+    if(pattern.length>16384)return '表达式过长';
+    const groups=[];
+    let inClass=false;
+    for(let i=0;i<pattern.length;i++){
+        const c=pattern[i];
+        if(c==='\\'){i++;continue}
+        if(inClass){if(c===']')inClass=false;continue}
+        if(c==='['){inClass=true;continue}
+        if(c==='('){groups.push({at:i,repeat:false,alt:false});continue}
+        const top=groups[groups.length-1];
+        if(!top)continue;
+        if(c==='|')top.alt=true;
+        if(c==='+'||c==='*'||(c==='{'&&/^\{\d+,\}/.test(pattern.slice(i,i+18))))top.repeat=true;
+        if(c!==')')continue;
+        groups.pop();
+        if(groups.length&&top.repeat)groups[groups.length-1].repeat=true;
+        if(!/^(?:[+*]|\{\d+,\})/.test(pattern.slice(i+1,i+19)))continue;
+        if(top.repeat)return '重复组内含无限重复，已跳过';
+        if(top.alt){
+            const parts=pattern.slice(top.at+1,i).replace(/^\?:/,'').split('|').sort();
+            if(parts.some((v,j)=>j&&v.startsWith(parts[j-1])))return '重复分支前缀重叠，已跳过';
+        }
+    }
+    return '';
+}
+function gyRegexNested(reason){
+    return /^(重复组内含无限重复|重复分支前缀重叠)/.test(reason||'');
+}
+const gyRegexModes=new WeakMap();
+function gyRegexInWorker(s){
+    if(!s?.isRegex||!s.find)return false;
+    const last=gyRegexModes.get(s);
+    if(last?.find===s.find)return last.worker;
+    const worker=gyRegexNested(gyRegexRisk(parseRegexLiteral(s.find).pattern));
+    gyRegexModes.set(s,{find:s.find,worker});
+    return worker;
+}
+// 同步渲染复用精确输入的结果。耗时正则在隔离线程中运行，超时仅影响这段输入。
+const gyRegexJobs=(()=>{
+    const cache=new Map(),queue=[];
+    let running=0,redraw,collect=null;
+    function pump(){
+        while(running<2&&queue.length){
+            const job=queue.shift();running++;
+            job().finally(()=>{running--;pump()});
+        }
+    }
+    function run(s,text,segments){
+        if(text.length>500000||!window.gyVisualPreview)return text;
+        const key=JSON.stringify([s.find,s.flags,s.replace,!!segments,text]);
+        let item=cache.get(key);
+        if(!item){
+            if(queue.length>=96)return text;
+            item={value:text};
+            cache.set(key,item);
+            item.wait=new Promise(done=>{
+                queue.push(async()=>{
+                    try{
+                        const ctrl=new AbortController();
+                        const res=await gyVisualPreview.previewRules(text,[{...s,gyIssue:''}],ctrl.signal,!!segments);
+                        item.value=segments?res.value:res;
+                        item.parts=segments?res.parts:null;
+                        if(item.refresh&&item.value!==text&&currentChatSessionId===item.session){
+                            clearTimeout(redraw);
+                            redraw=setTimeout(()=>{if(currentChatSessionId===item.session&&item.session)renderChatMessages()},60);
+                        }
+                    }catch{item.failed=true}
+                    finally{
+                        item.finished=true;done();
+                        if(cache.size>128)for(const [k,v] of cache){if(v.finished)cache.delete(k);if(cache.size<=96)break}
+                    }
+                });pump();
+            });
+        }
+        if(!item.finished){
+            if(collect)collect.add(item.wait);
+            else {item.refresh=true;item.session=currentChatSessionId}
+        }
+        if(segments&&item.parts)segments.push(...item.parts);
+        gyRegexNotices.set(s,{find:s.find,regex:s.isRegex,reason:item.failed?'本段超时或结果过大，保留原文':'后台匹配',block:true});
+        return item.value;
+    }
+    async function history(rows,scene){
+        for(let pass=0;pass<4;pass++){
+            const waits=new Set();
+            collect=waits;
+            try{rows.forEach((m,i)=>gyWorkshopSurface.chatText(m,scene,rows.length-i-1))}
+            finally{collect=null}
+            if(!waits.size)return;
+            let timer;
+            const ready=await Promise.race([Promise.all(waits),new Promise(resolve=>{timer=setTimeout(resolve,1350)})]);
+            clearTimeout(timer);if(!ready)return;
+        }
+    }
+    return {run,history};
+})();
+function gyRegexSkip(s,text){
+    const prev=gyRegexNotices.get(s);
+    if(prev&&prev.find===s.find&&prev.regex===s.isRegex&&prev.block)return prev.reason;
+    let reason='';
+    if(!prev||prev.find!==s.find||prev.regex!==s.isRegex){
+        reason=s.isRegex===false?'':gyRegexRisk(parseRegexLiteral(s.find).pattern);
+        gyRegexNotices.set(s,{find:s.find,regex:s.isRegex,reason,block:!!reason});
+    }
+    const note=gyRegexNotices.get(s);
+    if(!reason&&text.length>500000)reason='正文超过 50 万字符，本次跳过';
+    if(reason)note.reason=reason;
+    return reason;
+}
+function gyBoundedReplace(text,s,start,segments){
+    const replacement=String(s.replace||'');
+    const cap=1000000;
+    const chunks=[];
+    let size=0,pos=0,count=0,references=0;
+    function put(value){
+        if(!value)return;
+        size+=value.length;
+        if(size>cap||chunks.length>=50000)throw Error('size');
+        chunks.push(value);
+    }
+    if(replacement.length>cap)throw Error('size');
+    if(!s.isRegex){
+        const find=String(s.find);
+        if(!find)return text;
+        let i;
+        while((i=text.indexOf(find,pos))!==-1){
+            if(++count>10000)throw Error('count');
+            put(text.slice(pos,i));put(replacement);pos=i+find.length;
+        }
+    }else{
+        const {pattern,flags}=parseRegexLiteral(s.find);
+        const re=new RegExp(pattern,s.flags||flags);
+        let m;
+        while((m=re.exec(text))){
+            if(++count>10000||performance.now()-start>60)throw Error('limit');
+            put(text.slice(pos,m.index));
+            const from=chunks.length;
+            pos=m.index+m[0].length;
+            // 先核算每个引用的实际长度，避免 $&、前后缀或捕获组反复复制长正文。
+            let at=0;
+            let noClosingBracket=false;
+            for(let i=replacement.indexOf('$');i>=0;i=replacement.indexOf('$',at)){
+                if(++references>50000)throw Error('references');
+                put(replacement.slice(at,i));
+                let k=replacement[i+1],end=i+2;
+                if(k==='<'&&m.groups&&!noClosingBracket){
+                    const close=replacement.indexOf('>',end);
+                    if(close<0)noClosingBracket=true;
+                    else{end=close+1;k=replacement.slice(i+1,end)}
+                }else if(k>='0'&&k<='9'&&replacement[end]>='0'&&replacement[end]<='9')k+=replacement[end++];
+                let value='$';
+                if(k===undefined){put(value);at=i+1;break}
+                if(k==='$')value='$';
+                else if(k==='&')value=m[0];
+                else if(k==="'")value=text.slice(pos);
+                else if(k==='\x60')value=text.slice(0,m.index);
+                else if(k[0]==='<'&&k.length>1&&m.groups)value=m.groups[k.slice(1,-1)]??'';
+                else if(+k>0&&+k<m.length)value=m[+k]??'';
+                else if(k.length===2&&+k[0]>0&&+k[0]<m.length)value=(m[+k[0]]??'')+k[1];
+                else end=i+1;
+                put(value);at=end;
+            }
+            put(replacement.slice(at));
+            if(segments&&m[0]){
+                segments.push({start:m.index,end:pos,html:chunks.slice(from).join('')});
+                // 商城只查看有限个候选片段，剩余正文原样保留，避免长消息误停整条规则。
+                if(segments.length>=20)break;
+            }
+            if(!re.global)break;
+            if(!m[0])re.lastIndex+=(re.unicode||re.unicodeSets)&&text.codePointAt(re.lastIndex)>65535?2:1;
+        }
+    }
+    if(!count)return text;
+    put(text.slice(pos));return chunks.join('');
+}
 // 把一批脚本依次应用到文本上——applyRegexScripts / applyDisplayOnlyRegex / applyPromptOnlyRegex
 // 三个入口共用这一份核心替换逻辑，区别只在于"用哪个筛选条件挑出这批脚本、在哪个时机调用"。
-function applyRegexScriptList(text, list) {
+function applyRegexScriptList(text, list,segments) {
     if (!text || typeof text !== 'string' || !list || list.length === 0) return text;
     let result = text;
     list.forEach(s => {
-        if (!s.find) return;
+        if (!s.find || s.target==='unsupported')return;
+        if(typeof gyRegexInWorker==='function'&&(!s.gyIssue||gyRegexNested(s.gyIssue))&&gyRegexInWorker(s)){
+            result=gyRegexJobs.run(s,result,segments);return;
+        }
+        if(s.gyIssue||gyRegexSkip(s,result))return;
+        const start=performance.now(),note=gyRegexNotices.get(s);
         try {
-            if (s.isRegex) {
-                const { pattern, flags } = parseRegexLiteral(s.find);
-                const re = new RegExp(pattern, s.flags || flags);
-                result = result.replace(re, s.replace || '');
-            } else {
-                result = result.split(s.find).join(s.replace || '');
+            const parts=segments?[]:null;
+            const next=gyBoundedReplace(result,s,start,parts);
+            if(performance.now()-start<=60){
+                result=next;note.reason='';
+                if(parts)segments.push(...parts);
             }
-        } catch (e) { /* 正则写错了就跳过这一条，不影响其它脚本和聊天 */ }
+        } catch (e) {
+            note.reason=e instanceof SyntaxError?'正则格式错误':'展开过大或匹配过多，本次跳过';
+        }
+        if(performance.now()-start>60){
+            note.reason='执行过慢，本次会话暂停此规则';note.block=true;
+        }
     });
     return result;
 }
@@ -1211,9 +1509,11 @@ function unwrapHtmlCodeFence(text) {
     return out;
 }
 function applyRegexScripts(text, target, charId) {
-    text = unwrapHtmlCodeFence(text);
-    if (!regexScripts || regexScripts.length === 0) return text;
+    if (!regexScripts || regexScripts.length === 0) return unwrapHtmlCodeFence(text);
     const list = regexScripts.filter(s => s.enabled !== false && !s.displayOnly && !s.promptOnly && (s.target === target || s.target === 'both') && regexScriptMatchesChar(s, charId));
+    if (!list.length && regexScripts.some(s=>s.gyImported && s.enabled!==false &&
+        gyRegexMatchesSource(s,target) && regexScriptMatchesChar(s,charId))) return text;
+    text = unwrapHtmlCodeFence(text);
     const result = applyRegexScriptList(text, list);
     // 🩹 修复"文字和状态栏卡片之间空白特别大"：状态栏类正则脚本只会替换掉命中的标签块本身，AI在结构化
     // 状态块前后经常习惯性空出好几个空行做"视觉分隔"，这些空行不在正则匹配范围内，原样留在旁边的纯文字里，
@@ -1233,11 +1533,29 @@ function applyRegexScripts(text, target, charId) {
 // 每一楼都渲染一遍，页面会被几十份重复卡片撑爆、翻旧消息卡到动不了，
 // 而且"当前状态"本来就只有最新那一楼才是对的，旧楼层显示旧状态纯属干扰。
 // 之前这里完全没看 depth，等于把作者的限制全忽略了。现在跟 applyPromptOnlyRegex 用同一套判定。
-function applyDisplayOnlyRegex(text, charId, depth) {
+function gyRegexPresetOn(s,id) {
+    if(!s.gyFollowPreset)return true;
+    const active=id===undefined?getActivePresetObj()?.id:id;
+    return active!=null && String(active)===String(s.gyPresetSource);
+}
+function gyRegexInScene(s,scene) {
+    return !Array.isArray(s.gyScenes)||s.gyScenes.includes(scene);
+}
+function gyRegexMatchesSource(s,source) {
+    if((s.gyIssue&&!gyRegexNested(s.gyIssue))||s.target==='unsupported'||s.target==='note')return false;
+    if(!gyRegexPresetOn(s))return false;
+    // 旧档显示和回传规则沿用原语义。新导入的酒馆规则只匹配对应发言人。
+    return !s.gyImported || (['user_input','ai_output'].includes(source) &&
+        (s.target==='both'||s.target===source));
+}
+function applyDisplayOnlyRegex(text, charId, depth, source='ai_output',scene,plainBubble=false,decorate=false) {
     if (!regexScripts || regexScripts.length === 0) return text;
     const hasDepth = typeof depth === 'number' && isFinite(depth);
     const list = regexScripts.filter(s => {
-        if (s.enabled === false || s.displayOnly !== true) return false;
+        if (s.enabled === false || s.displayOnly !== true || !gyRegexInScene(s,scene) || !gyRegexMatchesSource(s,source)) return false;
+        if(decorate&&window.gyDressVisual?.selected(s,scene))return false;
+        if(plainBubble&&(!s.gyImported||/<[a-z][\w-]*(?:\s|>)/i.test(s.replace||'')))return false;
+        if(!hasDepth && s.gyImported && s.minDepth>0)return false;
         if (!regexScriptMatchesChar(s, charId)) return false;
         // 调用方没告诉我们这段内容在第几楼时，不做深度过滤——宁可多渲染一次，
         // 也不能因为拿不到楼层号就把状态栏整个吞掉（那就又变回"状态栏不显示"了）
@@ -1256,11 +1574,11 @@ function applyDisplayOnlyRegex(text, charId, depth) {
 // （老代码没传depth的调用点，行为等价于"永远当作最新消息"，不会因为加了这个参数就破坏原有效果）。
 // 有些从同类软件导入的正则脚本专门用 minDepth/maxDepth 限定"只处理N条以前的旧消息"（比如隐藏很久之前的历史，
 // 给AI省token，但最近几条不受影响），只有传了正确的depth这类脚本才能按预期只在该生效的范围内生效。
-function applyPromptOnlyRegex(text, depth, charId) {
+function applyPromptOnlyRegex(text, depth, charId, source='ai_output',scene) {
     if (!regexScripts || regexScripts.length === 0) return text;
-    const d = typeof depth === 'number' ? depth : 0;
+    const d = Number.isFinite(depth) ? depth : 0;
     const list = regexScripts.filter(s => {
-        if (s.enabled === false || s.promptOnly !== true) return false;
+        if (s.enabled === false || s.promptOnly !== true || !gyRegexInScene(s,scene) || !gyRegexMatchesSource(s,source)) return false;
         if (!regexScriptMatchesChar(s, charId)) return false;
         if (typeof s.minDepth === 'number' && d < s.minDepth) return false;
         if (typeof s.maxDepth === 'number' && d > s.maxDepth) return false;
@@ -1310,9 +1628,10 @@ function stripHtmlKeepPlainText(raw) {
     // 常见的换行/分块标签先转成 \n，避免一整段HTML被拍扁成一行、看不出原来的段落结构
     t = t.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n');
     try {
-        const container = document.createElement('div');
+        // 模板内容保持惰性。只读文字时不加载卡片里的图片等外部资源。
+        const container = document.createElement('template');
         container.innerHTML = t;
-        t = container.textContent || container.innerText || '';
+        t = container.content.textContent || '';
     } catch (e) {
         // 万一解析出错（极端情况），退回最朴素的"硬删标签"方式，保证起码不会整体崩掉
         t = t.replace(/<[^>]+>/g, '');

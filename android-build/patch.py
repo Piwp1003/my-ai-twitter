@@ -20,10 +20,39 @@ edit(d / 'src/main/assets/data/dcloud_control.xml',
 
 # AndroidManifest.xml：离线打包 Key
 def man(s):
+    # lib.5plus.base-release.aar explicitly disables the dispatcher. Override
+    # that lower-priority value during Android's manifest merge.
+    if 'xmlns:tools=' not in s:
+        s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+    def enable(match):
+        tag = match.group()
+        name = 'android:enableOnBackInvokedCallback'
+        replace = re.search(r'''tools:replace\s*=\s*["']([^"']*)["']''', tag)
+        if not replace:
+            tag = tag.replace('<application', f'<application tools:replace="{name}"', 1)
+        elif name not in replace.group(1):
+            tag = tag[:replace.end(1)] + ',' + name + tag[replace.end(1):]
+        attr = 'android:enableOnBackInvokedCallback="true"'
+        if re.search(r'android:enableOnBackInvokedCallback\s*=', tag):
+            return re.sub(r'''android:enableOnBackInvokedCallback\s*=\s*["'][^"']*["']''', attr, tag)
+        return tag.replace('<application', '<application ' + attr, 1)
+    s = re.sub(r'<application\b[^>]*>', enable, s, count=1)
     if 'dcloud_appkey' in s:
         return re.sub(r'(android:name="dcloud_appkey"\s+android:value=")[^"]*(")', rf'\g<1>{key}\2', s)
     return re.sub(r'(<application[^>]*>)', rf'\1\n        <meta-data android:name="dcloud_appkey" android:value="{key}"/>', s, count=1)
 edit(d / 'src/main/AndroidManifest.xml', man)
+
+bridge = d / 'src/main/java/com/guyu/guard/BackGesture.java'
+bridge.parent.mkdir(parents=True, exist_ok=True)
+bridge.write_bytes(pathlib.Path(__file__).with_name('BackGesture.java').read_bytes())
+
+# The SDK puts mirrors first. A mirror returning 502 stops Gradle before fallback.
+def prefer_upstream(s):
+    return re.sub(r"(?m)^([ \t]*)maven\s*\{\s*url\s+['\"]https://maven\.aliyun\.com/repository/google['\"]\s*\}",
+                  r"\1mavenCentral()\n\1google()\n\1gradlePluginPortal()", s)
+
+if (d.parent / 'build.gradle').is_file():
+    edit(d.parent / 'build.gradle', prefer_upstream)
 
 # build.gradle：包名、版本
 def gradle(s):

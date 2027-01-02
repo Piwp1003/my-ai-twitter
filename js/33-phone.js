@@ -817,15 +817,25 @@ ${info}
     }
     function appMsg(c) {
         const me = (typeof userDisplayName === 'function') ? userDisplayName(c) : meName();
+        const recent=limit=>{
+            const log=globalChats[String(c.id)]||[],rows=[];
+            for(let i=log.length-1;i>=0&&rows.length<limit;i--){
+                const x=log[i];
+                if(!x?.text||x.sender==='system')continue;
+                const body=gyWorkshopSurface.bubble(x.text,x.sender,'chat',log.length-1-i);
+                const text=String(body||'').replace(/<[^>]+>/g,'').trim();
+                if(text)rows.push({sender:x.sender,text});
+            }
+            return rows.reverse();
+        };
         // 打开了某一条会话
         if (msgWho !== null) {
             if (msgWho === '__me__') {
                 let arr = [];
-                try { arr = ((typeof globalChats !== 'undefined' && globalChats[String(c.id)]) || [])
-                    .filter(x => x && x.text && x.sender !== 'system').slice(-40); } catch (e) {}
+                try { arr=recent(40); } catch (e) {}
                 return `<div class="gyph-thd-hd"><span onclick="gyPhoneMsgBack()">‹</span><b>${esc(me)}</b></div>` +
                     (arr.length ? arr.map(x => `<div class="gyph-bub ${x.sender === 'me' ? 'them' : 'self'}">
-                        ${esc(String(x.text).replace(/<[^>]+>/g, '').slice(0, 300))}</div>`).join('')
+                        ${esc(x.text.slice(0, 300))}</div>`).join('')
                      : empty('你们还没说过话。'));
             }
             const t = threadOf(c, msgWho);
@@ -835,9 +845,7 @@ ${info}
         // 会话列表
         let last = '';
         try {
-            const arr = (typeof globalChats !== 'undefined' && globalChats[String(c.id)]) || [];
-            const m = arr.filter(x => x && x.text && x.sender !== 'system').slice(-1)[0];
-            if (m) last = String(m.text).replace(/<[^>]+>/g, '').slice(0, 24);
+            last=recent(1)[0]?.text.slice(0,24)||'';
         } catch (e) {}
         const mine = `<div class="gyph-msg you" onclick="gyPhoneMsgOpen('__me__')">
             <div class="gyph-av">${esc(me.slice(0, 1))}</div>

@@ -64,6 +64,17 @@
             if(!h||h.who)continue;
             add('life:'+(h.eventId||[c.id,h.at,h.what].join(':')),h,'life',[c.id],h.what);
         }
+        for(const c of characters){
+            if(!Array.isArray(c.statusLog))continue;
+            for(const s of c.statusLog){
+                if(s?.src==='account' && typeof s.id==='string' && s.id.startsWith('account:')){
+                    add(s.id,s,'life',[c.id],String(s.label||'见闻')+' · '+String(s.activity||'').slice(0,120));
+                    continue;
+                }
+                if(s?.src!=='todo'||typeof s.id!=='string'||!s.id.startsWith('todo:'+c.id+':'))continue;
+                add(s.id,s,'life',[c.id],s.activity);
+            }
+        }
         return state;
     }
     // Serialize changes in one IndexedDB transaction, including concurrent tabs.

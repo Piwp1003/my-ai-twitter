@@ -153,7 +153,7 @@ function renderStoryStudioList() {
     }
     box.innerHTML = storySessions.map(s => {
         const lastTurn = s.turns.length ? s.turns[s.turns.length - 1] : null;
-        const preview = lastTurn ? String(lastTurn.text || '').replace(/<[^>]+>/g, '').slice(0, 70) : '（还没有内容）';
+        const preview = lastTurn ? gyWorkshopSurface.preview(lastTurn.text).slice(0,70) : '（还没有内容）';
         const charNames = (s.chars || []).map(id => {
             if (id === 'me') return (currentUser && currentUser.name) || '我';
             const c = myCharacters.find(x => x.id == id);
@@ -270,15 +270,12 @@ function ssTurnCharId(session) {
 
 function buildSsSystemPrompt(session, recentContextText) {
     const charObjs = ssCharObjects(session);
-    const charContext = charObjs.map(c => {
-        const extraMemory = c.memorySummary ? `\n[该角色近期的经历记忆]: ${gySummaryForPrompt(c.memorySummary)}` : '';
-        return `角色【${c.name}】：${c.persona || '暂无设定'}${extraMemory}`;
-    }).join('\n\n');
+    const charContext = gyStoryCastText(charObjs);
 
     // 世界书：全局的 + 出场角色各自挂载的，按最近剧情内容关键词触发。
     // 传 sessionKey 和 turnIndex 才能让条目的 sticky / cooldown / delay / 概率触发生效。
     const wbText = (typeof getStoryWorldbookText === 'function')
-        ? getStoryWorldbookText(charObjs, recentContextText, ssScopeId(session), session.turns.length)
+        ? getStoryWorldbookText(charObjs, recentContextText, ssScopeId(session), session.turns.length, session.worldbooks)
         : '';
 
     // 小剧场：跟旧版共用同一套检测/注入逻辑，scopeId 传会话 id 保证变量宏在一段续写内连续
@@ -312,24 +309,30 @@ ${markerNote}`;
     // 整体过一遍宏系统：{{char}} {{user}} {{getvar::x}} 以及 EJS <% %> 都在这一步生效。
     // 旧版的互动续写漏了这一步，导致人设里写的宏在续写场景下不会被替换。
     if (typeof applyMacros === 'function') {
-        return applyMacros(raw, charObjs.find(c => c !== currentUser) || null, ssScopeId(session));
+        return applyMacros(raw, charObjs.find(c => c !== currentUser) || null, ssScopeId(session), 'novel');
     }
     return raw;
 }
 
 // 组装发给 AI 的历史：跳过隐藏楼层，并对每条套用"仅影响发给AI"的正则（带 depth）
+function ssHistoryText(t){
+    return t.role==='user' ? t.text||'' : gyWorkshopSurface.history(t.text);
+}
+function ssRecentContext(turns){
+    return turns.filter(t=>!t.hidden).slice(-6).map(ssHistoryText).join('\n');
+}
 function buildSsHistory(session, upToIndex) {
     const all = session.turns.slice(0, upToIndex == null ? session.turns.length : upToIndex);
     const visible = all.filter(t => !t.hidden);
     const sliced = visible.slice(-(session.maxHistory || 20));
     const total = sliced.length;
     const turns = sliced.map((t, i) => {
-        let text = t.text || '';
-        if (typeof applyPromptOnlyRegex === 'function') {
-            text = applyPromptOnlyRegex(text, total - 1 - i, t.role === 'user' ? null : t.charId);
+        let text = ssHistoryText(t);
+        if (gyWorkshopSurface.on('story','historyRegex') && typeof applyPromptOnlyRegex === 'function') {
+            text = applyPromptOnlyRegex(text, total - 1 - i, t.role === 'user' ? null : t.charId,t.role==='user'?'user_input':'ai_output','story');
         }
-        return { role: t.role === 'user' ? 'user' : 'assistant', content: text };
-    });
+        return { role: t.role === 'user' ? 'user' : 'assistant', content: t.role==='user'?text:gyWorkshopSurface.history(text) };
+    }).filter(t=>t.role==='user'||t.content.trim());
     // 角色卡组件通过 injectPrompts 临时挂上的提示词，在这里按深度插进历史。
     // 只影响这次请求，不落存档正文——跟同类软件的 injectPrompts 语义一致。
     if (typeof gyApplyInjects === 'function' && session.cardInjects && session.cardInjects.length) {
@@ -396,8 +399,8 @@ function renderSsTurns() {
         // 思维链 / MVU 状态栏 / 记忆召回都单独存字段、单独拼在正文前面，
         // 绝不拼进 t.text —— 否则从文本开头 ^ 锚定匹配的状态栏正则会被它们挡住，永远匹配不上。
         const head = isUser ? '' :
-            (t.reasoningHtml || '') +
-            (t.mvuSnapshot && typeof renderMvuStatusBarHtml === 'function' ? renderMvuStatusBarHtml(t.mvuSnapshot) : '') +
+            gyStoryChip(t) +
+            (t.mvuSnapshot && gyWorkshopSurface.on('story','status') && typeof renderMvuStatusBarHtml === 'function' ? renderMvuStatusBarHtml(t.mvuSnapshot) : '') +
             (t.recallHtml || '');
 
         // 深度＝距离最新一楼有多少楼（最新=0），角色卡状态栏正则的 maxDepth 靠它生效：
@@ -405,7 +408,7 @@ function renderSsTurns() {
         // 十几万字符的卡片乘以楼层数，页面直接卡死。
         const depth = turns.length - 1 - idx;
         let bodyHtml = (typeof renderMarkdownLite === 'function')
-            ? renderMarkdownLite(t.text, isUser ? null : (t.charId || fallbackCharId), depth)
+            ? renderMarkdownLite(t.text, isUser ? null : (t.charId || fallbackCharId), depth,{statusContext:'story',regexSource:isUser?'user_input':'ai_output'})
             : ssEsc(t.text);
         if (typeof namespaceInjectedIds === 'function') bodyHtml = namespaceInjectedIds(bodyHtml, t.id);
 
@@ -437,7 +440,7 @@ function renderSsTurns() {
 function updateSsBubbleLive(turnId, text, showCursor) {
     const bubble = document.querySelector(`#ssTurns .ss-bubble[data-turn-id="${turnId}"]`);
     if (!bubble) return;
-    const escaped = String(text)
+    const escaped = gyWorkshopSurface.stream(String(text))
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
     bubble.innerHTML = escaped + (showCursor ? '<span class="typing-blink">▍</span>' : '');
     const box = document.getElementById('ssTurns');
@@ -482,12 +485,13 @@ function ssFrontendDominates(out) {
     return rest.length <= 150;   // 150 字以内算"只是页面旁边的一两句话"，超了就是正文
 }
 function ssGreetingBeautified(char) {
+    if(!gyWorkshopSurface.on('story','html')||!gyWorkshopSurface.on('story','regex')) return null;
     if (!char || typeof applyDisplayOnlyRegex !== 'function' || typeof isFrontendHtml !== 'function') return null;
     const list = (typeof getGreetingOptions === 'function') ? (getGreetingOptions(char) || []) : [];
     let fallback = null;
     for (let i = 0; i < list.length; i++) {
         let out;
-        try { out = applyDisplayOnlyRegex(list[i], char.id, 0); } catch (e) { continue; }
+        try { out = applyDisplayOnlyRegex(list[i], char.id, 0,'ai_output','story'); } catch (e) { continue; }
         // 🐛 这里以前还有一句 `if (out === list[i]) continue;`（"正则没命中就不是美化版"），
         // 结果把**作者直接把整页 HTML 写死在开场白正文里、压根不需要正则**的那一类漏掉了
         // （沉沦法则的 first_mes 就是这样，59982 字符的完整页面）。判据只看成品是不是整页 HTML 就够了。
@@ -579,7 +583,7 @@ function renderSsGreetingPicker() {
         // 走跟楼层完全同一条渲染链路：applyDisplayOnlyRegex → iframe 隔离。
         // 所以卡片里的 setChatMessages 照样能用，点一下就开局。
         const html = (typeof renderMarkdownLite === 'function')
-            ? renderMarkdownLite(beautified.raw, char.id, 0) : '';
+            ? renderMarkdownLite(beautified.raw, char.id, 0,{statusContext:'story'}) : '';
         box.innerHTML = (typeof randomGreetingCardHtml === 'function' ? randomGreetingCardHtml('storyStudio') : '') + tabs + toggle + `<div class="ss-greet-pretty">${html}</div>`;
         if (typeof mountFrontendFrames === 'function') mountFrontendFrames(box);
         // 兜底：ssGreetingBeautified 判定"这是整页 HTML"，但真正渲染出来一个 iframe 都没有——
@@ -620,7 +624,7 @@ function applySsGreeting(item) {
 
     // 宏 + EJS：作用域跟这段续写的其它内容保持一致，开场白里写的 {{user}}/{{getvar}} 才能对上
     if (typeof applyMacros === 'function') {
-        try { text = applyMacros(text, char, ssScopeId(session)); }
+        try { text = applyMacros(text, char, ssScopeId(session), 'novel'); }
         catch (e) { console.error('开场白宏替换出错，改用原文：', e); }
     }
 
@@ -767,7 +771,7 @@ async function sendSsTurn() {
     ssAbortController = abortController;
 
     // 先用"还没塞入新一轮"的原始 turns 算上下文，再把用户这轮和空占位一起渲染出来
-    const recentContextText = session.turns.slice(-6).map(t => t.text).join('\n') + '\n' + userText;
+    const recentContextText = ssRecentContext(session.turns) + '\n' + userText;
     const history = buildSsHistory(session);
     const turnCharId = ssTurnCharId(session);
 
@@ -824,6 +828,8 @@ async function sendSsTurn() {
         const aiTurn = session.turns.find(t => t.id === aiTurnId);
         if (aiTurn) {
             aiTurn.text = p.text;
+            gyWorkshopSurface.markClips(aiTurn,'story');
+            aiTurn.gyNoteKey = data.gyNoteKey;
             aiTurn.reasoningHtml = p.reasoningHtml;
             aiTurn.mvuSnapshot = p.mvuSnapshot;
             aiTurn.recallHtml = p.recallHtml;
@@ -870,7 +876,7 @@ async function regenSsTurn(turnId) {
 
     const turnCharId = turn.charId || ssTurnCharId(session);
     const priorTurns = session.turns.slice(0, idx);
-    const recentContextText = priorTurns.slice(-6).map(t => t.text).join('\n');
+    const recentContextText = ssRecentContext(priorTurns);
     const history = buildSsHistory(session, idx);
 
     const oldText = turn.text;
@@ -890,9 +896,16 @@ async function regenSsTurn(turnId) {
 
         const p = ssPostProcess(raw, session, turnCharId);
         if (!turn.swipes) turn.swipes = [oldText];
+        if (!turn.gyNoteKeys) turn.gyNoteKeys = [];
+        turn.gyNoteKeys[turn.currentSwipe || 0] = turn.gyNoteKey;
+        turn.gyNoteKey = turn.gyNoteKeys[turn.swipes.length] = data.gyNoteKey;
+        if(turn.gyClips)(turn.gyClipVersions??=[])[turn.currentSwipe||0]=turn.gyClips;
+        else if(turn.gyClipVersions)delete turn.gyClipVersions[turn.currentSwipe||0];
         turn.swipes.push(p.text);
         turn.currentSwipe = turn.swipes.length - 1;
         turn.text = p.text;
+        gyWorkshopSurface.markClips(turn,'story');
+        if(turn.gyClips)(turn.gyClipVersions??=[])[turn.currentSwipe]=turn.gyClips;
         turn.reasoningHtml = p.reasoningHtml;
         turn.mvuSnapshot = p.mvuSnapshot;
         turn.recallHtml = p.recallHtml;
@@ -937,8 +950,13 @@ function swipeSsTurn(turnId, direction) {
     let idx = (turn.currentSwipe || 0) + direction;
     if (idx < 0) idx = turn.swipes.length - 1;
     if (idx >= turn.swipes.length) idx = 0;
+    if(turn.gyClipVersions){
+        turn.gyClipVersions[turn.currentSwipe||0]=turn.gyClips;
+        turn.gyClips=turn.gyClipVersions[idx];
+    }
     turn.currentSwipe = idx;
     turn.text = turn.swipes[idx];
+    turn.gyNoteKey = turn.gyNoteKeys?.[idx];
     if (typeof gyTavernEmit === 'function') gyTavernEmit('message_swiped', session.turns.indexOf(turn));
     session.updatedAt = Date.now();
     saveAllData();
@@ -1122,7 +1140,7 @@ function renderSsChapters() {
         return;
     }
     box.innerHTML = session.chapters.map((c, i) => {
-        const preview = String(c.content || '').slice(0, 150);
+        const preview = gyWorkshopSurface.preview(c.content).slice(0, 150);
         return `
         <div class="ss-card" style="cursor:default;">
             <div class="ss-card-head">
@@ -1146,7 +1164,7 @@ function readSsChapter(i) {
     const title = document.getElementById('ssReaderTitle');
     if (!modal || !content) return;
     if (title) title.innerText = `${session.title || '未命名续写'} · 第 ${i + 1} 章`;
-    content.innerText = session.chapters[i].content;
+    content.innerText = gyWorkshopSurface.filter(session.chapters[i].content,'story');
     if (typeof openModal === 'function') openModal('ssReaderModal'); else modal.style.display = 'flex';
 }
 
@@ -1191,12 +1209,12 @@ function renderSsDiag() {
     const api = ssGetApi(session);
     const charObjs = ssCharObjects(session);
     const wbCount = (typeof worldbooks !== 'undefined' && worldbooks)
-        ? worldbooks.filter(w => w.enabled !== false && (w.isGlobal || charObjs.some(c => c && c.worldbooks && c.worldbooks.includes(w.id)))).length : 0;
+        ? worldbooks.filter(w => gyNovelWorldbookOn(w) && (w.isGlobal || session.worldbooks?.includes(w.id) || charObjs.some(c => c && c.worldbooks && c.worldbooks.includes(w.id)))).length : 0;
     const rxCount = (typeof regexScripts !== 'undefined' && regexScripts) ? regexScripts.filter(s => s.enabled !== false).length : 0;
     const hiddenCount = session.turns.filter(t => t.hidden).length;
     const rows = [
         ['当前 API', api.key ? `${api.isSub ? '副API' : '主API'} · ${api.model || '未填模型'}` : '⚠️ 没有可用的 Key，去设置里配一个'],
-        ['候选世界书', `${wbCount} 本（全局 + 出场角色专属），按剧情内容关键词自动触发`],
+        ['候选世界书', `${wbCount} 条（全局、当前续写与出场角色），按剧情内容关键词自动触发`],
         ['启用中的正则', `${rxCount} 条`],
         ['EJS 模板', (typeof ejs !== 'undefined' && ejs.render) ? '✅ 可用，人设/世界书里的 <% %> 会执行' : '⚠️ vendor/ejs.min.js 没加载成功'],
         ['变量作用域', ssScopeId(session) + '（宏、MVU 状态树、记忆库都用这个 key 分桶）'],

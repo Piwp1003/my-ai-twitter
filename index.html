@@ -122,7 +122,7 @@
     <!-- 📌 版本号：**只改下面这一个数字**。样式、所有 js、离线缓存（service-worker）、设置页最底下显示的版本号，全都跟着它走。
          浏览器是按"完整URL字符串"缓存的，改完不 +1 就会一直用旧文件——以前要改六十多处，漏一处就出事（版本号卡在 151 就是这么来的）。 -->
     <script>
-    var GY_VERSION = 419;
+    var GY_VERSION = 428;
     // 按顺序把文件挂上（document.write 跟直接写 <script src> 效果一样：按顺序、同步执行）
     function gyLoad(list) {
         list.forEach(function (p) {
@@ -154,6 +154,31 @@
     <script>
     try { (function () { var e = JSON.parse(localStorage.getItem('gyEarly') || '{}') || {}; for (var k in e) { try { (new Function(e[k]))(); } catch (er) { console.warn('[开机钩子] ' + k, er); } } })(); } catch (e) {}
     </script>
+<style>
+#characterFormView{--ink:var(--primary-color,#228ac1);max-width:680px;margin:auto}
+#characterFormView #formTitle{font-size:22px;margin:6px 0 18px;color:inherit}
+#characterFormView .gy-persona-head,#characterFormView .gy-persona-tools,#characterFormView summary{display:flex;align-items:center;justify-content:space-between}
+#characterFormView .gy-persona-head label{font-weight:600}
+#characterFormView .gy-persona-head small{color:var(--ink);font-size:12px}
+#characterFormView output,#characterFormView .gy-persona-note{font-size:13px;opacity:.7}
+body:has(#view-character-center[style*="block"] #characterFormView[style*="block"]) #fabPost{display:none!important}
+#characterFormView [id^="collapse-char-"][id$="-arrow"]{display:none!important}
+#characterFormView div[onclick^="toggleSettingsCollapse"]::after{content:"＋";margin-left:auto;opacity:.65}
+#characterFormView div[onclick^="toggleSettingsCollapse"]:has(+div[style*="block"])::after{content:"－"}
+#characterFormView #charPersona{box-shadow:inset 0 0 0 1px #8298af66!important;border-radius:14px!important;background:rgba(128,165,196,.05)!important;display:block;width:100%;box-sizing:border-box;resize:none;padding:14px;margin:10px 0 0;min-height:185px;height:clamp(185px,29vh,345px);line-height:1.75;font-size:16px;border:1px solid #8597a765;border-radius:14px;scrollbar-width:none}
+#characterFormView #charPersona:focus{outline:1px solid var(--ink)}
+#characterFormView .gy-persona-tools button{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;min-height:44px;padding:0 2px}
+#characterFormView .gy-persona-tools button:disabled{opacity:.45}
+#characterFormView .gy-persona-note{display:block;margin-bottom:16px}
+#characterFormView summary,#characterFormView>div:has(>[id^=collapse-char])>div:first-child{cursor:pointer;list-style:none;font-weight:500!important;color:inherit!important;font-size:15px!important;min-height:52px}
+#characterFormView summary::-webkit-details-marker{display:none}
+#characterFormView summary:after{content:'＋';opacity:.65}
+#characterFormView details[open]>summary:after{content:'－'}
+#characterFormView .gy-sheet,#characterFormView>div:has(>[id^=collapse-char]){margin:0!important;border-top:1px solid #8597a72e!important;padding:0!important}
+#characterFormView .gy-sheet .input-group{min-width:0;margin-bottom:10px}
+#characterFormView .gy-sheet :is(select,input){max-width:100%;box-sizing:border-box}
+#characterFormView>button{border-radius:12px!important;min-height:44px}
+</style>
 </head>
 <body>
 
@@ -212,8 +237,8 @@
         <a onclick="openCharacterCenter()" class="mdrawer-item">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>角色中心
         </a>
-        <a onclick="switchMainView('worldbook'); renderWorldbookCards();" class="mdrawer-item">
-            <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>设定库
+        <a onclick="switchMainView('workshop')" class="mdrawer-item">
+            <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>演绎工坊
         </a>
         <a onclick="switchMainView('memoryHub')" class="mdrawer-item">
             <svg viewBox="0 0 24 24"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"></path><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"></path></svg>记忆总览
@@ -270,7 +295,7 @@
                 <a onclick="openCharacterCenter()" class="nav-item" id="nav-charcenter">
                     <svg class="nav-icon blue-line-icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>角色中心
                 </a>
-                <a onclick="gyMoreMenu(event)" class="nav-item" id="nav-more" title="设定库、记忆总览都在这儿">
+                <a onclick="gyMoreMenu(event)" class="nav-item" id="nav-more" title="演绎工坊、记忆总览都在这儿">
                     <svg class="nav-icon blue-line-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none"/><circle cx="7.6" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.4" cy="12" r="1.15" fill="currentColor" stroke="none"/></svg>更多
                 </a>
                 <a onclick="switchMainView('settings')" class="nav-item">
@@ -520,7 +545,7 @@
                         <h3 style="margin-top:0; color:#1d9bf0; display:flex; justify-content:space-between;">预览新章节 
                             <button style="background:none; border:none; font-size:24px; cursor:pointer; color:#1d9bf0;" onclick="toggleNovelTempFull(this)">⛶</button>
                         </h3>
-                        <textarea id="novelTempContent" style="width:100%; height:300px; padding:15px; font-family:inherit; font-size:15px; line-height:1.6; border:1px solid #1d9bf0; border-radius:8px; outline:none; resize:vertical; background:white; color:#0f1419;"></textarea>
+                        <div id="novelTempNote"></div><textarea id="novelTempContent" style="width:100%; height:300px; padding:15px; font-family:inherit; font-size:15px; line-height:1.6; border:1px solid #1d9bf0; border-radius:8px; outline:none; resize:vertical; background:white; color:#0f1419;"></textarea>
                         <div style="display:flex; gap:15px; justify-content:center; margin-top:15px;">
                             <button class="btn-primary" style="width:auto; padding:10px 30px;" onclick="keepNovelChapter()">💾 保留此章</button>
                             <button class="btn-secondary" style="width:auto; padding:10px 30px; margin-top:0;" onclick="generateNovelChapter(true)">🔄 重新生成</button>
@@ -781,6 +806,7 @@
                 <div id="chatMoreMenu" class="chat-more-menu">
                 <div id="chatPluginActionsBar" style="display:none; gap:6px; overflow-x:auto; margin-bottom:8px; padding-bottom:2px;"></div>
                 <div id="chatToolIconsRow" style="display:flex; gap:6px; align-items:center;">
+                    <button type="button" class="btn-edit-small" title="快捷回复" onclick="gyTavernExtras.open()">✎</button>
                     <button type="button" class="btn-edit-small" title="本机美团外卖" onclick="gyShoppingCard.openTakeout()">🥡</button>
                     <button type="button" class="btn-edit-small" title="发送真实位置" onclick="gyShoppingCard.locationDraft(this)">📍</button>
                     <button class="btn-edit-small" title="导演耳语 A/N" onclick="const an = document.getElementById('chatAuthorsNoteBox'); an.style.display = an.style.display === 'none' ? 'block' : 'none';">📝</button>
@@ -867,11 +893,11 @@
         </div>
 
         <div id="view-search" style="display: none;">
-            <div class="header-title"><div class="back-btn" onclick="goBackToPreviousView()">←</div> 搜索: <span id="currentSearchTitle" style="color:#1d9bf0; margin-left:5px;"></span></div>
+            <div class="header-title"><div class="back-btn" onclick="goBackToPreviousView()">←</div><span class="gy-result-kind">搜索</span><span id="currentSearchTitle" style="color:#1d9bf0; margin-left:5px;"></span></div>
             <div class="feed-section" id="searchFeedSection"></div>
         </div>
         <div id="view-tag" style="display: none;">
-            <div class="header-title"><div class="back-btn" onclick="goBackToPreviousView()">←</div> 标签: <span id="currentTagTitle" style="color:#1d9bf0; margin-left:5px;"></span></div>
+            <div class="header-title"><div class="back-btn" onclick="goBackToPreviousView()">←</div><span class="gy-result-kind">标签</span><span id="currentTagTitle" style="color:#1d9bf0; margin-left:5px;"></span></div>
             <div class="feed-section" id="tagFeedSection"></div>
         </div>
         <div id="view-notifications" style="display: none;">
@@ -959,29 +985,26 @@
             </div>
         </div>
         <div id="characterFormView" style="display: none;">
-            <h2 id="formTitle">创建新 AI 角色</h2>
-            <div class="input-group full-width">
-                <label>🔥 角色人设 (必填)</label>
-                <textarea id="charPersona" rows="3"></textarea>
-                <button type="button" class="btn-secondary" style="margin-top:6px; padding:4px 8px; font-size:12px;" onclick="if (typeof gyCardSplitAiFromForm === 'function') gyCardSplitAiFromForm()">✂️ 这段人设里其实写了好几个角色？拆开分别导入</button>
-                <div style="font-size:11px; color:#536471; margin-top:3px;">双人卡/CP卡常见：名字写成「A&amp;B」，正文里其实是两个人。导入时程序会自动认一次，没认出来就点这个手动拆（认不出结构才会花一次调用）。</div>
+            <h2 id="formTitle">创建角色</h2>
+            <div class="gy-persona-head"><label for="charPersona">角色人设 <small>必填</small></label><output id="gyPersonaCount"></output></div>
+            <textarea id="charPersona" rows="9" placeholder="粘贴已有的人设，或从一件小事写起。&#10;&#10;比如，TA 开了一家旧书店。平时话少，遇到找书的人，倒是愿意翻半天仓库。" oninput="gyPersonaUpdate()"></textarea>
+            <div class="gy-persona-tools">
+                <button type="button" id="gyOutline" onclick="gyPersonaOutline()">＋ 插入提纲</button>
+                <button type="button" onclick="gyCardSplitAiFromForm()" title="无法识别结构时会调用一次 AI">拆分多人卡</button>
             </div>
+            <small class="gy-persona-note">只填人设即可保存。需要补全资料时再点 AI 补全。</small>
+            <details class="gy-sheet"><summary>我的身份与所属势力</summary>
             <div class="input-group full-width">
-                <label>👤 在这个角色面前，我是谁</label>
-                <div style="font-size:12px; color:#536471; margin-bottom:6px;">
-                    可以给不同角色用不同的"我"——在同事眼里是实习生，在网友那边是另一个马甲。
-                    选「跟随当前资料」就是用你个人资料页里正在用的那份。人设在「个人资料 → 人设管理」里保存。
-                </div>
+                <label for="charUserPersonaSelect">和 TA 相处时使用的身份</label>
                 <select id="charUserPersonaSelect"></select>
             </div>
-
             <div class="input-group full-width">
-                <label>🏷️ 所属势力（可多选）</label>
-                <div style="font-size:12px; color:#536471; margin-bottom:6px;">一个角色可以同时属于多个势力（比如既在"医院"又在"高中同学群"）。一个都不勾就是「势力不明」。</div>
+                <label>TA 所属的势力 · 可多选</label>
                 <div id="charGroupChecks" class="gy-faction-checks"></div>
             </div>
 
-            <h4 style="color:#1d9bf0; margin-bottom:5px;">主页与个人资料设置</h4>
+            </details>
+            <details class="gy-sheet" id="gyPublicProfile"><summary>头像与主页资料</summary>
             <div class="form-grid">
                 <div class="input-group">
                     <label>自定义头像 (1:1 自选范围)</label>
@@ -1006,9 +1029,10 @@
                 <div class="input-group checkbox-group"><input type="checkbox" id="charVerified"><label style="margin:0; font-size:14px; color:#1d9bf0;">官方认证</label></div>
             </div>
 
+            </details>
             <div style="margin-top:20px; border-top:1px solid #1d9bf0; padding-top:15px;">
                 <div onclick="toggleSettingsCollapse('collapse-char-behavior')" style="font-size:16px; font-weight:bold; color:#1d9bf0; display:flex; align-items:center; gap:8px; user-select:none; cursor:pointer;">
-                    ⚙️ 行为与AI能力设置 (发帖频率、开场白、自动回复等 — 点击展开)
+                    行为、频率与开场白
                     <span id="collapse-char-behavior-arrow" style="margin-left:auto;">▶</span>
                 </div>
                 <div id="collapse-char-behavior" style="display:none; margin-top:15px;">
@@ -1119,7 +1143,7 @@
 
             <div style="margin-top:20px; border-top:1px solid #1d9bf0; padding-top:15px;">
                 <div onclick="toggleSettingsCollapse('collapse-char-knowledge')" style="font-size:16px; font-weight:bold; color:#1d9bf0; display:flex; align-items:center; gap:8px; user-select:none; cursor:pointer;">
-                    📚 世界书与专属资料库 (点击展开)
+                    世界书与资料库
                     <span id="collapse-char-knowledge-arrow" style="margin-left:auto;">▶</span>
                 </div>
                 <div id="collapse-char-knowledge" style="display:none; margin-top:15px;">
@@ -1142,9 +1166,9 @@
             </div>
 
             <!-- 只有「人设」必填。其它资料留空的话，保存时会照着人设自动补全；也可以先点这个按钮预览一下补出来的内容再改。 -->
-            <button class="btn-secondary" id="autoFillCharBtn" onclick="autoFillCharProfile(true)" style="margin-top:20px; background:rgba(29,155,240,0.06); color:#1d9bf0; border:1px dashed #1d9bf0;">✨ 照着人设补全空白资料</button>
+            <button class="btn-secondary" id="autoFillCharBtn" onclick="autoFillCharProfile(true)" style="margin-top:20px; background:rgba(29,155,240,0.06); color:#1d9bf0; border:1px dashed #1d9bf0;">用 AI 补全空白资料</button>
             <button class="btn-primary" id="saveCharBtn" onclick="saveCharacter()" style="margin-top:10px;">保存并生成角色</button>
-            <button class="btn-secondary" onclick="exportCurrentFormCharacter()" style="margin-top:10px; background:rgba(29,155,240,0.05); color:#1d9bf0; border-color:#1d9bf0;">📤 导出角色卡(PNG)</button>
+            <button class="btn-secondary" onclick="exportCurrentFormCharacter()" style="margin-top:10px; background:rgba(29,155,240,0.05); color:#1d9bf0; border-color:#1d9bf0;">导出角色卡 · PNG</button>
             <button class="btn-cancel" id="cancelCharBtn" onclick="showRoleList()">返回列表</button>
         </div>
     </div>
@@ -1228,9 +1252,9 @@
                 <span class="set-entry-main"><span class="set-entry-title">记忆总览</span><span class="set-entry-desc">各类记忆、自动总结频率、日程与小剧场保留</span></span>
                 <span class="set-entry-arrow">›</span>
             </button>
-            <button type="button" class="set-entry" data-core="1" onclick="switchMainView('presets')">
+            <button type="button" class="set-entry" data-core="1" data-settings-key="worldbook" data-settings-aliases="设定库 世界书与扩展 内置预设 固定模式 按任务自动切换 按功能自定义 角色人格 独立叙事 功能模式 春山集 雨前 听雨笺 模型适配 本轮演绎检查 幕后茶会 场景显示与历史 小剧场 状态栏 正则" onclick="switchMainView('workshop')">
                 <span class="set-entry-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8m-8 4h8m-8 4h5"/></svg></span>
-                <span class="set-entry-main"><span class="set-entry-title">预设</span><span class="set-entry-desc">提示词预设的导入、切换与管理</span></span>
+                <span class="set-entry-main"><span class="set-entry-title">演绎工坊</span><span class="set-entry-desc">预设、世界书、正则与插件管理</span></span>
                 <span class="set-entry-arrow">›</span>
             </button>
             <button type="button" class="set-entry" data-core="1" onclick="switchMainView('plugins')">
@@ -1429,7 +1453,7 @@
         <div class="input-group" style="margin-top:20px; border-top:1px solid #1d9bf0; padding-top:15px;">
             <label style="font-size:16px;">📝 AI 生成字数上限设置</label>
             <div class="form-grid">
-                <div class="input-group"><label>聊天回复总字数</label><input type="number" id="limitChat" value="50"></div>
+                <div class="input-group"><label>聊天回复总字数</label><input type="number" id="limitChat" value="50"><label><input type="checkbox" id="gyFlexibleLength">深入交流时允许适当超出总字数（默认关闭）</label></div>
                 <div class="input-group"><label>推文(动态)字数</label><input type="number" id="limitPost" value="50"></div>
                 <div class="input-group"><label>日记生成字数</label><input type="number" id="limitDiary" value="400"></div>
                 <div class="input-group"><label>信件生成字数</label><input type="number" id="limitLetter" value="400"></div>
@@ -1439,16 +1463,18 @@
             <div class="input-group" style="margin-top:14px; border-top:1px dashed #cfd9de; padding-top:12px;">
                 <label>💬 聊天回复条数/长度模式</label>
                 <select id="chatReplyStyleModeSelect" onchange="toggleChatReplyStyleFieldsVisibility(true)">
-                    <option value="limited">可控字数模式（默认）：上面"聊天回复总字数"封顶，条数在下面"最少~最多"范围内AI自己决定</option>
-                    <option value="classic">经典模式（旧版聊天体验）：条数随机1~4条，单条不限字数，不受"聊天回复总字数"限制</option>
+                    <option value="limited">自然分配 · 在范围内按内容决定</option>
+                    <option value="random">随机分配 · 每轮抽取条数</option>
+                    <option value="free">完全自由 · 字数和条数由角色决定</option>
+                    <option value="classic">经典模式（兼容旧版） · 1～4 条，不限字数</option>
                 </select>
-                <div class="form-hint" style="margin-top:6px;">两种模式二选一，切换随时可以改回来：想控制回复长度/省token用"可控字数模式"；觉得被总字数卡得不够自然、更喜欢旧版本那种聊天感觉的可以切回"经典模式"——这是照搬旧版本的原始设定，条数固定随机1~4条、每条想写多长写多长，不设总字数上限。</div>
+                <div class="form-hint" style="margin-top:6px;">自然和随机模式共用总字数预算。完全自由按性格和聊天内容决定长短与条数。切换模式会保留之前的数值。</div>
             </div>
             <div class="form-grid" id="chatReplyLimitedFields">
                 <div class="input-group"><label>聊天回复最少条数</label><input type="number" id="limitChatMsgCountMin" value="1" min="1"></div>
                 <div class="input-group"><label>聊天回复最多条数</label><input type="number" id="limitChatMsgCountMax" value="5" min="1"></div>
             </div>
-            <div style="font-size:12px; color:#536471; margin-top:6px;">💡"聊天回复总字数"是AI一次回复（可能拆成好几条消息分开发）加起来的总预算，不是每条单独的上限；具体分几条发、每条写多少字，由AI自己在"最少~最多条数"范围内决定。（这一段仅在"可控字数模式"下生效；切到"经典模式"后这两个条数输入框会隐藏、也不再生效，<b>侧滑重新生成也会跟着走经典模式、不再被总字数砍短</b>。目前只剩"拍一拍反应"这类一句话的即时反应仍然沿用总字数，那本来就是短回应，不影响正常聊天的手感）</div>
+
         </div>
         <div class="input-group" style="margin-top:20px; border-top:1px solid #1d9bf0; padding-top:15px;">
             <label style="font-size:16px;">⏳ 回信/日记反应等待时间</label>
@@ -1663,7 +1689,7 @@
                     </div>
                     <div class="input-group checkbox-group" style="margin-top:10px; margin-bottom:0;">
                         <input type="checkbox" id="showNovelReasoning" checked>
-                        <label style="margin:0; font-size:14px; color:#536471;">💭 小说/续写展示AI思考过程（可折叠展开，关闭则直接不显示思维链内容）</label>
+                        <label style="margin:0; font-size:14px; color:#536471;">💭 小说与续写显示「雨前」（需开启听雨笺）</label>
                     </div>
                     <div class="input-group checkbox-group" style="margin-top:10px; margin-bottom:0;">
                         <input type="checkbox" id="showNovelFloorNumber" checked>
@@ -2210,10 +2236,9 @@
         <div style="background:#fdecee; border:2px solid #f91880; border-radius:10px; padding:14px 16px; margin-bottom:20px;">
             <div style="font-size:15px; font-weight:bold; color:#f91880; margin-bottom:6px;">⚠️ 安全警告：脚本执行</div>
             <div style="font-size:12px; color:#333; line-height:1.6;">
-                开启下面这个开关后，帖子 / 评论 / 小报里出现的 &lt;script&gt; 标签会被当成真正的代码执行——不是沙箱隔离，跟你自己在控制台里敲代码权限一样大，能读写这个网页里的所有本地数据（角色、聊天记录、世界书、API Key等）。
-                <b style="color:#f91880;">只有在你完全信任这段内容/角色卡的来源时才应该开启；不确定来源就保持关闭，或者只在需要用的时候临时开、用完关掉。</b>
-                同时也新增了一个 <code>window.TavernHelper</code> 兼容层（可以读写变量、取聊天记录、取角色信息），方便照着助手脚本API写的脚本更有机会在这里跑起来——它本身只是几个数据读写函数，真正的执行风险仍然全部来自下面这个开关。
-                <br><span style="color:#8b98a5;">💡 聊天现在统一是纯文本显示，不会再渲染HTML/脚本了，所以这个开关不影响聊天，只影响仍然正常显示HTML的帖子/评论/小报。</span>
+                帖子、评论和小报中的脚本会直接运行，没有沙箱隔离。脚本可读写所有本地数据，包括聊天记录、角色、世界书和 API Key。
+                <b style="color:#f91880;">仅在完全信任内容及角色卡来源时临时开启，用完请关闭。</b>
+                <details style="margin-top:8px"><summary>适用范围与兼容说明</summary>聊天只显示纯文本，不受此开关影响。兼容接口 <code>window.TavernHelper</code> 可供脚本读写变量、获取聊天记录和角色信息。</details>
             </div>
             <div class="input-group checkbox-group" style="margin:10px 0 0;">
                 <input type="checkbox" id="enableChatScriptExecution">
@@ -2221,13 +2246,13 @@
             </div>
         </div>
 
-        <div class="input-group">
+        <div class="input-group" id="gyRegexEditor">
             <label style="font-size:15px;">🔤 正则替换脚本</label>
             <div style="font-size:12px; color:#536471; margin-bottom:10px;">对AI回复或你自己发出的消息做文本清洗替换，比如过滤AI的口头禅、屏蔽词、统一格式。留空"替换为"则代表删除匹配到的内容。</div>
             <div id="regexScriptsList" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;"></div>
             <div style="background:white; padding:10px; border-radius:6px; border:1px solid #eff3f4; display:flex; flex-direction:column; gap:6px;">
                 <input type="text" id="newRegexName" placeholder="脚本名称，如：过滤AI口癖" style="padding:6px; border:1px solid #1d9bf0; border-radius:4px;">
-                <input type="text" id="newRegexFind" placeholder="查找内容（勾选"作为正则"后按正则表达式语法）" style="padding:6px; border:1px solid #1d9bf0; border-radius:4px;">
+                <input type="text" id="newRegexFind" placeholder="查找内容（勾选「作为正则」后使用正则语法）" style="padding:6px; border:1px solid #1d9bf0; border-radius:4px;">
                 <input type="text" id="newRegexReplace" placeholder="替换为（留空则删除；正则模式下支持$1等捕获组）" style="padding:6px; border:1px solid #1d9bf0; border-radius:4px;">
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <label style="font-size:13px; display:flex; align-items:center; gap:3px;"><input type="checkbox" id="newRegexIsRegex"> 作为正则表达式</label>
@@ -2262,11 +2287,11 @@
             <div style="background:white; padding:10px 12px; border-radius:8px; border:1px solid #eff3f4; margin-bottom:10px;">
                 <div style="display:flex; align-items:center; gap:8px;">
                     <label style="display:flex; align-items:center; gap:8px; font-size:14px; font-weight:600; cursor:pointer; margin:0;">
-                        <input type="checkbox" id="reasoningVaultToggle" onchange="gyVaultSetOn(this.checked)"> 💭 思维链收纳盒
+                        <input type="checkbox" id="reasoningVaultToggle" onchange="gyVaultSetOn(this.checked)"> 💭 听雨笺
                     </label>
                     <button type="button" class="btn-secondary" style="margin:0 0 0 auto; padding:3px 12px; font-size:12px; width:auto; border-width:1px;" onclick="gyVaultOpen()">打开</button>
                 </div>
-                <div style="font-size:12px; color:#8b98a5; margin-top:6px; line-height:1.7;">关着＝跟以前一样，剥掉就扔。开着＝所有功能（聊天、评论、推文、论坛、日记……）剥下来的思考都收进收纳盒，正文、状态栏照旧干净不受影响；聊天气泡时间旁边会多一个很小的 💭，点开看那一轮的思考。收纳盒也在「🧩 小功能」里。</div>
+                <div style="font-size:12px; color:#8b98a5; margin-top:6px; line-height:1.7;">开启后，按场景收纳预设单独输出的「雨前」。点消息下方的「听雨笺」查看，历史记录在「小功能 → 听雨笺」。</div>
             </div>
             <div class="input-group" style="margin-bottom:10px;">
                 <label style="color:#536471; font-size:13px;">在小说 / 续写里如何处理思维链</label>
@@ -2322,6 +2347,11 @@
     </div>
 </div>
 
+<div id="view-workshop" style="display:none">
+    <div class="header-title"><button type="button" class="back-btn gy-unified-back" aria-label="返回" onclick="goBackToPreviousView()">←</button>演绎工坊</div>
+    <div id="gyWorkshopOverview"></div>
+    <div id="gyWorkshopRegex" hidden></div>
+</div>
 <div id="view-worldbook" style="display: none;">
 
     <div class="header-title" style="justify-content:space-between; flex-wrap:wrap; gap:8px; row-gap:6px;">
@@ -2419,7 +2449,7 @@
             <button class="btn-secondary" style="margin:0; flex:1;" onclick="exportPlugins()">📤 导出全部插件</button>
         </div>
 
-        <div class="form-hint" style="margin-bottom:15px; font-size:12px;">💡 想导入同类软件的"Chat Completion 预设"？现在有了专门的「预设」页面（仿照同类软件预设管理界面：可整体导入/切换/拖拽排序/导出），去左侧导航栏「预设」里操作。</div>
+        <div class="form-hint" style="margin-bottom:15px; font-size:12px;">导入 Chat Completion 预设请使用上方的「预设」标签。</div>
 
         <div id="pluginsList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;"></div>
 
@@ -2478,7 +2508,7 @@
 <div id="view-presets" style="display: none;">
     <div class="header-title"><div class="back-btn" onclick="goBackToPreviousView()">←</div> 🧩 预设</div>
     <div style="padding:15px 20px 30px; max-width:760px; margin:0 auto;">
-        <div class="form-hint">"预设"对应同类软件里的 Chat Completion 预设：一整套可以整体导入/切换的提示词模块（主提示、文风、思维链、NSFW开关等）+ 采样参数。同一时间只有一个预设"⭐启用中"，会自动拼进AI生成的系统提示词里；没启用的预设数据完整保留，随时可以点回去切换。每条模块都能单独勾选启用/编辑内容/拖拽调整顺序。</div>
+        <div class="form-hint">可导入 Chat Completion 预设，也可新建预设。选中预设可以编辑条目，启用时才会切换主预设并应用它携带的采样参数。停用后按内置开关决定是否使用谷雨内置预设，采样参数不会自动恢复。</div>
 
         <div style="display:flex; gap:10px; margin-bottom:12px;">
             <input type="file" id="presetImportInput" accept="*/*" style="display:none;" onchange="handlePresetFileUpload(event)">
@@ -2486,6 +2516,7 @@
             <button class="btn-secondary" style="margin:0; flex:1;" onclick="createBlankPreset()">＋ 新建空白预设</button>
         </div>
 
+        <section id="gyBuiltins"></section>
         <div id="presetTabsList" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;"></div>
 
         <div id="presetDetailEmpty" class="empty-state">还没有任何预设，导入一个同类软件预设 JSON，或新建一个空白预设吧</div>
@@ -2493,11 +2524,13 @@
         <div id="presetDetailBox" style="display:none;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
                 <input type="text" id="presetDetailName" style="flex:1; min-width:140px; padding:8px; border:1px solid #1d9bf0; border-radius:4px; font-weight:bold; color:#1d9bf0; box-sizing:border-box;" onchange="renamePresetFromInput()">
-                <button class="btn-primary" id="presetActivateBtn" style="margin:0; font-size:12px; padding:6px 10px; white-space:nowrap;" onclick="setActivePreset(currentEditingPresetId)">⭐ 设为当前使用</button>
+                <button class="btn-primary" id="presetActivateBtn" style="margin:0; font-size:12px; padding:6px 10px; white-space:nowrap;" onclick="gyTogglePreset(currentEditingPresetId)">启用此预设</button>
             </div>
             <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:10px; font-size:12px;">
                 <span style="color:#1d9bf0; cursor:pointer;" onclick="duplicatePreset(currentEditingPresetId)">📑 复制此预设</span>
                 <span style="color:#1d9bf0; cursor:pointer;" onclick="exportPreset(currentEditingPresetId)">📤 导出此预设</span>
+                <button type="button" id="gyPresetSourceExport" hidden style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer" onclick="gyExportPresetSource(currentEditingPresetId)">另存导入原件</button>
+                <button type="button" id="gyPresetPairedExport" hidden style="background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer" onclick="exportPreset(currentEditingPresetId,true)">连同配套正则导出</button>
                 <span style="color:#f91880; cursor:pointer;" onclick="deletePreset(currentEditingPresetId)">🗑️ 删除此预设</span>
             </div>
 
@@ -2629,6 +2662,10 @@
                     <button type="button" class="gy-todo-aibtn ghost" onclick="generateCharTodosAI(true)">🔄 重新生成</button>
                     <span class="gy-todo-aihint">重新生成只会换掉「TA 自己记下的」那些没办完的，你手写的和已经办完的都留着。</span>
                 </div>
+                <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0;font-size:13px;line-height:1.6">
+                    <input type="checkbox" id="gyTodoWorld" onchange="gyTodoWorldToggle(this.checked)">
+                    <span>办完后记入谷雨世界<small style="display:block;opacity:.78">仅此角色。新完成的待办会记入状态历史，私聊当天可想起。取消勾选待办可撤回记录。关闭联动保留已有记录。</small></span>
+                </label>
                 <div id="charTodoList"></div>
             </div>
 
@@ -3079,6 +3116,7 @@
             <input type="text" id="presetImportSourceName" style="width:100%; box-sizing:border-box; padding:8px; border:1px solid #1d9bf0; border-radius:4px; color:#1d9bf0; font-weight:bold;">
         </div>
         <div id="presetImportSamplerBlock" style="display:none;"></div>
+        <label style="display:block;font-size:12px;margin:8px 0"><input id="gyPresetKeepOriginal" type="checkbox" checked> 保留完整 JSON 原件，便于另存。原件随个人备份保存，可能包含未选的扩展和私有配置。</label>
         <div id="presetImportRegexBlock" style="display:none;"></div>
         <div style="display:flex; gap:8px; margin-bottom:8px;">
             <button class="btn-secondary" style="margin:0; flex:1; font-size:12px; padding:6px;" onclick="setAllPresetImportChecked(true)">全选</button>
@@ -3163,6 +3201,7 @@
             </div>
         </div>
         <button class="btn-secondary" id="btnClearGroupChatOption" style="display:none; color:#f91880; border-color:#f91880;" onclick="closeModal('chatTxtModal'); clearGroupChatHistory()">🗑️ 一键清空所有聊天记录</button>
+        <button class="btn-secondary" id="btnDeleteGroup" style="display:none;color:#dc3545" onclick="gyDeleteGroup()">删除群聊（含本群消息）</button>
         <button class="btn-secondary" onclick="exportChatTxt()">📥 导出当前聊天记录 (TXT)</button>
         <button class="btn-secondary" onclick="openFilePickerForApp('importTxtInput')">📤 导入外部聊天记录 (TXT)</button>
         <input type="file" id="importTxtInput" accept="*/*" style="display:none;" onchange="importChatTxt(event)">
@@ -3342,12 +3381,15 @@
         './js/11-tabloid-story-forum-engine.js',
         './js/12-worldbook-import-appexport.js',
         './js/13-charreply-groupchat-faction-cardimport.js',
+        './js/13c-card-world.js',
         './js/13b-cardsplit-multicard-export.js',
         './js/14-settings-archive.js',
         './js/14b-settings-blue.js',
         './js/15-ai-presets.js',
+        './js/15b-builtin-presets.js',
         './js/16-story-studio.js',
         './js/17-tavern-bridge.js',
+        './js/17a-tavern-extras.js',
         './js/18-minigames-board-cards.js',
         './js/19-minigames-party.js',
         './js/20-reading-together.js',
@@ -3370,6 +3412,12 @@
         './js/37-inject-hub.js',
         './js/38-my-days.js',
         './js/39-npcs.js',
+        './js/39-workshop-plans.js',
+        './js/39-workshop-trial.js',
+        './js/39a-workshop-voices.js',
+        './js/39b-workshop-tools.js',
+        './js/39c-workshop-adapt.js',
+        './js/39d-workshop-surface.js',
         './js/40-nav-groups.js',
         './js/41-site-ctx.js',
         './js/42-char-photo.js',
@@ -3393,6 +3441,7 @@
         './js/59-online-res.js',
         './js/60-act-notify.js',
         './js/61-soft.js',
+        './js/62-survey-files.js',
         './js/62-play.js',
         './js/72-char-sprite.js',
         './js/62-phone-mode.js',
@@ -3472,8 +3521,10 @@
         './js/99l-contour-avatar.js',
         './js/99m-customization-pages.js',
         './js/99n-home-world.js',
+        './js/99o-dress-visual.js',
         './js/99o-dress-live.js',
         './js/99p-appearance-live.js',
+        './js/39d-worldbook-templates.js',
         './js/99q-surface-library.js',
         './js/99r-life-spaces.js',
         './js/99rc-world-careers.js',
@@ -3518,6 +3569,7 @@
         './composer.css',
         './js/115-post-composer.js',
         './phone-cat.css',
+        './mobile-surfaces.css',
         './js/115-phone-cat-theme.js',
         './js/116-phone-responsive-data.js',
         './js/116-phone-responsive.js',

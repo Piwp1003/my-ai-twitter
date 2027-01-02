@@ -225,7 +225,7 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
         let parsed = (typeof extractJsonObject === 'function') ? extractJsonObject(text) : JSON.parse(text);
         if (!parsed || !parsed.charA_status || !parsed.charB_status) return null;
 
-        if (typeof saveCharLifeState === 'function') {
+        if (automatic && typeof saveCharLifeState === 'function') {
             saveCharLifeState(charA, parsed.charA_status, '私下互动');
             saveCharLifeState(charB, parsed.charB_status, '私下互动');
         }
@@ -239,6 +239,11 @@ ${(recent && thSrc('recent')) ? `\n【他们最近已经发生过这些事，这
             scene: parsed.scene || '',
             statusA: parsed.charA_status, statusB: parsed.charB_status
         };
+        if(!automatic){
+            gyTheaterIdeas.push(entry);
+            saveAllData();
+            return entry;
+        }
         addTheaterLog(entry);
         if (typeof saveAllData === 'function') saveAllData();
 
@@ -349,7 +354,7 @@ function viewArchivedChat(charId, idx) {
                 ${!isMe ? avatarHtml : ''}
                 <div class="chat-bubble-wrapper" style="align-items: ${isMe ? 'flex-end' : 'flex-start'};">
                     <div class="chat-sender-name" style="font-size:10px;">${timeStr}</div>
-                    <div class="chat-bubble ${isMe ? 'me' : 'other'}" style="pointer-events:none;">${msg.quote ? `<div class="chat-quote-bubble${msg.quote.type === 'tweet' ? ' tweet-quote-card' : ''}">${msg.quote.type === 'tweet' ? '<div class="tweet-quote-label">🐦 分享的推文</div>' : ''}<b>${msg.quote.name}</b>: ${renderMarkdownLite(msg.quote.text)}</div>` : ''}${renderMarkdownLite(msg.text)}${msg.mediaUrl ? `<img src="${msg.mediaUrl}" style="max-width:100%; border-radius:8px; margin-top:5px;">` : ''}</div>
+                    <div class="chat-bubble ${isMe ? 'me' : 'other'}" style="pointer-events:none;">${msg.quote ? `<div class="chat-quote-bubble${msg.quote.type === 'tweet' ? ' tweet-quote-card' : ''}">${msg.quote.type === 'tweet' ? '<div class="tweet-quote-label">🐦 分享的推文</div>' : ''}<b>${msg.quote.name}</b>: ${renderPlainChatText(msg.quote.text)}</div>` : ''}${renderMarkdownLite(msg.text,isMe?null:char.id,arc.messages.length-1-i,{statusContext:'chat',regexSource:isMe?'user_input':'ai_output'})}${msg.mediaUrl ? `<img src="${msg.mediaUrl}" style="max-width:100%; border-radius:8px; margin-top:5px;">` : ''}</div>
                 </div>
                 ${isMe ? avatarHtml : ''}
             </div>`;
@@ -363,26 +368,12 @@ async function restoreArchivedChatToActive(charId, idx) {
     const char = myCharacters.find(c => c.id == charId);
     if (!char || !char.archivedChats || !char.archivedChats[idx]) return;
 
+    const chosen=char.archivedChats[idx];
     const confirmRestore = await appConfirm(`确定要恢复这条历史时间线吗？\n\n温馨提示：你【目前正在聊】的这段对话会自动打包存入历史档案库，绝不会丢失。两边时间线会完成互换。`);
     if (!confirmRestore) return;
 
-    // 1. 抓取被选中的旧会话数据
-    const targetSnapshot = JSON.parse(JSON.stringify(char.archivedChats[idx]));
-    
-    // 2. 将当前正在聊的活跃会话做成一个新归档
-    const currentActiveMessages = globalChats[charId] || [];
-    const currentActiveSnapshot = {
-        id: Date.now(),
-        timeStr: new Date().toLocaleString('zh-CN') + "（切线前留在主窗口的记录）",
-        messages: JSON.parse(JSON.stringify(currentActiveMessages))
-    };
-
-    // 3. 时间线大互换：把旧线的消息砸回当前主窗口，把目前的消息塞进原本的档案位置
-    globalChats[charId] = targetSnapshot.messages;
-    char.archivedChats[idx] = currentActiveSnapshot;
-
-    // 4. 保存并刷新页面
-    saveAllData();
+    const targetSnapshot=chosen;
+    if(!await gySwapLine(char,targetSnapshot))return;
     closeModal('archivedChatViewModal');
     
     // 5. 让聊天窗口重新刷新，并震憾提示
@@ -932,9 +923,14 @@ async function autonomyFinishTodo(char, param) {
         hit = list.find(t => t.text === key)
            || list.find(t => t.text.includes(key) || key.includes(t.text));
     }
+    // 联动时不能把一次模糊或未命中的请求当成另一件事的完成依据。
+    if(char.todoWorld===true){
+        const exact=list.filter(t=>t.text===key);
+        if(!key || exact.length!==1)return null;
+        hit=exact[0];
+    }
     if (!hit) hit = list[0];
-    hit.done = true;
-    hit.doneAt = Date.now();
+    if(!gySetTodoDone(char,hit,true,'autonomy'))return null;
     if (typeof saveAllData === 'function') saveAllData();
     gyAutonomyRefreshViews(char, 'todo');
     return '把「' + hit.text + '」办掉了';

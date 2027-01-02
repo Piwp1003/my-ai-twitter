@@ -55,12 +55,13 @@ ${desc.slice(0, 6000)}`;
 // 📥 把单个角色的卡片数据（JSON已解析好的 data 对象）真正填进新建角色表单——
 // 原来这段逻辑是写死在 handleCharCardImport 里的，现在拆出来单独成一个函数，
 // 这样"一份文件里打包了好几个角色"的排队导入也能一个个复用它，不用把逻辑抄两遍。
-async function fillCharFormFromCardData(data, b64Image) {
+async function fillCharFormFromCardData(data, b64Image, worldItem) {
     // 记一下这张卡的原始数据：万一结构没认出来是双人卡，你还可以在表单里手动点「让 AI 拆开」，
     // 那时候世界书/开场白这些还能顺着这份原始数据一起带过去。
     gyLastImportedCardData = data;
     // 1. 打开新建角色表单
     openFormForCreate();
+    if(worldItem)window.gyCardWorld.form(worldItem);
 
     // 2. 自动填入名字
     document.getElementById('charName').value = data.name || '';
@@ -78,10 +79,11 @@ async function fillCharFormFromCardData(data, b64Image) {
     
     const fullPersona = personaArr.join('\n\n');
     document.getElementById('charPersona').value = fullPersona;
+        window.gyPersonaUpdate?.();
 
     // 🌟 独家新增：让 AI 自动为你浓缩“短简介”、起好“匿名昵称”和“拍一拍文案” 🌟
     const api = getApiMain(); 
-    if (api.key && fullPersona.length > 10) {
+    if (!worldItem && api.key && fullPersona.length > 10) {
         const bioInput = document.getElementById('charBio');
         if (bioInput) bioInput.placeholder = "AI正在根据几千字人设，疯狂为您提炼短简介中... ⏳";
         
@@ -319,7 +321,7 @@ function detectMultiCharList(charData) {
     return null;
 }
 
-function openMultiCardPickerModal(list, b64Image) {
+function openMultiCardPickerModal(list, b64Image,file) {
     const rows = list.map((d, i) => {
         const nm = (d && (d.name || (d.data && d.data.name))) || `角色${i + 1}`;
         const rawDesc = (d && (d.description || (d.data && d.data.description))) || '';
@@ -345,6 +347,7 @@ function openMultiCardPickerModal(list, b64Image) {
     const old = document.getElementById('gyMultiCardModal'); if (old) old.remove();
     document.body.insertAdjacentHTML('beforeend', html);
     window.__gyMultiCardList = list; window.__gyMultiCardB64 = b64Image;
+    window.gyCardWorld?.offer('gyMultiCardModal',list,file||new File([JSON.stringify(list)],'原卡.json'),false);
 }
 function confirmMultiCardPickerModal() {
     const checked = Array.from(document.querySelectorAll('.gyMultiCardPick:checked')).map(c => Number(c.value));
@@ -436,7 +439,7 @@ function advanceCharImportQueue() {
     const item = pendingCharImportQueue.shift();
     const remaining = pendingCharImportQueue.length;
     if (item.type === 'card') {
-        fillCharFormFromCardData(item.data, item.b64Image);
+        fillCharFormFromCardData(item.data, item.b64Image,item.world?item:null);
         // 同一张双人卡拆出来的第二、第三个人：世界书不再重复导入，
         // 直接把第一个人那批世界书原样勾上——他们本来就在同一个世界里。
         // 同一张卡拆出来的后几个人：卡自带的正则（状态栏/小组件）也一起绑上，不然只有第一个人的状态栏能显示
@@ -460,6 +463,7 @@ function advanceCharImportQueue() {
         }
         if (item.prefillName) document.getElementById('charName').value = item.prefillName;
         if (item.prefillPersona) document.getElementById('charPersona').value = item.prefillPersona;
+        window.gyPersonaUpdate?.();
         setTimeout(() => alert(`📥 继续导入排队里的一个角色${item.note ? '（' + item.note + '）' : ''}。同一张图先帮你放进头像了。${remaining > 0 ? '改完保存，还剩 ' + remaining + ' 个继续排队。' : '这是最后一个了，改完保存就好了。'}`), 300);
     }
     setTimeout(() => {

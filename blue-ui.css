@@ -229,6 +229,12 @@ html body .gy-dialog-overlay>.modal-box{width:min(440px,calc(100vw - 32px))!impo
 .gy-dialog-heading h2{margin:0!important;font-size:22px!important;font-weight:500!important;color:#182630!important}
 html body .gy-dialog-actions{display:flex;gap:12px;margin-top:4px;flex:none}
 html body .gy-dialog-actions>button{flex:1;margin:0!important}
+html body .gy-dialog-has-discard .gy-dialog-discard{color:#b63646!important}
+@media(max-width:540px){
+    html body .gy-dialog-actions.gy-dialog-has-discard{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important}
+    html body .gy-dialog-has-discard>button{padding:9px 6px!important;min-width:0;white-space:normal}
+    html body .gy-dialog-has-discard .gy-dialog-ok{grid-column:1/-1;grid-row:1}
+}
 /* Voice bubbles fit the available message width instead of creating horizontal scroll. */
 html body #view-chat #chatMessagesArea{overflow-x:hidden!important;min-width:0}
 html body #view-chat .chat-msg-row{box-sizing:border-box;min-width:0}
@@ -360,3 +366,27 @@ html body #gys_pdd.on{transform:none!important;opacity:1!important;display:flex!
 #gyGroupReview .gyr-item span:last-child{font-size:14px;color:#172c42;margin-top:3px}
 .gy-review-target{animation:gy-review-focus 2.2s ease-out}
 @keyframes gy-review-focus{from,30%{background:#56b4ff36;box-shadow:0 0 0 4px #56b4ff36}to{background:transparent}}
+
+/* 谷雨主聊天：消息间距和双语排版 */
+#chatMoreMenu .gy-translation-layout{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 10px;border-bottom:1px solid #8998a433;margin:0 0 6px;font-size:14px;color:inherit}
+#chatMoreMenu .gy-translation-layout select{width:auto;min-width:92px;font:inherit;border:1px solid #8998a455;border-radius:8px;padding:6px;background:transparent;color:inherit;cursor:pointer}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea{gap:0!important;padding:12px 12px 16px!important}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-msg-row{padding:0;margin:0 0 12px;gap:10px;align-items:flex-start;flex:none}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-msg-row .avatar{margin:0!important;width:40px!important;height:40px!important;flex:0 0 40px!important}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-msg-row .chat-bubble-wrapper{gap:0;margin:0;max-width:min(75%,calc(100% - 50px))!important}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-bubble:not(.gyvc){box-sizing:border-box;padding:9px 12px;line-height:22px;min-height:40px;margin:0;border-radius:16px 16px 16px 4px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .me .chat-bubble:not(.gyvc){border-radius:16px 16px 4px 16px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-time-sep{margin:8px 0 20px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-sender-name{margin:3px 0 0}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea.gy-use-separators .chat-msg-time,html body.gy-blue-chat-active #view-chat #chatMessagesArea .chat-sender-name:not(.gy-latest-receipt) .chat-read-status,
+html body.gy-blue-chat-active #view-chat #chatMessagesArea.gy-use-separators:not(.gy-group-messages) .chat-sender-name:not(.gy-latest-receipt),
+html body.gy-blue-chat-active #view-chat #chatMessagesArea.gy-use-separators .me .chat-sender-name:not(.gy-latest-receipt){display:none!important}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea.gy-group-messages.gy-use-separators .other .chat-sender-name{order:-1;margin:0 0 3px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea .gy-chat-translation{font-size:14px;line-height:20px;margin:4px 5px 0;max-width:calc(100% - 10px);color:#536b7c}
+html body.dark-theme #view-chat #chatMessagesArea .gy-chat-translation{color:#b8c7d1}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea[data-translation-layout="inside"] .chat-bubble:has(+ .gy-chat-translation){align-self:stretch;border-radius:16px 16px 0 0;padding-bottom:6px;min-height:37px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea[data-translation-layout="inside"] .chat-bubble+.gy-chat-translation{align-self:stretch;box-sizing:border-box;max-width:100%;padding:0 12px 9px;margin:0;background:#edf1f5!important;border-radius:0 0 16px 4px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea[data-translation-layout="inside"] .chat-bubble+.gy-chat-translation:before{content:"";display:block;border-top:1px solid currentColor;opacity:.22;margin-bottom:5px}
+html body.gy-blue-chat-active #view-chat #chatMessagesArea[data-translation-layout="inside"] .me .chat-bubble+.gy-chat-translation{background:#169fe6!important;color:#fff;border-radius:0 0 4px 16px}
+html body.dark-theme #view-chat #chatMessagesArea[data-translation-layout="inside"] .other .chat-bubble:has(+ .gy-chat-translation),
+html body.dark-theme #view-chat #chatMessagesArea[data-translation-layout="inside"] .other .chat-bubble+.gy-chat-translation{background:#293741!important;color:#d7e4ec}

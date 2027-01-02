@@ -228,27 +228,32 @@
     const away = () => paused || document.visibilityState !== 'visible' || !document.hasFocus();
     window.gyAway = away;
     window.__gyNnSetPaused = v => { paused = !!v; };   // 测试用
-    const seenTs = {};
-    function watchOpenChat() {
-        try {
-            if (typeof currentChatSessionId === 'undefined' || currentChatSessionId == null || typeof globalChats === 'undefined') return;
-            const sid = currentChatSessionId, list = globalChats[sid];
-            if (!Array.isArray(list) || !list.length) return;
-            const vc = $('view-chat'); if (!vc || vc.style.display === 'none') return;
-            const m = list[list.length - 1], ts = +m.timestamp || 0;
-            const first = !(sid in seenTs), last = seenTs[sid] || 0;
-            seenTs[sid] = Math.max(last, ts);
-            if (first || ts <= last) return;                              // 第一次看到这个聊天只记位置，不补弹以前的
-            if (!m || m.sender === 'me' || m.sender === 'system' || m.isSystem) return;
-            if (Date.now() - ts > 20000) return;                          // 只管刚刚到的
-            if (!away()) return;
-            if (typeof sendBrowserNotification !== 'function') return;
+    const seenTs=Object.create(null), delivered=new WeakSet();
+    // 消息入库时立即尝试系统通知，渲染监听只为旧插件兜底。
+    function incoming(sid,m){
+        if(!m || typeof m!=='object' || delivered.has(m))return;
+        delivered.add(m);
+        seenTs[sid]=Math.max(seenTs[sid]||0,+m.timestamp||0);
+        if(m.sender==='me'||m.sender==='system'||m.isSystem||m.recalled||m.unsent||!away())return;
+        try{
             const c = (typeof myCharacters !== 'undefined' && myCharacters || []).find(x => String(x.id) === String(m.sender));
             let title = (c ? c.name : 'TA') + ' 发来消息';
             try { const g = typeof groupChats !== 'undefined' && groupChats && groupChats.find(x => String(x.id) === String(sid)); if (g && g.name) title = '[' + g.name + '] ' + (c ? c.name : ''); } catch (e) {}
             const body = String(m.text || '').replace(/<[^>]+>/g, '').trim() || '[图片/表情/拍一拍]';
             sendBrowserNotification(title, body, { charId: c ? c.id : sid, jump: { chat: sid }, key: 'c:chat:' + sid, cat: 'chat' });
         } catch (e) {}
+    }
+
+    window.gyBackgroundChatMessage=incoming;
+    function watchOpenChat(){
+        try{
+            const sid=currentChatSessionId, list=globalChats[sid];
+            if(sid==null||!list?.length||!$('view-chat')||$('view-chat').style.display==='none')return;
+            const m=list.at(-1), ts=+m.timestamp||0, last=seenTs[sid];
+            seenTs[sid]=Math.max(last||0,ts);
+            if(last==null||ts<=last||Date.now()-ts>20000)return;
+            incoming(sid,m);
+        }catch(e){}
     }
     function hookRender() {
         try {
@@ -329,7 +334,7 @@
     let beatOk = false;
     function beatStart() {
         if (!beatHas()) return false;
-        try { const w = plus.android.currentWebview(); const a = !!Gd.keepAttach(w); Gd.keepBeat(5000); beatOk = a; if (!a) lastErr = '后台心跳没接上网页'; }
+        try { const w = plus.android.currentWebview(); const a = !!Gd.keepAttach(w); const armed=Gd.keepBeat(5000); beatOk = a && armed!==false; if (!a) lastErr = '后台心跳没接上网页'; }
         catch (e) { beatOk = false; lastErr = '后台心跳没接上：' + String(e && e.message || e); }
         return beatOk;
     }
@@ -355,9 +360,13 @@
     }
     function svcStart() {
         if (!isOn(SVC) || !svcHas()) return false;
-        try { const t = svcText(); const ok = !!Gd.keepStart(ctx(), t[0], t[1]); if (!ok) { try { lastErr = String(Gd.keepError() || ''); } catch (e) {} } else beatStart(); setTimeout(paint, 600); return ok; } catch (e) { lastErr = String(e && e.message || e); return false; }
+        try { const t = svcText(); const ok = !!Gd.keepStart(ctx(), t[0], t[1]); if (!ok) { try { lastErr = String(Gd.keepError() || ''); } catch (e) {} } else {
+                beatStart();
+                // 服务启动回调可能晚于第一次绑定。
+                setTimeout(()=>{if(isOn(SVC)&&svcRunning()&&!beatOk)beatStart()},650);
+            } setTimeout(paint, 600); return ok; } catch (e) { lastErr = String(e && e.message || e); return false; }
     }
-    function svcStop() { try { if (svcHas()) Gd.keepStop(ctx()); } catch (e) {} setTimeout(paint, 300); }
+    function svcStop() { beatOk=false;try { if (beatHas()) Gd.keepBeat(0); if (svcHas()) Gd.keepStop(ctx()); } catch (e) {} setTimeout(paint, 300); }
     window.gyKeepSvcSet = function (on) {
         try { if (typeof setAutoFeature === 'function') setAutoFeature(SVC, !!on, true); } catch (e) {}
         if (on) {
@@ -399,23 +408,30 @@
     function batteryFree() { try { if (!isApp() || sdkInt() < 23) return null; return !!inv(inv(ctx(), 'getSystemService', 'power'), 'isIgnoringBatteryOptimizations', pkg()); } catch (e) { return null; } }
 
     /* ---------------- 发一条测试 ---------------- */
+    let testReport='';
     window.gyNnTest = function (delay) {
+        let due=0;
         const c0 = (typeof myCharacters !== 'undefined' && myCharacters && myCharacters[0]) || null;
         const title = c0 ? c0.name + pick(['：在吗', '：测试一下', ' 发来消息']) : pick(['谷雨测试横幅', '测试一下：能看到吗']);
         const body = pick(['看到这条从屏幕顶上弹下来，就说明横幅好了', '能弹出来就没问题了，点一下回到谷雨', '以后我找你就是这样弹出来的']);
         const fire = () => {
             const opt = { charId: c0 ? c0.id : null, jump: c0 ? { chat: c0.id } : { view: 'notifications' }, key: 'test', cat: 'test' };
             const send = ic => {
-                if (isApp()) { const ok = nativeNotify(title, body, Object.assign({ appPath: ic && ic.appPath }, opt)); if (!ok) toast('📣 没弹出来', lastErr || '看看下面「通知总开关」是不是关着'); }
+                if (isApp()) { const ok = nativeNotify(title, body, Object.assign({ appPath: ic && ic.appPath }, opt)); if(delay){
+                    const late=Math.max(0,Math.round((Date.now()-due)/1000));
+                    testReport='最近测试在'+(away()?'后台':'前台')+'执行，'+(late?'延迟 '+late+' 秒，':'')+(ok?'已提交系统，是否显示横幅请以手机为准。':'提交失败，请检查通知权限和渠道。');
+                }
+                if (!ok) toast('📣 没弹出来', lastErr || '看看下面「通知总开关」是不是关着'); }
                 else { try { const keep = window.__gyNnForce; window.__gyNnForce = true; if (typeof sendBrowserNotification === 'function') sendBrowserNotification(title, body, { charId: opt.charId }); window.__gyNnForce = keep; } catch (e) {} }
                 paint();
             };
+            if(isApp()&&away())return send(null);
             if (typeof window.gyNotifIcon === 'function') Promise.race([window.gyNotifIcon({ charId: opt.charId }, title), new Promise(r => setTimeout(() => r(null), 1500))]).then(send, () => send(null));
             else send(null);
         };
         askPerm(ok => {
-            if (!ok) toast('📣 手机没允许谷雨发通知', '点「⚙️ 通知设置」，把「允许通知」打开');
-            if (delay) { toast('📣 ' + Math.round(delay / 1000) + ' 秒后弹', pick(['现在可以切到别的软件，或者按一下锁屏', '想看后台 / 锁屏时弹不弹，就现在切出去等着'])); setTimeout(fire, delay); }
+            if (!ok) return toast('📣 手机没允许谷雨发通知', '点「⚙️ 通知设置」，把「允许通知」打开');
+            if (delay) { due=Date.now()+delay;testReport='等待测试通知…';paint();toast('📣 ' + Math.round(delay / 1000) + ' 秒后弹', pick(['现在可以切到别的软件，或者按一下锁屏', '想看后台 / 锁屏时弹不弹，就现在切出去等着'])); setTimeout(fire, delay); }
             else fire();
         });
     };
@@ -522,6 +538,7 @@
 <div id="gyNnApp">
   <div class="input-group checkbox-group" style="margin-bottom:4px;"><input type="checkbox" id="gyNnSvc" onchange="gyKeepSvcSet(this.checked)"><label style="margin:0; font-size:15px;">📌 后台常驻（通知栏挂一条，不放声音）</label></div>
   <div class="form-hint" style="margin-bottom:4px;">通知栏会一直有一条「谷雨在后台陪着你」，手机就不容易把谷雨冻住，切走、锁屏以后 TA 到点了也能说话、弹横幅。<b>默认关</b>：会多耗一点电。不抢别的 App 的音乐，可以和下面的「🎵 后台保活」一起开，也可以只开这个。</div>
+  <div id="gyNnTestReport" role="status" class="form-hint"></div>
   <div id="gyNnSvcSt" class="form-hint" style="margin-bottom:10px;"></div>
   <div style="font-size:15px; font-weight:600; margin-bottom:4px;">🧭 手机这边还要设一下（不设的话手机自己会拦）</div>
   <div class="input-group"><label>手机牌子</label><select id="gyNnBrandSel" onchange="gyNnPickBrand(this.value)">${Object.keys(BRANDS).map(k => `<option value="${k}">${esc(BRANDS[k].n)}</option>`).join('')}</select></div>
@@ -556,7 +573,8 @@
         } else L.push(uaApp ? '正在准备…' : '这里是网页 / 电脑：弹的是浏览器的通知，横幅样子跟着浏览器和系统走。下面「后台常驻」和手机设置只有安卓 App 里有。');
         $('gyNnSt').innerHTML = L.join('<br>');
         $('gyNnApp').style.display = st.app || uaApp ? '' : 'none';
-        $('gyNnSvcSt').textContent = !st.app ? '' : !st.svcHas ? '⚠️ 这个安装包里还没有这项本事：要装 1.52 以上的安卓安装包（装好以后这里会自己变）' : !st.svc ? '关着' : st.svcOn ? ('▶ 正挂在通知栏上（别把那一条划掉）' + (beatHas() ? (beatOk ? ' · 🫀 后台心跳开着：切走、锁屏了 TA 也照常找你、照常触发' : ' · 🫀 后台心跳准备中') : ' · ⚠️ 这个安装包还没有「后台心跳」：切到后台以后 TA 可能还是不动，要装 1.55 以上的安卓安装包')) : '准备中…（没开起来的话把开关关了再开一次）';
+        if($('gyNnTestReport'))$('gyNnTestReport').textContent=testReport;
+        $('gyNnSvcSt').textContent = !st.app ? '' : !st.svcHas ? '⚠️ 这个安装包里还没有这项本事：要装 1.52 以上的安卓安装包（装好以后这里会自己变）' : !st.svc ? '关着' : st.svcOn ? ('▶ 正挂在通知栏上（别把那一条划掉）' + (beatHas() ? (beatOk ? ' · 🫀 已连接后台心跳，可用上方 6 秒测试检查切出后的通知' : ' · 🫀 后台心跳准备中') : ' · ⚠️ 这个安装包还没有「后台心跳」：切到后台以后 TA 可能还是不动，要装 1.55 以上的安卓安装包')) : '准备中…（没开起来的话把开关关了再开一次）';
         const k = showBrand || st.brand, b = BRANDS[k] || BRANDS.other;
         $('gyNnBrandSel').value = k;
         $('gyNnSteps').innerHTML = (showBrand ? '' : (st.app ? '看着像是：<b>' + esc(b.n) + '</b>（不对可以自己选）<br>' : '')) + b.s.map((x, i) => '①②③④⑤⑥'[i] + ' ' + esc(x)).join('<br>');
@@ -576,7 +594,17 @@
         try { ensureChannel(); } catch (e) {}
         takeIntent();
         try { document.addEventListener('newintent', () => setTimeout(takeIntent, 50), false); } catch (e) {}
-        try { document.addEventListener('resume', () => { setTimeout(takeIntent, 80); setTimeout(paint, 300); if (isOn(SVC) && svcHas() && !svcRunning()) svcStart(); else if (isOn(SVC) && svcRunning() && !beatOk) beatStart(); }, false); } catch (e) {}
+        // 切后台前重新绑定当前网页。返回时 Activity 和系统服务句柄可能已换。
+        function reconnect(){
+            if(!isOn(SVC)||!svcHas())return;
+            if(!svcRunning())svcStart();else beatStart();
+        }
+        document.addEventListener('pause',reconnect);
+        document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)reconnect()});
+        document.addEventListener('resume',()=>{
+            act=null;nm=null;chanOk=false;
+            reconnect();setTimeout(takeIntent,80);setTimeout(paint,300);
+        });
         // 开着「系统推送通知」但手机还没给权限（安卓 13 以上要问一次）
         try { if (typeof enableBrowserNotifications !== 'undefined' && enableBrowserNotifications) askPerm(() => paint()); } catch (e) {}
         setTimeout(() => { if (isOn(SVC)) svcStart(); paint(); }, 1500);

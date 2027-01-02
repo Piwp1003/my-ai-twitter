@@ -68,9 +68,19 @@
         WD.aclock.edit = null;
         // 日历
         const cal0 = WD.cal.r;
-        WD.cal.vars = [['', '照片', ['s']], ['big', '大日期', ['s']], ['tear', '撕页', ['s']], ['', '月历', ['m']], ['list', '今天的安排', ['m']]];
+        WD.cal.vars = [['week', '本周', ['s']], ['', '照片', ['s']], ['big', '大日期', ['s']], ['tear', '撕页', ['s']], ['', '月历', ['m']], ['list', '今天的安排', ['m']]];
         WD.cal.r = function (w) {
             const v = V(w), d = new Date();
+            if (w.size==='s' && v==='week') {
+                const start=new Date(d);
+                start.setDate(d.getDate()-(d.getDay()+6)%7);
+                const days=Array.from({length:7},(_,i)=>{
+                    const day=new Date(start);
+                    day.setDate(start.getDate()+i);
+                    return '<span><small>'+WK[day.getDay()]+'</small><b'+(day.getDay()===d.getDay()?' aria-current="date"':'')+'>'+day.getDate()+'</b></span>';
+                }).join('');
+                return '<div class="cat-week"><div><small>'+d.toLocaleString('en-US',{month:'long'}).toUpperCase()+'</small><br>'+(d.getMonth()+1)+'月</div><strong>'+pad(d.getDate())+'</strong><section>'+days+'</section></div>';
+            }
             if (w.size === 's' && v === 'big') return `<div class="wx-cb"><em>${WKE[d.getDay()]}</em><b class="pm-hf">${d.getDate()}</b><span>${d.getFullYear()} · ${MON[d.getMonth()]}</span></div>`;
             if (w.size === 's' && v === 'tear') return `<div class="wx-ct"><div class="hd"><i></i><i></i></div><em>${d.getMonth() + 1}月</em><b class="pm-hf">${d.getDate()}</b><span>星期${WK[d.getDay()]}</span></div>`;
             if (w.size === 'm' && v === 'list') {
@@ -339,7 +349,7 @@
         };
         window.gyPmSearchQ = function (q) {
             const box = document.getElementById('gyPmSeRes'); if (!box) return; q = String(q || '').trim();
-            const apps = (G().APPS || []).filter(a => !q || a[1].includes(q)).slice(0, q ? 12 : 8);
+            const apps = window.gyPmAppChoices(q).slice(0, q ? 12 : 8);
             const cs = chars().filter(c => q && ((c.name || '').includes(q) || (c.remark || '').includes(q))).slice(0, 8);
             box.innerHTML = `${cs.length ? `<div class="lbl">角色</div>${cs.map(c => `<div class="pm-se-row" onclick="gyPmCloseSheet();gyPmOpenChat('${esc(c.id)}')"><span class="av">${G().av(c, 34)}</span><b>${esc(c.remark || c.name)}</b><em>聊天 ›</em></div>`).join('')}` : ''}
                 <div class="lbl">${q ? 'App' : '常用'}</div>${apps.map(a => `<div class="pm-se-row" onclick="gyPmCloseSheet();gyPmOpen('${a[0]}')"><span class="ic">${G().svg(a[2], 1.6)}</span><b>${esc(a[1])}</b><em>打开 ›</em></div>`).join('') || '<div class="pm-lib-tip">没找到</div>'}`;

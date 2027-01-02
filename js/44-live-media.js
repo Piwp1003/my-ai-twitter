@@ -336,12 +336,25 @@
     // 清掉没人用的：把整份存档搜一遍，没被引用的就删
     window.gyLiveClean = async function () {
         if (!store) return;
-        let used = new Set();
-        try { (JSON.stringify(getFullDataSnapshot()).match(/gylive:[A-Za-z0-9]+/g) || []).forEach(x => used.add(x.slice(7))); } catch (e) {}
+        const used = new Set();
+        try {
+            const snap = getFullDataSnapshot();
+            if (!window.__guyuBooted || !snap?.globalChats || !snap?.groupChats) throw Error('incomplete snapshot');
+            (JSON.stringify(snap).match(/gylive:[A-Za-z0-9]+/g) || []).forEach(x => used.add(x.slice(7)));
+        } catch (e) { toast('存档尚未读完整，已停止清理'); return; }
         const dead = [];
-        try { await store.iterate((v, k) => { if (!used.has(k)) dead.push(k); }); } catch (e) {}
-        for (const k of dead) { try { await store.removeItem(k); } catch (e) {} delete MAP[k]; }
-        toast(dead.length ? ('清掉了 ' + dead.length + ' 个没在用的' ) : '没有可清的，全都在用');
+        try { await store.iterate((v, k) => { if (!used.has(k)) dead.push(k); }); }
+        catch (e) { toast('媒体库读取失败，已停止清理'); return; }
+        let removed = 0;
+        for (const k of dead) {
+            try { await store.removeItem(k); } catch (e) { continue; }
+            if (MAP[k]?.url) URL.revokeObjectURL(MAP[k].url);
+            delete MAP[k];
+            liveSeen.delete(k);
+            removed++;
+        }
+        toast(removed < dead.length ? '已清理 ' + removed + ' 个，另有 ' + (dead.length - removed) + ' 个清理失败'
+            : removed ? ('清掉了 ' + removed + ' 个没在用的' ) : '没有可清的，全都在用');
         gyLiveStatus();
     };
 
@@ -390,6 +403,7 @@
         if (store) {
             try {
                 await store.iterate((v, k) => {
+                    if (MAP[k]) return;
                     try { MAP[k] = { mime: v.mime, url: URL.createObjectURL(v.blob), poster: v.poster || '', bytes: v.bytes || 0, live: !!v.live }; } catch (e) {}
                 });
             } catch (e) {}

@@ -73,7 +73,7 @@ function itemRow(it, extra) {
 const P = (id, def, vars) => X.pl(id, def, vars);
 const world = () => { try { const wb = (typeof worldbooks !== 'undefined' ? worldbooks : []).slice(0, 2).map(w => (w.name || w.title || '')).filter(Boolean).join('、'); return (wb ? '世界书：' + wb + '；' : '') + '主要人物：' + G.chars().slice(0, 4).map(c => X.name(c) + '（' + X.persona(c).slice(0, 30) + '）').join('、'); } catch (e) { return '现代都市'; } };
 function castLines(ws) { return ws.map(w => { const b = G.base(w), p = G.prof(APP, w); return `· ${p.nick}${b && b.name !== p.nick ? '（本名' + b.name + '）' : ''}：${b ? String(b.persona).slice(0, 110) : '豆友'}`; }).join('\n'); }
-function whoAmI(w) { const c = charOfW(w); if (c) return X.who(c); const b = G.base(w) || {}; return `你是${b.name || nameOf(w)}。${b.persona || ''}`; }
+function whoAmI(w) { const c = charOfW(w); if (c) return G.actorPrompt(c); const b = G.base(w) || {}; return `你是${b.name || nameOf(w)}。${b.persona || ''}`; }
 const ITEM_JSON = '{"kind":"movie|book|music","title":"名字（不带书名号）","sub":"原名 / 作者 / 歌手","year":"年份","meta":"导演 / 主演 / 类型 / 出版社 / 流派这类一行","intro":"简介 80~150 字","score":豆瓣评分(0~10，一位小数),"n":评分人数,"real":true或false（是不是真实世界存在的作品）,"emo":"一个代表它的 emoji"}';
 const DEF_HOT = `你在模拟「豆瓣」的{{类型}}频道。这个世界的背景：{{世界}}
 列出 {{条数}} 部现在大家在{{动词}}的{{类型}}：一半是真实世界里真的存在的作品（名字、年份、导演 / 作者、评分都要对，不确定就别写），一半是这个世界观里会有的作品（按世界观编，real 写 false）。如果世界观不是现代（古代、奇幻、未来），就多编一些。
@@ -186,7 +186,7 @@ function home() {
 }
 B.say = async () => { const t = await G.input('说句话（会出现在友邻的广播里）', ''); if (!t) return; const b = bcAdd({ by: 'me', text: X.plain(t).slice(0, 300) }); G.repaint(APP); genCmts(b, 'me', '发了一条广播', b.text, 3); };
 B.bcLike = id => { const b = D.bc.find(x => x.id === id); if (!b) return; const i = b.likes.indexOf('me'); if (i >= 0) b.likes.splice(i, 1); else b.likes.push('me'); saveD(); G.repaint(APP); };
-B.bcCmt = async id => { const b = D.bc.find(x => x.id === id); if (!b) return; const t = await G.input('回应：', ''); if (!t) return; b.cmts.push({ id: G.uid('c'), by: 'me', text: X.plain(t).slice(0, 200), at: Date.now() }); saveD(); G.repaint(APP); const c = charOfW(b.by); if (c) { const r = X.plain(await X.ask(`${X.who(c)}\n你在豆瓣广播里${b.text ? '说：「' + b.text + '」' : '标记了一部作品'}，${X.me(c)}回应你：「${t}」。回她一句（豆瓣广播回应，短）。只写回应。`) || ''); if (r) { b.cmts.push({ id: G.uid('c'), by: b.by, text: r.slice(0, 200), at: Date.now() }); saveD(); G.repaint(APP); } } };
+B.bcCmt = async id => { const b = D.bc.find(x => x.id === id); if (!b) return; const t = await G.input('回应：', ''); if (!t) return; b.cmts.push({ id: G.uid('c'), by: 'me', text: X.plain(t).slice(0, 200), at: Date.now() }); saveD(); G.repaint(APP); const c = charOfW(b.by); if (c) { const r = X.plain(await X.ask(`${G.actorPrompt(c)}\n你在豆瓣广播里${b.text ? '说：「' + b.text + '」' : '标记了一部作品'}，${X.me(c)}回应你：「${t}」。回她一句（豆瓣广播回应，短）。只写回应。`) || ''); if (r) { b.cmts.push({ id: G.uid('c'), by: b.by, text: r.slice(0, 200), at: Date.now() }); saveD(); G.repaint(APP); } } };
 B.bcRs = async id => { const b = D.bc.find(x => x.id === id); if (!b) return; const t = await G.input('转播时说点什么（可以不写）', ''); if (t === null || t === undefined) return; bcAdd({ by: 'me', text: X.plain(t || '转播').slice(0, 200), rs: b.id }); G.repaint(APP); X.toast('↻ 转播了', ''); };
 B.feedPoke = async () => { const cs = G.chars(); if (!cs.length || BUSY.poke) return; BUSY.poke = 1; G.repaint(APP); try { await taMark(G.pick(cs)); } finally { BUSY.poke = 0; G.repaint(APP); } };
 
@@ -458,7 +458,7 @@ B.export = () => {
 async function taMark(c, req) {
     const w = 'c:' + c.id, kind = G.pick(['movie', 'movie', 'book', 'music']);
     const had = marksOf(w).map(m => itemOf(m.id).title).slice(0, 12).join('、');
-    const o = X.json(await X.ask(P('db.mark', DEF_MARK, { 我是谁: X.who(c), 最近: X.recent(c, 10) || '（最近没怎么聊）', 类型: K[kind].n, 要求: (req || '') + (had ? `（你标记过：${had}，换一部）` : '') })));
+    const o = X.json(await X.ask(P('db.mark', DEF_MARK, { 我是谁: G.actorPrompt(c), 最近: G.publicRecent(c, 10) || '（最近没怎么聊）', 类型: K[kind].n, 要求: (req || '') + (had ? `（你标记过：${had}，换一部）` : '') })));
     if (!o || !o.title) return null;
     const it = mkItem(o, kind); if (!it) return null;
     const st = ['want', 'doing', 'done'].includes(o.st) ? o.st : 'done';
@@ -469,7 +469,7 @@ async function taMark(c, req) {
 async function taLong(c) {
     const w = 'c:' + c.id; const m = marksOf(w).find(m => m.st === 'done' && !itemOf(m.id).longs.some(l => l.by === w)); if (!m) return null;
     const it = itemOf(m.id);
-    const o = X.json(await X.ask(P('db.long', DEF_LONG, { 我是谁: X.who(c), 名字: it.title, 信息: [it.sub, it.year, it.meta].filter(Boolean).join(' / ') })));
+    const o = X.json(await X.ask(P('db.long', DEF_LONG, { 我是谁: G.actorPrompt(c), 名字: it.title, 信息: [it.sub, it.year, it.meta].filter(Boolean).join(' / ') })));
     if (!o || !o.text) return null;
     const l = { id: G.uid('l'), by: w, star: Math.max(1, Math.min(5, +o.star || m.star || 4)), title: X.plain(o.title || '').slice(0, 30) || '一点想法', text: X.plain(o.text).slice(0, 5000), at: Date.now(), useful: [], uN: G.rnd(0, 80), cmts: [] };
     it.longs.unshift(l); bcAdd({ by: w, kind: 'long', ref: it.id, text: l.title }); saveD();
@@ -477,7 +477,7 @@ async function taLong(c) {
 }
 async function taGroup(c) {
     const g = D.groups.length ? G.pick(D.groups) : null; if (!g) return null;
-    const o = X.json(await X.ask(`${X.who(c)}\n你在豆瓣小组「${g.name}」（${g.intro}）发一个帖子（豆瓣小组风，可以匿名一点，别点名她）。最近：\n${X.recent(c, 8)}\n只输出 JSON：{"title":"标题","body":"正文"}`));
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你在豆瓣小组「${g.name}」（${g.intro}）发一个帖子（豆瓣小组风，可以匿名一点，别点名她）。最近：\n${G.publicRecent(c, 8)}\n只输出 JSON：{"title":"标题","body":"正文"}`));
     if (!o || !o.title) return null;
     const p = { id: G.uid('gp'), by: 'c:' + c.id, title: X.plain(o.title).slice(0, 40), body: X.plain(o.body || '').slice(0, 1500), at: Date.now(), last: Date.now(), replies: [], likes: [] }; g.posts.unshift(p); g.members['c:' + c.id] = Date.now(); saveD();
     genReplies(g, p, 3); return { g, p };
@@ -485,7 +485,7 @@ async function taGroup(c) {
 async function taList(c) {
     const w = 'c:' + c.id; const ms = marksOf(w).filter(m => m.st === 'done'); const mine = marksOf('me').filter(m => m.st === 'done');
     const pool = Array.from(new Set(ms.concat(mine).map(m => m.id))).slice(0, 12); if (pool.length < 2) return null;
-    const o = X.json(await X.ask(`${X.who(c)}\n你在豆瓣上做一个「豆列」（自己整理的片单 / 书单），可以跟她有关（比如「想和她一起看的」「她推荐给我的」），从下面挑几个放进去，每个写一句你的话：\n${pool.map((id, i) => `${i}. 《${itemOf(id).title}》`).join('\n')}\n只输出 JSON：{"name":"豆列名","intro":"简介","pick":[{"i":序号,"note":"一句话"}]}`));
+    const o = X.json(await X.ask(`${G.actorPrompt(c)}\n你在豆瓣上做一个「豆列」（自己整理的片单 / 书单），可以跟她有关（比如「想和她一起看的」「她推荐给我的」），从下面挑几个放进去，每个写一句你的话：\n${pool.map((id, i) => `${i}. 《${itemOf(id).title}》`).join('\n')}\n只输出 JSON：{"name":"豆列名","intro":"简介","pick":[{"i":序号,"note":"一句话"}]}`));
     if (!o || !o.name || !Array.isArray(o.pick)) return null;
     const l = { id: G.uid('dl'), by: w, name: X.plain(o.name).slice(0, 30), intro: X.plain(o.intro || '').slice(0, 200), ids: [], notes: {}, at: Date.now(), fans: G.rnd(0, 50) };
     o.pick.forEach(p => { const id = pool[+p.i]; if (id && !l.ids.includes(id)) { l.ids.push(id); l.notes[id] = X.plain(p.note || '').slice(0, 60); } });
@@ -526,7 +526,7 @@ X.action({ key: 'gys_db_mark', label: '在豆瓣上标记一部电影 / 书 / �
 X.action({ key: 'gys_db_long', label: '在豆瓣写一篇影评 / 书评', hint: '看过的东西写长一点的感想', need: c => rare(c, 'l', 96) && marksOf('c:' + c.id).some(m => m.st === 'done' && !itemOf(m.id).longs.some(l => l.by === 'c:' + c.id)), run: async c => { mark(c, 'l'); const r = await taLong(c); if (!r) return null; G.notify(APP, c, `🫘 <b>${X.esc(c.name)}</b> 写了一篇《${X.esc(r.it.title)}》的评论`, r.l.title, X.go('gysDoubanOpenItem', r.it.id)); return { text: `给《${r.it.title}》写了长评`, selfNotified: true }; } }, 'gysDouban');
 X.action({ key: 'gys_db_group', label: '在豆瓣小组发个帖', hint: '求助、吐槽、分享，小组里没人知道是你', need: c => D.groups.length > 0 && rare(c, 'g', 48), run: async c => { mark(c, 'g'); const r = await taGroup(c); return r ? { text: `在豆瓣小组「${r.g.name}」发了帖：${r.p.title}`, selfNotified: true, secret: true } : null; } }, 'gysDouban');
 X.action({ key: 'gys_db_list', label: '在豆瓣做一个豆列', hint: '整理片单 / 书单，可能跟她有关', need: c => rare(c, 'dl', 120) && marksOf('c:' + c.id).length + marksOf('me').length >= 2, run: async c => { mark(c, 'dl'); const l = await taList(c); if (!l) return null; G.notify(APP, c, `🫘 <b>${X.esc(c.name)}</b> 做了一个豆列「${X.esc(l.name)}」`, l.intro || '', X.go('gysDoubanOpenList', l.id)); return { text: '做了一个豆列：' + l.name, selfNotified: true }; } }, 'gysDouban');
-X.action({ key: 'gys_db_cmt', label: '回应她在豆瓣上的广播 / 日记', hint: '她标记了什么、写了什么，你去说一句', need: c => D.bc.some(b => b.by === 'me' && Date.now() - b.at < 3 * 86400e3 && !b.cmts.some(k => k.by === 'c:' + c.id)), run: async c => { const b = D.bc.find(b => b.by === 'me' && !b.cmts.some(k => k.by === 'c:' + c.id)); if (!b) return null; const it = b.ref && itemOf(b.ref); const t = X.plain(await X.ask(`${X.who(c)}\n${X.me(c)}在豆瓣广播里${it ? '标记了《' + it.title + '》' : ''}${b.text ? '说：「' + b.text + '」' : ''}。你去回应一句（公开的，友邻都看得到）。只写回应。`) || ''); if (!t) return null; b.cmts.push({ id: G.uid('c'), by: 'c:' + c.id, text: t.slice(0, 200), at: Date.now() }); if (!b.likes.includes('c:' + c.id)) b.likes.push('c:' + c.id); saveD(); G.notify(APP, c, `🫘 <b>${X.esc(c.name)}</b> 回应了你的豆瓣广播`, t, X.go('gysDoubanOpen', 'home')); return { text: '回应了她的豆瓣广播', selfNotified: true }; } }, 'gysDouban');
+X.action({ key: 'gys_db_cmt', label: '回应她在豆瓣上的广播 / 日记', hint: '她标记了什么、写了什么，你去说一句', need: c => D.bc.some(b => b.by === 'me' && Date.now() - b.at < 3 * 86400e3 && !b.cmts.some(k => k.by === 'c:' + c.id)), run: async c => { const b = D.bc.find(b => b.by === 'me' && !b.cmts.some(k => k.by === 'c:' + c.id)); if (!b) return null; const it = b.ref && itemOf(b.ref); const t = X.plain(await X.ask(`${G.actorPrompt(c)}\n${X.me(c)}在豆瓣广播里${it ? '标记了《' + it.title + '》' : ''}${b.text ? '说：「' + b.text + '」' : ''}。你去回应一句（公开的，友邻都看得到）。只写回应。`) || ''); if (!t) return null; b.cmts.push({ id: G.uid('c'), by: 'c:' + c.id, text: t.slice(0, 200), at: Date.now() }); if (!b.likes.includes('c:' + c.id)) b.likes.push('c:' + c.id); saveD(); G.notify(APP, c, `🫘 <b>${X.esc(c.name)}</b> 回应了你的豆瓣广播`, t, X.go('gysDoubanOpen', 'home')); return { text: '回应了她的豆瓣广播', selfNotified: true }; } }, 'gysDouban');
 X.today(() => { const d = X.day(); const L = D.bc.filter(b => X.day(new Date(b.at)) === d && (b.by === 'me' || charOfW(b.by))); if (!L.length) return null; return { title: '🫘 豆瓣', rows: L.slice(0, 3).map(b => { const it = b.ref && itemOf(b.ref); return { t: nameOf(b.by), x: it ? `${K[it.kind][(markOf(b.by, it.id) || {}).st || 'done']}《${it.title}》` : b.text.slice(0, 30), go: it ? X.go('gysDoubanOpenItem', it.id) : X.go('gysDoubanOpen', 'home') }; }) }; }, 'gysDouban');
 X.widget('gysDbW', { n: '豆瓣', sizes: ['m'], tap: () => G.open(APP), r: () => { const L = D.bc.filter(b => b.ref && (b.by === 'me' || charOfW(b.by))).slice(0, 3); return `<div style="padding:10px;font-size:12px;line-height:1.7"><b style="color:#2e963d">🫘 豆瓣</b><br>${L.map(b => `${esc(nameOf(b.by))}：${esc((itemOf(b.ref) || {}).title || '')}`).join('<br>') || '标记一部电影吧'}</div>`; } }, 'gysDouban');
 X.mem({ k: 'gysDb', ico: '🫘', n: 'TA 的豆瓣', d: 'TA 标记过的书影音和短评（改了就是改短评，删了就是删标记）', items: c => marksOf('c:' + c.id).map(m => Object.assign(m, { w: 'c:' + c.id })), text: m => m.text || '', edit: (m, v) => { setMark(m.w, m.id, { text: String(v).slice(0, 350) }); }, del: (c, i) => { const L = marksOf('c:' + c.id); const m = L[i]; if (m) setMark('c:' + c.id, m.id, null); }, meta: m => '《' + itemOf(m.id).title + '》' + K[itemOf(m.id).kind][m.st] + (m.star ? ' ' + '★'.repeat(m.star) : '') + ' · ' + G.ago(m.at), save: () => saveD() }, 'gysDouban');
